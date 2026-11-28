@@ -14,6 +14,7 @@
 // NEVER A SAMPLE (spec § 13). Every figure comes from Stripe, the price cache or the D-154 counter, or
 // reads "Unavailable". The mockup's "· sample" qualifiers live in the parity fixture only.
 
+import { DEFAULT_COHORT_ID } from './accelerator';
 import { CARTS, COHORT_SEATS } from './offer';
 import type { LookupKey, PlanKind, PlanStatus } from './offer';
 import { CONSOLE_PLAN_LABELS } from './console-support';
@@ -159,6 +160,38 @@ export function subscriptionMrr(s: BillingSubscription): number {
 /** The subscription's plan line: the first of its items that names one. */
 export const subscriptionLine = (s: BillingSubscription): BillingLine | null =>
   s.items.map((i) => billingLineOf(i.lookupKey, s.metadata)).find((l) => l !== null) ?? billingLineOf(null, s.metadata);
+
+/**
+ * The billing line a local plan is (Payments' product filter, D-272). The Team Plan's two tiers are its option.
+ * Anything else (the retired library, an option the line does not name) is no product.
+ */
+export function billingLineFromPlan(kind: string | null | undefined, option: string | null | undefined): BillingLine | null {
+  if (kind === 'agents') return option === '16to40' ? 'agents41' : option === 'upto15' ? 'agents16' : null;
+  if (kind === 'agent_plan' || kind === 'membership' || kind === 'insiders_agent' || kind === 'cohort') return kind;
+  return null;
+}
+
+/**
+ * A payment's product, as By Product names it and as Payments' `?product=` keeps it.
+ * A cohort with no `ai_cohort` is the default cohort (a December link already out carries none).
+ * `skills` is a skill purchase, which has no billing line.
+ */
+export function paymentProductKey(line: BillingLine | null, cohortId?: string | null): string | null {
+  if (line === null) return null;
+  if (line !== 'cohort') return line;
+  const id = (cohortId ?? '').trim() || DEFAULT_COHORT_ID;
+  return `cohort:${id}`;
+}
+
+/** A plan's product key, from its kind, option and cohort. */
+export const paymentProductOf = (kind: string | null | undefined, option: string | null | undefined, cohortId?: string | null): string | null =>
+  paymentProductKey(billingLineFromPlan(kind, option), cohortId);
+
+const PAYMENT_LINES = new Set<string>(BILLING_LINES.filter((l) => l !== 'cohort'));
+const COHORT_PRODUCT = /^cohort:[A-Za-z0-9_-]{1,64}$/;
+
+/** A `?product=` value Payments will filter on. Empty is every product, and is not one of these. */
+export const isPaymentProduct = (v: string): boolean => v === 'skills' || PAYMENT_LINES.has(v) || COHORT_PRODUCT.test(v);
 
 // ================================================================================================
 // Prices (from the price cache, never typed in)
@@ -362,6 +395,8 @@ export interface BillingCustomerRow {
   /** Null: the plan is one-time (the AI Accelerator). */
   mrrCents: number | null;
   url: string;
+  /** Payments' product (`?product=`): a billing line, `cohort:<id>`, or null when the row names none. */
+  product: string | null;
 }
 
 export interface BillingSubscriptionRow {
@@ -372,6 +407,8 @@ export interface BillingSubscriptionRow {
   status: string;
   mrrCents: number | null;
   url: string;
+  /** Payments' product (`?product=`): a billing line, `cohort:<id>`, or null when the row names none. */
+  product: string | null;
 }
 
 /** The Team Plan's two tiers, as spec § 7.6's seat-tier action names them. */
@@ -404,6 +441,8 @@ export interface BillingInvoiceRow {
    * seat-tier control is drawn in such an invoice's "…", the one row menu the mockup gives a plan).
    */
   seatTier: TeamSeatTier | null;
+  /** Payments' product (`?product=`): a billing line, `cohort:<id>`, `skills`, or null when the row names none. */
+  product: string | null;
 }
 
 export interface BillingFailedRow {
@@ -419,6 +458,8 @@ export interface BillingFailedRow {
   attempts: number;
   nextRetryAt: number | null;
   url: string;
+  /** Payments' product (`?product=`): a billing line, `cohort:<id>`, or null when the row names none. */
+  product: string | null;
 }
 
 export interface BillingRefundRow {
@@ -432,6 +473,8 @@ export interface BillingRefundRow {
   status: string | null;
   created: number;
   url: string | null;
+  /** Payments' product (`?product=`): a billing line, `cohort:<id>`, `skills`, or null when the row names none. */
+  product: string | null;
 }
 
 /** An invoice may be refunded (PR 5): paid, with something left to return. Drafts are view-only. */

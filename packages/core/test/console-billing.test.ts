@@ -8,8 +8,12 @@ import {
   acceleratorFigures,
   acceleratorPriceSentence,
   billingActiveLabel,
+  billingLineFromPlan,
   billingLineLabel,
   billingLineOf,
+  isPaymentProduct,
+  paymentProductKey,
+  paymentProductOf,
   billingPriceLabel,
   buildBillingSummary,
   cardLabel,
@@ -154,6 +158,26 @@ describe('words, links and errors', () => {
     expect(['draft', 'open', 'paid', 'void', 'uncollectible'].map((s) => invoiceVoidable({ status: s as 'open' }))).toEqual([false, true, false, false, true]);
     expect(subscriptionStatusOf('past_due')).toEqual({ label: 'Past due', tone: 'bad' });
     expect(subscriptionStatusOf('trialing')).toEqual({ label: 'Trialing', tone: 'info' });
+  });
+  it('a payment’s product is its billing line, and a cohort names its cohort', () => {
+    expect(billingLineFromPlan('agents', 'upto15')).toBe('agents16');
+    expect(billingLineFromPlan('agents', '16to40')).toBe('agents41');
+    expect(billingLineFromPlan('agents', 'full')).toBeNull();
+    expect(billingLineFromPlan('library', 'full')).toBeNull();
+    expect(paymentProductOf('agent_plan', 'monthly', null)).toBe('agent_plan');
+    expect(paymentProductOf('membership', 'monthly', null)).toBe('membership');
+    expect(paymentProductOf('insiders_agent', 'monthly', null)).toBe('insiders_agent');
+    expect(paymentProductKey('cohort', 'jan27')).toBe('cohort:jan27');
+    // A cohort payment with no ai_cohort is the default cohort.
+    expect(paymentProductKey('cohort', null)).toBe('cohort:dec26');
+    expect(paymentProductKey('cohort', '  ')).toBe('cohort:dec26');
+    expect(paymentProductKey(null, 'dec26')).toBeNull();
+    expect(isPaymentProduct('skills')).toBe(true);
+    expect(isPaymentProduct('agents16')).toBe(true);
+    expect(isPaymentProduct('cohort:jan27')).toBe(true);
+    expect(isPaymentProduct('cohort:')).toBe(false);
+    expect(isPaymentProduct('nope')).toBe(false);
+    expect(isPaymentProduct('')).toBe(false);
   });
   it('links to the Dashboard in the key’s mode, ids only', () => {
     expect(stripeDashboardUrl('test', 'invoices', 'in_1')).toBe('https://dashboard.stripe.com/test/invoices/in_1');

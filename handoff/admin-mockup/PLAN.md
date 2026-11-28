@@ -26,7 +26,8 @@ recon and are explained in section 2.
 | Q-32 | `december-others.ts` is the one file a phase may add to while the December test stays unchanged. Is that the right reading of "passes unchanged"? (3.4) | Phase 3 |
 | Q-33 | GoHighLevel's Cohort field (`GHL_FIELD_COHORT`) gets `dec26` for every Accelerator buyer. Is it free text, or a dropdown that needs a January option made in GHL by you? (2.14) | Phase 4 |
 | Q-21, Q-22 | Stripe price and links for January; what a January seat includes after its last session, and when Insiders starts billing. | Phase 5 |
-| Q-23, Q-24, Q-25, Q-20 | As the spec states them. | Phase 5 (Q-23), none (Q-24), Phase 8 (Q-25), Phase 9 (Q-20) |
+| Q-23, Q-24, Q-20 | As the spec states them. | Phase 5 (Q-23), none (Q-24), Phase 9 (Q-20) |
+| Q-25 | Resolved Nov 28, 2026. Cash collected stays net of refunds, as Phase 8 built it (D-272). | Phase 8 |
 
 Phases 1 and 2 can start once you have read this. Neither needs an answer above.
 
@@ -532,7 +533,7 @@ changed by this section, except where 10.9 asks.
 | Q-33 | January sends a new value in GoHighLevel's Cohort field: "jan27". Connor or Spring add "jan27" as an option of the AI Cohort field in GoHighLevel, outside the code (Connor, Nov 26). All GoHighLevel workflows are off, and the code writes nothing else to GoHighLevel. | Phase 4 |
 
 Still open: Q-27 (the "Every Sunday" line) and Q-28 (December's shape, derived or stored), which Phase 3 needs; Q-23,
-Q-24, Q-25 and Q-20. Q-32 is read as **yes**: the amendment adds to the December test and asks for January's snapshot
+Q-24 and Q-20. Q-25 is resolved (Nov 28, 2026, D-272): Cash collected stays net of refunds. Q-32 is read as **yes**: the amendment adds to the December test and asks for January's snapshot
 tests beside December's unchanged ones, which is what 3.4 proposed.
 
 ### 10.2 Order, and the Dec 16 target
