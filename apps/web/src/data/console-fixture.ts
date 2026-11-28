@@ -76,10 +76,12 @@ import {
   fixtureSearch,
   fixtureUser,
   fixtureUserRows,
+  fixtureAudiences,
+  fixtureGroup,
   fixtureWorkspace,
   fixtureWorkspaceRows,
 } from './console-fixture-records';
-import { BILLING_SAMPLE_LABELS, fixtureBillingExecute, fixtureBillingPreview, fixtureBillingRows, fixtureBillingSummary } from './console-fixture-billing';
+import { BILLING_SAMPLE_LABELS, fixtureBillingExecute, fixtureBillingPreview, fixtureBillingRows, fixtureBillingSummary, fixtureRevenueSummary, fixtureRevenueUnreadable } from './console-fixture-billing';
 import { fixtureEndpoints, fixtureJobRows, fixtureJobs, fixtureRunJob, fixtureWebhookRows, fixtureWebhooks } from './console-fixture-ops';
 import { FIXTURE_ME, fixtureIncidentChange, fixtureIncidentPage, fixtureIncidents, fixturePerson } from './console-fixture-incidents';
 import { fixtureDbHealth, fixtureDeploys, fixtureIntegrations, fixtureOps } from './console-fixture-infra';
@@ -202,6 +204,8 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
   const billing = fixtureBillingRows();
   const emails = fixtureEmails();
   let noteId = 100;
+  // R-5 Phase 7 (D-268): when the fixture's Utah Life access was ended, if it was.
+  let groupEnded: number | null = null;
   // D-165: the mockup's deliveries and jobs, changed by a retry or a Run Now as the API's would be.
   let hooks = fixtureWebhookRows();
   let jobs = fixtureJobRows();
@@ -538,6 +542,42 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
         record('user.export', { type: 'users', id: null, label: 'Users' }, { rows: picked.length, format: 'csv', filters });
         return { csv: usersCsv(picked), filename: `users-${new Date(now()).toISOString().slice(0, 10)}.csv` };
       }),
+    // R-5 Phase 7 (D-268): People's counts, and People › Utah Life with its two writes (Owner and Admin) and its export.
+    audiences: () =>
+      settle(() => {
+        need('users.read');
+        return fixtureAudiences(records);
+      }),
+    group: (groupId) =>
+      settle(() => {
+        need('users.read');
+        const g = fixtureGroup(records, groupId, groupEnded);
+        if (!g) throw notFound();
+        return g;
+      }),
+    addGroupAddress: (groupId, email) =>
+      settle(() => {
+        need('access_group.write');
+        const g = fixtureGroup(records, groupId, groupEnded);
+        if (!g) throw notFound();
+        record('access_group.address_add', { type: 'access_group', id: g.id, label: g.name }, { email: email.trim().toLowerCase() });
+      }),
+    endGroup: (groupId, reason) =>
+      settle(() => {
+        need('access_group.write');
+        const g = fixtureGroup(records, groupId, groupEnded);
+        if (!g) throw notFound();
+        groupEnded = now();
+        record('access_group.end', { type: 'access_group', id: g.id, label: g.name }, { expiresAt: groupEnded, reason });
+      }),
+    exportGroup: (groupId) =>
+      settle(() => {
+        need('export');
+        const g = fixtureGroup(records, groupId, groupEnded);
+        if (!g) throw notFound();
+        record('user.export', { type: 'access_group', id: g.id, label: g.name }, { rows: g.agents.length, format: 'csv' });
+        return { csv: ['user_id,name,email', ...g.agents.map((a) => `${a.userId},${a.name},${a.email}`)].join('\n'), filename: `${g.id}-agents.csv` };
+      }),
     // D-163: Billing, the mockup's figures and records (read-only, like the API).
     billingSummary: () =>
       settle(() => {
@@ -550,6 +590,28 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
         return state === 'empty' ? { rows: [], nextCursor: null } : pageOf(billing[kind] as never[], cursor);
       }),
     billingSample: () => ({ ...BILLING_SAMPLE_LABELS }),
+    // D-269: Revenue › Summary, the reference's figures, every cohort of the snapshot at its capacity; and the sidebar's
+    // "N failed", which the fixture holds from the start.
+    // `?console-state=stripe_off` / `stripe_scope`: the answer with Stripe unreadable, as the API gives it (never a 503).
+    revenueSummary: async (period) => {
+      const cohorts = (await repo.snapshot()).cohorts.map((c) => ({ id: c.id, capacity: c.capacity }));
+      if (state === 'stripe_off' || state === 'stripe_scope') {
+        need('billing.read');
+        return fixtureRevenueUnreadable(
+          fixtureRevenueSummary(now(), period, cohorts),
+          state === 'stripe_off' ? { reason: 'not_connected' } : { reason: 'permission', scope: 'Invoices' },
+        );
+      }
+      return settle(() => {
+        need('billing.read');
+        return fixtureRevenueSummary(now(), period, cohorts);
+      });
+    },
+    billingFailedCount: () =>
+      settle(() => {
+        need('billing.read');
+        return { failed: fixtureBillingSummary(now()).failedPayments, asOf: now() };
+      }),
     billingPreview: (action, params) =>
       settle(() => {
         need(action === 'refund' ? 'billing.refund' : 'billing.void');
@@ -656,7 +718,7 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
         record('week0.test_send', { type: 'cohort', id: cohortId, label: cohortId }, { to });
         return { ok: true as const, subject: '🎉 Welcome to the December Cohort: Week 0 Is Open' };
       }),
-    // D-264: the mockup draws no observer card, so the fixture has none to show (and the page's goldens stay the
+    // D-271: the mockup draws no observer card, so the fixture has none to show (and the page's goldens stay the
     // mockup's). The card is production's alone.
     emailObservers: () => Promise.resolve(null),
     saveEmailObservers: () => Promise.reject(notFound()),

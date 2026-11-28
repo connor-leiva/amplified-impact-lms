@@ -137,6 +137,8 @@ const routes: RouteObject[] = [
           { index: true, lazy: () => import('./routes/admin/cohort/CohortOverview') },
           { path: 'schedule', lazy: () => import('./routes/admin/cohort/CohortSchedule') },
           { path: 'people', lazy: () => import('./routes/admin/Learners') },
+          // R-5 Phase 7 (D-268): what teams told you and sent you (the mockup's `CohortSubs`), a tab now.
+          { path: 'submissions', lazy: () => import('./routes/admin/cohort/CohortSubmissions') },
           // D-238 (B-45): the cohort's Community, and a thread.
           { path: 'community', lazy: () => import('./routes/console/Community') },
           { path: 'announcements', lazy: () => import('./routes/admin/Announcements') },
@@ -153,6 +155,8 @@ const routes: RouteObject[] = [
           { path: 'teams', lazy: () => import('./routes/console/Workspaces') },
           // Masquerade on R2 (D-162 3b, spec § 6).
           { path: 'masquerade', lazy: () => import('./routes/console/Masquerade') },
+          // R-5 audit (D-267): an access group's tab (Utah Life), read-only.
+          { path: 'groups/:groupId', lazy: () => import('./routes/admin/people/AccessGroup') },
         ],
       },
       { path: 'admin/people/teams/:teamId', lazy: () => import('./routes/console/Workspace') },
@@ -160,13 +164,13 @@ const routes: RouteObject[] = [
       { path: 'admin/people/:userId', lazy: () => import('./routes/console/User') },
       // The mockup's learner view (its `as`) keeps its address (spec § 3).
       { path: 'admin/masquerade/learner-view', lazy: () => import('./routes/console/LearnerView') },
-      // Revenue: Billing's Summary (until Phase 8), its five lists as Payments (D-163, each at its tab's address),
-      // Plans & upgrades (Tiers & Upgrades) and Usage (D-166).
+      // Revenue: Summary (R-5 Phase 8, D-269: the mockup's Revenue), Billing's five lists as Payments (D-163, each at its
+      // tab's address), Plans & upgrades (Tiers & Upgrades) and Usage (D-166).
       {
         path: 'admin/revenue',
         lazy: () => import('./routes/admin/areas/RevenueArea'),
         children: [
-          { index: true, lazy: () => import('./routes/console/Billing').then((m) => ({ Component: m.Summary })) },
+          { index: true, lazy: () => import('./routes/admin/revenue/RevenueSummary') },
           { path: 'payments', lazy: () => import('./routes/console/Billing') },
           { path: 'payments/:tab', lazy: () => import('./routes/console/Billing') },
           { path: 'plans', lazy: () => import('./routes/admin/Tiers') },

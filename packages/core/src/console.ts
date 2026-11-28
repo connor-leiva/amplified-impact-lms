@@ -53,6 +53,9 @@ export const CONSOLE_CAPS = {
   'billing.seat_tier': ADMIN,
   // A comped Accelerator team: Owner and Admin. Not on the signed-off Roles matrix (that screen is the mockup's nine rows).
   'billing.comp': ADMIN,
+  // R-5 Phase 7 (D-268, PLAN.md § 10.7): an access group's two writes (Add an address outside the domain, End access).
+  // Owner and Admin. Not on the signed-off Roles matrix, as `billing.comp` is not.
+  'access_group.write': ADMIN,
   export: ADMIN,
   'incidents.resolve': ADMIN,
   'jobs.run_now': ADMIN,
@@ -123,6 +126,7 @@ export const CONSOLE_CAP_LABELS: Record<ConsoleCap, string> = {
   'billing.void': 'Void an Invoice',
   'billing.seat_tier': 'Change a Team Plan Seat Tier',
   'billing.comp': 'Comp an Accelerator Team',
+  'access_group.write': 'Manage an Access Group',
   export: 'Export Logs as CSV',
   'incidents.resolve': 'Resolve an Incident',
   'jobs.run_now': 'Run a Job Now',
@@ -171,6 +175,9 @@ export const AUDIT_ACTIONS = [
   'billing.void',
   'billing.seat_tier',
   'billing.comp',
+  // R-5 Phase 7 (D-268): an access group's two writes, each confirmed (PLAN.md § 10.7).
+  'access_group.address_add',
+  'access_group.end',
   // PR 6: webhooks and jobs
   'webhook.ghl_retry',
   'job.run_now',
@@ -213,6 +220,8 @@ export const AUDIT_ACTIONS = [
   'session.delete',
   'cohort.save',
   'cohort.course_save',
+  // R-5 Phase 6 (D-265): Course Settings saves the program record's shared words.
+  'program.course_save',
   // R-5 (D-254): a cohort's own writes (`cohort-actions.ts`): create one from a shape, save its shape, save its run
   // (each week's dates), add the sessions its rhythm is missing.
   'cohort.create',
@@ -225,6 +234,15 @@ export const AUDIT_ACTIONS = [
   'cohort.included_save',
   'cohort.hosts_save',
   'cohort.overlap_keep',
+  // R-5 Phase 5 (D-262): Settings › Enrollment (its price, that is its lookup keys; its founding, links, seats and
+  // GoHighLevel value; opening and closing it), and a team a sale moved into another cohort (Q-23, provisioning).
+  'cohort.price_save',
+  'cohort.enrollment_save',
+  'cohort.enrollment_open',
+  'cohort.enrollment_close',
+  // R-5 Phase 9 (D-270): Settings › Clean-Up's archive (`archivedAt`, nothing else).
+  'cohort.archive',
+  'cohort.team_moved',
   'copy.save',
   // D-175: a one-time data step's change (the system, on deploy): the release plan, the copy strings.
   'curriculum.migrate',
@@ -264,7 +282,7 @@ export const AUDIT_ACTIONS = [
   'welcome.test_send',
   // The Week 0 Is Open email's test send, to the same allowlist only.
   'week0.test_send',
-  // D-264: the cohort observer addresses saved on Environment Flags (before and after, the addresses themselves).
+  // D-271: the cohort observer addresses saved on Environment Flags (before and after, the addresses themselves).
   'email_observers.save',
 ] as const;
 

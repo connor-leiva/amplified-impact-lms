@@ -32,6 +32,7 @@ export * from './console-incidents';
 export * from './admin-build';
 export * from './console-billing';
 export * from './console-billing-actions';
+export * from './console-revenue';
 export * from './console-ops';
 export * from './console-usage';
 export * from './email-delivery';
@@ -40,12 +41,16 @@ export * from './admin-actions';
 export * from './course-rules';
 export * from './course-actions';
 export * from './cohort-run';
+export * from './cohort-roster';
+export * from './people';
 export * from './cohort-actions';
 export * from './cohort-page';
+export * from './program';
+export * from './cohort-selling';
 export * from './release';
 export * from './welcome';
 export * from './week0-open';
-// D-264: cohort observer emails.
+// D-271: cohort observer emails.
 export * from './email-observers';
 export * from './console-staff';
 export * from './build-audit';

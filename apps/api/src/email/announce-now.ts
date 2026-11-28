@@ -25,6 +25,7 @@ import type { SchedulerLog, SchedulerTx } from '../jobs/scheduler';
 import { emailReady } from './ready';
 import { claimObserverCopiesFor, sendObserverCopies } from './observers';
 import type { ObserverCopy, SavepointTx } from './observers';
+import { cohortRoster } from '../lib/cohort-roster';
 import { send } from './transport';
 import type { SendRequest, TemplateName } from './transport';
 
@@ -34,7 +35,7 @@ export interface SendNowClaim {
   off: boolean;
   sends: Send[];
   /**
-   * D-264: the cohort observers' copies of this announcement, claimed in the same transaction (`email/observers.ts`):
+   * D-271: the cohort observers' copies of this announcement, claimed in the same transaction (`email/observers.ts`):
    * one per observer, shared with the scheduled path's ledger key. Never counted in the toast.
    */
   observerCopies: ObserverCopy[];
@@ -51,11 +52,14 @@ export async function claimSendNowEmails(tx: SchedulerTx & SavepointTx, before: 
       claims.push({ announcement: a, off: true, sends: [], observerCopies: [] });
       continue;
     }
-    const owed = announcementSends(after, a);
+    // R-5 audit (D-267): a cohort's own announcement reaches the people who count in it (`db.roster`).
+    const owed = announcementSends(a.cohortId !== undefined ? { ...after, roster: await cohortRoster(tx) } : after, a);
     const { recordSends } = await import('../jobs/scheduler');
     const recorded = await recordSends(tx, owed, now, log);
     const sends = owed.filter((s) => recorded.has(s.key));
-    // D-264: an announcement is one cohort send whatever cohorts it reaches, so the cohort a copy is filed under is moot.
+    // D-271: a cohort-tab announcement is one cohort send (its own id, D-267), so one copy. An announcement with no
+    // cohort is one copy whatever cohorts it reaches, because they read the same words. The cohort a copy is filed
+    // under is null either way: the words are the announcement's, not one learner's.
     // In a savepoint: a failure there never costs the learners this announcement's email.
     const observerCopies = await claimObserverCopiesFor(tx, sends, () => null, now, log);
     claims.push({ announcement: a, off: false, sends, observerCopies });
@@ -83,7 +87,7 @@ export async function sendClaimed(claims: readonly SendNowClaim[], log: Schedule
       }
     }
   }
-  // D-264: the observers' copies, after every learner's, and outside `sent` and `failed`: the toast counts learners.
+  // D-271: the observers' copies, after every learner's, and outside `sent` and `failed`: the toast counts learners.
   for (const claim of claims) if (claim.observerCopies.length) await sendObserverCopies(claim.observerCopies, log);
   return { outcome: claims.every((c) => c.off) ? 'off' : 'sent', sent, failed };
 }

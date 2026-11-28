@@ -258,7 +258,7 @@ export const NO_ROLLUP: EmailRollupCounts = { sent: 0, delivered: 0, delayed: 0,
 const REACHED: ReadonlySet<string> = new Set(['delivered', 'complained']);
 
 /**
- * The rollup's counts from rows in hand (the fixture, and the API's SQL is tested against it). D-264: a cohort
+ * The rollup's counts from rows in hand (the fixture, and the API's SQL is tested against it). D-271: a cohort
  * observer's copy is not a learner's email, so it is never counted.
  */
 export function rollupOf(rows: readonly { status: string; delivery: string | null; openCount: number; clickCount: number; observerCopy?: boolean }[]): EmailRollupCounts {

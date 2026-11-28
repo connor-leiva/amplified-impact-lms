@@ -84,6 +84,14 @@ export interface BillingSubscription {
   created: number;
   metadata: Record<string, string>;
   items: BillingItem[];
+  /**
+   * R-5 Phase 8 (D-269): when Stripe charges it next, as Revenue's "Coming in" and its calendar read it. Optional: the
+   * summary and the lists never read them. The period's end (on its items, API 2025-10-29), a trial's end, and whether
+   * it ends at the period's end (a two-payment seat's after its second payment).
+   */
+  currentPeriodEnd?: number | null;
+  trialEnd?: number | null;
+  cancelAtPeriodEnd?: boolean;
 }
 
 const PER_MONTH: Record<PriceInterval, number> = { day: 365 / 12, week: 52 / 12, month: 1, year: 1 / 12 };
@@ -211,9 +219,10 @@ export interface BillingPlanRow {
 }
 
 export interface BillingAccelerator {
-  /** D-154's counter, `cohortSeatsSold`: every cohort plan not ended. */
+  /** D-154's counter, `cohortSeatsSold`: the cohort's plans not ended (R-5 Phase 5: one cohort's, December's). */
   sold: number;
-  cap: typeof COHORT_SEATS;
+  /** R-5 Phase 5 (D-262): the cohort's cap (`capacity`, December's 15). */
+  cap: number;
   /** Seats paid in full: one payment, or both of two. */
   paidInFull: number;
   /** Seats on two payments with one still to come. */
@@ -245,7 +254,7 @@ export interface CohortSeat {
 }
 
 /** The Accelerator's money, from its seats' own orders (the amounts Stripe charged). */
-export function acceleratorFigures(seats: readonly CohortSeat[], sold: number, opensAt: number): BillingAccelerator {
+export function acceleratorFigures(seats: readonly CohortSeat[], sold: number, opensAt: number, cap: number = COHORT_SEATS): BillingAccelerator {
   let paidInFull = 0;
   let twoPay = 0;
   let collected = 0;
@@ -265,7 +274,7 @@ export function acceleratorFigures(seats: readonly CohortSeat[], sold: number, o
       scheduled += (INSTALLMENTS - made) * each;
     }
   }
-  return { sold, cap: COHORT_SEATS, paidInFull, twoPay, collectedCents: collected, scheduledCents: scheduled, opensAt };
+  return { sold, cap, paidInFull, twoPay, collectedCents: collected, scheduledCents: scheduled, opensAt };
 }
 
 export interface BillingFacts {

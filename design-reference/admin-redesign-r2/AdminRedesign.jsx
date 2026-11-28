@@ -12,7 +12,10 @@
        tab one of today's screens with its title dropped and its own tabs as a segmented control; the cohort picker; the
        crumbs; the palette's pages and tabs. build_admin.py's "third pass" edits that make the frame, without its new
        screens (Cohort › Overview, Settings, Submissions, New cohort, Utah Life, Revenue › Summary, the new Curriculum).
-       Course settings and Community are the app's own pages (D-174, D-238), not drawn here; their tabs are. */
+       Course settings and Community are the app's own pages (D-174, D-238), not drawn here; their tabs are.
+   (5) D-265 (R-5 Phase 6, the same approval): Program's pages from handoff/admin-mockup/ (p3-areas.jsx `Curriculum3`,
+       `WeekEdit`; ia-screens.jsx `CourseSet`): Curriculum is the program's weeks, a week is built in sections, and Course
+       Settings is drawn, with PLAN.md § 10.8's words. */
 /* Amplified Impact LMS — Admin redesign, round 2. One file: admin + console screens.
    Notes: "Design notes.md". Fonts: Geist + Geist Mono from Google Fonts for the mock; the product self-hosts. */
 import React from 'react';
@@ -44,7 +47,7 @@ position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:
 .ax h2{font:600 var(--sh)/22px Geist,sans-serif;letter-spacing:-.005em;margin:0}
 .ax p{margin:0;text-wrap:pretty}
 .mo{font-family:'Geist Mono',ui-monospace,monospace;font-size:var(--mo);letter-spacing:-.01em}
-.mu{color:var(--f3)}.s2{color:var(--f2)}.me{font-size:var(--m);line-height:var(--ml);color:var(--f3)}.w5{font-weight:500}.w6{font-weight:600}
+.mu{color:var(--f3)}.s2{color:var(--f2)}.er{margin:0;color:var(--bad)}.me{font-size:var(--m);line-height:var(--ml);color:var(--f3)}.w5{font-weight:500}.w6{font-weight:600}
 .el{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tn{font-variant-numeric:tabular-nums}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row.nw{flex-wrap:nowrap}
@@ -56,7 +59,16 @@ position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:
 .g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .gms{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 .lap .g5{grid-template-columns:repeat(6,minmax(0,1fr))}.lap .g5>*{grid-column:span 2}.lap .g5>:nth-child(n+4){grid-column:span 3}.lap .gms{grid-template-columns:minmax(0,1fr) 300px}
-.ph .g2,.ph .g3,.ph .gms{grid-template-columns:minmax(0,1fr)}.ph .g4,.ph .g5{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ph .g2,.ph .g3,.ph .gms{grid-template-columns:minmax(0,1fr)}
+/* D-269 (R-5 Phase 8): Revenue › Summary's cash by month, from the mockup (ia-screens.jsx). This month is two parts, what
+   was collected under what is on its calendar (.rvb's column); a phone keeps the 16px floor, its figures shortened. */
+.rvc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;height:300px}
+.rvm{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-width:0}
+.rvb{flex:1;width:100%;max-width:72px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--line)}
+.rvb i{display:block;width:100%;flex:none;border-radius:6px 6px 0 0;background:var(--for)}.rvb i+i{border-radius:0}
+.hat{background:repeating-linear-gradient(135deg,#BFE3D0 0 6px,#E7F1EB 6px 12px)!important}
+.ph .rvc{gap:6px;height:180px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:var(--m);color:var(--f2)}.lg i{width:8px;height:8px;border-radius:2px;flex:none;display:block}.ph .g4,.ph .g5{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 /* masquerade banner */
 .mq{background:#F7E2A6;color:#3D2A03;border-bottom:1px solid #DDBE66;padding:6px var(--pad);min-height:40px;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;flex:none}
 .mq .who{flex:1 1 300px;min-width:0}
@@ -193,7 +205,9 @@ button.stat{cursor:pointer;transition:border-color .12s,box-shadow .12s}button.s
 .fig{font:600 24px/32px Geist,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .fx{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);overflow:hidden}
 .fx>div{background:var(--sf);padding:12px 20px;display:flex;flex-direction:column;gap:2px;flex:1 0 auto;max-width:100%;white-space:nowrap}
-.ph .fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ph .fx>div{padding:12px 10px 12px 12px;min-width:0}.ph .fx>div>span:last-child{font-size:15px}.ph .fx>div>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}.ph .fx>div:last-child:nth-child(odd),.ph .fx>div.fxw{grid-column:1/-1}
+.ph .fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ph .fx>div{padding:12px 10px 12px 12px;min-width:0}.ph .fx>div>span:last-child{font-size:15px}.ph .fx>div>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* D-267: a key fact's stamp on a phone, two lines at the phone floor, 16px (D-160's decision A) */
+.ph .tzp>span{display:block;overflow:hidden;text-overflow:ellipsis;font-size:16px}.ph .fx>div:last-child:nth-child(odd),.ph .fx>div.fxw{grid-column:1/-1}
 .kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 16px;margin:0}
 .kv dt{color:var(--f3)}.kv dd{margin:0;min-width:0;overflow-wrap:break-word}
 .ph .kv,.kvs .kv{grid-template-columns:minmax(0,1fr);gap:2px}.ph .kv dd,.kvs .kv dd{margin-bottom:10px}
@@ -324,9 +338,32 @@ button.stat{cursor:pointer;transition:border-color .12s,box-shadow .12s}button.s
 .rnw{padding:8px;margin:-4px -8px;width:calc(100% + 16px);border-radius:8px}.rnw:hover{background:var(--sub)}.rnw>svg:last-child,.nyr>svg:last-child{color:var(--line2);flex:none}.rnw:hover>svg:last-child,.nyr:hover>svg:last-child{color:var(--for)}
 .nyr{padding:12px 16px 12px 20px;min-height:60px}.nyr:hover{background:var(--hov)}.nyr.rn{min-height:52px;padding-block:8px}
 .nyr.now{background:linear-gradient(90deg,var(--tint),transparent 60%)}.ph .nyr{padding:12px 16px}
+/* D-270 (R-5 Phase 9): the Overview's tiles, Needs You's group labels and the audience bar (the mockup's Home) */
+.thr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.lap .thr{grid-template-columns:repeat(2,minmax(0,1fr))}.ph .thr{grid-template-columns:minmax(0,1fr);gap:12px}
+.thl{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:14px 16px 16px;cursor:pointer;color:inherit;transition:border-color .12s,box-shadow .12s;min-width:0}
+.thl:hover{border-color:var(--line2);box-shadow:0 2px 8px rgba(21,33,29,.06)}
+.tlk{display:flex;align-items:center;gap:8px;font-size:var(--m);line-height:var(--ml);font-weight:500;color:var(--f2);margin-bottom:6px}.tlk .mt{width:24px;height:24px;border-radius:6px}.tlk .mt svg{width:14px;height:14px}
+.tlk>svg:last-child{margin-left:auto;color:var(--line2);transition:color .12s,transform .12s}.thl:hover .tlk>svg:last-child{color:var(--for);transform:translateX(2px)}
+.thl .fig{font-size:20px;line-height:28px}.thl .me{white-space:normal}
+.ngl{padding:8px 20px;font-size:var(--m);line-height:var(--ml);font-weight:500;color:var(--f3);background:var(--hov)}.ph .ngl{padding:8px 16px}
+.aub{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden}.aub i{display:block;min-width:4px}
+.aul{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.lap .aul{grid-template-columns:repeat(3,minmax(0,1fr))}.ph .aul{grid-template-columns:repeat(2,minmax(0,1fr))}
+.auk{display:flex;align-items:flex-start;gap:8px;padding:8px;margin:0 -8px 0 0;border:0;background:none;border-radius:8px;text-align:left;cursor:pointer;color:inherit}.auk:hover{background:var(--sub)}.auk>i{width:8px;height:8px;border-radius:2px;flex:none;display:block;margin-top:8px}.auk .w5{font-size:17px;line-height:24px}
 .mt.bad{background:var(--badb);color:var(--bad)}.mt.warn{background:var(--warnb);color:var(--warn)}
 .rdy{padding:6px 8px;margin:-2px -8px;width:calc(100% + 16px);border-radius:8px;gap:10px}.rdy:hover{background:var(--sub)}
+/* D-269: a cohort card's Seats sold row opens Enrollment, so on a phone it is a 44px target, as the mockup's own .ph .lk */
+.ph .rvs{min-height:44px}
 .rdn{flex:none;white-space:nowrap;text-align:right;min-width:44px}
+/* D-268 (R-5 Phase 7): People's audiences, chips to filter by and a square beside each way in (the mockup's third pass) */
+.chs{display:flex;flex-wrap:wrap;gap:6px}
+.ch{display:inline-flex;align-items:center;gap:7px;height:var(--c);padding:0 12px;border:1px solid var(--line2);border-radius:999px;background:var(--sf);font-size:calc(var(--t) - 1px);font-weight:500;color:var(--f2);cursor:pointer}
+.ch:hover{color:var(--ink);background:var(--hov)}.ch.on{background:var(--ink);border-color:var(--ink);color:#fff}.ch i,.pl.aud i{width:8px;height:8px;border-radius:2px;flex:none;display:block}
+.ch .tn{font-weight:400;color:var(--f3)}.ch.on .tn{color:#C9D2CD}
+.ph .chs{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}.ph .chs::-webkit-scrollbar{display:none}.ph .ch{flex:none}
+.mt.off{background:var(--sub);color:var(--f3)}
+/* D-268: the phone's 16px floor for a fact's value (D-156; D-265's decision 18), on Utah Life's own facts */
+.ph .p7f .fx>div>span:last-child{font-size:16px}
+.lk.inl{text-decoration:underline;text-decoration-color:var(--mint);text-underline-offset:3px}.ph .lk.inl{min-height:0;display:inline}
 .dt{width:36px;height:40px;border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;line-height:1}.dt b{font-size:15px;font-weight:600}.dt span{font-size:10px;color:var(--f3);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
 .stp2{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);border-radius:8px;background:var(--sf);align-self:flex-start;height:var(--c)}.stp2 b{min-width:28px;text-align:center;font-weight:600}.stp2 button{height:calc(var(--c) - 2px);min-width:32px;border:0;background:none;border-radius:7px;font-size:16px;color:var(--f2);cursor:pointer}.stp2 button:disabled{opacity:.35;cursor:default}
 .slt{display:flex;align-items:center;gap:4px}.slt .in{flex:1 1 0;min-width:0;font-weight:400}.ph .slt{flex-wrap:wrap}.ph .slt .in{flex:1 1 40%}
@@ -339,7 +376,7 @@ button.stat{cursor:pointer;transition:border-color .12s,box-shadow .12s}button.s
 .tdc{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
 .tdo.ok .tdc{background:#2E9A63;border-color:#2E9A63}.tdo.ok .w5{color:var(--f2);font-weight:400}
 .set2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.lap .set2,.ph .set2{grid-template-columns:minmax(0,1fr)}
-.cfx{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 16px;font-size:calc(var(--t) - 1px)}.ph .cfx{grid-template-columns:minmax(0,1fr)}
+.cfx{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 16px;font-size:calc(var(--t) - 1px)}.ph .cfx{grid-template-columns:minmax(0,1fr);font-size:16px}
 .cfl{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:2px;font-weight:400}
 .wpl{display:flex;flex-direction:column}.wpl>*+*{border-top:1px solid var(--line)}
 .wpk{display:flex;align-items:center;gap:12px;padding:10px 20px;min-height:56px;cursor:pointer;font-size:calc(var(--t) - 1px)}.wpk:hover{background:var(--hov)}.ph .wpk{padding:10px 16px;flex-wrap:wrap}
@@ -348,6 +385,52 @@ button.stat{cursor:pointer;transition:border-color .12s,box-shadow .12s}button.s
 .ewh{color:var(--f3);font-size:var(--m);line-height:var(--ml)}
 .ph .ewh{display:none}.ph .ewl{gap:14px}.ph .ewr{grid-template-columns:24px minmax(0,1fr);row-gap:6px}.ph .ewf{grid-column:2;display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}.ph .ewk{display:block;color:var(--f3)}
 .nsk{position:sticky;top:0}.ph .nsk{position:static}
+
+/* ---- D-265 (R-5 Phase 6): Program › Curriculum, a week and Course Settings, from build_admin.py ("third pass") ---- */
+.wn.off{background:var(--sub);color:var(--f3)}
+.srg{display:grid;grid-template-columns:216px minmax(0,1fr);gap:24px;align-items:start}
+.ph .srg{grid-template-columns:minmax(0,1fr);gap:16px}
+.srl{display:flex;flex-direction:column;gap:1px;position:sticky;top:0}
+.srb{display:flex;align-items:center;gap:8px;height:var(--c);padding:0 10px;border:0;background:none;border-radius:8px;font-size:calc(var(--t) - 1px);color:var(--f2);cursor:pointer;text-align:left}
+.srb:hover{background:var(--sub);color:var(--ink)}
+.srb.on{background:var(--tint);color:var(--for);font-weight:500}
+.srb .el{flex:1}
+.srb .tn{font-size:var(--m);color:var(--f3);font-weight:400}
+.ln{display:flex;align-items:center;gap:4px}
+.ln .in{flex:1;font-weight:400}
+.grp{display:flex;align-items:center;justify-content:center;width:20px;height:var(--c);color:var(--line2);cursor:grab;flex:none}
+.wkr:hover .grp,.ln:hover .grp{color:var(--f3)}
+.wkr{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 8px;min-height:60px}
+.ph .wkr{flex-wrap:wrap;padding:12px 12px 12px 16px;gap:8px 12px}
+.wkr.stp{padding-left:12px}
+.wkr:hover{background:var(--hov)}
+.wkm{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:inherit;border-radius:4px}
+.wkm:hover .w5{color:var(--for);text-decoration:underline;text-decoration-color:var(--mint);text-underline-offset:3px}
+.wkc{flex:0 0 104px;display:flex;flex-direction:column;min-width:0;font-size:calc(var(--t) - 1px)}
+.wkc.wkd{flex-basis:172px}
+.stp .wkc{flex:0 0 196px}
+.stp .wkc .row{flex-wrap:nowrap}
+.ph .stp .wkc{flex:1 1 auto}
+.wks{flex:0 0 96px;display:flex;justify-content:flex-start;font-size:calc(var(--t) - 1px)}
+.lap .wkc{flex-basis:120px}
+.lap .wkc.wkd{display:none}
+.ph .wkr .wn{order:0}
+.ph .wkm{order:1;flex:1 1 calc(100% - 100px)}
+.ph .wkr>.menu{order:2}
+.ph .wkc{display:none}
+.ph .wkc.wkd,.ph .stp .wkc{display:flex;order:3;flex:1 1 auto;margin-left:40px}
+.ph .stp .wkc{margin-left:36px}
+.ph .wks{order:4;flex:0 0 auto;align-items:center}
+/* D-265: the phone's 16px floor (D-156, D-160's decision A) for these columns, as the mockup's own .ph .lab and .ph .b set it */
+.ph .wkc,.ph .wks{font-size:16px}
+.svb{position:sticky;bottom:16px;display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;background:var(--ink);color:#F4F2EC;border-radius:12px;box-shadow:0 8px 24px rgba(21,33,29,.18);font-size:calc(var(--t) - 1px);z-index:3}
+.svb .b{border-color:#47534E;background:#202D28;color:#F4F2EC;box-shadow:none}
+.svb .b:hover{background:#2A3832}
+.svb .b.p{background:var(--mint);border-color:var(--mint);color:var(--ink)}
+.svb .b.p:hover{background:#86DDB5}
+.cfb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px;border:1px dashed var(--line2);border-radius:10px;background:var(--hov);font-size:calc(var(--t) - 1px)}
+.lk.uin{font-weight:400;color:var(--f2)}
+.uir{margin:0;width:100%;border:1px solid var(--line);padding:8px 12px}
 `;
 
 /* ---------- icons: 24 grid, 1.75 stroke, round caps, drawn at 16 ---------- */
@@ -368,47 +451,47 @@ const P = {
 Object.assign(P, { program: P.curriculum, cohort: P.cohorts, people: P.users, revenue: P.usage });
 const I = ({ n, s = 16, w }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w || (n === 'more' || n === 'grip' ? 2.6 : 1.75)} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d={P[n] || P.file} /></svg>;
 
-/* ---------- sample data (fictional; "today" is Thu, Dec 10, 2026, MST) ---------- */
+/* ---------- sample data (fictional; "today" is Thu, Dec 10, 2026, MT; every time in MT with CT after it, D-267) ---------- */
 const MODS0 = [
   { id: 'm1', n: 'Marketing AI Employee', d: 'Paste an MLS listing → Fair-Housing-checked copy', ic: 'announce', tier: 'both', ses: null, st: 'Published', steps: 6, files: 3, dep: 66 },
   { id: 'm2', n: 'Week 0 · Get Ready', d: 'Your accounts, operator, and baseline', ic: 'audit', tier: 'team', ses: null, st: 'Published', steps: 6, files: 2, dep: 91 },
-  { id: 'm3', n: 'Week 1 · Know the Business', d: 'A checked view of what your business earns and spends', ic: 'tiers', tier: 'team', ses: ['Session 1 · Lead-Source ROI Live Build', 'Wed, Dec 2 · 12:00 PM MST · Replay ready'], st: 'Published', steps: 6, files: 4, dep: 74 },
+  { id: 'm3', n: 'Week 1 · Know the Business', d: 'A checked view of what your business earns and spends', ic: 'tiers', tier: 'team', ses: ['Session 1 · Lead-Source ROI Live Build', 'Wed, Dec 2 · 12:00 PM MT / 1:00 PM CT · Replay ready'], st: 'Published', steps: 6, files: 4, dep: 74 },
   { id: 'm4', n: 'Sales AI Employee', d: 'Paste a new lead → a first reply in your voice', ic: 'bolt', tier: 'both', ses: null, st: 'Published', steps: 6, files: 3, dep: 35 },
-  { id: 'm5', n: 'Week 2 · Own the Day', d: 'A ten-minute morning brief from your own data', ic: 'jobs', tier: 'team', ses: ['Session 2 · Morning Brief Live Build', 'Wed, Dec 9 · 12:00 PM MST · Replay ready'], st: 'Published', steps: 6, files: 3, dep: 38 },
+  { id: 'm5', n: 'Week 2 · Own the Day', d: 'A ten-minute morning brief from your own data', ic: 'jobs', tier: 'team', ses: ['Session 2 · Morning Brief Live Build', 'Wed, Dec 9 · 12:00 PM MT / 1:00 PM CT · Replay ready'], st: 'Published', steps: 6, files: 3, dep: 38 },
   { id: 'm6', n: 'Database AI Employee', d: 'Upload your contact export → ten warm conversations', ic: 'db', tier: 'both', ses: null, st: 'Scheduled', steps: 6, files: 3, opens: 'Opens Dec 14' },
-  { id: 'm7', n: 'Week 3 · Work the Database', d: 'Sort your sphere and plan the week of calls', ic: 'learners', tier: 'team', ses: ['Session 3 · Database Live Build', 'Wed, Dec 16 · 12:00 PM MST'], st: 'Scheduled', steps: 6, files: 2, opens: 'Opens Dec 14' },
+  { id: 'm7', n: 'Week 3 · Work the Database', d: 'Sort your sphere and plan the week of calls', ic: 'learners', tier: 'team', ses: ['Session 3 · Database Live Build', 'Wed, Dec 16 · 12:00 PM MT / 1:00 PM CT'], st: 'Scheduled', steps: 6, files: 2, opens: 'Opens Dec 14' },
   { id: 'm8', n: 'Meetings AI Employee', d: 'Paste a meeting transcript → decisions and owners', ic: 'email', tier: 'team', ses: null, st: 'Scheduled', steps: 5, files: 2, opens: 'Opens Dec 21' },
-  { id: 'm9', n: 'Week 4 · Run the Meeting', d: 'A weekly meeting that runs from your scorecard', ic: 'cohorts', tier: 'team', ses: ['Session 4 · Scorecard Live Build', 'Wed, Dec 23 · 12:00 PM MST'], st: 'Scheduled', steps: 6, files: 2, opens: 'Opens Dec 21' },
+  { id: 'm9', n: 'Week 4 · Run the Meeting', d: 'A weekly meeting that runs from your scorecard', ic: 'cohorts', tier: 'team', ses: ['Session 4 · Scorecard Live Build', 'Wed, Dec 23 · 12:00 PM MT / 1:00 PM CT'], st: 'Scheduled', steps: 6, files: 2, opens: 'Opens Dec 21' },
   { id: 'm10', n: 'Finance AI Employee', d: 'Upload a ledger export → spend mapped to a standard chart', ic: 'billing', tier: 'team', ses: null, st: 'Draft', steps: 4, files: 1 },
-  { id: 'm11', n: 'Week 5 · Close Clean', d: 'Contract-to-close checklist with dates and owners', ic: 'check', tier: 'team', ses: ['Session 5 · Contract to Close', 'Wed, Dec 30 · 12:00 PM MST'], st: 'Draft', steps: 3, files: 0 },
+  { id: 'm11', n: 'Week 5 · Close Clean', d: 'Contract-to-close checklist with dates and owners', ic: 'check', tier: 'team', ses: ['Session 5 · Contract to Close', 'Wed, Dec 30 · 12:00 PM MT / 1:00 PM CT'], st: 'Draft', steps: 3, files: 0 },
   { id: 'm12', n: 'Operations AI Employee', d: 'Upload an executed contract → a dated task list', ic: 'jobs', tier: 'team', ses: null, st: 'Draft', steps: 2, files: 0 },
-  { id: 'm13', n: 'Week 6 · Hand It Off', d: 'Document each AI Employee so a teammate can run it', ic: 'file', tier: 'team', ses: ['Session 6 · Handoff', 'Wed, Jan 6 · 12:00 PM MST'], st: 'Draft', steps: 2, files: 0 },
+  { id: 'm13', n: 'Week 6 · Hand It Off', d: 'Document each AI Employee so a teammate can run it', ic: 'file', tier: 'team', ses: ['Session 6 · Handoff', 'Wed, Jan 6 · 12:00 PM MT / 1:00 PM CT'], st: 'Draft', steps: 2, files: 0 },
   { id: 'm14', n: 'Recruiting AI Employee', d: 'Paste a candidate profile → call prep and questions', ic: 'users', tier: 'team', ses: null, st: 'Draft', steps: 1, files: 0 },
   { id: 'm15', n: 'Listing AI Employee', d: 'Paste seller notes → a listing appointment follow-up', ic: 'vault', tier: 'team', ses: null, st: 'Draft', steps: 1, files: 0 },
 ];
 const WS = [
-  { id: 'ws_northshore', n: 'Northshore Group', plan: 'Team Plan · 41 seats', used: 33, cap: 41, st: 'Active', last: 'Dec 10, 8:52 AM', owner: 'Elena Vargas', mrr: '$1,495', cus: 'cus_Rk3NshoreA1', sub: 'sub_1Qn7NshoreT41' },
-  { id: 'ws_halemarlowe', n: 'Hale & Marlowe Realty', plan: 'Team Plan · 16 seats', used: 15, cap: 16, st: 'Active', last: 'Dec 9, 6:10 PM', owner: 'Jordan Hale', mrr: '$695', cus: 'cus_Rm8HaleMrl02', sub: 'sub_1Qp2HaleT16' },
-  { id: 'ws_redcliff', n: 'Red Cliff Collective', plan: 'Agent Plan', used: 46, cap: 50, st: 'Active', last: 'Dec 10, 12:41 AM', owner: 'Noor Haddad', mrr: '$1,450', cus: 'cus_Rj1RedClf03', sub: 'sub_1Qk9RedClfA50' },
-  { id: 'ws_copperbasin', n: 'Copper Basin Realty', plan: 'AI Accelerator', used: 2, cap: 2, st: 'Active', last: 'Dec 9, 2:15 PM', owner: 'Devon Achterberg', mrr: 'One-time', cus: 'cus_Rp4CoprBsn04', sub: '—' },
-  { id: 'ws_tidewater', n: 'Tidewater Property Co.', plan: 'Insiders', used: 1, cap: 1, st: 'Past due', last: 'Dec 4, 9:03 AM', owner: 'Sam Whitlock', mrr: '$97', cus: 'cus_Rg6Tidewtr05', sub: 'sub_1Qh3TidewI1' },
-  { id: 'ws_lantern', n: 'Lantern Street Partners', plan: 'Team Plan · 16 seats', used: 6, cap: 16, st: 'Trialing', last: 'Dec 9, 11:27 AM', owner: 'Tessa Lindqvist', mrr: '$0', cus: 'cus_Rt2Lantern06', sub: 'sub_1Qv5LanternT16' },
-  { id: 'ws_fourthmeridian', n: 'Fourth Meridian', plan: 'Team Plan · 16 seats', used: 0, cap: 16, st: 'Canceled', last: 'Nov 2, 4:40 PM', owner: 'Priya Raman', mrr: '$0', cus: 'cus_Rb9FourthM07', sub: 'sub_1Qc1FourthT16' },
+  { id: 'ws_northshore', n: 'Northshore Group', plan: 'Team Plan · 41 seats', used: 33, cap: 41, st: 'Active', last: 'Dec 10, 8:52 AM MT / 9:52 AM CT', owner: 'Elena Vargas', mrr: '$1,495', cus: 'cus_Rk3NshoreA1', sub: 'sub_1Qn7NshoreT41' },
+  { id: 'ws_halemarlowe', n: 'Hale & Marlowe Realty', plan: 'Team Plan · 16 seats', used: 15, cap: 16, st: 'Active', last: 'Dec 9, 6:10 PM MT / 7:10 PM CT', owner: 'Jordan Hale', mrr: '$695', cus: 'cus_Rm8HaleMrl02', sub: 'sub_1Qp2HaleT16' },
+  { id: 'ws_redcliff', n: 'Red Cliff Collective', plan: 'Agent Plan', used: 46, cap: 50, st: 'Active', last: 'Dec 10, 12:41 AM MT / 1:41 AM CT', owner: 'Noor Haddad', mrr: '$1,450', cus: 'cus_Rj1RedClf03', sub: 'sub_1Qk9RedClfA50' },
+  { id: 'ws_copperbasin', n: 'Copper Basin Realty', plan: 'AI Accelerator', used: 2, cap: 2, st: 'Active', last: 'Dec 9, 2:15 PM MT / 3:15 PM CT', owner: 'Devon Achterberg', mrr: 'One-time', cus: 'cus_Rp4CoprBsn04', sub: '—' },
+  { id: 'ws_tidewater', n: 'Tidewater Property Co.', plan: 'Insiders', used: 1, cap: 1, st: 'Past due', last: 'Dec 4, 9:03 AM MT / 10:03 AM CT', owner: 'Sam Whitlock', mrr: '$97', cus: 'cus_Rg6Tidewtr05', sub: 'sub_1Qh3TidewI1' },
+  { id: 'ws_lantern', n: 'Lantern Street Partners', plan: 'Team Plan · 16 seats', used: 6, cap: 16, st: 'Trialing', last: 'Dec 9, 11:27 AM MT / 12:27 PM CT', owner: 'Tessa Lindqvist', mrr: '$0', cus: 'cus_Rt2Lantern06', sub: 'sub_1Qv5LanternT16' },
+  { id: 'ws_fourthmeridian', n: 'Fourth Meridian', plan: 'Team Plan · 16 seats', used: 0, cap: 16, st: 'Canceled', last: 'Nov 2, 4:40 PM MT / 5:40 PM CT', owner: 'Priya Raman', mrr: '$0', cus: 'cus_Rb9FourthM07', sub: 'sub_1Qc1FourthT16' },
 ];
 const USERS = [
-  { id: 'u_1042', n: 'Elena Vargas', e: 'elena@northshoregroup.example', ws: 'Northshore Group', role: 'Team owner', tier: 'Team', last: 'Dec 10, 8:52 AM', st: 'Active', pr: 4, of: 5 },
-  { id: 'u_1043', n: 'Marcus Oyelaran', e: 'marcus@northshoregroup.example', ws: 'Northshore Group', role: 'Agent', tier: 'Team', last: 'Dec 9, 4:31 PM', st: 'Active', pr: 3, of: 5 },
-  { id: 'u_1061', n: 'Jordan Hale', e: 'jordan@halemarlowe.example', ws: 'Hale & Marlowe Realty', role: 'Team owner', tier: 'Team', last: 'Dec 9, 6:10 PM', st: 'Active', pr: 5, of: 5 },
-  { id: 'u_1077', n: 'Noor Haddad', e: 'noor@redcliffcollective.example', ws: 'Red Cliff Collective', role: 'Team owner', tier: 'Agent', last: 'Dec 10, 12:41 AM', st: 'Active', pr: 2, of: 2 },
-  { id: 'u_1090', n: 'Devon Achterberg', e: 'devon@copperbasin.example', ws: 'Copper Basin Realty', role: 'Team owner', tier: 'Team', last: 'Dec 9, 2:15 PM', st: 'Active', pr: 2, of: 5 },
-  { id: 'u_1104', n: 'Sam Whitlock', e: 'sam@tidewaterproperty.example', ws: 'Tidewater Property Co.', role: 'Agent', tier: 'Agent', last: 'Dec 4, 9:03 AM', st: 'Past due', pr: 1, of: 2 },
-  { id: 'u_1118', n: 'Tessa Lindqvist', e: 'tessa@lanternstreet.example', ws: 'Lantern Street Partners', role: 'Team owner', tier: 'Team', last: 'Dec 9, 11:27 AM', st: 'Trialing', pr: 1, of: 5 },
-  { id: 'u_1125', n: 'Priya Raman', e: 'priya@fourthmeridian.example', ws: 'Fourth Meridian', role: 'Team owner', tier: 'Team', last: 'Nov 2, 4:40 PM', st: 'Canceled', pr: 0, of: 5 },
+  { id: 'u_1042', n: 'Elena Vargas', e: 'elena@northshoregroup.example', ws: 'Northshore Group', role: 'Team owner', tier: 'Team', last: 'Dec 10, 8:52 AM MT / 9:52 AM CT', st: 'Active', pr: 4, of: 5 },
+  { id: 'u_1043', n: 'Marcus Oyelaran', e: 'marcus@northshoregroup.example', ws: 'Northshore Group', role: 'Agent', tier: 'Team', last: 'Dec 9, 4:31 PM MT / 5:31 PM CT', st: 'Active', pr: 3, of: 5 },
+  { id: 'u_1061', n: 'Jordan Hale', e: 'jordan@halemarlowe.example', ws: 'Hale & Marlowe Realty', role: 'Team owner', tier: 'Team', last: 'Dec 9, 6:10 PM MT / 7:10 PM CT', st: 'Active', pr: 5, of: 5 },
+  { id: 'u_1077', n: 'Noor Haddad', e: 'noor@redcliffcollective.example', ws: 'Red Cliff Collective', role: 'Team owner', tier: 'Agent', last: 'Dec 10, 12:41 AM MT / 1:41 AM CT', st: 'Active', pr: 2, of: 2 },
+  { id: 'u_1090', n: 'Devon Achterberg', e: 'devon@copperbasin.example', ws: 'Copper Basin Realty', role: 'Team owner', tier: 'Team', last: 'Dec 9, 2:15 PM MT / 3:15 PM CT', st: 'Active', pr: 2, of: 5 },
+  { id: 'u_1104', n: 'Sam Whitlock', e: 'sam@tidewaterproperty.example', ws: 'Tidewater Property Co.', role: 'Agent', tier: 'Agent', last: 'Dec 4, 9:03 AM MT / 10:03 AM CT', st: 'Past due', pr: 1, of: 2 },
+  { id: 'u_1118', n: 'Tessa Lindqvist', e: 'tessa@lanternstreet.example', ws: 'Lantern Street Partners', role: 'Team owner', tier: 'Team', last: 'Dec 9, 11:27 AM MT / 12:27 PM CT', st: 'Trialing', pr: 1, of: 5 },
+  { id: 'u_1125', n: 'Priya Raman', e: 'priya@fourthmeridian.example', ws: 'Fourth Meridian', role: 'Team owner', tier: 'Team', last: 'Nov 2, 4:40 PM MT / 5:40 PM CT', st: 'Canceled', pr: 0, of: 5 },
 ];
 const STAFF = [
-  { n: 'Connor Leiva', role: 'Owner', e: 'connor@amplifiedimpact.io', last: 'Dec 10, 9:22 AM' },
-  { n: 'Avery Stone', role: 'Admin', e: 'avery@amplifiedimpact.example', last: 'Dec 9, 5:48 PM' },
-  { n: 'Imani Brooks', role: 'Support', e: 'imani@amplifiedimpact.example', last: 'Dec 9, 9:30 PM' },
+  { n: 'Connor Leiva', role: 'Owner', e: 'connor@amplifiedimpact.io', last: 'Dec 10, 9:22 AM MT / 10:22 AM CT' },
+  { n: 'Avery Stone', role: 'Admin', e: 'avery@amplifiedimpact.example', last: 'Dec 9, 5:48 PM MT / 6:48 PM CT' },
+  { n: 'Imani Brooks', role: 'Support', e: 'imani@amplifiedimpact.example', last: 'Dec 9, 9:30 PM MT / 10:30 PM CT' },
 ];
 const ROLES = ['Owner', 'Admin', 'Support'];
 const INV = [
@@ -420,23 +503,23 @@ const INV = [
   { id: 'in_1QxK5fFm0270', c: 'Fourth Meridian', amt: '$695.00', st: 'Refunded', d: 'Nov 1, 2026', card: 'Visa ending 9034' },
 ];
 const JOBS = [
-  { j: 'session-24h', sch: 'Every 5 min', last: 'Dec 10, 9:20 AM', dur: '0.4 s', st: 'Succeeded', next: '9:25 AM' },
-  { j: 'session-1h', sch: 'Every 5 min', last: 'Dec 10, 9:20 AM', dur: '0.3 s', st: 'Succeeded', next: '9:25 AM' },
-  { j: 'replay-ready', sch: 'Every 15 min', last: 'Dec 10, 9:15 AM', dur: '0.9 s', st: 'Succeeded', next: '9:30 AM' },
-  { j: 'build-48h', sch: 'Hourly', last: 'Dec 10, 9:00 AM', dur: '0.5 s', st: 'Succeeded', next: '10:00 AM' },
-  { j: 'weekly-digest', sch: 'Mon 7:00 AM', last: 'Dec 7, 7:00 AM', dur: '48 s', st: 'Succeeded', next: 'Dec 14, 7:00 AM' },
-  { j: 'announcement', sch: 'Every 5 min', last: 'Dec 10, 9:20 AM', dur: '0.2 s', st: 'Succeeded', next: '9:25 AM' },
-  { j: 'billing', sch: 'Hourly', last: 'Dec 10, 9:00 AM', dur: '2.1 s', st: 'Succeeded', next: '10:00 AM' },
-  { j: 'accelerator-reminders', sch: 'Daily 9:00 AM', last: 'Dec 10, 9:00 AM', dur: '1.4 s', st: 'Succeeded', next: 'Dec 11, 9:00 AM' },
-  { j: 'ghl-sync', sch: 'Every 10 min', last: 'Dec 10, 9:20 AM', dur: '3.8 s', st: 'Running', next: '9:30 AM' },
-  { j: 'ghl-logins', sch: 'Every 10 min', last: 'Dec 10, 9:10 AM', dur: '1.1 s', st: 'Succeeded', next: '9:30 AM' },
-  { j: 'ghl-orders', sch: 'Every 10 min', last: 'Dec 10, 9:10 AM', dur: '0.6 s', st: 'Failed', next: '9:30 AM' },
-  { j: 'ghl-extras', sch: 'Hourly', last: 'Dec 10, 9:00 AM', dur: '0.8 s', st: 'Waiting', next: '10:00 AM' },
+  { j: 'session-24h', sch: 'Every 5 min', last: 'Dec 10, 9:20 AM MT / 10:20 AM CT', dur: '0.4 s', st: 'Succeeded', next: '9:25 AM MT / 10:25 AM CT' },
+  { j: 'session-1h', sch: 'Every 5 min', last: 'Dec 10, 9:20 AM MT / 10:20 AM CT', dur: '0.3 s', st: 'Succeeded', next: '9:25 AM MT / 10:25 AM CT' },
+  { j: 'replay-ready', sch: 'Every 15 min', last: 'Dec 10, 9:15 AM MT / 10:15 AM CT', dur: '0.9 s', st: 'Succeeded', next: '9:30 AM MT / 10:30 AM CT' },
+  { j: 'build-48h', sch: 'Hourly', last: 'Dec 10, 9:00 AM MT / 10:00 AM CT', dur: '0.5 s', st: 'Succeeded', next: '10:00 AM MT / 11:00 AM CT' },
+  { j: 'weekly-digest', sch: 'Mon 7:00 AM MT / 8:00 AM CT', last: 'Dec 7, 7:00 AM MT / 8:00 AM CT', dur: '48 s', st: 'Succeeded', next: 'Dec 14, 7:00 AM MT / 8:00 AM CT' },
+  { j: 'announcement', sch: 'Every 5 min', last: 'Dec 10, 9:20 AM MT / 10:20 AM CT', dur: '0.2 s', st: 'Succeeded', next: '9:25 AM MT / 10:25 AM CT' },
+  { j: 'billing', sch: 'Hourly', last: 'Dec 10, 9:00 AM MT / 10:00 AM CT', dur: '2.1 s', st: 'Succeeded', next: '10:00 AM MT / 11:00 AM CT' },
+  { j: 'accelerator-reminders', sch: 'Daily 9:00 AM MT / 10:00 AM CT', last: 'Dec 10, 9:00 AM MT / 10:00 AM CT', dur: '1.4 s', st: 'Succeeded', next: 'Dec 11, 9:00 AM MT / 10:00 AM CT' },
+  { j: 'ghl-sync', sch: 'Every 10 min', last: 'Dec 10, 9:20 AM MT / 10:20 AM CT', dur: '3.8 s', st: 'Running', next: '9:30 AM MT / 10:30 AM CT' },
+  { j: 'ghl-logins', sch: 'Every 10 min', last: 'Dec 10, 9:10 AM MT / 10:10 AM CT', dur: '1.1 s', st: 'Succeeded', next: '9:30 AM MT / 10:30 AM CT' },
+  { j: 'ghl-orders', sch: 'Every 10 min', last: 'Dec 10, 9:10 AM MT / 10:10 AM CT', dur: '0.6 s', st: 'Failed', next: '9:30 AM MT / 10:30 AM CT' },
+  { j: 'ghl-extras', sch: 'Hourly', last: 'Dec 10, 9:00 AM MT / 10:00 AM CT', dur: '0.8 s', st: 'Waiting', next: '10:00 AM MT / 11:00 AM CT' },
 ];
 const HOOKS = [
-  { src: 'GoHighLevel', ev: 'order.sync', id: 'ord_2291', st: 'Failed', att: '3 of 5', next: 'Dec 10, 9:30 AM', err: '401 Unauthorized from GHL API' },
-  { src: 'GoHighLevel', ev: 'order.sync', id: 'ord_2288', st: 'Failed', att: '3 of 5', next: 'Dec 10, 9:30 AM', err: '401 Unauthorized from GHL API' },
-  { src: 'GoHighLevel', ev: 'login.sync', id: 'u_1077', st: 'Retrying', att: '2 of 5', next: 'Dec 10, 9:30 AM', err: '401 Unauthorized from GHL API' },
+  { src: 'GoHighLevel', ev: 'order.sync', id: 'ord_2291', st: 'Failed', att: '3 of 5', next: 'Dec 10, 9:30 AM MT / 10:30 AM CT', err: '401 Unauthorized from GHL API' },
+  { src: 'GoHighLevel', ev: 'order.sync', id: 'ord_2288', st: 'Failed', att: '3 of 5', next: 'Dec 10, 9:30 AM MT / 10:30 AM CT', err: '401 Unauthorized from GHL API' },
+  { src: 'GoHighLevel', ev: 'login.sync', id: 'u_1077', st: 'Retrying', att: '2 of 5', next: 'Dec 10, 9:30 AM MT / 10:30 AM CT', err: '401 Unauthorized from GHL API' },
   { src: 'Stripe', ev: 'invoice.payment_failed', id: 'evt_1QxP7tTw83', st: 'Delivered', att: '1 of 5', next: '—', err: '—' },
   { src: 'Stripe', ev: 'checkout.session.completed', id: 'evt_1QxQ2cCb85', st: 'Delivered', att: '1 of 5', next: '—', err: '—' },
   { src: 'Stripe', ev: 'customer.subscription.updated', id: 'evt_1QxN1hHm79', st: 'Failed', att: '5 of 5', next: 'None, attempts used', err: 'Handler timeout after 10 s' },
@@ -452,40 +535,40 @@ const ENDPOINTS = [
    was delivered (dl), its opens (op, first fo, last lo), its clicks (cl, first fc, last lc) and the last link
    clicked (ln), and a bounce's type, subtype and message (br). */
 const EMAILS = [
-  { to: 'elena@northshoregroup.example', tpl: 'session-24h', sub: 'Tomorrow at 12:00 PM MST: Session 2 live build', st: 'Delivered', t: 'Dec 8, 12:00 PM', dl: 'Dec 8, 12:00 PM', op: 2, fo: 'Dec 8, 12:41 PM', lo: 'Dec 8, 6:40 PM', cl: 1, fc: 'Dec 8, 12:42 PM', lc: 'Dec 8, 12:42 PM', ln: 'https://learn.example.com/sessions/2' },
-  { to: 'sam@tidewaterproperty.example', tpl: 'payment-failed', sub: 'Your Insiders payment did not go through', st: 'Delivered', t: 'Dec 4, 9:04 AM', dl: 'Dec 4, 9:04 AM', op: 1, fo: 'Dec 4, 9:30 AM', lo: 'Dec 4, 9:30 AM', cl: 0 },
-  { to: 'devon@copperbasin.example', tpl: 'replay-ready', sub: 'The Session 2 replay is ready', st: 'Delivered', t: 'Dec 9, 3:10 PM', dl: 'Dec 9, 3:10 PM', op: 3, fo: 'Dec 9, 3:12 PM', lo: 'Dec 9, 8:12 PM', cl: 2, fc: 'Dec 9, 3:13 PM', lc: 'Dec 9, 8:13 PM', ln: 'https://learn.example.com/replays/2' },
-  { to: 'tessa@lanternstreet.example', tpl: 'magic-link', sub: 'Your sign-in link', st: 'Delivered', t: 'Dec 9, 11:26 AM', dl: 'Dec 9, 11:26 AM', op: 1, fo: 'Dec 9, 11:27 AM', lo: 'Dec 9, 11:27 AM', cl: 1, fc: 'Dec 9, 11:27 AM', lc: 'Dec 9, 11:27 AM', ln: 'https://learn.example.com/sign-in' },
-  { to: 'priya@fourthmeridian.example', tpl: 'weekly-digest', sub: 'This week: 2 new AI Employees', st: 'Bounced', t: 'Dec 7, 7:00 AM', op: 0, cl: 0, br: 'Permanent · General · The mailbox does not exist.' },
-  { to: 'jordan@halemarlowe.example', tpl: 'receipt', sub: 'Receipt for Team Plan, 16 seats', st: 'Sent', t: 'Dec 10, 9:18 AM', op: 0, cl: 0 },
-  { to: 'noor@redcliffcollective.example', tpl: 'announcement', sub: 'New in the vault: listing appointment checklist', st: 'Delivered', t: 'Dec 8, 3:00 PM', dl: 'Dec 8, 3:00 PM', op: 0, cl: 0 },
+  { to: 'elena@northshoregroup.example', tpl: 'session-24h', sub: 'Tomorrow at 12:00 PM MT / 1:00 PM CT: Session 2 live build', st: 'Delivered', t: 'Dec 8, 12:00 PM MT / 1:00 PM CT', dl: 'Dec 8, 12:00 PM MT / 1:00 PM CT', op: 2, fo: 'Dec 8, 12:41 PM MT / 1:41 PM CT', lo: 'Dec 8, 6:40 PM MT / 7:40 PM CT', cl: 1, fc: 'Dec 8, 12:42 PM MT / 1:42 PM CT', lc: 'Dec 8, 12:42 PM MT / 1:42 PM CT', ln: 'https://learn.example.com/sessions/2' },
+  { to: 'sam@tidewaterproperty.example', tpl: 'payment-failed', sub: 'Your Insiders payment did not go through', st: 'Delivered', t: 'Dec 4, 9:04 AM MT / 10:04 AM CT', dl: 'Dec 4, 9:04 AM MT / 10:04 AM CT', op: 1, fo: 'Dec 4, 9:30 AM MT / 10:30 AM CT', lo: 'Dec 4, 9:30 AM MT / 10:30 AM CT', cl: 0 },
+  { to: 'devon@copperbasin.example', tpl: 'replay-ready', sub: 'The Session 2 replay is ready', st: 'Delivered', t: 'Dec 9, 3:10 PM MT / 4:10 PM CT', dl: 'Dec 9, 3:10 PM MT / 4:10 PM CT', op: 3, fo: 'Dec 9, 3:12 PM MT / 4:12 PM CT', lo: 'Dec 9, 8:12 PM MT / 9:12 PM CT', cl: 2, fc: 'Dec 9, 3:13 PM MT / 4:13 PM CT', lc: 'Dec 9, 8:13 PM MT / 9:13 PM CT', ln: 'https://learn.example.com/replays/2' },
+  { to: 'tessa@lanternstreet.example', tpl: 'magic-link', sub: 'Your sign-in link', st: 'Delivered', t: 'Dec 9, 11:26 AM MT / 12:26 PM CT', dl: 'Dec 9, 11:26 AM MT / 12:26 PM CT', op: 1, fo: 'Dec 9, 11:27 AM MT / 12:27 PM CT', lo: 'Dec 9, 11:27 AM MT / 12:27 PM CT', cl: 1, fc: 'Dec 9, 11:27 AM MT / 12:27 PM CT', lc: 'Dec 9, 11:27 AM MT / 12:27 PM CT', ln: 'https://learn.example.com/sign-in' },
+  { to: 'priya@fourthmeridian.example', tpl: 'weekly-digest', sub: 'This week: 2 new AI Employees', st: 'Bounced', t: 'Dec 7, 7:00 AM MT / 8:00 AM CT', op: 0, cl: 0, br: 'Permanent · General · The mailbox does not exist.' },
+  { to: 'jordan@halemarlowe.example', tpl: 'receipt', sub: 'Receipt for Team Plan, 16 seats', st: 'Sent', t: 'Dec 10, 9:18 AM MT / 10:18 AM CT', op: 0, cl: 0 },
+  { to: 'noor@redcliffcollective.example', tpl: 'announcement', sub: 'New in the vault: listing appointment checklist', st: 'Delivered', t: 'Dec 8, 3:00 PM MT / 4:00 PM CT', dl: 'Dec 8, 3:00 PM MT / 4:00 PM CT', op: 0, cl: 0 },
 ];
 const DEPLOYS = [
-  { sha: 'a3f91c2', m: 'Scope 16px floor and 44px targets to phone widths', a: 'Connor Leiva', t: 'Dec 9, 10:42 PM', st: 'Live', dur: '1m 48s' },
-  { sha: '7be20d4', m: 'Curriculum: fitted grid, tier pill, drag handles', a: 'Avery Stone', t: 'Dec 9, 3:15 PM', st: 'Succeeded', dur: '1m 52s' },
-  { sha: 'c41d8e0', m: 'GHL orders: back off on 401 and record last error', a: 'Connor Leiva', t: 'Dec 8, 8:02 PM', st: 'Succeeded', dur: '1m 44s' },
-  { sha: '19aa6f3', m: 'Sidebar: collapsible groups and cohort switcher', a: 'Avery Stone', t: 'Dec 8, 11:20 AM', st: 'Failed', dur: '0m 39s' },
-  { sha: 'e5527b9', m: 'Cohort starts at first build (migration 0014)', a: 'Connor Leiva', t: 'Dec 2, 9:48 AM', st: 'Succeeded', dur: '2m 03s' },
+  { sha: 'a3f91c2', m: 'Scope 16px floor and 44px targets to phone widths', a: 'Connor Leiva', t: 'Dec 9, 10:42 PM MT / 11:42 PM CT', st: 'Live', dur: '1m 48s' },
+  { sha: '7be20d4', m: 'Curriculum: fitted grid, tier pill, drag handles', a: 'Avery Stone', t: 'Dec 9, 3:15 PM MT / 4:15 PM CT', st: 'Succeeded', dur: '1m 52s' },
+  { sha: 'c41d8e0', m: 'GHL orders: back off on 401 and record last error', a: 'Connor Leiva', t: 'Dec 8, 8:02 PM MT / 9:02 PM CT', st: 'Succeeded', dur: '1m 44s' },
+  { sha: '19aa6f3', m: 'Sidebar: collapsible groups and cohort switcher', a: 'Avery Stone', t: 'Dec 8, 11:20 AM MT / 12:20 PM CT', st: 'Failed', dur: '0m 39s' },
+  { sha: 'e5527b9', m: 'Cohort starts at first build (migration 0014)', a: 'Connor Leiva', t: 'Dec 2, 9:48 AM MT / 10:48 AM CT', st: 'Succeeded', dur: '2m 03s' },
 ];
 const INCIDENTS = [
-  { id: 'INC-0007', t: 'GHL order sync failing with 401', sev: 'Sev 2', st: 'Open', o: 'Dec 9, 9:14 PM', own: 'Imani Brooks', links: [['jobs', 'Job ghl-orders'], ['api', '3 webhook deliveries']],
-    tl: [['Dec 9, 9:14 PM', 'Opened automatically after 3 failed runs of ghl-orders.'], ['Dec 9, 9:20 PM', 'Imani Brooks confirmed orders are saved locally. Only the GHL copy is behind.'], ['Dec 9, 10:42 PM', 'Deploy a3f91c2 went live. No change in error rate.']] },
-  { id: 'INC-0006', t: 'Stripe subscription.updated handler timeout', sev: 'Sev 3', st: 'Acknowledged', o: 'Dec 8, 7:31 PM', own: 'Avery Stone', links: [['api', '1 webhook delivery']],
-    tl: [['Dec 8, 7:31 PM', 'Opened after a delivery used all 5 attempts.'], ['Dec 8, 7:40 PM', 'Acknowledged by Avery Stone.']] },
-  { id: 'INC-0005', t: 'Weekly digest bounces above 2%', sev: 'Sev 3', st: 'Resolved', o: 'Dec 7, 7:12 AM', own: 'Connor Leiva', links: [['email', 'Email log, weekly-digest']],
-    tl: [['Dec 7, 7:12 AM', 'Opened by Connor Leiva.'], ['Dec 7, 2:05 PM', 'Canceled workspaces removed from the digest audience.'], ['Dec 7, 2:10 PM', 'Resolved by Connor Leiva.']] },
+  { id: 'INC-0007', t: 'GHL order sync failing with 401', sev: 'Sev 2', st: 'Open', o: 'Dec 9, 9:14 PM MT / 10:14 PM CT', own: 'Imani Brooks', links: [['jobs', 'Job ghl-orders'], ['api', '3 webhook deliveries']],
+    tl: [['Dec 9, 9:14 PM MT / 10:14 PM CT', 'Opened automatically after 3 failed runs of ghl-orders.'], ['Dec 9, 9:20 PM MT / 10:20 PM CT', 'Imani Brooks confirmed orders are saved locally. Only the GHL copy is behind.'], ['Dec 9, 10:42 PM MT / 11:42 PM CT', 'Deploy a3f91c2 went live. No change in error rate.']] },
+  { id: 'INC-0006', t: 'Stripe subscription.updated handler timeout', sev: 'Sev 3', st: 'Acknowledged', o: 'Dec 8, 7:31 PM MT / 8:31 PM CT', own: 'Avery Stone', links: [['api', '1 webhook delivery']],
+    tl: [['Dec 8, 7:31 PM MT / 8:31 PM CT', 'Opened after a delivery used all 5 attempts.'], ['Dec 8, 7:40 PM MT / 8:40 PM CT', 'Acknowledged by Avery Stone.']] },
+  { id: 'INC-0005', t: 'Weekly digest bounces above 2%', sev: 'Sev 3', st: 'Resolved', o: 'Dec 7, 7:12 AM MT / 8:12 AM CT', own: 'Connor Leiva', links: [['email', 'Email log, weekly-digest']],
+    tl: [['Dec 7, 7:12 AM MT / 8:12 AM CT', 'Opened by Connor Leiva.'], ['Dec 7, 2:05 PM MT / 3:05 PM CT', 'Canceled workspaces removed from the digest audience.'], ['Dec 7, 2:10 PM MT / 3:10 PM CT', 'Resolved by Connor Leiva.']] },
 ];
 const AUDIT0 = [
-  { t: 'Dec 10, 8:58 AM', actor: 'Connor Leiva', act: 'job.run_now', tg: 'ghl-orders', d: 'Manual run. Failed with 401.' },
-  { t: 'Dec 9, 9:31 PM', actor: 'Avery Stone', act: 'masquerade.stop', tg: 'Sam Whitlock', d: 'Exited by staff after 6 min.' },
-  { t: 'Dec 9, 9:27 PM', actor: 'Avery Stone', act: 'masquerade.blocked_action', tg: 'Sam Whitlock', d: 'Tried: Refund in_1QxP7tTw0283.' },
-  { t: 'Dec 9, 9:25 PM', actor: 'Avery Stone', act: 'masquerade.start', tg: 'Sam Whitlock', d: 'Reason: Customer cannot see the Session 2 replay.' },
-  { t: 'Dec 9, 5:02 PM', actor: 'Imani Brooks', act: 'audit.export', tg: 'Audit log', d: 'CSV, last 7 days, 212 rows.' },
-  { t: 'Dec 9, 3:20 PM', actor: 'Avery Stone', act: 'module.publish', tg: 'Sales AI Employee', d: 'Draft to Published.' },
-  { t: 'Dec 9, 2:10 PM', actor: 'Connor Leiva', act: 'permission.change', tg: 'Support', d: 'Refund or void an invoice: allowed to not allowed.' },
-  { t: 'Dec 8, 4:44 PM', actor: 'Connor Leiva', act: 'tier.access_change', tg: 'Database AI Employee', d: 'Team only to Agent + Team.' },
-  { t: 'Dec 8, 9:05 AM', actor: 'Imani Brooks', act: 'email_log.export', tg: 'Email log', d: 'CSV, template weekly-digest, 388 rows.' },
-  { t: 'Nov 1, 4:44 PM', actor: 'Connor Leiva', act: 'billing.refund', tg: 'in_1QxK5fFm0270', d: '$695.00. Reason: canceled inside trial window.' },
+  { t: 'Dec 10, 8:58 AM MT / 9:58 AM CT', actor: 'Connor Leiva', act: 'job.run_now', tg: 'ghl-orders', d: 'Manual run. Failed with 401.' },
+  { t: 'Dec 9, 9:31 PM MT / 10:31 PM CT', actor: 'Avery Stone', act: 'masquerade.stop', tg: 'Sam Whitlock', d: 'Exited by staff after 6 min.' },
+  { t: 'Dec 9, 9:27 PM MT / 10:27 PM CT', actor: 'Avery Stone', act: 'masquerade.blocked_action', tg: 'Sam Whitlock', d: 'Tried: Refund in_1QxP7tTw0283.' },
+  { t: 'Dec 9, 9:25 PM MT / 10:25 PM CT', actor: 'Avery Stone', act: 'masquerade.start', tg: 'Sam Whitlock', d: 'Reason: Customer cannot see the Session 2 replay.' },
+  { t: 'Dec 9, 5:02 PM MT / 6:02 PM CT', actor: 'Imani Brooks', act: 'audit.export', tg: 'Audit log', d: 'CSV, last 7 days, 212 rows.' },
+  { t: 'Dec 9, 3:20 PM MT / 4:20 PM CT', actor: 'Avery Stone', act: 'module.publish', tg: 'Sales AI Employee', d: 'Draft to Published.' },
+  { t: 'Dec 9, 2:10 PM MT / 3:10 PM CT', actor: 'Connor Leiva', act: 'permission.change', tg: 'Support', d: 'Refund or void an invoice: allowed to not allowed.' },
+  { t: 'Dec 8, 4:44 PM MT / 5:44 PM CT', actor: 'Connor Leiva', act: 'tier.access_change', tg: 'Database AI Employee', d: 'Team only to Agent + Team.' },
+  { t: 'Dec 8, 9:05 AM MT / 10:05 AM CT', actor: 'Imani Brooks', act: 'email_log.export', tg: 'Email log', d: 'CSV, template weekly-digest, 388 rows.' },
+  { t: 'Nov 1, 4:44 PM MT / 5:44 PM CT', actor: 'Connor Leiva', act: 'billing.refund', tg: 'in_1QxK5fFm0270', d: '$695.00. Reason: canceled inside trial window.' },
 ];
 const PERMS0 = [
   ['build', 'Edit curriculum, vault, sessions, announcements, tiers', [1, 1, 0]], ['masq', 'Start and extend masquerade', [1, 1, 0]], ['account', 'Send password reset or change email', [1, 1, 1]],
@@ -522,7 +605,7 @@ const Bar = ({ v, max = 100, v2, fx }) => <span className={'bar' + (fx && v >= m
 const KV = ({ rows }) => <dl className="kv">{rows.map(([k, v], i) => <Fragment key={i}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>;
 const Sel = ({ v, on, opts, label }) => <select className="in" aria-label={label} value={v} onChange={e => on(e.target.value)}>{opts.map(o => <option key={o}>{o}</option>)}</select>;
 const Find = ({ v, on, ph }) => <span className="sin"><I n="search" /><input className="in" placeholder={ph} aria-label={ph} value={v} onChange={e => on(e.target.value)} /></span>;
-const Facts = ({ items }) => <div className="cd fx">{items.map(([k, v, full], i) => <div key={i} className={full ? 'fxw' : undefined}><span className="me">{k}</span><span className="w5 el">{v}</span></div>)}</div>;
+const Facts = ({ items }) => <div className="cd fx">{items.map(([k, v, full], i) => <div key={i} className={full ? 'fxw' : undefined}><span className="me">{k}</span><span className="w5 el"><Stamp v={v} fx /></span></div>)}</div>;
 const Card = ({ t, sub, right, children, pad = true }) => <section className="cd">{t && <div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>{t}</h2>{sub && <span className="me">{sub}</span>}</div>{right}</div>}{pad ? <div className="cdb">{children}</div> : children}</section>;
 
 function GBtn({ perm, label, go, k = '', ic, children }) {
@@ -635,54 +718,78 @@ const Stat = ({ l, v, sub, go, tone }) => {
   return <C className="cd stat" onClick={go}><span className="mu stl">{l}</span><span className="fig">{v}</span>{sub && <span className="me" style={tone ? { color: 'var(--' + tone + ')' } : undefined}>{sub}</span>}</C>;
 };
 const nb = s => typeof s === 'string' && s.includes('-') ? s.split(/(\S+-\S+)/).map((p, i) => i % 2 ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{p}</span> : p) : s;
+/* D-267 (PR #286's review): words with a time in MT and CT, "Dec 9, 9:14 PM MT / 10:14 PM CT" (the app's Stamp). `two`: a
+   table's narrow column, the MT moment over its zones ("Dec 9, 9:14 PM" over "MT / 10:14 PM CT"); `fx`: a key fact's, one
+   line, and those two on a phone; otherwise a line never breaks inside a time, between a time and its zone, or before
+   the "/". */
+const Stamp = ({ v, two, fx }) => { if (typeof v !== 'string' || !v.includes(' MT / ')) return v; const i = v.indexOf(' MT / '), L = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' };
+  if (fx) return <span className="tzp"><span>{v.slice(0, i)}</span> <span>{v.slice(i + 1)}</span></span>;
+  return two ? <span style={{ display: 'block' }}><span style={L}>{v.slice(0, i)}</span> <span style={L}>{v.slice(i + 1)}</span></span> : v.split(/(\d{1,2}:\d{2} [AP]M MT \/|\d{1,2}:\d{2} [AP]M CT)/).map((p, j) => j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{p}</span> : p); };
 const brk = s => typeof s === 'string' && s.includes('@') ? s.split('@').map((p, i) => <Fragment key={i}>{i > 0 && <>@<wbr /></>}{p}</Fragment>) : s;
 const Two = ({ a, b, mo }) => <div className="col" style={{ gap: 0 }}><span className="w5 el">{a}</span><span className={'me el' + (mo ? ' mo' : '')}>{brk(b)}</span></div>;
 
 /* ---------- admin screens ---------- */
+/* ---------- D-270 (R-5 Phase 9): the Overview, the mockup's `Home` (handoff/admin-mockup/p3-areas.jsx) ----------
+   Ported on this reference's own data (its now, Thu, Dec 10): the program as its pages draw it (`P6_LIB`), December running
+   its weeks on `P6_DEC_RUN` with its sessions (`P6_DEC_SES`) and January created as a draft (`P3_COH.jan27`); People's
+   audiences (`P7_PEOPLE`); Revenue's figures (`RV_PER`, `RV_NEXT`, `RV_FAILED`); Plans & Upgrades' requests and the open
+   incident. Each figure is the app's rule: a cohort's run counts its published weeks (a draft week is no learner's yet);
+   its Teams and Learners are its roster's (D-267: December's one AI Accelerator team); a draft's group is Before It Opens'
+   lines not done, its Sessions line naming the Thursday its office hours meet at December's; failed payments say how many
+   Stripe is retrying; each audience segment opens People filtered. Every time is "12:00 PM MT / 1:00 PM CT". */
+const HOME_REQ = () => TIERS_REQ0.filter(r => r[4] === 'Pending');
+const homeDecSes = () => P6_DEC_SES.map(s => ({ ...s, mins: s.k === 'Live build' ? 90 : 60 }));
+const homeDecRun = () => P6_DEC_RUN.filter(w => P6_LIB[w.n].st !== 'Draft');
+const homeShort = c => c.n.replace(' Cohort', '');
+const homeWord = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
+function homeBefore(c) {
+  const clash = c.ses.filter(s => homeDecSes().some(x => x.start === s.start)).length;
+  return p3Before(c).map(l => l[0] === 'Sessions' ? ['Sessions', c.ses.length + ' on the calendar' + (clash ? '. ' + clash + ' are at the same time as December’s office hours.' : ''), c.ses.length > 0 && !clash, 'cohorts'] : l);
+}
 function Overview() {
-  const { go, started, toast, guard, ph } = useC();
-  const pts = [22, 58, 96, 121, 150, 178, 190];
-  const line = pts.map((v, i) => (i * 100) + ',' + (200 - v * 0.95)).join(' ');
-  const funnel = [['Marketing', 98, 22, 148], ['Sales', 52, 31, 148], ['Week 1 · Know the Business', 33, 6, 44], ['Week 2 · Own the Day', 17, 12, 44], ['Database', 0, 0, 148]];
+  const { go } = useC();
+  const dec = P3_COH.dec26, jan = P3_COH.jan27, ses = homeDecSes(), run = homeDecRun(), build = run.filter(w => w.n > 0);
+  const wk = Math.max(1, ...build.filter(w => w.opens <= NOW_P3).map(w => w.n));
+  const dr = P6_LIB.filter(w => w.st === 'Draft').length, ul = P7_PEOPLE.filter(x => x.a === 'Utah Life').length, acc = P7_PEOPLE.filter(x => x.a === 'AI Accelerator').length;
+  const noZoom = ses.filter(s => !s.zoom && s.start > NOW_P3), retry = RV_NEXT.filter(r => r[4] === 'Retrying').length, req = HOME_REQ(), inc = INCIDENTS.filter(i => i.st === 'Open').length;
+  const at = (c, to) => () => { P3C = c; go(to); };
+  const groups = [
+    [dec.n, noZoom.length ? [['cohorts', noZoom.length + ' sessions have no Zoom link', 'The next one without a link is ' + mtDay(noZoom[0].start) + '.', at(dec, 'cohorts'), 'warn']] : []],
+    [jan.n + ' · Draft', homeBefore(jan).filter(l => !l[2]).map(l => ['cohorts', l[0], l[1], at(jan, l[3]), 'warn'])],
+    ['Payments and system', [['billing', RV_FAILED + ' payments failed', 'Stripe is retrying ' + homeWord(retry) + '. ' + homeWord(RV_FAILED - retry).replace(/^./, x => x.toUpperCase()) + ' need a new card.', () => go('payments', null, 'failed'), 'bad'],
+      ['tiers', req.length + ' teams asked to move up a plan', 'From ' + req.map(r => r[0]).join(' and ') + '.', () => go('tiers'), ''], ['incidents', inc + ' incident is open', 'Open it in Operations.', () => go('incidents'), 'bad']]]].filter(g => g[1].length);
+  const needN = groups.reduce((a, g) => a + g[1].length, 0);
+  const tiles = [
+    ['Program', 'curriculum', 'AI Accelerator', P6_LIB.length + ' weeks · ' + (P6_LIB.length - dr) + ' published, ' + dr + ' in draft', () => go('program')],
+    ['Cohort', 'cohorts', homeShort(dec), 'Week ' + wk + ' of ' + build.length + ' · ' + acc + ' of ' + dec.cap + ' seats', at(dec, 'cohort')],
+    ['People', 'learners', P7_PEOPLE.length + ' with a sign-in', acc + ' in the cohort · ' + ul + ' Utah Life, kept apart', () => go('users')],
+    ['Revenue', 'billing', RV_PER['All time'].c + ' collected', '$7,500 still to collect · $12,429 a month', () => go('billing')],
+  ];
+  const cohorts = [[dec, build.length + ' weeks · ' + p3Meets([1, 2]) + ' · opens ' + mtDay(run[0].opens), 'Active'], [jan, p3Shape(jan) + ' weeks · ' + p3Meets(jan.slots) + ' · opens ' + mtDay(jan.opens), 'Draft']];
+  const soon = [...ses.filter(s => s.start + s.mins * 6e4 > NOW_P3).slice(0, 2).map(s => ({ t: s.t, start: s.start, zoom: s.zoom, c: dec })), ...jan.ses.slice(0, 2).map(s => ({ t: s.title, start: s.start, zoom: false, c: jan }))].sort((a, b) => a.start - b.start).slice(0, 4);
+  const aud = P7_AUD.map(([a, col]) => [a, P7_PEOPLE.filter(x => x.a === a).length, col]).filter(a => a[1]);
   return <div className="pg">
-    <Head t="Overview" d={started ? 'December 2026 Cohort · Week 2 of 6 · Updated live from learner activity' : 'December 2026 Cohort · Opens Wed, Dec 2 at 12:00 PM MST · 148 learners enrolled'}
-      right={<><Btn ic="download" onClick={() => toast('Report export started')}>Export report</Btn><GBtn k="p" ic="plus" perm="build" label="New AI Employee" go={() => go('builder')}>New AI Employee</GBtn></>} />
-    <Gate n={8}>
-      <div className="g5">
-        <Stat l="Active learners" v="148" sub={ph ? '44 on Team Tier' : '104 Agent · 44 Team'} go={() => go('learners')} />
-        <Stat l={ph ? 'Deployed' : 'AI Employees deployed'} v={started ? '190' : '0'} sub={started ? (ph ? '+6 in 24 hours' : '+6 in the last 24 hours') : (ph ? 'Starts Dec 2' : 'Counting starts Dec 2')} tone={started ? 'ok' : null} go={() => go('curriculum')} />
-        <Stat l={ph ? 'Completion' : 'Build completion'} v={started ? '33%' : '—'} sub={ph ? 'Of open builds' : 'Of builds available'} />
-        <Stat l={ph ? 'Attendance' : 'Live attendance'} v={started ? '74%' : '—'} sub={started ? (ph ? 'Session 2' : 'Session 2 · 109 attended') : (ph ? 'Opens Dec 2' : 'Session 1 is Wed, Dec 2')} go={() => go('cohorts')} />
-        <Stat l="Upgrade pipeline" v="$8,000" sub="2 open requests" tone="warn" go={() => go('tiers')} />
+    <Head t="Overview" d="What you teach, who is going through it, who has a sign-in, and what has been paid. Each one opens its page." />
+    <div className="thr">{tiles.map(t => <button key={t[0]} className="cd thl" onClick={t[4]}><span className="tlk"><span className="mt"><I n={t[1]} /></span><span>{t[0]}</span><I n="chev" s={12} w={2.2} /></span><span className="fig el">{t[2]}</span><span className="me">{t[3]}</span></button>)}</div>
+    <div className="gms">
+      <div className="col">
+        <section className="cd"><div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>Needs You</h2><span className="me">Across the cohort, payments and the system</span></div><span className="pl warn">{needN}</span></div>
+          <div className="wkl">{groups.map(g => <Fragment key={g[0]}><div className="ngl">{g[0]}</div>{g[1].map(n => <button key={g[0] + n[1]} className="nyr" onClick={n[3]}><span className={'mt' + (n[4] ? ' ' + n[4] : '')}><I n={n[0]} /></span><span className="col" style={{ gap: 0, flex: 1 }}><span className="w5">{n[1]}</span><span className="me">{n[2]}</span></span><I n="chev" s={12} w={2.2} /></button>)}</Fragment>)}</div></section>
+        <section className="cd"><div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>Who Has a Sign-In</h2><span className="me">{P7_PEOPLE.length} people, each counted once. Utah Life agents are kept out of the learner count and out of revenue.</span></div><Btn onClick={() => go('users')}>People</Btn></div>
+          <div className="cdb col m"><div className="aub" aria-hidden="true">{aud.map(a => <i key={a[0]} style={{ flex: a[1], background: a[2] }} />)}</div>
+            <div className="aul">{aud.map(a => <button key={a[0]} className="auk" onClick={() => go('users')}><i style={{ background: a[2] }} /><span className="col" style={{ gap: 0 }}><span className="w5 tn">{a[1]}</span><span className="me">{a[0]}</span></span></button>)}</div></div></section>
       </div>
-      <div className="gms">
-        <Card t="AI Employees deployed" sub="Cumulative, all learners" right={started && <span className="w5" style={{ color: 'var(--ok)' }}>190 total</span>}>
-          {started ? <div><svg viewBox="0 0 600 200" preserveAspectRatio="none" style={{ width: '100%', height: ph ? 160 : 220, display: 'block' }} role="img" aria-label="Deployed AI Employees rose from 22 on Dec 2 to 190 on Dec 8.">
-            {[50, 100, 150].map(y => <line key={y} x1="0" x2="600" y1={y} y2={y} stroke="#E6E3DA" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
-            <polygon points={'0,200 ' + line + ' 600,200'} fill="#E7F1EB" /><polyline points={line} fill="none" stroke="#1F4D40" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-          </svg><div className="row nw me" style={{ justifyContent: 'space-between', paddingTop: 8 }}>{(ph ? ['Dec 2', 'Dec 4', 'Dec 6', 'Dec 8'] : ['Dec 2', 'Dec 3', 'Dec 4', 'Dec 5', 'Dec 6', 'Dec 7', 'Dec 8']).map(d => <span key={d} style={{ whiteSpace: 'nowrap' }}>{d}</span>)}</div></div>
-            : <Empty ic="usage" t="Not started" b="Deploys are counted from the first live build on Wed, Dec 2 at 12:00 PM MST." />}
-        </Card>
-        <Card t="Live activity" pad={false}>
-          {started ? [['Sarah Collins', 'deployed Database AI Employee', '38 min ago', 'ok'], ['Rosa Delgado', 'deployed Sales AI Employee', '2 hours ago', 'ok'], ['Natasha Reed', 'deployed Marketing AI Employee', '2 hours ago', 'ok'], ['Devon Price', 'deployed Sales AI Employee', '14 hours ago', 'ok'], ['Kenji Watanabe', 'requested a Team tier upgrade', '18 hours ago', 'warn']].map((a, i) =>
-            <div key={i} className="li" style={{ alignItems: 'flex-start' }}><span className={'st ' + a[3]} style={{ paddingTop: 7 }}><i /></span><span style={{ flex: 1, minWidth: 0 }}><span className="w5">{a[0]}</span> <span className="s2">{a[1]}</span></span><span className="me" style={{ whiteSpace: 'nowrap', paddingTop: 2 }}>{a[2]}</span></div>)
-            : <Empty ic="health" t="No activity yet" b="Learner activity appears here once the cohort opens." />}
-        </Card>
+      <div className="col">
+        <Card t="Cohorts" right={<Btn ic="plus" onClick={() => go('newcohort')}>New cohort</Btn>}><div className="col m">{cohorts.map(([c, line, st]) => <button key={c.id} className="rnw" onClick={at(c, 'cohort')}><PTile /><span className="col" style={{ gap: 0, flex: 1, minWidth: 0 }}><span className="w5 el">{c.n}</span><span className="me el">{line}</span></span><St v={st} /></button>)}</div></Card>
+        <Card t="Coming Up" right={<Btn onClick={at(dec, 'cohorts')}>Schedule</Btn>}><div className="col m">{soon.map(s => { const [dow, mon, dd] = mtDay(s.start).replace(',', '').split(' ');
+          return <button key={s.c.id + s.start} className="rnw" onClick={at(s.c, 'cohorts')}><span className="dt"><b>{dd}</b><span>{mon}</span></span><span className="col" style={{ gap: 0, flex: 1, minWidth: 0 }}><span className="w5 el">{s.t}</span><span className="me el">{dow + ' · ' + mtCt(s.start) + ' · ' + homeShort(s.c)}</span></span>{!s.zoom && <span className="pl warn">No link</span>}</button>; })}</div></Card>
       </div>
-      <div className="gms">
-        <Card t="Build funnel by AI Employee" right={!ph && <span className="row me" style={{ gap: 12 }}><span className="st ok"><i />Deployed</span><span className="st info"><i />In progress</span><span className="st"><i style={{ background: '#DAD6CB' }} />Not started</span></span>} pad={false}>
-          {funnel.map(f => { const nums = started ? <><span className="w5">{Math.round(f[1] / f[3] * 100)}%</span> <span className="mu">· {f[1]} of {f[3]}</span></> : <span className="mu">Not started</span>; const bar = <Bar v={started ? f[1] : 0} v2={started ? f[2] : 0} max={f[3]} />;
-            return ph ? <div key={f[0]} className="li" style={{ flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap', gap: 8 }}><div className="row nw" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}><span className="w5" style={{ minWidth: 0 }}>{f[0]}</span><span className="tn" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{nums}</span></div><div style={{ display: 'flex' }}>{bar}</div></div>
-              : <div key={f[0]} className="li"><span className="w5 el" style={{ flex: '0 0 220px' }}>{f[0]}</span>{bar}<span className="tn" style={{ flex: '0 0 112px', textAlign: 'right', whiteSpace: 'nowrap' }}>{nums}</span></div>; })}
-        </Card>
-        <Card t="Live attendance" pad={false}>
-          {[['Session 1 · Dec 2', 82, '121 attended'], ['Session 2 · Dec 9', 74, '109 attended'], ['Session 3 · Dec 16', null, 'Upcoming']].map(s => <div key={s[0]} className="li"><span className={ph ? '' : 'el'} style={ph ? { flex: '0 0 124px', whiteSpace: 'nowrap' } : { flex: '0 0 124px' }}>{s[0]}</span>{started && s[1] ? <><Bar v={s[1]} /><span className="w5 tn">{s[1]}%</span></> : <span className="mu sp" style={{ textAlign: 'right' }}>{started ? s[2] : 'Upcoming'}</span>}</div>)}
-        </Card>
-      </div>
-    </Gate>
+    </div>
   </div>;
 }
 
+/* Plans & Upgrades' requests (`req`); D-270: the Overview's "2 teams asked to move up a plan" counts the pending ones. */
+const TIERS_REQ0 = [['Kenji Watanabe', 'Agent → Team · 16 seats', '$4,000', 'Dec 9, 3:02 PM MT / 4:02 PM CT', 'Pending'], ['Jordan Hale', 'Team · 16 seats → 41 seats', '$4,000', 'Dec 9, 6:12 PM MT / 7:12 PM CT', 'Pending'], ['Rosa Delgado', 'Agent → Team · 16 seats', '$4,000', 'Dec 4, 1:30 PM MT / 2:30 PM CT', 'Approved']];
 function TierPill({ m, set }) {
   const { guard, log } = useC();
   const ch = v => guard('build', 'Change tier access for ' + m.n, () => { set(v); log('tier.access_change', m.n, v === 'both' ? 'Team only to Agent + Team.' : 'Agent + Team to Team only.'); });
@@ -705,7 +812,7 @@ function Curriculum() {
       cols={[
         { k: 'n', l: 'AI Employee', w: wide ? 'minmax(260px,1.6fr)' : 'minmax(194px,1fr)', r: (m, x) => <div className="row nw" style={{ gap: x.tw < 1100 ? 8 : 12 }}>{x.tw >= 1100 && <span className="me tn" style={{ width: 16, textAlign: 'right', flex: 'none' }}>{mods.indexOf(m) + 1}</span>}<span className="mt" style={x.tw < 1100 ? { width: 28, height: 28 } : undefined}><I n={m.ic} /></span><div className="col" style={{ gap: 0, padding: '6px 0' }}><button className={'lk' + (x.tw < 1100 ? '' : ' el')} onClick={() => go('builder', m.id)}>{m.n}</button><span className="me el">{x.drop ? (m.ses ? m.ses[0].split(' · ')[0] + ' · ' + m.ses[1].split(' · ').slice(0, 2).join(' · ') : 'Self-paced') : nb(m.d)}</span></div></div> },
         { k: 'tier', l: 'Tier access', w: wide || lap ? '124px' : '116px', ov: 1, r: m => <TierPill m={m} set={v => upd(m.id, { tier: v })} /> },
-        { k: 'ses', l: 'Live session', w: wide ? 'minmax(250px,1.6fr)' : '132px', hide: 'lap', r: (m, x) => m.ses ? <div className="col" style={{ gap: 0, padding: '6px 0' }} title={m.ses[0] + ' · ' + m.ses[1]} aria-label={m.ses[0] + ' · ' + m.ses[1]}><span className={wide ? 'cl3' : 'el'}>{wide ? nb(m.ses[0]) : m.ses[0].replace(/^Session \d+ · /, '').replace(/ Live Build$/, '')}</span><span className={wide ? 'me' : 'me el'} style={wide ? { whiteSpace: 'normal' } : undefined}>{x.tw < 1100 ? m.ses[1].split(' · ').slice(0, 2).join(' · ').replace(' MST', '') : m.ses[1]}</span></div> : <span className="mu">Self-paced</span> },
+        { k: 'ses', l: 'Live session', w: wide ? 'minmax(250px,1.6fr)' : '132px', hide: 'lap', r: (m, x) => m.ses ? <div className="col" style={{ gap: 0, padding: '6px 0' }} title={m.ses[0] + ' · ' + m.ses[1]} aria-label={m.ses[0] + ' · ' + m.ses[1]}><span className={wide ? 'cl3' : 'el'}>{wide ? nb(m.ses[0]) : m.ses[0].replace(/^Session \d+ · /, '').replace(/ Live Build$/, '')}</span><span className="me" style={{ whiteSpace: 'normal' }}>{x.tw < 1100 ? m.ses[1].split(' · ').slice(0, 2).join(' · ') : m.ses[1]}</span></div> : <span className="mu">Self-paced</span> },
         { k: 'st', l: 'Status', w: lap ? '112px' : wide ? '128px' : '120px', r: m => m.st === 'Draft' && lap ? <div className="col" style={{ gap: 2, alignItems: 'flex-start' }}><St v={m.st} /><span className="pl" title="Hidden from learners" aria-label="Hidden from learners">Hidden</span></div> : <div className="col" style={{ gap: 0 }}><St v={m.st} /><span className="me" style={{ whiteSpace: 'nowrap' }}>{m.st === 'Draft' ? 'Hidden from learners' : m.st === 'Scheduled' ? m.opens : m.steps + ' steps · ' + m.files + ' files'}</span></div> },
         { k: 'dep', l: 'Deployed', w: '96px', ov: 1, r: m => !started || m.st !== 'Published' ? <span className="mu">{m.st === 'Draft' ? 'Not published' : 'Not started'}</span> : <span className="row nw" style={{ gap: 10 }}><Bar v={m.dep} /><span className="tn w5" style={{ minWidth: 34, textAlign: 'right', flex: 'none', whiteSpace: 'nowrap' }}>{m.dep}%</span></span> },
       ]}
@@ -713,7 +820,7 @@ function Curriculum() {
       quick={m => [{ l: 'Preview as Learner', ic: 'eye', fn: () => setPrev(m) }]}
       primary={m => m.st === 'Draft' ? <Btn k="p" onClick={() => pub(m, true)}>Publish</Btn> : null}
       menu={m => [{ l: 'Edit in Module Builder', ic: 'builder', fn: () => go('builder', m.id) }, { l: 'Preview as Learner', ic: 'eye', fn: () => setPrev(m) }, { l: 'Duplicate', g: 1, fn: () => guard('build', 'Duplicate ' + m.n, () => toast('Duplicated as a draft')) }, '-', m.st === 'Draft' ? { l: 'Publish', g: 1, fn: () => pub(m, true) } : { l: 'Unpublish', g: 1, d: 1, fn: () => pub(m, false) }]} />
-    <p className="me">Tier access and publish status update the learner portal immediately. Session times are MST. {ph ? 'Reorder from the … menu.' : 'Drag the handle, or focus it and press Alt with an arrow key, to reorder.'}</p>
+    <p className="me">Tier access and publish status update the learner portal immediately. Session times are MT, with CT after. {ph ? 'Reorder from the … menu.' : 'Drag the handle, or focus it and press Alt with an arrow key, to reorder.'}</p>
   </div>;
 }
 
@@ -752,10 +859,12 @@ function Builder() {
   </div>;
 }
 
+/* D-265: the vault's rows, also counted on Program › Curriculum (Shared by Every Week) */
+const VAULT_ROWS = [['Listing appointment checklist', 'PDF', 'Listing AI Employee', 'Agent + Team', '412 KB', 'Dec 8', 86], ['Standard chart of accounts', 'Sheet', 'Finance AI Employee', 'Team only', '88 KB', 'Dec 6', 31], ['Fair Housing review checklist', 'PDF', 'Marketing AI Employee', 'Agent + Team', '240 KB', 'Dec 2', 128], ['Session 1 replay', 'Video', 'Week 1 · Know the Business', 'Team only', '214 MB', 'Dec 2', 97], ['Session 2 replay', 'Video', 'Week 2 · Own the Day', 'Team only', '198 MB', 'Dec 9', 64], ['Skill install walkthrough', 'Video', 'Week 0 · Get Ready', 'Agent + Team', '96 MB', 'Nov 24', 141], ['Morning brief prompt pack', 'Prompt', 'Week 2 · Own the Day', 'Team only', '9 KB', 'Dec 9', 52]];
 function Vault() {
   const { guard, toast, setDlg, log } = useC();
   const [q, setQ] = useState(''), [ty, setTy] = useState('All types');
-  const R = [['Listing appointment checklist', 'PDF', 'Listing AI Employee', 'Agent + Team', '412 KB', 'Dec 8', 86], ['Standard chart of accounts', 'Sheet', 'Finance AI Employee', 'Team only', '88 KB', 'Dec 6', 31], ['Fair Housing review checklist', 'PDF', 'Marketing AI Employee', 'Agent + Team', '240 KB', 'Dec 2', 128], ['Session 1 replay', 'Video', 'Week 1 · Know the Business', 'Team only', '214 MB', 'Dec 2', 97], ['Session 2 replay', 'Video', 'Week 2 · Own the Day', 'Team only', '198 MB', 'Dec 9', 64], ['Skill install walkthrough', 'Video', 'Week 0 · Get Ready', 'Agent + Team', '96 MB', 'Nov 24', 141], ['Morning brief prompt pack', 'Prompt', 'Week 2 · Own the Day', 'Team only', '9 KB', 'Dec 9', 52]];
+  const R = VAULT_ROWS;
   return <div className="pg">
     <Head t="Resource Vault" d="Files, replays, prompts, and checklists learners can open from the portal." right={<GBtn k="p" ic="plus" perm="build" label="Add resource" go={() => toast('Upload opens here')}>Add resource</GBtn>} />
     <div className="row"><Find v={q} on={setQ} ph="Filter resources" /><Sel label="Type" v={ty} on={setTy} opts={['All types', 'PDF', 'Sheet', 'Video', 'Prompt']} /></div>
@@ -766,13 +875,13 @@ function Vault() {
   </div>;
 }
 
-const COHORT_SESSIONS = [['Session 1 · Lead-Source ROI Live Build', 'Wed, Dec 2 · 12:00 PM MST', 'Week 1', 'Sent', 'Ready', '82%'], ['Session 2 · Morning Brief Live Build', 'Wed, Dec 9 · 12:00 PM MST', 'Week 2', 'Sent', 'Ready', '74%'], ['Session 3 · Database Live Build', 'Wed, Dec 16 · 12:00 PM MST', 'Week 3', 'Scheduled', '—', '—'], ['Session 4 · Scorecard Live Build', 'Wed, Dec 23 · 12:00 PM MST', 'Week 4', 'Scheduled', '—', '—'], ['Session 5 · Contract to Close', 'Wed, Dec 30 · 12:00 PM MST', 'Week 5', 'Draft', '—', '—'], ['Session 6 · Handoff', 'Wed, Jan 6 · 12:00 PM MST', 'Week 6', 'Draft', '—', '—']];
+const COHORT_SESSIONS = [['Session 1 · Lead-Source ROI Live Build', 'Wed, Dec 2 · 12:00 PM MT / 1:00 PM CT', 'Week 1', 'Sent', 'Ready', '82%'], ['Session 2 · Morning Brief Live Build', 'Wed, Dec 9 · 12:00 PM MT / 1:00 PM CT', 'Week 2', 'Sent', 'Ready', '74%'], ['Session 3 · Database Live Build', 'Wed, Dec 16 · 12:00 PM MT / 1:00 PM CT', 'Week 3', 'Scheduled', '—', '—'], ['Session 4 · Scorecard Live Build', 'Wed, Dec 23 · 12:00 PM MT / 1:00 PM CT', 'Week 4', 'Scheduled', '—', '—'], ['Session 5 · Contract to Close', 'Wed, Dec 30 · 12:00 PM MT / 1:00 PM CT', 'Week 5', 'Draft', '—', '—'], ['Session 6 · Handoff', 'Wed, Jan 6 · 12:00 PM MT / 1:00 PM CT', 'Week 6', 'Draft', '—', '—']];
 function Cohorts() {
   const { guard, toast, started } = useC();
   const S = COHORT_SESSIONS;
   return <div className="pg">
-    <Head t="Cohorts & Sessions" d="The cohort calendar and each live build on Zoom. All times are MST (America/Phoenix)." right={<GBtn k="p" ic="plus" perm="build" label="Add session" go={() => toast('Session editor opens here')}>Add session</GBtn>} />
-    <Gate n={3}><Facts items={[['Cohort', 'December 2026'], ['Status', <St v={started ? 'Active' : 'Scheduled'} />], ['Opens', 'Wed, Dec 2 · 12:00 PM MST', 1], ['Week', started ? '2 of 6' : 'Not started'], ['Enrolled', '148 learners'], ['Cadence', 'Wednesdays, weekly', 1]]} /></Gate>
+    <Head t="Cohorts & Sessions" d="The cohort calendar and each live build on Zoom. All times are MT (America/Denver)." right={<GBtn k="p" ic="plus" perm="build" label="Add session" go={() => toast('Session editor opens here')}>Add session</GBtn>} />
+    <Gate n={3}><Facts items={[['Cohort', 'December 2026'], ['Status', <St v={started ? 'Active' : 'Scheduled'} />], ['Opens', 'Wed, Dec 2 · 12:00 PM MT / 1:00 PM CT', 1], ['Week', started ? '2 of 6' : 'Not started'], ['Enrolled', '148 learners'], ['Cadence', 'Wednesdays, weekly', 1]]} /></Gate>
     <Table title="Sessions" rows={S} empty={{ ic: 'cohorts', t: 'No sessions scheduled', b: 'Add the first live build for this cohort.', cta: 'Add session' }}
       cols={[{ k: 0, l: 'Session', w: 'minmax(250px,1.6fr)', r: s => <span className="w5 el" style={{ display: 'block' }}>{s[0]}</span> }, { k: 1, l: 'When', w: '188px', ns: 1, r: s => <div className="col" style={{ gap: 0 }}><span className="el">{s[1]}</span><span className="me">Live on Zoom</span></div> }, { k: 2, l: 'Module', w: '68px', hide: 'lap' }, { k: 3, l: 'Zoom invite', w: '112px', r: s => <St v={!started && s[3] === 'Sent' ? 'Scheduled' : s[3]} /> }, { k: 4, l: 'Replay', w: '72px', r: s => started && s[4] === 'Ready' ? <St v="Ready" /> : <span className="mu">—</span> }, { k: 5, l: 'Attendance', w: '88px', num: 1, r: s => started && s[5] !== '—' ? s[5] : <span className="mu">—</span> }]}
       menu={s => [{ l: 'Edit session', g: 1, fn: () => guard('build', 'Edit ' + s[0], () => toast('Session editor opens here')) }, { l: 'Copy join link', fn: () => toast('Join link copied') }, { l: 'Attach replay', g: 1, fn: () => guard('build', 'Attach replay', () => toast('Replay picker opens here')) }]} />
@@ -782,11 +891,11 @@ function Cohorts() {
 function Announce() {
   const { guard, toast, log } = useC();
   const [open, setOpen] = useState(false), [ti, setTi] = useState(''), [bo, setBo] = useState('');
-  const [rows, setRows] = useState([['Session 2 replay is ready', 'Team Tier', 'In-app, email', 'Sent', 'Dec 9, 3:10 PM'], ['New in the vault: listing appointment checklist', 'Everyone', 'In-app, email', 'Sent', 'Dec 8, 3:00 PM'], ['Session 3 is Wednesday at 12:00 PM MST', 'Team Tier', 'Email', 'Scheduled', 'Dec 15, 12:00 PM'], ['Database AI Employee opens Monday', 'Everyone', 'In-app', 'Draft', '—']]);
+  const [rows, setRows] = useState([['Session 2 replay is ready', 'Team Tier', 'In-app, email', 'Sent', 'Dec 9, 3:10 PM MT / 4:10 PM CT'], ['New in the vault: listing appointment checklist', 'Everyone', 'In-app, email', 'Sent', 'Dec 8, 3:00 PM MT / 4:00 PM CT'], ['Session 3 is Wednesday at 12:00 PM MT / 1:00 PM CT', 'Team Tier', 'Email', 'Scheduled', 'Dec 15, 12:00 PM MT / 1:00 PM CT'], ['Database AI Employee opens Monday', 'Everyone', 'In-app', 'Draft', '—']]);
   return <div className="pg">
     <Head t="Announcements" d="Messages to learners in the portal and by email." right={<GBtn k="p" ic="plus" perm="build" label="New announcement" go={() => setOpen(true)}>New announcement</GBtn>} />
     <Table rows={rows} empty={{ ic: 'announce', t: 'No announcements yet', b: 'Write the first one to tell learners what is new.', cta: 'New announcement', on: () => setOpen(true) }}
-      cols={[{ k: 0, l: 'Announcement', w: 'minmax(220px,2fr)', r: r => <span className="w5 el" style={{ display: 'block' }}>{r[0]}</span> }, { k: 1, l: 'Audience', w: '104px' }, { k: 2, l: 'Channels', w: '120px', hide: 'lap' }, { k: 3, l: 'Status', w: '112px', r: r => <St v={r[3]} /> }, { k: 4, l: 'Send time', w: '136px', ns: 1 }]}
+      cols={[{ k: 0, l: 'Announcement', w: 'minmax(220px,2fr)', r: r => <span className="w5 el" style={{ display: 'block' }}>{r[0]}</span> }, { k: 1, l: 'Audience', w: '104px' }, { k: 2, l: 'Channels', w: '120px', hide: 'lap' }, { k: 3, l: 'Status', w: '112px', r: r => <St v={r[3]} /> }, { k: 4, l: 'Send time', w: '136px', ns: 1, r: x => <Stamp v={x[4]} two /> }]}
       menu={r => [{ l: 'Edit', g: 1, fn: () => guard('build', 'Edit announcement', () => toast('Editor opens here')) }, { l: 'Duplicate', g: 1, fn: () => guard('build', 'Duplicate announcement', () => toast('Duplicated as a draft')) }]} />
     {open && <Modal title="New announcement" onClose={() => setOpen(false)} foot={<><Btn onClick={() => setOpen(false)}>Cancel</Btn><Btn k="p" disabled={!ti.trim()} onClick={() => { setRows([[ti, 'Everyone', 'In-app', 'Draft', '—'], ...rows]); log('announcement.create', ti, 'Draft'); setOpen(false); setTi(''); setBo(''); toast('Saved as a draft'); }}>Save draft</Btn></>}>
       <label className="lab">Title<input className="in" autoFocus value={ti} onChange={e => setTi(e.target.value)} /></label>
@@ -796,27 +905,39 @@ function Announce() {
   </div>;
 }
 
+/* D-268: December's teams as the parity world seats them (`WS` in parity-r2.ts: its seats are the Tiers screen's), and its
+   learners (the six who are not canceled); a team's people are those signed in of its seats. */
+const P7_SEATS = { ws_northshore: 41, ws_halemarlowe: 16, ws_redcliff: 41, ws_copperbasin: 16, ws_tidewater: 16, ws_lantern: 16, ws_fourthmeridian: 16 };
 function Learners() {
-  const { go, startMasq, started } = useC();
-  const [tab, setTab] = useState('learners'), [q, setQ] = useState(''), [tier, setTier] = useState('All tiers');
-  const L = USERS.filter(u => u.st !== 'Canceled' && (u.n + u.ws).toLowerCase().includes(q.toLowerCase()) && (tier === 'All tiers' || u.tier === tier));
-  return <div className="pg">
-    <Head t="Learners & Teams" d="Everyone enrolled in the December 2026 Cohort, with build progress. Account and billing support lives in Workspaces and Users." />
-    <Tabs v={tab} on={setTab} tabs={[['learners', 'Learners', 148], ['teams', 'Teams', 7]]} />
-    {tab === 'learners' && <><div className="row"><Find v={q} on={setQ} ph="Filter by name or team" /><Sel label="Tier" v={tier} on={setTier} opts={['All tiers', 'Agent', 'Team']} /></div>
-      <Table rows={L} onRow={u => go('user', u.id)} empty={{ ic: 'learners', t: 'No learners enrolled', b: 'Learners appear here after checkout.' }}
-        cols={[{ k: 'n', l: 'Learner', w: 'minmax(200px,1.5fr)', r: u => <div className="row nw" style={{ gap: 10 }}><span className="av">{ini(u.n)}</span><Two a={u.n} b={u.e} /></div> }, { k: 'ws', l: 'Team', w: 'minmax(140px,1fr)', hide: 'lap' }, { k: 'tier', l: 'Tier', w: '72px', r: u => <Pill v={u.tier} tone={u.tier === 'Team' ? 'warn' : 'ok'} /> }, { k: 'pr', l: 'Builds deployed', w: '160px', r: u => started ? <span className="row nw" style={{ gap: 10 }}><Bar v={u.pr} max={u.of} v2={0} /><span className="tn" style={{ minWidth: 44, textAlign: 'right', flex: 'none', whiteSpace: 'nowrap' }}>{u.pr} of {u.of}</span></span> : <span className="mu">Not started</span> }, { k: 'last', l: 'Last active', w: '128px', ns: 1 }]}
-        menu={u => [{ l: 'Open user record', fn: () => go('user', u.id) }, { l: 'Masquerade…', ic: 'masquerade', fn: () => startMasq(u) }]} /></>}
-    {tab === 'teams' && <Table rows={WS.filter(w => w.plan.startsWith('Team'))} onRow={w => go('workspace', w.id)} empty={{ ic: 'workspaces', t: 'No teams yet' }}
-      cols={[{ k: 'n', l: 'Team', w: 'minmax(180px,1.5fr)' }, { k: 'owner', l: 'Owner', w: 'minmax(120px,1fr)' }, { k: 'plan', l: 'Plan', w: '160px', hide: 'lap' }, { k: 'used', l: 'Seats', w: '160px', r: w => <span className="row nw" style={{ gap: 10 }}><Bar v={w.used} max={w.cap} fx={fixedSeats(w)} /><span className="tn" style={{ minWidth: 60, textAlign: 'right', flex: 'none', whiteSpace: 'nowrap' }}>{w.used} of {w.cap}</span></span> }, { k: 'st', l: 'Status', w: '104px', r: w => <St v={w.st} /> }]}
-      menu={w => [{ l: 'Open workspace', fn: () => go('workspace', w.id) }]} />}
+  // D-268 (R-5 Phase 7): Cohort › People, the mockup's `CohortPeople`: the cohort's roster, Teams first, with Paid, Intake, the
+  // week it is on and Last active. This reference's December has no weeks in its run (D-267), so it has no week column: a
+  // cohort with weeks shows "Week N" and each team's steps done of that week's. It replaces Learners & Teams; the export stays.
+  const { go, toast, startMasq } = useC();
+  const [tab, setTab] = useState('teams'), [q, setQ] = useState('');
+  const L = USERS.filter(u => u.st !== 'Canceled');
+  const CT = WS.map(w => { const m = L.filter(u => u.ws === w.n); const last = m.map(u => p7At(u.last)).sort((a, b) => b - a)[0]; const o = L.find(u => u.n === w.owner); return { id: w.id, n: w.n, owner: o ? o.n : 'None', in: m.length, seats: P7_SEATS[w.id], last: last ? m.find(u => p7At(u.last) === last).last : null }; });
+  const f = r => (r.n + (r.owner || '') + (r.ws || '')).toLowerCase().includes(q.toLowerCase());
+  return <div className="col">
+    <div className="row"><Tabs v={tab} on={setTab} tabs={[['teams', 'Teams', CT.length + ' of ' + P3_COH.dec26.cap], ['learners', 'Learners', L.length]]} /><Find v={q} on={setQ} ph={tab === 'teams' ? 'Find a team' : 'Find a person'} /><span className="sp" /><Btn ic="download" onClick={() => toast('Exported as CSV')}>Export</Btn></div>
+    {tab === 'teams' && <Table rows={CT.filter(f)} onRow={t => go('workspace', t.id)}
+      cols={[{ k: 'n', l: 'Team', w: 'minmax(200px,1.5fr)', r: t => <Two a={t.n} b={t.owner} /> }, { k: 'seats', l: 'People', w: '120px', r: t => <span className="tn">{t.in} of {t.seats} signed in</span> },
+        { k: 'pay', l: 'Paid', w: '140px', hide: 'lap', r: () => <St v="Paid" tone="ok" /> },
+        { k: 'intake', l: 'Intake', w: '120px', r: () => <St v="Not started" tone="off" /> },
+        { k: 'last', l: 'Last active', w: '150px', ns: 1, hide: 'lap', r: t => t.last ? <Stamp v={p7Stamp(t.last)} two /> : 'Never signed in' }]}
+      menu={t => [{ l: 'Open team', fn: () => go('workspace', t.id) }, { l: 'Read their intake', fn: () => go('cohort') }, { l: 'What they turned in', fn: () => go('cohort') }]} />}
+    {tab === 'learners' && <><Table rows={L.filter(f)} onRow={u => go('user', u.id)}
+      cols={[{ k: 'n', l: 'Learner', w: 'minmax(210px,1.5fr)', r: u => <Two a={u.n} b={u.e} /> }, { k: 'ws', l: 'Team', w: 'minmax(160px,1fr)' },
+        { k: 'role', l: 'Seat', w: '190px', hide: 'lap' }, { k: 'last', l: 'Last active', w: '150px', ns: 1, r: u => <Stamp v={p7Stamp(u.last)} two /> }]}
+      menu={u => [{ l: 'Open person', fn: () => go('user', u.id) }, { l: 'Masquerade…', ic: 'masquerade', fn: () => startMasq(u) }]} />
+      <p className="me">Showing {L.filter(f).length} of {L.length}.</p></>}
+    <p className="me">This is the cohort’s roster: who is in it and how far along they are. For a sign-in, a plan or a seat, open the person or the team.</p>
   </div>;
 }
 
 function Tiers() {
   const { mods, setMods, guard, log, toast, setDlg, ph } = useC();
   const [price, setPrice] = useState({ a: '995', t16: '4995', t41: '9995' });
-  const [req, setReq] = useState([['Kenji Watanabe', 'Agent → Team · 16 seats', '$4,000', 'Dec 9, 3:02 PM', 'Pending'], ['Jordan Hale', 'Team · 16 seats → 41 seats', '$4,000', 'Dec 9, 6:12 PM', 'Pending'], ['Rosa Delgado', 'Agent → Team · 16 seats', '$4,000', 'Dec 4, 1:30 PM', 'Approved']]);
+  const [req, setReq] = useState(TIERS_REQ0);
   const T = [['a', 'Agent Tier', '1 seat', 'per agent, per cohort', '104 licenses', '$103,480', 'For individual agents building their own AI Employees.', ['Marketing, Sales and Database AI Employees', 'System prompts, skill files and checklists', 'Resource Vault']],
     ['t16', 'Team Tier', '16 seats', 'per team, per cohort', '5 teams', '$24,975', 'For teams that want every seat building, plus the leadership modules.', ['All 15 AI Employees and weekly live builds', '16 seats', 'Team progress tracking']],
     ['t41', 'Team Tier', '41 seats', 'per team, per cohort', '2 teams', '$19,990', 'The same Team Tier, sized for larger teams.', ['All 15 AI Employees and weekly live builds', '41 seats', 'Team progress tracking']]];
@@ -832,7 +953,7 @@ function Tiers() {
         <div className="row nw" style={{ borderTop: '1px solid var(--line)', paddingTop: 12, marginTop: 'auto' }}><span className="mu">Cohort revenue</span><span className="sp" /><span className="w6 tn">{t[5]}</span></div>
       </section>)}</div>
       <Table title="Upgrade requests" rows={req} empty={{ ic: 'tiers', t: 'No upgrade requests' }}
-        cols={[{ k: 0, l: 'From', w: 'minmax(140px,1fr)', r: r => <span className="w5">{r[0]}</span> }, { k: 1, l: 'Request', w: 'minmax(180px,1.4fr)' }, { k: 2, l: 'Value', w: '80px', num: 1 }, { k: 3, l: 'Received', w: '136px', ns: 1, hide: 'lap' }, { k: 4, l: 'Status', w: '104px', r: r => <St v={r[4]} /> }]} aw="124px"
+        cols={[{ k: 0, l: 'From', w: 'minmax(140px,1fr)', r: r => <span className="w5">{r[0]}</span> }, { k: 1, l: 'Request', w: 'minmax(180px,1.4fr)' }, { k: 2, l: 'Value', w: '80px', num: 1 }, { k: 3, l: 'Received', w: '136px', ns: 1, hide: 'lap', r: x => <Stamp v={x[3]} two /> }, { k: 4, l: 'Status', w: '104px', r: r => <St v={r[4]} /> }]} aw="124px"
         primary={r => r[4] === 'Pending' ? <Btn onClick={() => guard('build', 'Approve upgrade for ' + r[0], () => setDlg({ title: 'Approve upgrade for ' + r[0] + '?', body: r[1] + '. They get an email with a checkout link for ' + r[2] + '.', cta: 'Approve and send link', yes: () => { setReq(req.map(x => x === r ? [r[0], r[1], r[2], r[3], 'Approved'] : x)); log('upgrade.approve', r[0], r[1]); toast('Approved. Checkout link sent.'); } }))}>Approve</Btn> : null}
         menu={r => [{ l: 'Decline', d: 1, g: 1, fn: () => guard('build', 'Decline upgrade', () => toast('Declined')) }]} />
       <Card t="Access matrix" sub="Click an Agent cell to include or gate a module. Team Tier always includes everything." pad={false}>
@@ -851,10 +972,10 @@ function Audit() {
   const rows = audit.filter(a => (actor === 'Any actor' || a.actor === actor) && (act === 'Any action' || a.act.startsWith(act)) && (a.tg + a.d).toLowerCase().includes(q.toLowerCase()));
   const exp = () => guard('export', 'Export audit log', () => { log('audit.export', 'Audit log', 'CSV, ' + range.toLowerCase() + ', ' + rows.length + ' rows.'); toast('Export started. The export is in the log.'); });
   return <div className="pg">
-    <Head t="Audit Log" d="Every staff action. Append-only. Times are MST (America/Phoenix)." right={<GBtn ic="download" perm="export" label="Export audit log" go={exp}>Export CSV</GBtn>} />
+    <Head t="Audit Log" d="Every staff action. Append-only." right={<GBtn ic="download" perm="export" label="Export audit log" go={exp}>Export CSV</GBtn>} />
     <div className="row"><Find v={q} on={setQ} ph="Filter target or detail" /><Sel label="Actor" v={actor} on={setActor} opts={['Any actor', ...STAFF.map(s => s.n)]} /><Sel label="Action" v={act} on={setAct} opts={['Any action', 'masquerade', 'billing', 'permission', 'module', 'tier', 'job', 'audit', 'email_log', 'incident', 'user']} /><Sel label="Date range" v={range} on={setRange} opts={['Last 24 hours', 'Last 7 days', 'Last 30 days']} /></div>
     <Table rows={rows} sel bulk={<Btn onClick={exp}>Export selected</Btn>} empty={{ ic: 'audit', t: 'No audit entries yet', b: 'Staff actions are recorded here as they happen.' }}
-      cols={[{ k: 't', l: 'Time', w: '136px', ns: 1, r: a => <span className="mo s2">{a.t}</span> }, { k: 'actor', l: 'Actor', w: '128px' }, { k: 'act', l: 'Action', w: 'minmax(210px,1.2fr)', mo: 1 }, { k: 'tg', l: 'Target', w: 'minmax(110px,.9fr)' }, { k: 'd', l: 'Detail', w: 'minmax(160px,1.6fr)', ns: 1, hide: 'lap', r: a => <span className="s2">{a.d}</span> }]} />
+      cols={[{ k: 't', l: 'Time', w: '136px', ns: 1, r: a => <span className="mo s2"><Stamp v={a.t} two /></span> }, { k: 'actor', l: 'Actor', w: '128px' }, { k: 'act', l: 'Action', w: 'minmax(210px,1.2fr)', mo: 1 }, { k: 'tg', l: 'Target', w: 'minmax(110px,.9fr)' }, { k: 'd', l: 'Detail', w: 'minmax(160px,1.6fr)', ns: 1, hide: 'lap', r: a => <span className="s2">{a.d}</span> }]} />
   </div>;
 }
 
@@ -866,7 +987,7 @@ function Roles() {
   return <div className="pg">
     <Head t="Roles & Permissions" d="Who on staff can do what. Learners, agents, and team owners never see the admin." right={<GBtn k="p" ic="plus" perm="staff" label="Invite staff" go={() => toast('Invite form opens here')}>Invite staff</GBtn>} />
     <Table title="Staff" rows={STAFF} empty={{ ic: 'roles', t: 'No staff yet' }}
-      cols={[{ k: 'n', l: 'Staff member', w: 'minmax(200px,1.4fr)', r: s => <div className="row nw" style={{ gap: 10 }}><span className="av">{ini(s.n)}</span><Two a={s.n + (s.role === role ? ' (you)' : '')} b={s.e} /></div> }, { k: 'role', l: 'Role', w: '104px', r: s => <Pill v={s.role} tone={s.role === 'Owner' ? 'ok' : ''} /> }, { k: 'last', l: 'Last sign-in', w: '136px', ns: 1 }]}
+      cols={[{ k: 'n', l: 'Staff member', w: 'minmax(200px,1.4fr)', r: s => <div className="row nw" style={{ gap: 10 }}><span className="av">{ini(s.n)}</span><Two a={s.n + (s.role === role ? ' (you)' : '')} b={s.e} /></div> }, { k: 'role', l: 'Role', w: '104px', r: s => <Pill v={s.role} tone={s.role === 'Owner' ? 'ok' : ''} /> }, { k: 'last', l: 'Last sign-in', w: '136px', ns: 1, r: x => <Stamp v={x.last} two /> }]}
       menu={s => [{ l: 'Change role…', g: 1, off: s.role === 'Owner', fn: () => guard('staff', 'Change role for ' + s.n, () => toast('Role picker opens here')) }]} />
     <Gate n={8}><Card t="Permission matrix" sub="Owner always has every permission. Locked boxes are fixed by product rules. Changes are confirmed and audit-logged." pad={false}>
       {!ph && <div className="th" style={{ gridTemplateColumns: 'minmax(0,1fr) 88px 88px 88px' }}><span>Capability</span>{ROLES.map(r => <span key={r}>{r}</span>)}</div>}
@@ -881,7 +1002,7 @@ function Health() {
   const { go, ds } = useC();
   const e = ds === 'empty';
   return <div className="pg">
-    <Head t="System Health" meta={<Pill v={e ? 'All systems normal' : '1 open incident'} tone={e ? 'ok' : 'bad'} />} d="learn.amplifiedimpact.io right now. Times are MST (America/Phoenix)." />
+    <Head t="System Health" meta={<Pill v={e ? 'All systems normal' : '1 open incident'} tone={e ? 'ok' : 'bad'} />} d="learn.amplifiedimpact.io right now." />
     <Gate n={8}>
       <div className="g4">
         <Stat l="Live sessions" v="37" sub="on /api/events" go={() => go('usage')} />
@@ -896,7 +1017,7 @@ function Health() {
       <div className="gms">
         <Card t="Needs attention" pad={false}>
           {e ? <Empty ic="check" t="Nothing needs attention" b="Failed payments, webhooks, and jobs show up here when they happen." /> :
-            [['incident', 'INC-0007', 'GHL order sync failing with 401', 'Open since Dec 9, 9:14 PM', 'Sev 2'], ['billing', null, 'Tidewater Property Co. is past due', 'Insiders · $97.00 · 2 retries left', 'Past due'], ['api', null, 'Stripe subscription.updated used all 5 attempts', 'Handler timeout after 10 s', 'Failed'], ['workspace', 'ws_halemarlowe', 'Hale & Marlowe Realty is at 15 of 16 seats', 'Team Plan · 16 seats', 'Waiting']].map((r, i) =>
+            [['incident', 'INC-0007', 'GHL order sync failing with 401', 'Open since Dec 9, 9:14 PM MT / 10:14 PM CT', 'Sev 2'], ['billing', null, 'Tidewater Property Co. is past due', 'Insiders · $97.00 · 2 retries left', 'Past due'], ['api', null, 'Stripe subscription.updated used all 5 attempts', 'Handler timeout after 10 s', 'Failed'], ['workspace', 'ws_halemarlowe', 'Hale & Marlowe Realty is at 15 of 16 seats', 'Team Plan · 16 seats', 'Waiting']].map((r, i) =>
               <div key={i} className="li"><div className="col" style={{ flex: '1 1 220px', gap: 0 }}><button className="lk el" onClick={() => go(r[0], r[1])}>{r[2]}</button><span className="me">{r[3]}</span></div><Pill v={r[4]} /></div>)}
         </Card>
         <div className="col">
@@ -909,15 +1030,21 @@ function Health() {
 }
 
 function Workspaces() {
+  // D-268 (R-5 Phase 7): People › Teams, the mockup's `TeamsPg`: today's Workspaces, an access group's team of one left out (Utah
+  // Life's agents are people here, not teams). Holds is what a team holds while live; Paying what it pays.
   const { go, startMasq } = useC();
-  const [q, setQ] = useState(''), [plan, setPlan] = useState('All plans'), [st, setSt] = useState('Any status');
-  const rows = WS.filter(w => (w.n + w.owner).toLowerCase().includes(q.toLowerCase()) && (plan === 'All plans' || w.plan.startsWith(plan)) && (st === 'Any status' || w.st === st));
+  const [q, setQ] = useState(''), [p, setP] = useState('All products');
+  const holds = w => w.st === 'Canceled' ? [] : [w.plan.split(' · ')[0]];
+  const paying = w => w.mrr === 'One-time' ? 'Paid in full' : w.st === 'Active' || w.st === 'Past due' ? w.mrr + ' a month' : '$0';
+  const rows = WS.filter(w => (w.n + w.owner).toLowerCase().includes(q.toLowerCase()) && (p === 'All products' || holds(w).includes(p)));
   return <div className="pg">
-    <Head t="Workspaces" d="Every team and solo account. Open one for members, plan, usage, billing, and staff notes." />
-    <div className="row"><Find v={q} on={setQ} ph="Filter workspace or owner" /><Sel label="Plan" v={plan} on={setPlan} opts={['All plans', 'Team Plan', 'Agent Plan', 'Insiders', 'AI Accelerator']} /><Sel label="Status" v={st} on={setSt} opts={['Any status', 'Active', 'Trialing', 'Past due', 'Canceled']} /></div>
-    <Table rows={rows} onRow={w => go('workspace', w.id)} empty={{ ic: 'workspaces', t: 'No workspaces yet', b: 'A workspace is created at checkout.' }}
-      cols={[{ k: 'n', l: 'Workspace', w: 'minmax(170px,1.3fr)', r: (w, dr) => <Two a={w.n} b={dr.drop ? w.owner + ' · ' + w.id : w.id} mo={!dr.drop} /> }, { k: 'owner', l: 'Owner', w: 'minmax(116px,.9fr)', hide: 'lap' }, { k: 'plan', l: 'Plan', w: 'minmax(140px,1.1fr)' }, { k: 'used', l: 'Seats', w: '132px', r: w => <span className="row nw" style={{ gap: 10 }}><Bar v={w.used} max={w.cap} fx={fixedSeats(w)} /><span className="tn" style={{ minWidth: 60, textAlign: 'right', flex: 'none', whiteSpace: 'nowrap' }}>{w.used} of {w.cap}</span></span> }, { k: 'st', l: 'Status', w: '96px', r: w => <St v={w.st} /> }, { k: 'last', l: 'Last activity', w: '124px', ns: 1 }]}
-      menu={w => [{ l: 'Open workspace', fn: () => go('workspace', w.id) }, { l: 'Masquerade as owner…', ic: 'masquerade', fn: () => startMasq(USERS.find(u => u.n === w.owner)) }]} />
+    <Head t="Teams" d="Every team account and what it holds." />
+    <div className="row"><Find v={q} on={setQ} ph="Find a team or its owner" /><Sel label="Product" v={p} on={setP} opts={['All products', 'AI Accelerator', 'Team Plan', 'Agent Plan', 'Insiders', 'Insiders for Agents', 'Skill Library']} /></div>
+    <Table rows={rows} onRow={w => go('workspace', w.id)} empty={{ ic: 'workspaces', t: 'No team matches' }}
+      cols={[{ k: 'n', l: 'Team', w: 'minmax(200px,1.4fr)', r: w => <Two a={w.n} b={w.owner} /> }, { k: 'p', l: 'Holds', w: 'minmax(190px,1fr)', ns: 1, r: w => <span className="row" style={{ gap: 4 }}>{holds(w).map(x => <span key={x} className={'pl' + (x === 'AI Accelerator' ? ' ok' : ' info')}>{x}</span>)}</span> },
+        { k: 'used', l: 'Seats used', w: '110px', r: w => <span className="tn">{w.used} of {w.cap}</span> }, { k: 'mrr', l: 'Paying', w: '150px', hide: 'lap', r: paying }, { k: 'st', l: 'Status', w: '104px', r: w => <St v={w.st} /> }]}
+      menu={w => [{ l: 'Open team', fn: () => go('workspace', w.id) }, ...(holds(w).includes('AI Accelerator') ? [{ l: 'See them in the cohort', fn: () => go('learners') }] : []), { l: 'Masquerade as owner…', ic: 'masquerade', fn: () => startMasq(USERS.find(u => u.n === w.owner)) }]} />
+    <p className="me">{ULA_R2.length} Utah Life agents are not listed here. <button className="lk a inl" onClick={() => go('utah')}>Utah Life</button> · <button className="lk a inl" onClick={() => go('users')}>Everyone</button></p>
   </div>;
 }
 
@@ -925,7 +1052,7 @@ function Workspace() {
   const { route, go, startMasq, guard, toast, log } = useC();
   const w = WS.find(x => x.id === route.id);
   const [tab, setTab] = useState('members');
-  const [notes, setNotes] = useState([['Imani Brooks', 'Dec 7, 3:40 PM', 'Owner asked how seats work when an agent leaves. Sent the seat reassignment guide.'], ['Connor Leiva', 'Nov 24, 10:05 AM', 'Onboarding call done. They want the leadership modules first.']]);
+  const [notes, setNotes] = useState([['Imani Brooks', 'Dec 7, 3:40 PM MT / 4:40 PM CT', 'Owner asked how seats work when an agent leaves. Sent the seat reassignment guide.'], ['Connor Leiva', 'Nov 24, 10:05 AM MT / 11:05 AM CT', 'Onboarding call done. They want the leadership modules first.']]);
   const [draft, setDraft] = useState('');
   if (!w) return <NotFound />;
   const mem = USERS.filter(u => u.ws === w.n);
@@ -942,27 +1069,33 @@ function Workspace() {
           ['Access groups', <span className="row" style={{ gap: 6 }}><Pill v="library" tone="" /><Pill v="agent" tone="" />{w.plan.startsWith('Team') && <Pill v="team" tone="" />}{w.plan === 'AI Accelerator' && <Pill v="cohort-dec-2026" tone="" />}</span>], ['Renews', w.mrr === 'One-time' ? 'One-time purchase' : 'Jan 8, 2027']]} /></Card></Gate>}
         {tab === 'usage' && <Gate><div className="g4"><Stat l="Sign-ins, 7d" v={String(w.used * 6)} /><Stat l="Lesson plays, 7d" v={String(w.used * 4)} /><Stat l="Guide views, 7d" v={String(w.used * 9)} /><Stat l="Storage" v={(w.used * 0.2).toFixed(1) + ' GB'} /></div></Gate>}
         {tab === 'billing' && <Gate><Card><div className="col"><KV rows={[['Stripe customer', <span className="mo">{w.cus}</span>], ['Subscription', <span className="mo">{w.sub}</span>], ['MRR', w.mrr], ['Last invoice', inv ? <span className="row" style={{ gap: 8 }}><span className="mo">{inv.id}</span><St v={inv.st} /></span> : '—']]} /><div><Btn onClick={() => go('billing', null, 'invoices')}>Open in Billing</Btn></div></div></Card></Gate>}
-        {tab === 'activity' && <Gate><Card>{[['Dec 10, 8:52 AM', w.owner + ' signed in'], ['Dec 10, 8:55 AM', w.owner + ' deployed Sales AI Employee'], ['Dec 8, 10:14 AM', 'A member was invited'], ['Dec 8, 9:00 AM', 'Invoice paid']].map((a, i) => <div key={i} className="tl"><div>{a[1]}</div><div className="me mo">{a[0]}</div></div>)}</Card></Gate>}
+        {tab === 'activity' && <Gate><Card>{[['Dec 10, 8:52 AM MT / 9:52 AM CT', w.owner + ' signed in'], ['Dec 10, 8:55 AM MT / 9:55 AM CT', w.owner + ' deployed Sales AI Employee'], ['Dec 8, 10:14 AM MT / 11:14 AM CT', 'A member was invited'], ['Dec 8, 9:00 AM MT / 10:00 AM CT', 'Invoice paid']].map((a, i) => <div key={i} className="tl"><div>{a[1]}</div><div className="me mo"><Stamp v={a[0]} /></div></div>)}</Card></Gate>}
       </div>
       <Card t="Staff notes" sub="Internal. Never shown to the workspace."><div className="col m">
         <textarea className="in" rows={3} aria-label="Add a note" value={draft} onChange={e => setDraft(e.target.value)} placeholder="What happened, what you told them" />
         <div><Btn disabled={!draft.trim()} onClick={() => guard('account', 'Add staff note', () => { setNotes([['You', 'Just now', draft.trim()], ...notes]); log('workspace.note_add', w.n, ''); setDraft(''); toast('Note saved'); })}>Save note</Btn></div>
-        {notes.map((n, i) => <div key={i} className="note col s"><span><span className="w5">{n[0]}</span> <span className="me">· {n[1]}</span></span><p className="s2">{n[2]}</p></div>)}
+        {notes.map((n, i) => <div key={i} className="note col s"><span><span className="w5">{n[0]}</span> <span className="me">· <Stamp v={n[1]} /></span></span><p className="s2">{n[2]}</p></div>)}
       </div></Card>
     </div>
   </div>;
 }
 
 function Users() {
-  const { go, startMasq, toast, log, guard } = useC();
-  const [q, setQ] = useState(''), [role, setRole] = useState('Any role');
-  const rows = USERS.filter(u => (u.n + u.e + u.ws).toLowerCase().includes(q.toLowerCase()) && (role === 'Any role' || u.role === role));
+  // D-268 (R-5 Phase 7): People › Everyone, the mockup's `PeoplePg`: today's Users with "Got in through" and its chips, built from
+  // who is here (each person counted once). A Utah Life agent opens Utah Life.
+  const { go, startMasq, toast } = useC();
+  const [a, setA] = useState('all'), [q, setQ] = useState('');
+  const chips = [['all', 'Everyone', P7_PEOPLE.length, null], ...P7_AUD.map(x => [x[0], x[0], P7_PEOPLE.filter(p => p.a === x[0]).length, x[1]]).filter(x => x[2])];
+  const rows = P7_PEOPLE.filter(p => (a === 'all' || p.a === a) && (p.n + p.e + p.ws).toLowerCase().includes(q.toLowerCase()));
+  const open = p => p.a === 'Utah Life' ? go('utah') : go('user', p.id);
   return <div className="pg">
-    <Head t="Users" d="Find a person by name, email, or workspace." />
-    <div className="row"><Find v={q} on={setQ} ph="Filter name, email, workspace" /><Sel label="Role" v={role} on={setRole} opts={['Any role', 'Team owner', 'Agent']} /></div>
-    <Table rows={rows} sel onRow={u => go('user', u.id)} empty={{ ic: 'users', t: 'No users yet' }} bulk={<Btn onClick={() => guard('export', 'Export users', () => { log('users.export', 'Users', 'CSV'); toast('Export started. It is in the audit log.'); })}>Export selected</Btn>}
-      cols={[{ k: 'n', l: 'User', w: 'minmax(220px,1.6fr)', r: (u, dr) => <div className="row nw" style={{ gap: 10 }}><span className="av">{ini(u.n)}</span><Two a={u.n} b={dr.drop ? u.role + ' · ' + u.e : u.e} /></div> }, { k: 'ws', l: 'Workspace', w: 'minmax(150px,1fr)' }, { k: 'role', l: 'Role', w: '104px', hide: 'lap' }, { k: 'st', l: 'Status', w: '104px', r: u => <St v={u.st} /> }, { k: 'last', l: 'Last sign-in', w: '128px', ns: 1 }]}
-      menu={u => [{ l: 'Open user', fn: () => go('user', u.id) }, { l: 'Masquerade…', ic: 'masquerade', fn: () => startMasq(u) }]} />
+    <div className="chs" role="group" aria-label="Audience">{chips.map(c => <button key={c[0]} className={'ch' + (a === c[0] ? ' on' : '')} aria-pressed={a === c[0]} onClick={() => setA(c[0])}>{c[3] && <i style={{ background: c[3] }} />}{c[1]}<span className="tn">{c[2]}</span></button>)}</div>
+    <div className="row"><Find v={q} on={setQ} ph="Find a person by name or email" /><span className="sp" /><Btn ic="download" onClick={() => toast('Export started. It is in the audit log.')}>Export</Btn></div>
+    <Table rows={rows} onRow={open} empty={{ ic: 'users', t: 'No one matches', b: 'Try another audience or fewer letters.' }}
+      cols={[{ k: 'n', l: 'Person', w: 'minmax(220px,1.5fr)', r: p => <Two a={p.n} b={p.e} /> }, { k: 'a', l: 'Got in through', w: '136px', r: p => <span className="pl aud"><i style={{ background: p7Dot(p.a) }} />{p.a}</span> },
+        { k: 'ws', l: 'Team', w: 'minmax(160px,1fr)', hide: 'lap', r: p => p.ws ? p.ws : <span className="mu">On their own</span> }, { k: 'role', l: 'Seat', w: '204px', hide: 'lap' }, { k: 'last', l: 'Last active', w: '150px', ns: 1, r: p => p.last ? <Stamp v={p7Stamp(p.last)} two /> : 'Never' }, { k: 'st', l: 'Status', w: '104px', r: p => <St v={p.st} tone={p.st === 'Invited' ? 'warn' : undefined} /> }]}
+      menu={p => [{ l: p.a === 'Utah Life' ? 'Open Utah Life' : 'Open person', fn: () => open(p) }, ...(p.a === 'AI Accelerator' ? [{ l: 'See them in the cohort', fn: () => go('learners') }] : []), ...(p.a === 'Utah Life' ? [] : [{ l: 'Masquerade…', ic: 'masquerade', fn: () => startMasq(p) }])]} />
+    <p className="me">Showing {rows.length} of {a === 'all' ? P7_PEOPLE.length : chips.find(c => c[0] === a)[2]}. This list is for the account: sign-in, plan and seat. To see how a cohort is doing, open <button className="lk a inl" onClick={() => go('learners')}>the cohort’s People tab</button>.</p>
   </div>;
 }
 
@@ -983,12 +1116,12 @@ function User() {
         <Tabs v={tab} on={setTab} tabs={[['orders', 'Orders'], ['progress', 'Progress'], ['emails', 'Emails sent'], ['activity', 'Activity']]} />
         {tab === 'orders' && <Table rows={INV.filter(i => i.c === u.ws)} empty={{ ic: 'billing', t: 'No orders for this user' }} cols={[{ k: 'id', l: 'Invoice', mo: 1, w: 'minmax(150px,1.4fr)' }, { k: 'amt', l: 'Amount', num: 1, w: '96px' }, { k: 'st', l: 'Status', w: '104px', r: i => <St v={i.st} /> }, { k: 'd', l: 'Date', w: '112px', ns: 1 }]} onRow={() => go('billing', null, 'invoices')} />}
         {tab === 'progress' && <Gate><Card pad={false}>{MODS0.filter(m => m.st === 'Published' && (u.tier === 'Team' || m.tier === 'both')).map((m, i) => <div key={m.id} className="li"><span className="el" style={{ flex: 1 }}>{m.n}</span><St v={!started ? 'Not started' : i < u.pr ? 'Deployed' : i === u.pr ? 'In progress' : 'Not started'} tone={!started ? '' : i < u.pr ? 'ok' : i === u.pr ? 'info' : ''} /></div>)}</Card></Gate>}
-        {tab === 'emails' && <Table rows={EMAILS.filter(e => e.to === u.e)} empty={{ ic: 'email', t: 'No emails sent to this user' }} cols={[{ k: 'sub', l: 'Subject', w: 'minmax(200px,2fr)' }, { k: 'tpl', l: 'Template', mo: 1, w: '136px', hide: 'lap' }, { k: 'st', l: 'Status', w: '104px', r: e => <St v={e.st} /> }, { k: 't', l: 'Sent', w: '128px', ns: 1 }]} />}
-        {tab === 'activity' && <Gate><Card>{[[u.last, 'Signed in with Google'], ['Dec 8, 2:14 PM', 'Opened the Session 2 replay'], ['Dec 2, 12:01 PM', 'Joined Session 1'], ['Nov 24, 9:30 AM', 'Account created at checkout']].map((a, i) => <div key={i} className="tl"><div>{a[1]}</div><div className="me mo">{a[0]}</div></div>)}</Card></Gate>}
+        {tab === 'emails' && <Table rows={EMAILS.filter(e => e.to === u.e)} empty={{ ic: 'email', t: 'No emails sent to this user' }} cols={[{ k: 'sub', l: 'Subject', w: 'minmax(200px,2fr)' }, { k: 'tpl', l: 'Template', mo: 1, w: '136px', hide: 'lap' }, { k: 'st', l: 'Status', w: '104px', r: e => <St v={e.st} /> }, { k: 't', l: 'Sent', w: '128px', ns: 1, r: x => <Stamp v={x.t} two /> }]} />}
+        {tab === 'activity' && <Gate><Card>{[[u.last, 'Signed in with Google'], ['Dec 8, 2:14 PM MT / 3:14 PM CT', 'Opened the Session 2 replay'], ['Dec 2, 12:01 PM MT / 1:01 PM CT', 'Joined Session 1'], ['Nov 24, 9:30 AM MT / 10:30 AM CT', 'Account created at checkout']].map((a, i) => <div key={i} className="tl"><div>{a[1]}</div><div className="me mo"><Stamp v={a[0]} /></div></div>)}</Card></Gate>}
       </div>
       <div className="col">
         <Card t="Identity"><KV rows={[['Email verified', 'Yes, Nov 24, 2026'], ['Sign-in', 'Password, Google'], ['Staff role', 'None'], ['Access groups', <span className="row" style={{ gap: 6 }}><Pill v="library" tone="" /><Pill v="agent" tone="" />{u.tier === 'Team' && <Pill v="team" tone="" />}</span>]]} /></Card>
-        <Card t="Notes" sub="Internal. Never shown to the user."><div className="note col s"><span><span className="w5">Imani Brooks</span> <span className="me">· Dec 7, 3:40 PM</span></span><p className="s2">Prefers email over calls. Mornings MST.</p></div></Card>
+        <Card t="Notes" sub="Internal. Never shown to the user."><div className="note col s"><span><span className="w5">Imani Brooks</span> <span className="me">· <Stamp v="Dec 7, 3:40 PM MT / 4:40 PM CT" /></span></span><p className="s2">Prefers email over calls. Mornings MT.</p></div></Card>
       </div>
     </div>
   </div>;
@@ -1005,8 +1138,8 @@ function Masquerade() {
           {masq ? <Card t="Active session" right={<Pill v={fmt(masq.left) + ' left'} tone="warn" />}><div className="col"><KV rows={[['Signed in as', masq.u.n + ' · ' + masq.u.ws], ['Reason', masq.reason], ['Time granted', masq.granted / 60 + ' of 60 minutes']]} /><div className="row"><Btn onClick={() => go('as')}>Open learner view</Btn><Btn k="d" onClick={() => endMasq('Exited by staff')}>Exit masquerade</Btn></div></div></Card>
             : can('masq') ? <Card t="Start a session"><div className="col m"><div className="row"><select className="in" style={{ flex: '1 1 240px' }} aria-label="User" value={pick} onChange={e => setPick(e.target.value)}>{USERS.map(u => <option key={u.id} value={u.id}>{u.n} · {u.ws}</option>)}</select><Btn k="p" ic="masquerade" onClick={() => startMasq(USERS.find(u => u.id === pick))}>Masquerade…</Btn></div><p className="me">You will be asked for a reason. You can also start from any user or workspace record.</p></div></Card>
               : <Card t="Start a session"><div className="row nw" style={{ alignItems: 'flex-start' }}><I n="lock" /><p className="s2">Your role ({role}) can't start masquerade. Ask an Owner or Admin, or send them the user record.</p></div></Card>}
-          <Table title="Recent sessions" empty={{ ic: 'masquerade', t: 'No masquerade sessions yet' }} rows={[['Avery Stone', 'Sam Whitlock', 'Customer cannot see the Session 2 replay.', 'Dec 9, 9:25 PM', '6 min', 'Exited by staff'], ['Avery Stone', 'Jordan Hale', 'Checking seat invite flow after upgrade request.', 'Dec 8, 2:02 PM', '15 min', 'Expired'], ['Connor Leiva', 'Elena Vargas', 'Verifying Week 2 step order on her account.', 'Dec 6, 4:18 PM', '11 min', 'Exited by staff']]}
-            cols={[{ k: 1, l: 'As user', w: 'minmax(120px,1fr)', r: r => <Two a={r[1]} b={'by ' + r[0]} /> }, { k: 2, l: 'Reason', w: 'minmax(160px,2fr)', ns: 1 }, { k: 3, l: 'Started', w: '128px', ns: 1, hide: 'lap' }, { k: 4, l: 'Length', w: '64px', num: 1 }, { k: 5, l: 'Ended', w: '120px', r: (r, dr) => dr.drop ? <div className="col" style={{ gap: 0 }}><span className="el">{r[5]}</span><span className="me el">{r[3]}</span></div> : r[5] }]} />
+          <Table title="Recent sessions" empty={{ ic: 'masquerade', t: 'No masquerade sessions yet' }} rows={[['Avery Stone', 'Sam Whitlock', 'Customer cannot see the Session 2 replay.', 'Dec 9, 9:25 PM MT / 10:25 PM CT', '6 min', 'Exited by staff'], ['Avery Stone', 'Jordan Hale', 'Checking seat invite flow after upgrade request.', 'Dec 8, 2:02 PM MT / 3:02 PM CT', '15 min', 'Expired'], ['Connor Leiva', 'Elena Vargas', 'Verifying Week 2 step order on her account.', 'Dec 6, 4:18 PM MT / 5:18 PM CT', '11 min', 'Exited by staff']]}
+            cols={[{ k: 1, l: 'As user', w: 'minmax(120px,1fr)', r: r => <Two a={r[1]} b={'by ' + r[0]} /> }, { k: 2, l: 'Reason', w: 'minmax(160px,2fr)', ns: 1 }, { k: 3, l: 'Started', w: '128px', ns: 1, hide: 'lap', r: x => <Stamp v={x[3]} two /> }, { k: 4, l: 'Length', w: '64px', num: 1 }, { k: 5, l: 'Ended', w: '120px', r: (r, dr) => dr.drop ? <div className="col" style={{ gap: 0 }}><span className="el">{r[5]}</span><span className="me el">{r[3]}</span></div> : r[5] }]} />
         </div>
         <div className="col">
           <Card t="Rules for every session" pad={false}>{['A written reason is required to start.', '15 minutes. Each extension adds 15 and needs a new reason. 60 minutes is the maximum.', 'A banner stays on screen with the countdown and an Exit control.', 'Every write is blocked: edits, publishes, refunds, exports, retries, notes.', 'Start, stop, extend, and every blocked attempt go to the audit log.'].map((t, i) => <div key={i} className="li" style={{ alignItems: 'flex-start' }}><span className="me tn" style={{ width: 12, paddingTop: 2 }}>{i + 1}</span><span style={{ flex: 1 }}>{t}</span></div>)}</Card>
@@ -1021,7 +1154,7 @@ function LearnerView() {
   if (!masq) return <div className="pg"><div className="cd"><Empty ic="masquerade" t="No masquerade session is active" b="Start one from a user or workspace record." cta="Go to Masquerade" on={() => go('masquerade')} /></div></div>;
   return <div className="pg">
     <Head t={'Good morning, ' + masq.u.n.split(' ')[0]} d={'The learner portal as ' + masq.u.n + ' sees it. Learner screens are outside this mockup, so this page is a stand-in.'} right={<Btn onClick={() => go('user', masq.u.id)}>Back to user record</Btn>} />
-    <div className="g2"><Card t="Your builds"><div className="row nw"><Bar v={masq.u.pr} max={masq.u.of} v2={0} /><span className="tn">{masq.u.pr} of {masq.u.of} deployed</span></div></Card><Card t="Next live build"><span>Session 3 · Wed, Dec 16 · 12:00 PM MST</span></Card></div>
+    <div className="g2"><Card t="Your builds"><div className="row nw"><Bar v={masq.u.pr} max={masq.u.of} v2={0} /><span className="tn">{masq.u.pr} of {masq.u.of} deployed</span></div></Card><Card t="Next live build"><span>Session 3 · Wed, Dec 16 · 12:00 PM MT / 1:00 PM CT</span></Card></div>
     <Card t="Try a blocked action"><div className="col m"><p className="s2">Admin tools stay visible during a session, with a lock. Using one shows the block and logs the attempt.</p><div><Btn onClick={() => go('billing', null, 'invoices')}>Go to invoices</Btn></div></div></Card>
   </div>;
 }
@@ -1045,10 +1178,10 @@ function Billing({ part }) {
     {tab === 'subs' && <Table rows={WS.filter(w => w.sub !== '—')} empty={{ ic: 'billing', t: 'No subscriptions yet' }} cols={[{ k: 'sub', l: 'Subscription', mo: 1, w: 'minmax(170px,1.2fr)' }, { k: 'n', l: 'Workspace', w: 'minmax(150px,1fr)' }, { k: 'plan', l: 'Plan', w: 'minmax(150px,1fr)', hide: 'lap' }, { k: 'mrr', l: 'MRR', w: '96px', num: 1 }, { k: 'st', l: 'Status', w: '104px', r: w => <St v={w.st} /> }]} onRow={w => go('workspace', w.id)} />}
     {tab === 'invoices' && <Table rows={INV} empty={{ ic: 'billing', t: 'No invoices yet' }} cols={[{ k: 'id', l: 'Invoice', mo: 1, w: 'minmax(150px,1.2fr)' }, { k: 'c', l: 'Customer', w: 'minmax(150px,1.2fr)' }, { k: 'card', l: 'Payment method', w: 'minmax(140px,1fr)', hide: 'lap' }, { k: 'amt', l: 'Amount', w: '96px', num: 1 }, { k: 'st', l: 'Status', w: '104px', r: i => <St v={i.st} /> }, { k: 'd', l: 'Date', w: '104px', ns: 1 }]}
       menu={i => [{ l: 'Open customer', fn: () => go('workspace', WS.find(w => w.n === i.c).id) }, ...(i.st === 'Paid' ? ['-', { l: 'Refund…', d: !ro, g: 1, off: ro, fn: () => refund(i) }] : []), ...(i.st === 'Open' || i.st === 'Failed' ? ['-', { l: 'Void invoice…', d: !ro, g: 1, off: ro, fn: () => voidI(i) }] : [])]} />}
-    {tab === 'failed' && <Table empty={{ ic: 'check', t: 'No failed payments' }} rows={[['Tidewater Property Co.', '$97.00', 'card_declined: insufficient_funds', '2 of 4', 'Dec 11, 9:00 AM'], ['Hale & Marlowe Realty', '$695.00', 'authentication_required', '1 of 4', 'Dec 11, 8:00 AM'], ['Copper Basin Realty', '$3,750.00', 'card_declined: do_not_honor', '1 of 4', 'Dec 12, 12:00 PM']]}
-      cols={[{ k: 0, l: 'Customer', w: 'minmax(170px,1.2fr)', r: r => <span className="w5">{r[0]}</span> }, { k: 2, l: 'Decline reason', mo: 1, w: 'minmax(200px,1.6fr)' }, { k: 1, l: 'Amount', w: '96px', num: 1 }, { k: 3, l: 'Attempts', w: '80px' }, { k: 4, l: 'Next retry', w: '136px', ns: 1 }]}
+    {tab === 'failed' && <Table empty={{ ic: 'check', t: 'No failed payments' }} rows={[['Tidewater Property Co.', '$97.00', 'card_declined: insufficient_funds', '2 of 4', 'Dec 11, 9:00 AM MT / 10:00 AM CT'], ['Hale & Marlowe Realty', '$695.00', 'authentication_required', '1 of 4', 'Dec 11, 8:00 AM MT / 9:00 AM CT'], ['Copper Basin Realty', '$3,750.00', 'card_declined: do_not_honor', '1 of 4', 'Dec 12, 12:00 PM MT / 1:00 PM CT']]}
+      cols={[{ k: 0, l: 'Customer', w: 'minmax(170px,1.2fr)', r: r => <span className="w5">{r[0]}</span> }, { k: 2, l: 'Decline reason', mo: 1, w: 'minmax(200px,1.6fr)' }, { k: 1, l: 'Amount', w: '96px', num: 1 }, { k: 3, l: 'Attempts', w: '80px' }, { k: 4, l: 'Next retry', w: '136px', ns: 1, r: x => <Stamp v={x[4]} two /> }]}
       menu={r => [{ l: 'Open customer', fn: () => go('workspace', WS.find(w => w.n === r[0]).id) }, { l: 'Open email log', fn: () => go('email') }]} />}
-    {tab === 'refunds' && <Table empty={{ ic: 'billing', t: 'No refunds yet' }} rows={[['re_3QxK5fFm70', 'in_1QxK5fFm0270', '$695.00', 'Canceled inside trial window', 'Connor Leiva', 'Nov 1, 4:44 PM']]} cols={[{ k: 0, l: 'Refund', mo: 1, w: 'minmax(120px,1fr)' }, { k: 1, l: 'Invoice', mo: 1, w: 'minmax(140px,1fr)', hide: 'lap' }, { k: 3, l: 'Reason', w: 'minmax(180px,1.6fr)' }, { k: 4, l: 'By', w: '120px' }, { k: 2, l: 'Amount', w: '96px', num: 1 }, { k: 5, l: 'When', w: '128px', ns: 1 }]} />}
+    {tab === 'refunds' && <Table empty={{ ic: 'billing', t: 'No refunds yet' }} rows={[['re_3QxK5fFm70', 'in_1QxK5fFm0270', '$695.00', 'Canceled inside trial window', 'Connor Leiva', 'Nov 1, 4:44 PM MT / 5:44 PM CT']]} cols={[{ k: 0, l: 'Refund', mo: 1, w: 'minmax(120px,1fr)' }, { k: 1, l: 'Invoice', mo: 1, w: 'minmax(140px,1fr)', hide: 'lap' }, { k: 3, l: 'Reason', w: 'minmax(180px,1.6fr)' }, { k: 4, l: 'By', w: '120px' }, { k: 2, l: 'Amount', w: '96px', num: 1 }, { k: 5, l: 'When', w: '128px', ns: 1, r: x => <Stamp v={x[5]} two /> }]} />}
   </div>;
 }
 
@@ -1079,7 +1212,7 @@ function Api() {
     {tab === 'endpoints' && <Table rows={ENDPOINTS} empty={{ ic: 'api', t: 'No requests in this window' }} cols={[{ k: 'p', l: 'Endpoint', mo: 1, w: 'minmax(220px,2fr)' }, { k: 'req', l: 'Requests', num: 1, ns: 1, w: '88px' }, { k: 'p50', l: 'p50', num: 1, ns: 1, w: '80px' }, { k: 'p95', l: 'p95', num: 1, ns: 1, w: '80px' }, { k: 'er', l: 'Error rate', w: '136px', r: e => <span className="row nw"><span className="tn" style={{ width: 40 }}>{e.er.toFixed(1)}%</span>{e.er >= 2 && <Pill v={e.er >= 5 ? 'High' : 'Elevated'} tone={e.er >= 5 ? 'bad' : 'warn'} />}</span> }]} />}
     {tab === 'hooks' && <><div className="row"><Sel label="Source" v={src} on={setSrc} opts={['All sources', 'Stripe', 'GoHighLevel', 'Zoom']} /></div>
       <Table rows={HOOKS.filter(h => src === 'All sources' || h.src === src)} empty={{ ic: 'api', t: 'No webhook deliveries yet' }}
-        cols={[{ k: 'ev', l: 'Event', w: 'minmax(200px,1.6fr)', r: h => <Two a={<span className="mo">{h.ev}</span>} b={h.src + (h.id !== '—' ? ' · ' + h.id : '')} /> }, { k: 'st', l: 'Status', w: '128px', r: h => <St v={h.st} /> }, { k: 'att', l: 'Attempts', w: '80px' }, { k: 'next', l: 'Next attempt', w: '152px', ns: 1, hide: 'lap' }, { k: 'err', l: 'Last error', w: 'minmax(160px,1.4fr)', ns: 1, r: h => <span className="s2">{h.err}</span> }]}
+        cols={[{ k: 'ev', l: 'Event', w: 'minmax(200px,1.6fr)', r: h => <Two a={<span className="mo">{h.ev}</span>} b={h.src + (h.id !== '—' ? ' · ' + h.id : '')} /> }, { k: 'st', l: 'Status', w: '128px', r: h => <St v={h.st} /> }, { k: 'att', l: 'Attempts', w: '80px' }, { k: 'next', l: 'Next attempt', w: '152px', ns: 1, hide: 'lap', r: x => <Stamp v={x.next} two /> }, { k: 'err', l: 'Last error', w: 'minmax(160px,1.4fr)', ns: 1, r: h => <span className="s2">{h.err}</span> }]}
         menu={h => [{ l: 'Retry now…', g: 1, off: !(h.st === 'Failed' || h.st === 'Retrying'), fn: () => guard('jobs', 'Retry ' + h.ev, () => setDlg({ title: 'Retry ' + h.ev + ' for ' + h.id + '?', body: 'Sends this ' + h.src + ' delivery again now. Handlers are idempotent, so a repeat is safe.', cta: 'Retry delivery', yes: () => { log('webhook.retry', h.ev + ' ' + h.id, ''); toast('Retry queued'); } })) }, { l: 'Related incidents', fn: () => go('incidents') }]} />
       <p className="me">Payloads and signing secrets are not shown. Event IDs link a delivery to its order or user.</p></>}
   </div>;
@@ -1088,12 +1221,12 @@ function Api() {
 function Integrations() {
   const { toast } = useC();
   const L = [
-    { n: 'Stripe', use: 'Payments, subscriptions, invoices', st: 'Connected', ok: 'Dec 10, 9:18 AM', err: 'None', sec: [['Secret key', 1], ['Webhook signing secret', 1]] },
-    { n: 'GoHighLevel', use: 'CRM sync for logins and orders', st: 'Degraded', ok: 'Dec 9, 9:04 PM', err: 'Dec 10, 9:10 AM · 401 Unauthorized', sec: [['Access token', 1], ['Location ID', 1]] },
-    { n: 'Zoom', use: 'Session join links', st: 'Connected', ok: 'Dec 9, 12:00 PM', err: 'None', sec: [['OAuth client secret', 1], ['Recording webhook secret', 0]] },
-    { n: 'Google', use: 'Sign in with Google', st: 'Connected', ok: 'Dec 10, 8:52 AM', err: 'None', sec: [['OAuth client secret', 1]] },
-    { n: 'Resend', use: 'Transactional email', st: 'Connected', ok: 'Dec 10, 9:18 AM', err: 'Dec 7, 7:00 AM · 1 hard bounce', sec: [['API key', 1]] },
-    { n: 'Storage', use: 'Railway S3-compatible bucket', st: 'Connected', ok: 'Dec 10, 9:02 AM', err: 'None', sec: [['Access key', 1]] },
+    { n: 'Stripe', use: 'Payments, subscriptions, invoices', st: 'Connected', ok: 'Dec 10, 9:18 AM MT / 10:18 AM CT', err: 'None', sec: [['Secret key', 1], ['Webhook signing secret', 1]] },
+    { n: 'GoHighLevel', use: 'CRM sync for logins and orders', st: 'Degraded', ok: 'Dec 9, 9:04 PM MT / 10:04 PM CT', err: 'Dec 10, 9:10 AM MT / 10:10 AM CT · 401 Unauthorized', sec: [['Access token', 1], ['Location ID', 1]] },
+    { n: 'Zoom', use: 'Session join links', st: 'Connected', ok: 'Dec 9, 12:00 PM MT / 1:00 PM CT', err: 'None', sec: [['OAuth client secret', 1], ['Recording webhook secret', 0]] },
+    { n: 'Google', use: 'Sign in with Google', st: 'Connected', ok: 'Dec 10, 8:52 AM MT / 9:52 AM CT', err: 'None', sec: [['OAuth client secret', 1]] },
+    { n: 'Resend', use: 'Transactional email', st: 'Connected', ok: 'Dec 10, 9:18 AM MT / 10:18 AM CT', err: 'Dec 7, 7:00 AM MT / 8:00 AM CT · 1 hard bounce', sec: [['API key', 1]] },
+    { n: 'Storage', use: 'Railway S3-compatible bucket', st: 'Connected', ok: 'Dec 10, 9:02 AM MT / 10:02 AM CT', err: 'None', sec: [['Access key', 1]] },
     { n: 'GA4', use: 'Analytics on www only', st: 'Connected', ok: '—', err: '—', id: 'G-TSQ5YB5BCP', sec: [] },
     { n: 'Meta Pixel', use: 'Ads measurement on www only', st: 'Connected', ok: '—', err: '—', id: '1835170747490806', sec: [] },
   ];
@@ -1110,7 +1243,7 @@ function Deploys() {
   return <div className="pg">
     <Head t="Deploys & Commits" d="Commits on main and their Railway production deploys. Read-only." />
     <Gate n={3}><Facts items={[['Repository', <span className="mo">amplified-impact-lms</span>], ['Branch', <span className="mo">main</span>], ['Railway service', <span className="mo">web</span>], ['Environment', 'Production'], ['Live commit', <span className="row nw" style={{ gap: 8 }}><span className="mo">a3f91c2</span><St v="Live" /></span>]]} /></Gate>
-    <Table rows={DEPLOYS} empty={{ ic: 'deploys', t: 'No deploys found' }} cols={[{ k: 'm', l: 'Commit', w: 'minmax(260px,2.4fr)', r: d => <div className="row nw" style={{ gap: 12 }}><St v="" tone={TONE[d.st]} /><Two a={d.m} b={d.sha + ' · main'} mo /></div> }, { k: 'st', l: 'Deploy', w: '112px', r: d => <span className={d.st === 'Failed' ? 'w5' : ''} style={d.st === 'Failed' ? { color: 'var(--bad)' } : undefined}>{d.st}</span> }, { k: 'dur', l: 'Build', w: '72px', num: 1, ns: 1 }, { k: 'a', l: 'Author', w: '128px', hide: 'lap' }, { k: 't', l: 'Time', w: '136px', ns: 1 }]} />
+    <Table rows={DEPLOYS} empty={{ ic: 'deploys', t: 'No deploys found' }} cols={[{ k: 'm', l: 'Commit', w: 'minmax(260px,2.4fr)', r: d => <div className="row nw" style={{ gap: 12 }}><St v="" tone={TONE[d.st]} /><Two a={d.m} b={d.sha + ' · main'} mo /></div> }, { k: 'st', l: 'Deploy', w: '112px', r: d => <span className={d.st === 'Failed' ? 'w5' : ''} style={d.st === 'Failed' ? { color: 'var(--bad)' } : undefined}>{d.st}</span> }, { k: 'dur', l: 'Build', w: '72px', num: 1, ns: 1 }, { k: 'a', l: 'Author', w: '128px', hide: 'lap' }, { k: 't', l: 'Time', w: '136px', ns: 1, r: x => <Stamp v={x.t} two /> }]} />
   </div>;
 }
 
@@ -1124,7 +1257,7 @@ function Db() {
       </div></Card>
       <div className="g2">
         <Card t="Largest tables" pad={false}>{[['activity', '412 MB', '2.1M rows'], ['progress', '288 MB', '940K rows'], ['auth_sessions', '164 MB', '310K rows'], ['job_runs', '121 MB', '1.4M rows'], ['stripe_events', '96 MB', '48K rows'], ['orders', '22 MB', '3.2K rows']].map(t => <div key={t[0]} className="li"><span className="mo" style={{ flex: 1 }}>{t[0]}</span><span className="tn">{t[1]}</span><span className="tn mu" style={{ width: 80, textAlign: 'right' }}>{t[2]}</span></div>)}</Card>
-        <Card t="Migrations" sub="Drizzle" pad={false}>{[['0014_cohort_starts_at_first_build', 'Dec 2, 9:48 AM'], ['0013_course_guide_links', 'Nov 24, 4:48 PM'], ['0012_access_group_domains', 'Nov 12, 1:10 PM'], ['0011_google_identities', 'Nov 3, 9:32 AM']].map((m, i) => <div key={m[0]} className="li"><span className="mo el" style={{ flex: 1 }}>{m[0]}</span>{i === 0 && <Pill v="Latest" tone="ok" />}<span className="me" style={{ whiteSpace: 'nowrap' }}>{m[1]}</span></div>)}</Card>
+        <Card t="Migrations" sub="Drizzle" pad={false}>{[['0014_cohort_starts_at_first_build', 'Dec 2, 9:48 AM MT / 10:48 AM CT'], ['0013_course_guide_links', 'Nov 24, 4:48 PM MT / 5:48 PM CT'], ['0012_access_group_domains', 'Nov 12, 1:10 PM MT / 2:10 PM CT'], ['0011_google_identities', 'Nov 3, 9:32 AM MT / 10:32 AM CT']].map((m, i) => <div key={m[0]} className="li"><span className="mo el" style={{ flex: '1 1 160px' }}>{m[0]}</span>{i === 0 && <Pill v="Latest" tone="ok" />}<span className="me" style={{ whiteSpace: 'nowrap' }}>{m[1]}</span></div>)}</Card>
       </div>
     </Gate>
   </div>;
@@ -1149,7 +1282,7 @@ function Jobs() {
   const [run, setRun] = useState({});
   return <div className="pg">
     <Head t="Scheduled Jobs" d="Runs are keyed in job_runs, so running a job again skips anything it already sent. One scheduler holds the lock at a time." />
-    <Table rows={JOBS} empty={{ ic: 'jobs', t: 'No jobs registered' }} cols={[{ k: 'j', l: 'Job', mo: 1, w: 'minmax(180px,1.5fr)' }, { k: 'sch', l: 'Schedule', w: 'minmax(110px,1fr)' }, { k: 'st', l: 'Last result', w: '120px', r: j => <St v={run[j.j] ? 'Running' : j.st} /> }, { k: 'last', l: 'Last run', w: '136px', ns: 1 }, { k: 'dur', l: 'Duration', num: 1, ns: 1, w: '72px', hide: 'lap' }, { k: 'next', l: 'Next run', w: '136px', ns: 1 }]}
+    <Table rows={JOBS} empty={{ ic: 'jobs', t: 'No jobs registered' }} cols={[{ k: 'j', l: 'Job', mo: 1, w: 'minmax(180px,1.5fr)' }, { k: 'sch', l: 'Schedule', w: 'minmax(110px,1fr)', r: x => <Stamp v={x.sch} two /> }, { k: 'st', l: 'Last result', w: '120px', r: j => <St v={run[j.j] ? 'Running' : j.st} /> }, { k: 'last', l: 'Last run', w: '136px', ns: 1, r: x => <Stamp v={x.last} two /> }, { k: 'dur', l: 'Duration', num: 1, ns: 1, w: '72px', hide: 'lap' }, { k: 'next', l: 'Next run', w: '136px', ns: 1, r: x => <Stamp v={x.next} two /> }]}
       menu={j => [j.j === 'billing' ? { l: 'Run now is off for billing', off: 1, fn: () => {} } : { l: 'Run now…', ic: 'play', g: 1, fn: () => guard('jobs', 'Run ' + j.j, () => setDlg({ title: 'Run ' + j.j + ' now?', body: 'Starts one extra run outside the schedule (' + j.sch.toLowerCase() + '). Anything already sent is skipped.', cta: 'Run ' + j.j, yes: () => { setRun({ ...run, [j.j]: 1 }); log('job.run_now', j.j, 'Manual run.'); toast(j.j + ' started'); } })) }, ...(j.st === 'Failed' ? [{ l: 'Open incident', fn: () => go('incident', 'INC-0007') }] : [])]} />
     <p className="me">The billing job only runs on its schedule. It cannot be started by hand.</p>
   </div>;
@@ -1162,7 +1295,7 @@ function Incidents() {
     <Head t="Incidents" d="What broke, who has it, and what it is linked to." />
     <div className="row"><Sel label="Status" v={st} on={setSt} opts={['Any status', 'Open', 'Acknowledged', 'Resolved']} /></div>
     <Table rows={INCIDENTS.map(i => ({ ...i, st: inc[i.id] || i.st })).filter(i => st === 'Any status' || i.st === st)} onRow={i => go('incident', i.id)} empty={{ ic: 'check', t: 'No incidents', b: 'Failed jobs and webhooks open one automatically.' }}
-      cols={[{ k: 't', l: 'Incident', w: 'minmax(240px,2fr)', r: i => <Two a={i.t} b={i.id} mo /> }, { k: 'sev', l: 'Severity', w: '88px', r: i => <Pill v={i.sev} /> }, { k: 'st', l: 'Status', w: '128px', r: i => <St v={i.st} tone={i.st === 'Open' ? 'bad' : undefined} /> }, { k: 'own', l: 'Owner', w: '128px', hide: 'lap' }, { k: 'o', l: 'Opened', w: '128px', ns: 1 }]} />
+      cols={[{ k: 't', l: 'Incident', w: 'minmax(240px,2fr)', r: i => <Two a={i.t} b={i.id} mo /> }, { k: 'sev', l: 'Severity', w: '88px', r: i => <Pill v={i.sev} /> }, { k: 'st', l: 'Status', w: '128px', r: i => <St v={i.st} tone={i.st === 'Open' ? 'bad' : undefined} /> }, { k: 'own', l: 'Owner', w: '128px', hide: 'lap' }, { k: 'o', l: 'Opened', w: '128px', ns: 1, r: x => <Stamp v={x.o} two /> }]} />
   </div>;
 }
 function Incident() {
@@ -1173,9 +1306,9 @@ function Incident() {
   const set = s => guard('jobs', s + ' ' + i.id, () => { setInc({ ...inc, [i.id]: s }); log('incident.' + s.toLowerCase(), i.id, ''); toast(i.id + ' is ' + s.toLowerCase()); });
   return <div className="pg">
     <Head back={['incidents', 'Incidents']} t={i.t} meta={<Pill v={i.sev} />} right={<>{st === 'Open' && <GBtn perm="jobs" label={'Acknowledge ' + i.id} go={() => set('Acknowledged')}>Acknowledge</GBtn>}{st !== 'Resolved' && <GBtn k="p" perm="jobs" label={'Resolve ' + i.id} go={() => set('Resolved')}>Resolve</GBtn>}</>} />
-    <Gate n={3}><Facts items={[['Incident', <span className="mo">{i.id}</span>], ['Status', <St v={st} tone={st === 'Open' ? 'bad' : undefined} />], ['Severity', i.sev], ['Owner', i.own], ['Opened', i.o + ' MST']]} /></Gate>
+    <Gate n={3}><Facts items={[['Incident', <span className="mo">{i.id}</span>], ['Status', <St v={st} tone={st === 'Open' ? 'bad' : undefined} />], ['Severity', i.sev], ['Owner', i.own], ['Opened', i.o]]} /></Gate>
     <Gate><div className="gms">
-      <Card t="Timeline">{[...i.tl, ...(st !== i.st ? [['Just now', st + ' by you.']] : [])].map((t, k) => <div key={k} className="tl"><div>{t[1]}</div><div className="me mo">{t[0]}</div></div>)}</Card>
+      <Card t="Timeline">{[...i.tl, ...(st !== i.st ? [['Just now', st + ' by you.']] : [])].map((t, k) => <div key={k} className="tl"><div>{t[1]}</div><div className="me mo"><Stamp v={t[0]} /></div></div>)}</Card>
       <Card t="Linked" pad={false}>{i.links.map((l, k) => <div key={k} className="li"><I n={l[0]} /><button className="lk" style={{ flex: 1 }} onClick={() => go(l[0], null, l[0] === 'api' ? 'hooks' : null)}>{l[1]}</button><I n="chev" /></div>)}</Card>
     </div></Gate>
   </div>;
@@ -1192,16 +1325,16 @@ function Email() {
   const bo = rows.filter(e => e.st === 'Bounced').length, cp = rows.filter(e => e.st === 'Complained').length, op = got.filter(e => e.op > 0).length, cl = got.filter(e => e.cl > 0).length;
   const pc = (n, d) => d ? Math.round(n / d * 100) + '%' : '—';
   return <div className="pg">
-    <Head t="Email Log" d="Every transactional email and notification sent through Resend. Times are MST (America/Phoenix)." right={<GBtn ic="download" perm="export" label="Export email log" go={exp}>Export CSV</GBtn>} />
+    <Head t="Email Log" d="Every transactional email and notification sent through Resend." right={<GBtn ic="download" perm="export" label="Export email log" go={exp}>Export CSV</GBtn>} />
     <div className="row"><Find v={q} on={setQ} ph="Filter recipient or subject" /><Sel label="Template" v={tpl} on={setTpl} opts={['Any template', ...new Set(EMAILS.map(e => e.tpl))]} /><Sel label="Status" v={st} on={setSt} opts={['Any status', 'Sent', 'Delivered', 'Delayed', 'Bounced', 'Complained', 'Failed', 'Skipped']} /></div>
     <Gate n={3}><div className="g5"><Stat l="Sent" v={String(sent)} sub="Last 180 days" /><Stat l="Delivered" v={pc(got.length, sent)} sub={got.length + ' of ' + sent + ' sent'} /><Stat l="Bounced" v={String(bo)} sub={(sent ? pc(bo, sent) + ' of sent' : 'None sent') + (cp ? ' · ' + cp + (cp === 1 ? ' complaint' : ' complaints') : '')} tone={cp || bo / sent >= 0.04 ? 'bad' : null} /><Stat l="Unique opens" v={pc(op, got.length)} sub={op + ' of ' + got.length + ' delivered'} /><Stat l="Unique clicks" v={pc(cl, got.length)} sub={cl + ' of ' + got.length + ' delivered'} /></div></Gate>
     <Table rows={rows} sel onRow={setOpen} bulk={<Btn onClick={exp}>Export selected</Btn>} empty={{ ic: 'email', t: 'No emails sent yet' }}
-      cols={[{ k: 'sub', l: 'Email', w: 'minmax(260px,2fr)', r: e => <Two a={e.sub} b={e.to} mo /> }, { k: 'tpl', l: 'Template', mo: 1, w: '160px', hide: 'lap' }, { k: 'st', l: 'Status', w: '104px', r: e => <St v={e.st} /> }, { k: 'op', l: 'Opens', num: 1, w: '72px' }, { k: 'cl', l: 'Clicks', num: 1, w: '72px' }, { k: 't', l: 'Sent', w: '128px', ns: 1 }]} />
+      cols={[{ k: 'sub', l: 'Email', w: 'minmax(260px,2fr)', r: e => <Two a={e.sub} b={e.to} mo /> }, { k: 'tpl', l: 'Template', mo: 1, w: '160px', hide: 'lap' }, { k: 'st', l: 'Status', w: '104px', r: e => <St v={e.st} /> }, { k: 'op', l: 'Opens', num: 1, w: '72px' }, { k: 'cl', l: 'Clicks', num: 1, w: '72px' }, { k: 't', l: 'Sent', w: '128px', ns: 1, r: x => <Stamp v={x.t} two /> }]} />
     {open && <Modal title={open.sub} onClose={() => setOpen(null)} foot={<Btn k="p" onClick={() => setOpen(null)}>Done</Btn>}>
-      <KV rows={[['To', <span className="mo">{open.to}</span>], ['From', 'Amplified Impact'], ['Template', <span className="mo">{open.tpl}</span>], ['Provider', 'Resend'], ['Status', <St v={open.st} />], ['Sent', open.t + ' MST'],
-        ...(open.dl ? [['Delivered', open.dl + ' MST']] : []), ...(open.br ? [['Bounce', open.br]] : []),
-        ['Opens', String(open.op)], ...(open.op ? [['First opened', open.fo + ' MST'], ['Last opened', open.lo + ' MST']] : []),
-        ['Clicks', String(open.cl)], ...(open.cl ? [['First clicked', open.fc + ' MST'], ['Last clicked', open.lc + ' MST']] : []), ...(open.ln ? [['Last link clicked', <span className="mo">{open.ln}</span>]] : [])]} />
+      <KV rows={[['To', <span className="mo">{open.to}</span>], ['From', 'Amplified Impact'], ['Template', <span className="mo">{open.tpl}</span>], ['Provider', 'Resend'], ['Status', <St v={open.st} />], ['Sent', open.t],
+        ...(open.dl ? [['Delivered', open.dl]] : []), ...(open.br ? [['Bounce', open.br]] : []),
+        ['Opens', String(open.op)], ...(open.op ? [['First opened', open.fo], ['Last opened', open.lo]] : []),
+        ['Clicks', String(open.cl)], ...(open.cl ? [['First clicked', open.fc], ['Last clicked', open.lc]] : []), ...(open.ln ? [['Last link clicked', <span className="mo">{open.ln}</span>]] : [])]} />
       <p className="me">The log keeps the subject and delivery events. The message body is not stored here.</p>
     </Modal>}
   </div>;
@@ -1223,14 +1356,14 @@ function Denied({ what }) {
 const SOLO = { Overview: 1, Program: 1, Cohort: 1, People: 1, Revenue: 1 };
 const AREAS = {
   program: [['curriculum', 'Curriculum'], ['settings', 'Course Settings'], ['vault', 'Resource Vault']],
-  cohort: [['overview', 'Overview'], ['schedule', 'Schedule'], ['people', 'People'], ['community', 'Community'], ['announcements', 'Announcements'], ['settings', 'Settings']],
-  people: [['everyone', 'Everyone'], ['teams', 'Teams'], ['masquerade', 'Masquerade']],
+  cohort: [['overview', 'Overview'], ['schedule', 'Schedule'], ['people', 'People'], ['submissions', 'Submissions'], ['community', 'Community'], ['announcements', 'Announcements'], ['settings', 'Settings']],
+  people: [['everyone', 'Everyone'], ['teams', 'Teams'], ['utah', 'Utah Life'], ['masquerade', 'Masquerade']],
   revenue: [['summary', 'Summary'], ['payments', 'Payments'], ['plans', 'Plans & Upgrades'], ['usage', 'Usage']],
 };
 const AREA_TABS = Object.fromEntries(Object.entries(AREAS).map(([k, v]) => [k, v.map(t => t[0])]));
 /* yesterday's page names still work: each one is a tab now */
 const ALIAS = { curriculum: ['program', 'curriculum'], course: ['program', 'settings'], vault: ['program', 'vault'], cohorts: ['cohort', 'schedule'], cohortov: ['cohort', 'overview'], cohortset: ['cohort', 'settings'], learners: ['cohort', 'people'], community: ['cohort', 'community'], announce: ['cohort', 'announcements'],
-  users: ['people', 'everyone'], workspaces: ['people', 'teams'], masquerade: ['people', 'masquerade'], billing: ['revenue', 'summary'], payments: ['revenue', 'payments'], tiers: ['revenue', 'plans'], usage: ['revenue', 'usage'] };
+  users: ['people', 'everyone'], workspaces: ['people', 'teams'], utah: ['people', 'utah'], masquerade: ['people', 'masquerade'], billing: ['revenue', 'summary'], payments: ['revenue', 'payments'], tiers: ['revenue', 'plans'], usage: ['revenue', 'usage'] };
 const routeOf = (s, id, tab) => ALIAS[s] ? { s: ALIAS[s][0], tab: ALIAS[s][1], sub: tab, id } : AREA_TABS[s] ? (AREA_TABS[s].includes(tab) ? { s, tab, id } : { s, tab: AREA_TABS[s][0], sub: tab, id }) : { s, id, tab };
 const aliasOf = r => Object.keys(ALIAS).find(k => ALIAS[k][0] === r.s && ALIAS[k][1] === r.tab);
 /* the cohorts that exist. "New cohort…" arrives with the new-cohort page (Phase 3) */
@@ -1252,9 +1385,9 @@ function Area({ k, t, meta, d, right, counts = {}, children }) {
 /* a tab whose page is the app's own (Course settings, D-174; Community, D-238): drawn there, not in this reference */
 const OffRef = ({ what }) => <div className="cd"><Empty ic="file" t={what} b="This tab's page is the app's own and is not drawn in this reference." /></div>;
 function ProgramArea() {
-  const { mods } = useC();
-  return <Area k="program" t={<span className="row nw" style={{ gap: 10 }}><PTile />Amplified AI Accelerator</span>} meta={<Pill v="Program" tone="" />} d="What you teach. A week is built once here, and every cohort that runs it gets the same week on its own dates." counts={{ curriculum: mods.length }}>
-    {tab => tab === 'settings' ? <OffRef what="Course Settings" /> : tab === 'vault' ? <Vault /> : <Curriculum />}</Area>;
+  // D-265 (R-5 Phase 6): Curriculum is the program's weeks (`ProgramCurriculum`) and Course Settings is drawn (`CourseSet`).
+  return <Area k="program" t={<span className="row nw" style={{ gap: 10 }}><PTile />Amplified AI Accelerator</span>} meta={<Pill v="Program" tone="" />} d="What you teach. A week is built once here, and every cohort that runs it gets the same week on its own dates." counts={{ curriculum: P6_LIB.length }}>
+    {tab => tab === 'settings' ? <CourseSet /> : tab === 'vault' ? <Vault /> : <ProgramCurriculum />}</Area>;
 }
 function CohortArea() {
   // Schedule counts the cohort's sessions; People its teams, as Learners & Teams' own Teams tab does (7). D-255: the head's status
@@ -1264,16 +1397,141 @@ function CohortArea() {
   return <Area k="cohort" t={<CohortPick />} meta={<St v={c.st} />} d={p3Line(c)}
     right={<><Btn ic="eye" onClick={() => toast('Opens the staff preview of this cohort')}>Preview</Btn><Menu items={[{ l: 'New cohort…', fn: () => go('newcohort') }, { l: 'All settings', fn: () => go('cohortset') }]} /></>}
     counts={{ schedule: c.ses.length, people: 7 }}>
-    {tab => tab === 'people' ? <Learners /> : tab === 'community' ? <OffRef what="Community" /> : tab === 'announcements' ? <Announce /> : tab === 'schedule' ? <CohortSchedule /> : tab === 'settings' ? <CohortSettings /> : <CohortOverview />}</Area>;
+    {tab => tab === 'people' ? <Learners /> : tab === 'submissions' ? <OffRef what="Submissions" /> : tab === 'community' ? <OffRef what="Community" /> : tab === 'announcements' ? <Announce /> : tab === 'schedule' ? <CohortSchedule /> : tab === 'settings' ? <CohortSettings /> : <CohortOverview />}</Area>;
 }
 function PeopleArea() {
-  return <Area k="people" t="People" d="Everyone with a sign-in, across every product. Each person is counted once, under how they got in.">
-    {tab => tab === 'teams' ? <Workspaces /> : tab === 'masquerade' ? <Masquerade /> : <Users />}</Area>;
+  // R-5 audit (D-267): Utah Life, the access group's own tab, counts its agents (the mockup's PeopleArea "utah").
+  // D-268 (R-5 Phase 7): Everyone counts each person once (P7_PEOPLE), Teams the teams it lists (WS).
+  return <Area k="people" t="People" d="Everyone with a sign-in, across every product. Each person is counted once, under how they got in." counts={{ everyone: P7_PEOPLE.length, teams: WS.length, utah: ULA_R2.length }}>
+    {tab => tab === 'teams' ? <Workspaces /> : tab === 'utah' ? <Groups /> : tab === 'masquerade' ? <Masquerade /> : <Users />}</Area>;
+}
+/* ---------- R-5 audit (D-267): People › Utah Life, read-only (the mockup's `Groups`, handoff/admin-mockup/ia-screens.jsx,
+   as Connor asked for it: the description, Find and the Agents table, each agent's line over their address and when they
+   were last active, or "Invite pending"; a row opens the person). Its facts, cards, Export and the two access actions are
+   Phase 7's. The mockup's own masked addresses. ---------- */
+const ULA_R2 = [['a•••••@liveutah.com', 'Dec 10, 8:02 AM MT / 9:02 AM CT'], ['c•••@liveutah.com', 'Dec 9, 5:47 PM MT / 6:47 PM CT'], ['j••••••@liveutah.com', 'Dec 8, 11:20 AM MT / 12:20 PM CT'], ['k••••@liveutah.com', 'Invite pending'], ['m••••@liveutah.com', 'Dec 7, 2:36 PM MT / 3:36 PM CT'], ['r•••••••@liveutah.com', 'Dec 6, 9:11 AM MT / 10:11 AM CT'], ['s•••@liveutah.com', 'Dec 4, 4:05 PM MT / 5:05 PM CT'], ['t••••••@liveutah.com', 'Dec 3, 10:30 AM MT / 11:30 AM CT']];
+/* ---------- D-268 (R-5 Phase 7): People. Every time is "12:00 PM MT / 1:00 PM CT" (a mock stamp is Mountain's, 2026). ---------- */
+const p7At = s => Date.parse(s.replace(/ MT \/.*$/, '').replace(/^([A-Z][a-z]{2} \d{1,2}), /, '$1, 2026 ') + ' GMT-0700');
+const p7Stamp = s => s.includes(' MT / ') ? s : s.split(', ')[0] + ', ' + mtCt(p7At(s));
+/* how each person got in: their team's plan (the Console's label), else Utah Life; one square each, in the R2 tokens */
+const P7_AUD = [['AI Accelerator', 'var(--for)'], ['Team Plan', '#2E9A63'], ['Agent Plan', '#6FD3A5'], ['Insiders', '#3B74D6'], ['Utah Life', '#9AA39E']];
+const p7Plan = ws => (WS.find(w => w.n === ws) || { plan: '' }).plan.split(' · ')[0];
+const p7Dot = a => (P7_AUD.find(x => x[0] === a) || [a, '#9AA39E'])[1];
+const P7_PEOPLE = [...USERS.map(u => ({ ...u, a: p7Plan(u.ws) })), ...ULA_R2.map(([e, last], i) => ({ id: 'u_ul' + (i + 1), n: 'Utah Life agent', e, ws: '', role: 'Agent', last: last === 'Invite pending' ? null : last, st: last === 'Invite pending' ? 'Invited' : 'Active', a: 'Utah Life' }))];
+/* Utah Life's agents beyond D-267's two columns: first sign-in and skills opened (the mockup's ULA), and its Most opened */
+const P7_UL_MORE = { 'a•••••@liveutah.com': ['Nov 12', 9], 'c•••@liveutah.com': ['Nov 12', 14], 'j••••••@liveutah.com': ['Nov 12', 4], 'k••••@liveutah.com': ['Never', 0], 'm••••@liveutah.com': ['Nov 12', 6], 'r•••••••@liveutah.com': ['Nov 13', 3], 's•••@liveutah.com': ['Nov 13', 2], 't••••••@liveutah.com': ['Nov 14', 1] };
+const P7_MOST = [['Appointment Follow-Up', 22], ['Repair Request Response', 19], ['Listing Description Writer', 11], ['Speed to Lead Reply', 7]];
+function Groups() {
+  // D-268 (R-5 Phase 7): the rest of the mockup's `Groups`: its facts, the Agents table's first sign-in and skills opened, what they
+  // can open, what they open most, where they are counted, Export, and the menu's two writes (Owner and Admin, confirmed, audited).
+  const { go, guard, toast, setDlg, log } = useC();
+  const [q, setQ] = useState('');
+  const signed = ULA_R2.filter(r => r[1] !== 'Invite pending');
+  const rows = ULA_R2.filter(r => r[0].includes(q.toLowerCase()));
+  const toTable = () => {};
+  return <div className="pg">
+    <Head t="Utah Life" meta={<Pill v="Access group" tone="" />} d="Agents with a liveutah.com address get the Agent Plan’s skills at no charge. They are counted here: not in a cohort, not as teams, and not in revenue."
+      right={<><Btn ic="download" onClick={() => toast('Export started. It is in the audit log.')}>Export</Btn><Menu items={[{ l: 'Add an address outside the domain…', g: 1, fn: () => guard('account', 'Add an address', () => toast('Address added')) }, '-', { l: 'End access…', d: 1, g: 1, fn: () => guard('account', 'End Utah Life access', () => setDlg({ title: 'End Utah Life access?', body: ULA_R2.length + ' agents lose the Agent Plan’s skills right away. Their accounts stay, with nothing to open.', cta: 'End access', danger: 1, needReason: 1, yes: r => { log('access_group.end', 'Utah Life', r); toast('Access ended'); } })) }]} /></>} />
+    <div className="p7f"><LFacts items={[['Agents signed in', String(signed.length), toTable], ['Active, last 30 days', String(signed.length), toTable], ['Gets', 'Agent Plan skills, free', 'course'], ['Who qualifies', 'A verified @liveutah.com address'], ['Since', 'Thu, Nov 12, 2026'], ['Ends', 'No end date']]} /></div>
+    <div className="gms">
+      <div className="col">
+        <div className="row"><Find v={q} on={setQ} ph="Find an agent by email" /></div>
+        <Table title="Agents" rows={rows} onRow={() => go('user', 'u_1042')}
+          cols={[{ k: 0, l: 'Agent', w: 'minmax(200px,1.5fr)', r: r => <Two a="Utah Life agent" b={r[0]} /> }, { k: 2, l: 'First sign-in', w: '120px', ns: 1, r: r => P7_UL_MORE[r[0]][0] }, { k: 1, l: 'Last active', w: '170px', ns: 1, r: r => <Stamp v={r[1]} two /> }, { k: 3, l: 'Skills opened', w: '110px', num: 1, r: r => P7_UL_MORE[r[0]][1] }]} />
+        <p className="me">Showing {rows.length} of {ULA_R2.length}.</p>
+      </div>
+      <div className="col">
+        <Card t="What They Can Open"><div className="col m">
+          <div className="row nw" style={{ gap: 10 }}><span className="mt"><I n="check" /></span><span className="col" style={{ gap: 0 }}><span className="w5">The Agent Plan’s skills</span><span className="me">Every agent skill, and each new one as it is released</span></span></div>
+          <div className="row nw" style={{ gap: 10 }}><span className="mt off"><I n="lock" /></span><span className="col" style={{ gap: 0 }}><span className="w5">Not the Accelerator, not team skills</span><span className="me">A locked skill says “Not included with Utah Life access”</span></span></div>
+          <button className="lk a" style={{ alignSelf: 'flex-start' }} onClick={() => go('course')}>Change that line in Words</button></div></Card>
+        <Card t="Most Opened" sub="Last 30 days"><div className="col m">{P7_MOST.map(x => <div key={x[0]} className="rdy" style={{ cursor: 'default' }}><span className="el" style={{ flex: '0 0 176px' }}>{x[0]}</span><Bar v={x[1]} max={P7_MOST[0][1]} v2={0} /><span className="tn w5 rdn" style={{ minWidth: 24 }}>{x[1]}</span></div>)}</div></Card>
+        <Card t="Where They Are Counted"><div className="kvs"><KV rows={[['A cohort', 'Never. They are not in one.'], ['Teams', 'Never. Each is one person.'], ['Revenue', 'Never. The access is free.']]} /></div></Card>
+      </div>
+    </div>
+  </div>;
+}
+/* ---------- D-269 (R-5 Phase 8): Revenue › Summary ----------
+   Ported from handoff/admin-mockup/ia-screens.jsx (`Revenue`) on this reference's own data: its "now" (Thu, Dec 10), its
+   teams (`WS`), December at its capacity (`P3_COH.dec26.cap`) and January created as a draft (a By Product row, no card:
+   it is neither selling nor running). Each figure is the app's rule: Cash collected is Stripe's paid invoices and the
+   skills, less refunds, in the period; Still to collect the two-payment seats' remaining payments, dated by Stripe; the
+   chart six months, the three before this one and the two after, this month collected under what is on its calendar; By
+   Product one row per cohort and per billing line, then Skills; Coming in the next 60 days; a card per cohort that is
+   selling or running. Its times are days, so none names a zone. On a phone the chart's figures are shortened ("$45K")
+   to keep the 16px floor, where the mockup set them at 11px. */
+const RV_FAILED = 3;
+const RV_PER = {
+  'All time': { c: '$82,694', cs: 'Since Aug 2026', t: '$90,194' },
+  'This month': { c: '$8,160', cs: 'Dec 1 to Dec 10', t: '$15,660' },
+};
+// [month, collected, on the calendar]: December is this month, both.
+const RV_MONTHS = [['Sep', 9917, 0], ['Oct', 12137, 0], ['Nov', 45000, 0], ['Dec', 8160, 9645], ['Jan', 0, 1495], ['Feb', 0, 1997]];
+const RV_NOW = 'Dec';
+// [product, its line, collected (all time, this month), still to collect, MRR, where it opens]. A function: the cohorts are
+// defined further down.
+const rvProd = () => [
+  ['AI Accelerator', 'December 2026 · 7 of ' + P3_COH.dec26.cap + ' seats', ['$45,000', '$0'], '$7,500', 'One-time', 'dec26'],
+  ['AI Accelerator', 'January 2027 · 0 of ' + P3_COH.jan27.cap + ' seats', ['$0', '$0'], '$0', 'One-time', 'jan27'],
+  ['Team Plan · 16 seats', '5 teams · 27 people', ['$10,425', '$2,780'], '$0', '$3,475', 'subs'],
+  ['Team Plan · 41 seats', '2 teams · 12 people', ['$8,970', '$1,495'], '$0', '$2,990', 'subs'],
+  ['Agent Plan', '46 agents', ['$16,146', '$3,483'], '$0', '$5,382', 'subs'],
+  ['Insiders', '6 members', ['$1,746', '$291'], '$0', '$582', 'subs'],
+  ['Insiders for Agents', '0 members', ['$0', '$0'], '$0', '$0', 'subs'],
+  ['Skills', '11 bought', ['$407', '$111'], '$0', 'One-time', 'invoices'],
+];
+const RV_SKILLS_MONTH = '3 bought';
+const RV_NEXT = [
+  ['Fri, Dec 11', 'Tidewater Property Co.', 'Insiders, second try', '$97', 'Retrying', 'ws_tidewater'],
+  ['Tue, Dec 15', 'Hale & Marlowe Realty', 'Team Plan renewal', '$695', 'Scheduled', 'ws_halemarlowe'],
+  ['Sun, Dec 20', 'Red Cliff Collective', 'Agent Plan renewal', '$1,450', 'Scheduled', 'ws_redcliff'],
+  ['Wed, Dec 30', 'Copper Basin Realty', 'Accelerator, payment 2 of 2', '$3,750', 'Scheduled', 'ws_copperbasin'],
+  ['Wed, Dec 30', 'Lantern Street Partners', 'Accelerator, payment 2 of 2', '$3,750', 'Scheduled', 'ws_lantern'],
+  ['Mon, Jan 4', 'Northshore Group', 'Team Plan renewal', '$1,495', 'Scheduled', 'ws_northshore'],
+];
+const rvShort = n => n >= 10000 ? '$' + Math.round(n / 1000) + 'K' : n >= 1000 ? '$' + (Math.round(n / 100) / 10) + 'K' : '$' + n;
+function Revenue() {
+  const { go, ph } = useC();
+  const [per, setPer] = useState('All time');
+  const r = RV_PER[per], m0 = per === 'All time' ? 0 : 1, max = Math.max(...RV_MONTHS.map(m => m[1] + m[2]));
+  const usd = n => '$' + n.toLocaleString('en-US');
+  const h = v => Math.max(4, (v / max) * 100) + '%';
+  const to = id => document.getElementById(id) && document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const legend = <><span className="lg"><i style={{ background: 'var(--for)' }} />Collected</span><span className="lg"><i className="hat" />On the calendar</span></>;
+  const n = s => +s.slice(1).replace(/,/g, '');
+  const prod = rvProd().map(p => [p[0], p[0] === 'Skills' && m0 ? RV_SKILLS_MONTH : p[1], p[2][m0], p[3], usd(n(p[2][m0]) + n(p[3])), p[4], p[5]]);
+  return <div className="pg">
+    <Head t="Revenue" right={<Sel label="Period" v={per} on={setPer} opts={['All time', 'This month']} />} />
+    <div className="g5">
+      <Stat l="Cash collected" v={r.c} sub={r.cs} go={() => go('payments', null, 'invoices')} />
+      <Stat l="Still to collect" v="$7,500" sub={ph ? '2 payments · Dec 30' : '2 payments · Wed, Dec 30'} tone="info" go={() => to('rv-next')} />
+      <Stat l="Total revenue" v={r.t} sub="Collected + still to collect" go={() => to('rv-prod')} />
+      <Stat l="MRR" v="$12,429" sub="59 subscriptions" tone="ok" go={() => go('payments', null, 'subs')} />
+      <Stat l="Failed payments" v={String(RV_FAILED)} sub="Needs review" tone="bad" go={() => go('payments', null, 'failed')} />
+    </div>
+    <div className="gms">
+      <Card t="Cash By Month" sub="Collected, and what Stripe already has on the calendar" right={!ph && <span className="row" style={{ gap: 12 }}>{legend}</span>}>
+        <div className="rvc" role="img" aria-label="Cash collected by month from September to December, and what is scheduled for December to February.">{RV_MONTHS.map(m => <div key={m[0]} className="rvm"><span className="tn me">{ph ? rvShort(m[1] + m[2]) : usd(m[1] + m[2])}</span><span className="rvb">{m[2] ? <i className="hat" style={{ height: h(m[2]) }} /> : null}{m[1] || !m[2] ? <i style={{ height: h(m[1]) }} /> : null}</span><span className={'w5' + (m[0] === RV_NOW ? '' : ' mu')}>{m[0]}</span></div>)}</div>
+        {ph && <div className="row" style={{ gap: 12, marginTop: 12 }}>{legend}</div>}
+        <p className="me" style={{ marginTop: 12 }}>December counts two second payments ($7,500) and this month’s renewals. It is not a forecast of new sales.</p>
+      </Card>
+      <div className="col">
+        <Card t="AI Accelerator" sub={P3_COH.dec26.n} right={<Btn onClick={() => { P3C = P3_COH.dec26; go('learners'); }}>People</Btn>}><div className="col m">
+          <button className="rdy rvs" onClick={() => { P3C = P3_COH.dec26; go('cohortset'); }}><span style={{ flex: '0 0 96px' }}>Seats sold</span><Bar v={7} max={P3_COH.dec26.cap} fx /><span className="tn w5 rdn">7 of {P3_COH.dec26.cap}</span></button>
+          <div className="kvs"><KV rows={[['Paid in full', '5 teams · $37,500'], ['On two payments', '2 teams · $7,500 in, $7,500 to come'], ['Refunds', 'None']]} /></div></div></Card>
+        <Card t="Refunds" sub="Last 30 days" right={<Btn onClick={() => go('payments', null, 'refunds')}>Open</Btn>}><span className="fig">$0</span><p className="me">None</p></Card>
+      </div>
+    </div>
+    <div id="rv-prod"><Table title="By Product" rows={prod} onRow={p => { if (p[0] === 'AI Accelerator') { P3C = P3_COH[p[6]]; go('learners'); } else go('payments', null, p[6]); }}
+      cols={[{ k: 0, l: 'Product', w: 'minmax(160px,1.4fr)', r: p => <Two a={p[0]} b={p[1]} /> }, { k: 2, l: 'Collected', w: '110px', num: 1 }, { k: 3, l: 'Still to collect', w: '120px', num: 1, hide: 'lap' }, { k: 4, l: 'Total', w: '110px', num: 1, r: p => <span className="w5">{p[4]}</span> }, { k: 5, l: 'MRR', w: '100px', num: 1 }]} /></div>
+    <div id="rv-next"><Table title="Coming In" right={<span className="me">Next 60 days · $11,237</span>} rows={RV_NEXT} onRow={p => go('workspace', p[5])}
+      cols={[{ k: 0, l: 'When', w: '120px', ns: 1 }, { k: 1, l: 'From', w: 'minmax(180px,1.3fr)', r: p => <span className="w5 el" style={{ display: 'block' }}>{p[1]}</span> }, { k: 2, l: 'For', w: 'minmax(190px,1.3fr)', hide: 'lap' }, { k: 3, l: 'Amount', w: '96px', num: 1 }, { k: 4, l: 'Status', w: '112px', r: p => <St v={p[4]} /> }]} /></div>
+  </div>;
 }
 function RevenueArea() {
-  // Plans & upgrades counts the upgrade requests waiting (Tiers & Upgrades' own "2"). Summary is Billing's own until Phase 8.
+  // Plans & upgrades counts the upgrade requests waiting (Tiers & Upgrades' own "2"). D-269: Summary is the mockup's Revenue.
   return <Area k="revenue" t="Revenue" d="What has come in, what is still owed on a payment plan, and what repeats every month. Every figure is from Stripe and opens the payments behind it." counts={{ plans: 2 }}>
-    {tab => tab === 'payments' ? <Billing /> : tab === 'plans' ? <Tiers /> : tab === 'usage' ? <Usage /> : <Billing part="summary" />}</Area>;
+    {tab => tab === 'payments' ? <Billing /> : tab === 'plans' ? <Tiers /> : tab === 'usage' ? <Usage /> : <Revenue />}</Area>;
 }
 
 /* ---------- D-255 (R-5 Phase 3): the Cohort page's Overview, Schedule and Settings, and New cohort ----------
@@ -1327,19 +1585,29 @@ function p3Plan({ start, setup, picks, slots }) {
   return { weeks, ses, setupOpens };
 }
 const JAN_SLOTS = [{ day: 2, time: '12:00', kind: 'live_build', mins: 90 }, { day: 4, time: '12:00', kind: 'office_hours', mins: 60 }];
+/* R-5 Phase 5 (D-262): what each cohort sells through (Settings › Enrollment, PLAN.md § 10.5's "Sells through"). The price
+   is Stripe's, under the cohort's lookup keys (Q-30): December's $7,500 in full, or $3,750 a month twice; January has
+   nothing entered yet. Founding closes Mon, Nov 30, 11:59 PM MT for December; January's close is its own (Q-34). */
+const FOUND_DEC = Date.parse('2026-11-30T23:59:00-07:00');
+const DEC_SELLS = { enroll: true, price: '$7,500', two: 'Offered. $3,750 at checkout and $3,750 one month later.', founding: 'Yes, until ' + mtDay(FOUND_DEC) + ' · ' + mtCt(FOUND_DEC), links: '2 of 2 entered', ghl: 'dec26', keys: { full: 'cohort_founding_full', rollover: 'membership_monthly_team_leader', two: 'cohort_founding_two_pay' } };
+const JAN_SELLS = { enroll: false, price: null, two: 'Offered. Set its price to see Stripe’s schedule.', founding: 'Yes. No close is set.', links: null, ghl: 'jan27', keys: { full: '', rollover: '', two: '' } };
 const JAN_PLAN = p3Plan({ start: '2027-01-03', setup: true, picks: P3_BUILD.slice(0, 6).map(w => w.id), slots: JAN_SLOTS });
 /* December, as this reference has it: six Wednesday builds, no course weeks of its own */
 const DEC_SES = COHORT_SESSIONS.map((s, i) => ({ title: s[0].replace(/^Session \d+ · /, ''), kind: null, week: null, start: zAt(['2026-12-02', '2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30', '2027-01-06'][i], '12:00'), mins: 60, zoom: i < 4 }));
 const P3_COH = {
-  dec26: { id: 'dec26', n: 'December 2026 Cohort', name: 'December 2026', st: 'Active', draft: false, weeks: [], ses: DEC_SES, slots: [], setup: false, opens: null, preview: null, words: DEC_WORDS, unread: false, hosts: 'Connor Leiva', included: null, cap: 200, w1: null },
-  jan27: { id: 'jan27', n: 'January 2027 Cohort', st: 'Draft', draft: true, weeks: JAN_PLAN.weeks, ses: JAN_PLAN.ses.map(s => ({ ...s, zoom: false })), slots: JAN_SLOTS, setup: true, opens: JAN_PLAN.setupOpens, preview: JAN_PLAN.setupOpens, words: DEC_WORDS, unread: true, hosts: 'Connor Leiva and Spring', included: '2027-05-10', cap: 200, w1: JAN_PLAN.weeks[1].opens },
+  dec26: { id: 'dec26', n: 'December 2026 Cohort', name: 'December 2026', st: 'Active', draft: false, weeks: [], ses: DEC_SES, slots: [], setup: false, opens: null, preview: null, words: DEC_WORDS, unread: false, hosts: 'Connor Leiva', included: null, cap: 200, w1: null, ...DEC_SELLS },
+  jan27: { id: 'jan27', n: 'January 2027 Cohort', st: 'Draft', draft: true, weeks: JAN_PLAN.weeks, ses: JAN_PLAN.ses.map(s => ({ ...s, zoom: false })), slots: JAN_SLOTS, setup: true, opens: JAN_PLAN.setupOpens, preview: JAN_PLAN.setupOpens, words: DEC_WORDS, unread: true, hosts: 'Connor Leiva and Spring', included: '2027-05-10', cap: 200, w1: JAN_PLAN.weeks[1].opens, ...JAN_SELLS },
 };
 let P3C = P3_COH.dec26;
 const NOW_P3 = Date.parse('2026-12-10T16:30:00Z');
 const p3Shape = c => c.weeks.filter(w => w.n > 0).length;
 const p3Meets = sl => !sl.length ? 'Self-paced' : sl.length === 1 ? 'once a week' : sl.length === 2 ? 'twice a week' : sl.length + ' times a week';
 const p3Rhythm = sl => { const p = [...sl].sort((a, b) => a.day - b.day).map(s => P3_DOW[s.day] + ' ' + P3_KIND[s.kind].toLowerCase()); return p.length <= 1 ? (p[0] || 'Self-paced') : p.slice(0, -1).join(', ') + ' and ' + p[p.length - 1]; };
-const p3Line = c => ['Amplified AI Accelerator', p3Shape(c) ? p3Shape(c) + ' weeks of building · ' + p3Meets(c.slots) : null, c.opens ? 'opens ' + mtDay(c.opens) : null].filter(Boolean).join(' · ');
+/* R-5 audit (D-267, Connor): where a cohort is in its run (the app's cohortProgress): before Week 1 opens, the setup week's
+   opening and Week 1's; then "Week N of M". Null for a cohort whose run holds no Week 1 (this reference's December). */
+const p3Progress = c => { if (!c.w1) return null; const b = c.weeks.filter(w => w.n > 0); if (NOW_P3 < c.w1) return { before: true, setup: c.setup ? c.opens : null, w1: c.w1 }; return { before: false, n: Math.max(1, ...b.filter(w => w.opens !== null && w.opens <= NOW_P3).map(w => w.n)), of: b.length }; };
+const p3ProgressLine = p => !p.before ? 'Week ' + p.n + ' of ' + p.of : (p.setup ? 'Week 0 ' + (p.setup <= NOW_P3 ? 'opened ' : 'opens ') + mtDay(p.setup) + ' · ' : '') + 'Week 1 opens ' + mtDay(p.w1);
+const p3Line = c => { const p = p3Progress(c); return ['Amplified AI Accelerator', p3Shape(c) ? p3Shape(c) + ' weeks of building · ' + p3Meets(c.slots) : null, p ? p3ProgressLine(p) : null].filter(Boolean).join(' · '); };
 const includedLine = d => mtDate(zAt(d, '12:00'));
 /* the same-time sessions: one of this cohort's at the instant of another cohort's (none here: December meets Wednesdays) */
 const p3Clash = c => c.ses.filter(s => Object.values(P3_COH).some(o => o !== c && o.ses.some(x => x.start === s.start)));
@@ -1361,20 +1629,22 @@ function p3Before(c) {
   ];
   return L;
 }
+/* Open enrollment's refusal: the first line of Before It Opens that is not done (the app's `openEnrollmentRefusal`) */
+const p3Refusal = c => { const t = p3Before(c).find(l => !l[2] && l[0] !== 'Open enrollment'); return t ? t[0] + ': ' + t[1] : null; };
 /* a fact that opens what it counts (`.fx>.fxl`) */
 const LFacts = ({ items }) => { const { go, ph } = useC(); return <div className="cd fx">{items.map(([k, v, to, short]) => to ? <button key={k} className="fxl" onClick={() => typeof to === 'function' ? to() : go(to)}><span className="me">{k}</span><span className="w5 el">{ph && short ? short : v}</span><I n="chev" s={12} w={2.2} /></button> : <div key={k}><span className="me">{k}</span><span className="w5 el">{v}</span></div>)}</div>; };
 const Wn = ({ n, sm, pk }) => <span className={'wn' + (sm ? ' sm' : '') + (pk ? ' pk' : '')}>{n}</span>;
 
 function CohortOverview() {
   const { go } = useC();
-  const c = P3C, next = c.ses.find(s => s.start + s.mins * 6e4 > NOW_P3);
+  const c = P3C, next = c.ses.find(s => s.start + s.mins * 6e4 > NOW_P3), pr = p3Progress(c);
   const todo = c.draft ? p3Before(c) : null, done = todo ? todo.filter(t => t[2]).length : 0;
   const runCur = [...c.weeks].reverse().find(w => w.opens !== null && w.opens <= NOW_P3);
   const coming = c.ses.filter(s => s.start + s.mins * 6e4 > NOW_P3).slice(0, 3);
   const noZoom = c.ses.filter(s => !s.zoom && s.start > NOW_P3);
-  const need = c.draft ? null : [noZoom.length ? ['cohorts', noZoom.length + ' sessions have no Zoom link', 'The next one without a link is ' + mtDay(noZoom[0].start) + '.', 'warn'] : null].filter(Boolean);
+  const need = c.draft ? null : [c.waiting ? ['community', c.waiting + ' threads are waiting on you', 'The last word in each is a member’s.', 'warn'] : null, noZoom.length ? ['cohorts', noZoom.length + ' sessions have no Zoom link', 'The next one without a link is ' + mtDay(noZoom[0].start) + '.', 'warn'] : null, c.second ? ['billing', c.second.n + ' second payments are on the calendar', c.second.each + ' each, on ' + mtDay(c.second.at) + '.', ''] : null].filter(Boolean);
   return <div className="col">
-    <LFacts items={[['Opens', c.opens ? mtDay(c.opens) + ' · ' + mtCt(c.opens) : 'Not set', 'cohortset', c.opens ? mtDay(c.opens) : 'Not set'], ['Shape', p3Shape(c) + ' weeks · ' + p3Meets(c.slots), 'cohortset'], ['Teams', '0 of ' + c.cap + ' seats', 'cohortset'], ['Learners', '0', 'learners'], ['Next session', next ? mtDay(next.start) : 'None yet', 'cohorts']]} />
+    <LFacts items={[pr && !pr.before ? ['Week', pr.n + ' of ' + pr.of, 'cohortset'] : ['Opens', pr ? mtDay(pr.w1) + ' · ' + mtCt(pr.w1) : 'Not set', 'cohortset', pr ? mtDay(pr.w1) : 'Not set'], ['Shape', p3Shape(c) + ' weeks · ' + p3Meets(c.slots), 'cohortset'], ['Teams', '0 of ' + c.cap + ' seats', 'cohortset'], ['Learners', '0', 'learners'], ['Next session', next ? mtDay(next.start) : 'None yet', 'cohorts']]} />
     <div className="gms">
       <div className="col">
         {todo ? <section className="cd"><div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>Before It Opens</h2><span className="me">{done} of {todo.length} done</span></div>{todo.length - done > 0 ? <span className="pl warn">{todo.length - done} left</span> : <span className="pl ok">Ready</span>}</div>
@@ -1389,7 +1659,7 @@ function CohortOverview() {
         <Card t="Seats" right={<Btn onClick={() => go('learners')}>People</Btn>}><div className="col m"><button className="rdy" onClick={() => go('cohortset')}><span style={{ flex: '0 0 96px' }}>Seats taken</span><Bar v={0} max={c.cap} /><span className="tn w5 rdn">0 of {c.cap}</span></button><p className="me">{c.draft ? 'No one yet. Enrollment is closed.' : 'Enrollment is open. A team that buys a seat lands here.'}</p></div></Card>
         <Card t="Coming Up" right={<Btn onClick={() => go('cohorts')}>Schedule</Btn>}><div className="col m">{coming.length ? coming.map((s, i) => { const [dow, mon, dd] = mtDay(s.start).replace(',', '').split(' ');
           return <button key={i} className="rnw" onClick={() => go('cohorts')}><span className="dt"><b>{dd}</b><span>{mon}</span></span><span className="col" style={{ gap: 0, flex: 1, minWidth: 0 }}><span className="w5 el">{s.title}</span><span className="me">{dow + ' · ' + mtCt(s.start)}</span></span>{p3Clash(c).includes(s) ? <span className="pl warn">Same time</span> : !s.zoom && <span className="pl warn">No link</span>}</button>; }) : <p className="s2">No sessions yet.</p>}</div></Card>
-        <Card t="This Cohort’s Shape" right={<Btn onClick={() => go('cohortset')}>Settings</Btn>}><div className="kvs"><KV rows={[['Promise', c.words.promise], ['Meets', p3Rhythm(c.slots)], ['Seats', <button className="lk" onClick={() => go('cohortset')}>{c.cap} teams</button>], ['Price', <span className="pl warn">Not set</span>]]} /></div></Card>
+        <Card t="This Cohort’s Shape" right={<Btn onClick={() => go('cohortset')}>Settings</Btn>}><div className="kvs"><KV rows={[['Promise', c.words.promise], ['Meets', p3Rhythm(c.slots)], ['Seats', <button className="lk" onClick={() => go('cohortset')}>{c.cap} teams</button>], ['Price', c.price ? c.price + ', or two payments' : <span className="pl warn">Not set</span>]]} /></div></Card>
       </div>
     </div>
   </div>;
@@ -1402,7 +1672,7 @@ function CohortSchedule() {
   const clash = p3Clash(c), noZoom = c.ses.filter(s => !s.zoom).length, first = c.ses.find(s => s.start + s.mins * 6e4 > NOW_P3);
   const rows = c.ses.filter(s => f === 'All sessions' || (f === 'Without a Zoom link' ? !s.zoom : f === 'Same time as another cohort' ? clash.includes(s) : f === 'Live builds' ? s.kind === 'live_build' : s.kind === 'office_hours'));
   return <div className="col">
-    <LFacts items={[['On the calendar', c.ses.length + ' of ' + p3Shape(c) * c.slots.length + ' sessions'], ['Rhythm', p3Rhythm(c.slots), 'cohortset'], ['Without a Zoom link', String(noZoom), () => setF('Without a Zoom link')], clash.length ? ['Same time as another cohort', String(clash.length), () => setF('Same time as another cohort')] : ['Next', first ? mtDay(first.start) + ' · ' + mtCt(first.start) : 'None yet']]} />
+    <LFacts items={[['On the calendar', c.ses.length + ' of ' + p3Shape(c) * c.slots.length + ' sessions', () => setF('All sessions')], ['Rhythm', p3Rhythm(c.slots), 'cohortset'], ['Without a Zoom link', String(noZoom), () => setF('Without a Zoom link')], clash.length ? ['Same time as another cohort', String(clash.length), () => setF('Same time as another cohort')] : ['Next', first ? mtDay(first.start) + ' · ' + mtCt(first.start) : 'None yet']]} />
     <div className="row"><Sel label="Kind" v={f} on={setF} opts={['All sessions', 'Live builds', 'Office hours', 'Without a Zoom link', ...(clash.length ? ['Same time as another cohort'] : [])]} /><span className="sp" /><GBtn k="p" ic="plus" perm="build" label="Add session" go={() => toast('Session editor opens here')}>Add session</GBtn></div>
     <Table rows={rows} onRow={() => toast('Session editor opens here')} empty={{ ic: 'cohorts', t: 'No sessions match', b: 'Try another filter.' }}
       cols={[{ k: 'title', l: 'Session', w: 'minmax(240px,1.6fr)', r: s => <Two a={s.title} b={s.kind ? P3_KIND[s.kind] : 'Session'} /> }, { k: 'start', l: 'When', w: '230px', ns: 1, r: s => <Two a={mtDay(s.start)} b={mtCt(s.start)} /> },
@@ -1436,7 +1706,7 @@ function WeekPick({ picks, on }) {
 function PlanList({ plan, free }) {
   return <div className={'ncl' + (free ? ' free' : '')}>{plan.weeks.map(w => { const o = w.opens !== null ? w.opens : plan.setupOpens;
     return <div key={w.id} className="ncw"><Wn n={w.n} sm pk /><span className="col" style={{ gap: 4, flex: 1, minWidth: 0 }}><span className="w5 el">{w.t}</span><span className="me">{o !== null ? 'Opens ' + mtDay(o) : 'Opens with the course'}</span>
-      <span className="row" style={{ gap: 6 }}>{w.ses.length ? w.ses.map((s, i) => <span key={i} className={'skc' + (s.kind === 'live_build' ? '' : ' alt')}>{mtDay(s.start).replace(',', '') + ' · ' + tOf(s.start, MTZ).replace(':00', '') + ' MT · ' + P3_KIND[s.kind]}</span>) : <span className="skc off">Self-paced</span>}</span></span></div>; })}</div>;
+      <span className="row" style={{ gap: 6 }}>{w.ses.length ? w.ses.map((s, i) => <span key={i} className={'skc' + (s.kind === 'live_build' ? '' : ' alt')}>{mtDay(s.start).replace(',', '') + ' · ' + mtCt(s.start).replace(/:00/g, '') + ' · ' + P3_KIND[s.kind]}</span>) : <span className="skc off">Self-paced</span>}</span></span></div>; })}</div>;
 }
 
 /* ---------- Cohort › Settings: its shape, its dates, its seats, its words, its clean-up ---------- */
@@ -1461,9 +1731,12 @@ function CohortSettings() {
           ['Session reminders', 'The day before and an hour before, in MT and CT'], ['Time zone', 'Mountain in the admin. Learners see Central.']]} /></div></Card>
       </div>
       <div className="col">
-        <Card t="Enrollment" right={<St v={c.draft ? 'Closed' : 'Open'} tone={c.draft ? 'off' : 'ok'} />}>
-          <div className="kvs"><KV rows={[['Seats', <button className="lk" onClick={() => go('learners')}>0 of {c.cap} taken</button>], ['A seat is', 'A team: an owner and an AI Implementer'], ['Price', <span className="pl warn">Not set</span>], ['Who lands here', 'A team that buys a seat while enrollment is open']]} /></div>
-          <p className="me" style={{ marginTop: 12 }}>Prices and Payment Links are made in Stripe.</p></Card>
+        <Card t="Enrollment" right={<St v={c.enroll ? 'Open' : 'Closed'} tone={c.enroll ? 'ok' : 'off'} />}>
+          <div className="kvs"><KV rows={[['Seats', <button className="lk" onClick={() => go('learners')}>0 of {c.cap} taken</button>], ['A seat is', 'A team: an owner and an AI Implementer'], ['Price', c.price ? c.price : <span className="pl warn">Not set</span>], ['Two payments', c.two], ['Founding', c.founding], ['Payment Links', c.links ? c.links : <span className="pl warn">Not set</span>], ['GoHighLevel', c.ghl], ['Who lands here', 'A team that buys a seat while enrollment is open']]} /></div>
+          <div className="row" style={{ marginTop: 12 }}>{c.enroll
+            ? <Btn onClick={() => setDlg({ title: 'Close Enrollment for the ' + c.n + '?', body: 'No new team can buy a seat in this cohort. The 0 already in it are not affected.', warn: 'This doesn’t turn off its Payment Links. Turn them off in Stripe by hand: a link left on still sells seats in this cohort.', cta: 'Close enrollment', yes: () => toast('Enrollment is closed') })}>Close enrollment</Btn>
+            : <Btn k="p" onClick={() => setDlg({ title: 'Open Enrollment for the ' + c.n + '?', body: 'From now on, a team that buys a seat is placed in this cohort, up to ' + c.cap + ' seats. They get the welcome email and can start the setup week on ' + mtDay(c.opens) + '.', cta: 'Open enrollment', error: p3Refusal(c), yes: () => toast('Enrollment is open') })}>Open enrollment</Btn>}
+            <Btn onClick={() => setD('price')}>{c.price ? 'Change the price' : 'Set the price'}</Btn><Btn onClick={() => setD('enroll')}>Edit enrollment</Btn></div></Card>
         <Card t="Words From This Cohort" sub="Learners see them on Home and the Schedule."><div className="col m">
           {c.unread && <span style={{ alignSelf: 'flex-start' }}><span className="pl warn">Read them once</span></span>}
           <div className="cfx"><span className="me">Name</span><span>{c.name || c.n}</span></div>
@@ -1472,7 +1745,12 @@ function CohortSettings() {
           <div className="cfx"><span className="me">Holiday note</span><span>{c.words.holiday || 'None. Every week has its sessions.'}</span></div>
           <div className="row"><Btn onClick={() => setD('words')}>Edit words</Btn><button className="lk me" onClick={() => go('course')}>What every cohort shares is in Course Settings</button></div>
         </div></Card>
-        <Card t="Clean-Up"><div className="row nw" style={{ gap: 12 }}><span className="col" style={{ gap: 0, flex: 1 }}><span className="w5">Delete turned-in files</span><span className="me">Removes every file teams turned in. The record that they turned it in stays.</span></span><Btn onClick={() => toast('Counting the files…')}>Delete…</Btn></div></Card>
+        {/* D-270 (R-5 Phase 9): the mockup's second row. Archive is allowed after the cohort's last session; before it, the
+            mockup's toast says when. Confirmed in a dialog, one audit row; it sets when it was archived and nothing else. */}
+        <Card t="Clean-Up"><div className="col m">
+          <div className="row nw" style={{ gap: 12 }}><span className="col" style={{ gap: 0, flex: 1 }}><span className="w5">Delete turned-in files</span><span className="me">Removes every file teams turned in. The record that they turned it in stays.</span></span><Btn onClick={() => toast('Counting the files…')}>Delete…</Btn></div>
+          <div className="row nw" style={{ gap: 12 }}><span className="col" style={{ gap: 0, flex: 1 }}><span className="w5">Archive this cohort</span><span className="me">Hides it from the switcher when it is over. Its people, files and payments are kept.</span></span><Btn onClick={() => { const last = c.ses.length ? c.ses[c.ses.length - 1] : null; toast('A cohort can be archived after its last session' + (last ? ', ' + mtDay(last.start) : '') + '.'); }}>Archive…</Btn></div>
+        </div></Card>
       </div>
     </div>
     {dlg === 'shape' && <Modal title={'Shape of the ' + c.n} w={640} onClose={() => setD(null)} foot={<><Btn onClick={() => setD(null)}>Cancel</Btn><Btn k="p" onClick={() => setD(null)}>Save shape</Btn></>}>
@@ -1494,6 +1772,21 @@ function CohortSettings() {
       <div className="lab"><span>Each week</span><span className="fat">Move one week on its own, for a holiday break. Its sessions that haven’t happened move with it.</span>
         <div className="ewl"><div className="ewr ewh" aria-hidden="true"><span /><span /><span>Opens</span><span>Due</span></div>
           {c.weeks.map(w => <div key={w.id} className="ewr"><Wn n={w.n} sm /><span className="el">{w.t}</span><label className="ewf"><span className="ewk">Opens</span>{w.n === 0 ? <span className="me">Set above</span> : <input className="in" type="date" aria-label={'Week ' + w.n + ' opens'} defaultValue={new Date(w.opens - 7 * 36e5).toISOString().slice(0, 10)} />}</label><label className="ewf"><span className="ewk">Due</span><input className="in" type="date" aria-label={'Week ' + w.n + ' is due'} /></label></div>)}</div></div>
+    </Modal>}
+    {dlg === 'price' && <Modal title={'Price for a Seat in the ' + c.n} w={520} onClose={() => setD(null)} foot={<><Btn onClick={() => setD(null)}>Cancel</Btn><Btn k="p" disabled={!c.keys.full} onClick={() => setD(null)}>Save price</Btn></>}>
+      <label className="lab">Lookup key, paid in full<span className="fat">{c.keys.full ? 'Stripe: $7,500 once' : 'Not set'}</span><input className="in" defaultValue={c.keys.full} /></label>
+      <label className="lab">Lookup key, Insiders after<span className="fat">{c.keys.rollover ? 'Stripe: $169 a month' : 'Not set'}</span><input className="in" defaultValue={c.keys.rollover} /></label>
+      <label className="ckr"><input type="checkbox" defaultChecked /><span className="col" style={{ gap: 0 }}><span className="w5">Offer two payments</span><span className="me">{c.price ? '$3,750 at checkout and $3,750 one month later, as Stripe schedules it. Revenue shows the second as still to collect.' : 'Stripe’s price sets the schedule. Revenue shows the second payment as still to collect.'}</span></span></label>
+      <label className="lab">Lookup key, two payments<span className="fat">{c.keys.two ? 'Stripe: $3,750 a month' : 'Not set'}</span><input className="in" defaultValue={c.keys.two} /></label>
+      <p className="me">Prices and Payment Links are made in Stripe. This shows Stripe’s price for this cohort.</p>
+    </Modal>}
+    {dlg === 'enroll' && <Modal title={'Enrollment for the ' + c.n} w={560} onClose={() => setD(null)} foot={<><Btn onClick={() => setD(null)}>Cancel</Btn><Btn k="p" onClick={() => setD(null)}>Save</Btn></>}>
+      <label className="ckr"><input type="checkbox" defaultChecked /><span className="col" style={{ gap: 0 }}><span className="w5">A founding cohort</span><span className="me">Founding prices sell until founding closes. Its sold-out line says founding seats.</span></span></label>
+      <div className="g2"><label className="lab">Founding closes<input className="in" type="date" defaultValue={c.enroll ? '2026-11-30' : ''} /></label><label className="lab">Time (MT)<input className="in" type="time" defaultValue="23:59" /></label></div>
+      <label className="lab">Payment Link, paid in full<input className="in" defaultValue={c.enroll ? 'https://buy.stripe.com/test_dec26_full' : ''} /></label>
+      <label className="lab">Payment Link, two payments<input className="in" defaultValue={c.enroll ? 'https://buy.stripe.com/test_dec26_two' : ''} /></label>
+      <div className="g2"><label className="lab">Seats<input className="in" type="number" defaultValue={c.cap} /></label><label className="lab">GoHighLevel cohort value<input className="in" defaultValue={c.ghl} /></label></div>
+      <p className="me">{'A link sells this cohort when, in Stripe, its metadata says ai_cohort = ' + c.id + '. A link without it sells December.'}</p>
     </Modal>}
     {dlg === 'words' && <Modal title="Words From This Cohort" w={560} onClose={() => setD(null)} foot={<><Btn onClick={() => setD(null)}>Cancel</Btn><Btn k="p" onClick={() => setD(null)}>Save words</Btn></>}>
       <label className="lab">Name<input className="in" defaultValue={c.name || c.n} /></label>
@@ -1544,6 +1837,218 @@ function NewCohort() {
   </div>;
 }
 
+/* ---------- D-265 (R-5 Phase 6): Program › Curriculum, a week, and Course Settings ----------
+   Ported from handoff/admin-mockup/p3-areas.jsx (`Curriculum3`, `WeekEdit`) and ia-screens.jsx (`CourseSet`), with
+   PLAN.md § 10.8's words: Title Case headings, one line of times in MT and CT ("12:00 PM MT / 1:00 PM CT"), no dashes.
+   The program is this reference's (`P3_WEEKS`) with the mockup's statuses, steps, time and kit; December runs all nine
+   weeks on the mockup's dates (its Program pages' own figures, as the app's fixture gives each page its own); a week's
+   steps and its sessions are the mockup's. A week is Published or Draft here: "scheduled" is something a cohort says. */
+const P6_LIB = [[170, 'Published', 8, 7], [150, 'Published', 7, 5], [160, 'Published', 7, 4], [140, 'Draft', 6, 3], [120, 'Draft', 5, 2], [90, 'Draft', 4, 2], [60, 'Draft', 3, 0], [0, 'Draft', 0, 0], [0, 'Draft', 0, 0]]
+  .map(([min, st, steps, kit], i) => ({ id: P3_WEEKS[i].id, n: P3_WEEKS[i].n, t: P3_WEEKS[i].t, o: P3_WEEKS[i].o, st, steps, min, kit }));
+/* December, as its Program pages draw it: each week's opening, its first meeting, and the sessions of its first weeks */
+const P6_DEC_RUN = [['2026-11-29', null], ['2026-11-29', '2026-12-02'], ['2026-12-06', '2026-12-09'], ['2026-12-13', '2026-12-16'], ['2027-01-03', '2027-01-06'], ['2027-01-10', '2027-01-13'], ['2027-01-17', '2027-01-20'], ['2027-01-24', '2027-01-27'], ['2027-01-31', '2027-02-03']]
+  .map(([o, b], i) => ({ id: P6_LIB[i].id, n: i, opens: zAt(o, '12:00'), build: b ? zAt(b, '12:00') : null }));
+const P6_DEC_SES = [['Map Your Spend', 1, '2026-12-02'], ['Lead Source Review', 2, '2026-12-09'], ['Numbers on the 5th', 3, '2026-12-16'], ['Protect the Pipeline', 4, '2027-01-06']]
+  .flatMap(([t, wk, d], i) => [{ t: t + ' Live Build', k: 'Live build', wk, start: zAt(d, '12:00'), zoom: i === 0 }, { t: t + ' Office Hours', k: 'Office hours', wk, start: zAt(dayAdd(d, 1), '12:00'), zoom: i === 0 }]);
+/* the cohorts that run a week: December, and January once it is created (its own run) */
+const p6Runs = () => [{ c: P3_COH.dec26, run: P6_DEC_RUN }, ...(P3C === P3_COH.jan27 ? [{ c: P3_COH.jan27, run: P3_COH.jan27.weeks.map(w => ({ id: w.id, n: w.n, opens: w.n === 0 ? P3_COH.jan27.opens : w.opens, build: w.ses[0] ? w.ses[0].start : null })) }] : [])];
+const p6Used = id => p6Runs().map(x => { const r = x.run.find(w => w.id === id); return r && { c: x.c, r }; }).filter(Boolean);
+const p6Short = c => c.n.replace(' Cohort', '');
+const P6_W0_STEPS = [
+  ['Fill In Your Intake and Name Your AI Implementer', ['Owner'], '10 min', 'Intake in, AI Implementer invited, stack card sent back.'],
+  ['Watch the Orientation', ['Owner', 'AI Implementer'], '30 min', 'Both know how a week runs and what a hire is.'],
+  ['Start Your Time Baseline', ['Owner'], '20 min', 'Six tasks timed per occurrence, or marked not done today.'],
+  ['Get Your AI Ready', ['AI Implementer'], '20 min', 'Paid plan, training off, skills on, both cohort skills pass their self-test.'],
+  ['Set Up Your AI Brain', ['Owner', 'AI Implementer'], '30 min', 'A new chat knows the business.'],
+  ['Connect Your Data', ['AI Implementer'], '30 min', 'Each green source answers a test question.'],
+  ['Lock the Guardrails', ['AI Implementer'], '10 min', 'Every write tool blocked except drafts and saves.'],
+  ['Run the Ready Check and Your Test Hire', ['AI Implementer'], '20 min', 'Ready Check is green and the test hire ran.'],
+];
+const P6_WK_STEPS = [
+  ['Read the Week and Pick Your Data', ['Owner'], '15 min', 'The export this week needs is in the AI Office.'],
+  ['Join the Live Build', ['Owner', 'AI Implementer'], '1 hr 30 min', 'The hire ran once on your own data.'],
+  ['Run It Again on Your Own', ['AI Implementer'], '30 min', 'A second run matches the first.'],
+  ['Check the Output with the Rubric', ['Owner'], '15 min', 'Every rubric line is a yes or has a note.'],
+  ['Turn In Your Report', ['AI Implementer'], '10 min', 'The report is turned in from the step.'],
+  ['Bring One Question to Office Hours', ['Owner', 'AI Implementer'], '1 hr', 'The question is posted or asked live.'],
+  ['Mark the Hire as Deployed', ['Owner'], '5 min', 'The week shows Deployed.'],
+];
+const p6Len = m => m ? lenOf(m) : 'Not built';
+/* a section list down the left: one section on screen at a time; a select on a phone */
+function Rail({ items, v, on }) {
+  const { ph } = useC();
+  if (ph) return <select className="in" style={{ width: '100%' }} aria-label="Section" value={v} onChange={e => on(e.target.value)}>{items.map(([k, l, c]) => <option key={k} value={k}>{l}{c !== undefined ? ' · ' + c : ''}</option>)}</select>;
+  return <nav className="srl" aria-label="Sections">{items.map(([k, l, c]) => <button key={k} className={'srb' + (v === k ? ' on' : '')} aria-current={v === k ? 'true' : undefined} onClick={() => on(k)}><span className="el">{l}</span>{c !== undefined && <span className="tn">{c}</span>}</button>)}</nav>;
+}
+const Fld = ({ l, at, children }) => <label className="lab">{l}{at && <span className="fat">Learners see it on {at}</span>}{children}</label>;
+function Lines({ l, at, v, touch }) {
+  const [rows, set] = useState(v);
+  const upd = r => { set(r); touch(); };
+  return <div className="lab"><span>{l}</span>{at && <span className="fat">Learners see it on {at}</span>}
+    <div className="lns">{rows.map((r, i) => <div key={i} className="ln"><span className="grp" aria-hidden="true"><I n="grip" s={14} /></span><input className="in" aria-label={l + ', line ' + (i + 1)} value={r} onChange={e => upd(rows.map((x, j) => j === i ? e.target.value : x))} /><button type="button" className="ib" aria-label={'Remove line ' + (i + 1)} onClick={() => upd(rows.filter((x, j) => j !== i))}><I n="x" s={14} /></button></div>)}</div>
+    <button type="button" className="b q" style={{ alignSelf: 'flex-start', marginLeft: -10 }} onClick={() => upd([...rows, ''])}><I n="plus" />Add a line</button></div>;
+}
+const StepWho = ({ v }) => <span className="row" style={{ gap: 4 }}>{v.map(x => <span key={x} className={'pl' + (x === 'Owner' ? ' info' : ' ok')}>{x}</span>)}</span>;
+/* a field that is filled in from the cohort, shown where the course's shared words are edited */
+const FromCohort = ({ l, at, v, lines }) => { const { go } = useC(); return <div className="lab"><span>{l}</span>{at && <span className="fat">Learners see it on {at}</span>}
+  <div className="cfb"><span className="pl info">From the cohort</span>{lines ? <ul className="cfl">{lines.map(x => <li key={x}>{x}</li>)}</ul> : <span style={{ fontWeight: 400 }}>{v}</span>}<button type="button" className="lk a" onClick={() => go('cohortset')}>{p6Short(P3C)} › Settings</button></div></div>; };
+
+/* ---------- Program › Curriculum: the weeks, built once ---------- */
+function ProgramCurriculum() {
+  const { go, guard, toast, setDlg, log, ph } = useC();
+  const [lib, setLib] = useState(P6_LIB);
+  const pub = w => guard('build', 'Publish ' + w.t, () => setDlg({ title: 'Publish ' + w.t + '?', body: 'Each cohort that runs it gets it on its own date. Until then learners see its title and outcome, locked.', cta: 'Publish', yes: () => { setLib(l => l.map(x => x === w ? { ...x, st: 'Published' } : x)); log('module.publish', w.t, ''); toast(w.t + ' is published'); } }));
+  const drafts = lib.filter(w => w.st === 'Draft').length;
+  return <div className="col">
+    <section className="cd">
+      <div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>Weeks</h2><span className="me">{lib.length - drafts} published and {drafts} in draft. Open a week to build it.</span></div><GBtn k="p" ic="plus" perm="build" label="Add a week" go={() => go('builder', 'new')}>Add a week</GBtn></div>
+      <div className="wkl">{lib.map(w => { const u = p6Used(w.id); return <div key={w.id} className="wkr">
+        {!ph && <span className="grp" title="Drag to reorder" aria-hidden="true"><I n="grip" s={14} /></span>}
+        <span className={'wn' + (w.st === 'Draft' ? ' off' : '')}>{w.n}</span>
+        <button className="wkm" onClick={() => go('builder', w.id)}><span className="w5 el">{w.t}</span><span className="me el">{w.o}</span></button>
+        <div className="wkc"><span className="tn">{w.steps ? w.steps + ' steps' : 'No steps yet'}</span><span className="me">{p6Len(w.min)}</span></div>
+        <div className="wkc wkd">{u.length ? u.map(({ c, r }) => <button key={c.id} className="lk el uin" onClick={() => { P3C = c; go('cohort'); }}>{p6Short(c)} · Week {r.n}</button>) : <span className="me">No cohort runs it</span>}</div>
+        <div className="wks">{w.st === 'Draft' ? <Btn disabled={!w.steps} title={w.steps ? undefined : 'Add a step first'} onClick={() => pub(w)}>Publish</Btn> : <St v="Published" />}</div>
+        <Menu items={[{ l: 'Open week', ic: 'builder', fn: () => go('builder', w.id) }, { l: 'Preview as a learner', ic: 'eye', fn: () => toast('Opens the learner preview of ' + w.t) }, { l: 'Duplicate', g: 1, fn: () => guard('build', 'Duplicate ' + w.t, () => toast('Duplicated as a draft. Use it when one cohort needs its own version of a week.')) }, '-', w.st === 'Draft' ? { l: 'Publish', g: 1, fn: () => pub(w) } : { l: 'Unpublish', g: 1, d: 1, fn: () => guard('build', 'Unpublish', () => toast('Hidden from learners in every cohort. Their progress is kept.')) }]} />
+      </div>; })}</div>
+    </section>
+    <div className="set2">
+      <Card t="Cohorts That Run It" right={<Btn ic="plus" onClick={() => go('newcohort')}>New</Btn>}><div className="col m">{p6Runs().map(({ c, run }) => <button key={c.id} className="rnw" onClick={() => { P3C = c; go('cohort'); }}><PTile /><span className="col" style={{ gap: 0, flex: 1, minWidth: 0 }}><span className="w5 el">{c.n}</span><span className="me">{run.filter(r => r.n > 0).length} weeks · opens {mtDay(run[0].opens)}</span></span><I n="chev" s={12} w={2.2} /></button>)}
+        <p className="me">A cohort picks its weeks from this list and gives them dates. Change a week here and every cohort that runs it gets the change.</p></div></Card>
+      <Card t="Shared by Every Week"><div className="kvs"><KV rows={[
+        ['Course pages', <button className="lk a" onClick={() => go('course')}>Intro, rules, before and after</button>],
+        ['Glossary', <button className="lk a" onClick={() => go('course', null, 'glossary')}>{P6_GLOSS.length} terms</button>],
+        ['Words', <button className="lk a" onClick={() => go('course', null, 'words')}>{P6_WORDS.filter(w => w[2] === 'Learners').length} lines learners see</button>],
+        ['Resource Vault', <button className="lk a" onClick={() => go('vault')}>{VAULT_ROWS.length} kit files</button>]]} /></div></Card>
+    </div>
+  </div>;
+}
+
+/* ---------- Program › Curriculum › a week: the builder, one section at a time ---------- */
+function WeekEdit() {
+  const { route, go, guard, toast, ph } = useC();
+  const w = P6_LIB.find(x => x.id === (route.id || 'accelerator-week-1')) || P6_LIB[1], wi = P6_LIB.indexOf(w);
+  const steps = (w.n === 0 ? P6_W0_STEPS : P6_WK_STEPS).slice(0, w.steps);
+  const [sec, setSec] = useState(route.tab || 'steps'), [dirty, setDirty] = useState(false), [k, setK] = useState(0);
+  const touch = () => setDirty(true);
+  const used = p6Used(w.id), mine = used.find(u => u.c === P3C);
+  const ses = mine && P3C === P3_COH.dec26 ? P6_DEC_SES.filter(s => s.wk === w.n) : mine ? P3C.ses.filter(s => s.week.id === w.id).map(s => ({ t: s.title, k: P3_KIND[s.kind], start: s.start, zoom: false })) : [];
+  const save = () => guard('build', 'Save ' + w.t, () => { setDirty(false); toast(w.t + ' saved' + (used.length > 1 ? ' for ' + used.length + ' cohorts' : '')); });
+  const items = [['basics', 'Basics'], ['steps', 'Steps', steps.length], ['page', 'Course Page'], ['live', 'Live Sessions', ses.length], ['cards', 'Hire Cards', w.n === 0 ? 0 : 3], ['kit', 'Kit', w.kit], ...(w.n === 0 ? [['forms', 'Forms']] : [])];
+  return <div className="pg">
+    <Head back={['program', 'Curriculum']} t={w.t} meta={<St v={w.st} />} d={w.o}
+      right={<><span className="row nw" style={{ gap: 0 }}><button className="ib" aria-label="Previous week" disabled={wi === 0} onClick={() => go('builder', P6_LIB[wi - 1].id)}><I n="back" /></button><button className="ib" aria-label="Next week" disabled={wi === P6_LIB.length - 1} onClick={() => go('builder', P6_LIB[wi + 1].id)}><span style={{ display: 'flex', transform: 'scaleX(-1)' }}><I n="back" /></span></button></span><Btn ic="eye" onClick={() => toast('Opens the learner preview of ' + w.t)}>Preview</Btn><Btn k="p" disabled={!dirty} onClick={save}>Save changes</Btn></>} />
+    <div className="srg" key={k}>
+      <Rail v={sec} on={setSec} items={items} />
+      <div className="col">
+        {sec === 'basics' && <Card t="Basics" sub="What the week is called and what it is for."><div className="col">
+          <Fld l="Title" at="the sidebar and the week page"><input className="in" defaultValue={w.t} onChange={touch} /></Fld>
+          <Fld l="Outcome" at="the week page, under the title"><input className="in" defaultValue={w.o} onChange={touch} /></Fld>
+          <div className="lab"><span>Where it runs</span><span className="fat">A week's number and its date come from the cohort, not from the week.</span>
+            {used.length ? <div className="col m">{used.map(u => <button key={u.c.id} className="rnw uir" onClick={() => { P3C = u.c; go('cohortset'); }}><span className="wn sm pk">{u.r.n}</span><span className="col" style={{ gap: 0, flex: 1, minWidth: 0 }}><span className="w5 el">Week {u.r.n} of the {u.c.n}</span><span className="me">Opens {mtDay(u.r.opens)} · {mtCt(u.r.opens)}{u.r.build ? ' · meets ' + mtDay(u.r.build) : ''}</span></span><I n="chev" s={12} w={2.2} /></button>)}</div> : <div className="note"><span className="s2">No cohort runs this week yet. Add it from a cohort's Overview, under The run.</span></div>}</div>
+        </div></Card>}
+        {sec === 'steps' && <section className="cd"><div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>Steps</h2><span className="me">{steps.length ? 'In order. A learner ticks each one off.' : 'This week has no steps yet.'}</span></div><GBtn ic="plus" perm="build" label="Add a step" go={() => { touch(); toast('Adds a step at the end and opens it'); }}>Add a step</GBtn></div>
+          {steps.length ? <div className="wkl">{steps.map((s, i) => <div key={i} className="wkr stp">
+            {!ph && <span className="grp" aria-hidden="true"><I n="grip" s={14} /></span>}<span className="wn sm">{i + 1}</span>
+            <button className="wkm" onClick={() => toast('Opens the step: its words, who does it, its time, and its Claude and ChatGPT paths')}><span className="w5 el">{s[0]}</span><span className="me el">Done when: {s[3]}</span></button>
+            <div className="wkc"><StepWho v={s[1]} /></div><div className="wks tn">{s[2]}</div>
+            <Menu items={[{ l: 'Edit step', fn: () => toast('Opens the step') }, { l: 'Move up', fn: touch }, { l: 'Move down', fn: touch }, '-', { l: 'Remove step', d: 1, g: 1, fn: () => guard('build', 'Remove step', touch) }]} /></div>)}</div>
+            : <Empty ic="curriculum" t="No steps yet" b="Add the first step, or duplicate a built week and change it." cta="Add a step" on={() => toast('Adds a step and opens it')} />}
+        </section>}
+        {sec === 'page' && <Card t="Course Page" sub="The words on this week's page, above its steps."><div className="col">
+          <Fld l="What you will build" at="the week page"><textarea className="in" rows={3} defaultValue={w.o + ' By Friday it has run on your own numbers at least twice.'} onChange={touch} /></Fld>
+          <Lines l="Before you start" at="the week page" touch={touch} v={['Last year\'s numbers exported and saved in your AI Office.', 'Both of you can open the cohort skills.']} />
+          <Fld l="What done looks like" at="Reference"><textarea className="in" rows={2} defaultValue="The report is turned in, and you can say what you would change next month." onChange={touch} /></Fld>
+          <p className="me">What every week shares (the course intro, the rules, the glossary) is in <button className="lk a" onClick={() => go('course')}>Course Settings</button>.</p>
+        </div></Card>}
+        {sec === 'live' && <section className="cd"><div className="cdh"><div className="col s" style={{ flex: 1, gap: 0 }}><h2>Live Sessions</h2><span className="me">Sessions belong to the cohort. This week only says what happens in them.</span></div><Btn onClick={() => go('cohorts')}>Open Schedule</Btn></div>
+          {ses.length ? <div className="wkl">{ses.map(s => <div key={s.t} className="wkr stp"><span className="mt"><I n={s.k === 'Live build' ? 'play' : 'community'} /></span><button className="wkm" onClick={() => go('cohorts')}><span className="w5 el">{s.t}</span><span className="me el">{mtDay(s.start)} · {mtCt(s.start)}</span></button><div className="wks"><St v={s.zoom ? 'Ready' : 'Waiting'} /></div></div>)}</div>
+            : <div className="cdb"><p className="s2">{w.n === 0 ? 'The setup week is self-paced. It has no sessions.' : mine ? 'The ' + P3C.n + ' has no sessions for this week yet. ' : 'The ' + P3C.n + ' doesn\'t run this week. '}{w.n > 0 && mine && <button className="lk a" onClick={() => go('cohorts')}>Add them in Schedule</button>}</p></div>}
+          {w.n > 0 && <div className="cdb" style={{ borderTop: '1px solid var(--line)' }}><Lines l="Run of show" at="the live build's row on the week page" touch={touch} v={['0:00 What we are building and why', '0:10 Build it together, step by step', '1:00 Run it on your own data', '1:20 What to turn in by Friday']} /></div>}
+        </section>}
+        {sec === 'cards' && <Card t="Hire Cards" sub="The three cards a learner keeps from the week.">{w.n === 0 ? <p className="s2">The setup week has no hire. Cards start with the first building week.</p> : <div className="col m">{[['Seat card', 'What this hire does, for whom, and what it never touches.', 'Written'], ['Playbook card', 'How to run it, check it and fix it.', w.st === 'Draft' ? 'Empty' : 'Written'], ['Sample output', 'One finished report, from made-up numbers.', w.st === 'Draft' ? 'Empty' : 'Written']].map(c => <button key={c[0]} className="rnw" onClick={() => toast('Opens the ' + c[0].toLowerCase())}><span className="col" style={{ gap: 0, flex: 1 }}><span className="w5">{c[0]}</span><span className="me">{c[1]}</span></span><Pill v={c[2]} tone={c[2] === 'Written' ? 'ok' : ''} /><I n="chev" s={12} w={2.2} /></button>)}</div>}</Card>}
+        {sec === 'kit' && <Card t="Kit" sub="The skills and files this week hands out." right={<GBtn ic="plus" perm="build" label="Add to the kit" go={() => toast('Pick from the Resource Vault, or upload')}>Add</GBtn>}>{w.kit ? <div className="col m">{['Map Your Spend skill', 'Lead Source Review skill', 'Week checklist', 'Report template', 'Rubric', 'Sample week', 'Time baseline'].slice(0, w.kit).map((f, i) => <div key={f} className="row nw" style={{ gap: 10 }}><span className="mt"><I n={i < 2 ? 'bolt' : 'file'} /></span><span className="w5 el" style={{ flex: 1 }}>{f}</span><span className="me">{i < 2 ? 'Skill' : 'File'}</span></div>)}<p className="me">Files live in the <button className="lk a" onClick={() => go('vault')}>Resource Vault</button>. A week only points at them.</p></div> : <p className="s2">Nothing in this week's kit yet.</p>}</Card>}
+        {sec === 'forms' && <OffRef what="Forms" />}
+        {dirty && <div className="svb"><span className="w5" style={{ flex: 1 }}>Unsaved changes to {w.t}</span><Btn onClick={() => { setDirty(false); setK(k + 1); }}>Discard</Btn><Btn k="p" onClick={save}>Save changes</Btn></div>}
+      </div>
+    </div>
+  </div>;
+}
+
+/* ---------- Program › Course Settings: what every week shares ---------- */
+const P6_GLOSS = [['AI Employee', 'A piece of work your AI does on a schedule, with a seat card.', 'hire, AI hire', 'Week 0 · Step 2'], ['AI Implementer', 'The person on your team who sets the hires up and keeps them running.', 'implementer', 'Week 0 · Step 1'], ['AI Brain', 'What your AI knows about your business before you ask it anything.', 'brain', 'Week 0 · Step 5'], ['Seat card', 'One page: what a hire does, for whom, and what it never touches.', '', 'Week 1 · Step 2'], ['Playbook card', 'How to run a hire, check it and fix it.', 'playbook', 'Week 1 · Step 2'], ['Guardrails', 'The settings that stop your AI from sending or changing anything on its own.', '', 'Week 0 · Step 7'], ['Ready Check', 'A short test that says your setup is ready for a hire.', '', 'Week 0 · Step 8'], ['Stack card', 'The tools your team runs on, on one page.', '', 'Week 0 · Step 1'], ['Time baseline', 'How long six tasks take today, so you can see what changed.', 'baseline', 'Week 0 · Step 3'], ['Evidence packet', 'What you turn in to show a hire works.', 'evidence', 'Week 1 · Step 5']];
+const P6_WORDS = [['locked.opens', 'Opens {date}', 'Learners'], ['locked.utah_life', 'Not included with Utah Life access', 'Learners'], ['community.nothing_emailed', 'Nothing is emailed.', 'Learners'], ['turnin.goes_to', 'Goes to Connor\'s team. Nothing is emailed.', 'Learners'], ['week.done', 'Deployed', 'Learners'], ['staff.preview', 'Previewing as a learner. Nothing you do here is saved.', 'Staff']];
+function CourseSet() {
+  const { route, go, guard, toast, ph } = useC();
+  const [sec, setSec] = useState(route.tab || 'intro'), [dirty, setDirty] = useState(false), [k, setK] = useState(0), [q, setQ] = useState(''), [au, setAu] = useState('Everyone'), [ed, setEd] = useState(null);
+  useEffect(() => { if (route.tab) setSec(route.tab); }, [route.tab]);
+  const touch = () => setDirty(true);
+  const names = { intro: 'Course Intro', roles: 'Roles', rules: 'Rules and Support', before: 'Before Week 1', after: 'After the Cohort', join: 'Joining and Community', glossary: 'Glossary', words: 'Words' };
+  const save = () => guard('build', 'Save course settings', () => { setDirty(false); toast(names[sec] + ' saved'); });
+  const T = (l, at, v, rows) => <Fld l={l} at={at}>{rows ? <textarea className="in" rows={rows} defaultValue={v} onChange={touch} /> : <input className="in" defaultValue={v} onChange={touch} />}</Fld>;
+  const words = P6_WORDS.filter(w => (w[0] + w[1]).toLowerCase().includes(q.toLowerCase()) && (au === 'Everyone' || w[2] === au));
+  return <div className="pg">
+    <Head t="Course Settings" d="What every cohort shares: the intro, the rules, the pages before and after, the glossary and the words learners see. Anything that names a date, a weekday or a number of weeks is filled in from the cohort."
+      right={<Btn ic="eye" onClick={() => toast('Opens the learner preview of the course')}>Preview</Btn>} />
+    <div className="srg" key={k}>
+      <div className="col">
+        <Rail v={sec} on={v => { setSec(v); }} items={Object.entries(names).map(([id, l]) => [id, l, id === 'glossary' ? P6_GLOSS.length : id === 'words' ? P6_WORDS.length : undefined])} />
+        {!ph && <div className="note col s"><span className="w5">Looking for Dates?</span><span className="me">A cohort's dates, its promise, how often it meets and when its emails send are on the cohort.</span><button className="lk a" style={{ alignSelf: 'flex-start' }} onClick={() => go('cohortset')}>Open the cohort's Settings</button></div>}
+      </div>
+      <div className="col">
+        {sec === 'intro' && <Card t="Course Intro" sub="The first thing a new learner reads."><div className="col">
+          {T('Course title', 'Home', 'Amplified AI Accelerator')}
+          <FromCohort l="The promise" at="Home, under the title" v={P3C.words.promise} />
+          <FromCohort l="How it works" at="Home" lines={P3C.words.how} />
+          {T('Instructor', 'Home and each live build', 'Connor Leiva')}
+        </div></Card>}
+        {sec === 'roles' && <Card t="Roles" sub="The two seats every team fills."><div className="col">
+          {T('The owner\'s role', 'Home and Week 0', 'You decide what the hire is for and whether its work is good enough to use.', 3)}
+          {T('The AI Implementer\'s role', 'Home and Week 0', 'You set the hire up, run it, and keep it running. On a small team this can be the owner.', 3)}
+        </div></Card>}
+        {sec === 'rules' && <Card t="Rules and Support" sub="What we will and won't do, and where to get help."><div className="col">
+          {T('Scope', 'Home', 'We build the hires in this course. We don\'t set up your CRM or your books.', 2)}
+          {T('Support', 'Home and Get help', 'Ask in the Community first. For anything private, email the team.', 2)}
+          <Lines l="Office hours rules" at="each Office hours row" touch={touch} v={['Bring one question.', 'Share your screen, not your client\'s name.', 'If we can\'t fix it in ten minutes, we take it to a thread.']} />
+          <Lines l="Evidence" at="Reference" touch={touch} v={['The report the hire made.', 'The rubric, filled in.', 'One sentence on what you would change.']} />
+          {T('Missed a week', 'Reference', 'Watch the replay, run the hire, and turn it in. Nothing locks behind you.', 2)}
+          <FromCohort l="Holiday note" at="the Schedule" v={P3C.words.holiday || 'None. Every week has its sessions.'} />
+        </div></Card>}
+        {sec === 'before' && <Card t="Before Week 1" sub="What a team reads between buying and the first live build."><div className="col">
+          <Lines l="Intake" at="Week 0 · Step 1" touch={touch} v={['Fill in the intake before {first live build}.', 'Name your AI Implementer and invite them.']} />
+          <p className="me">Words in braces are filled in from the cohort. For the {P3C.n}, {'{first live build}'} reads {P3C.ses.length ? mtDay(P3C.ses[0].start) : 'the first session'}.</p>
+          {T('Practice set note', 'Week 0', 'Use the practice set until your own export is ready. It is made-up data.', 2)}
+          <Lines l="Safe sharing" at="Week 0 and the Community" touch={touch} v={['No client names in a thread.', 'No passwords or keys, ever.', 'Screenshots with numbers are fine. Screenshots with people are not.']} />
+        </div></Card>}
+        {sec === 'after' && <Card t="After the Cohort" sub="What a team reads when its last week is done."><div className="col">
+          <Lines l="Graduation" at="the last week" touch={touch} v={['{weeks of building} hires deployed.', 'A seat card and a playbook card for each.', 'Your next three hires, in order.']} />
+          {T('Graduation note', 'the last week', 'You keep everything you built, and the portal stays open to you.', 2)}
+          <Lines l="Paths" at="the last week" touch={touch} v={['Keep going with the Team Plan.', 'Bring your agents in on the Agent Plan.']} />
+          {T('No paywall', 'the last week', 'Nothing you built here locks when the cohort ends.', 2)}
+        </div></Card>}
+        {sec === 'join' && <Card t="Joining and Community" sub="The button that takes a learner into a live session, and where the cohort talks."><div className="col">
+          <div className="g2">{T('Join label', 'the top bar, 15 minutes before a session', 'Join on Zoom')}{T('Community link', 'Home, until the built-in Community replaces it', '')}</div>
+          {T('Join note', 'under the Join button', 'Opens 15 minutes before we start.', 2)}
+          <p className="me">The cohort's own threads are in <button className="lk a" onClick={() => go('community')}>Community</button>. Leave the link empty to show only that.</p>
+        </div></Card>}
+        {sec === 'glossary' && <Table title="Glossary" right={<GBtn ic="plus" perm="build" label="Add a term" go={() => setEd(['', '', '', ''])}>Add a term</GBtn>} rows={P6_GLOSS} onRow={g => setEd(g)}
+          cols={[{ k: 0, l: 'Term', w: '170px', r: g => <span className="w5 el" style={{ display: 'block' }}>{g[0]}</span> }, { k: 1, l: 'Short definition', w: 'minmax(240px,2fr)', r: g => <span className="s2 cl2">{g[1]}</span> }, { k: 2, l: 'Also matches', w: '130px', hide: 'lap', r: g => g[2] || <span className="mu">None</span> }, { k: 3, l: 'First used', w: '140px', ns: 1 }]}
+          card={g => <><span className="w6" style={{ fontSize: 17 }}>{g[0]}</span><p className="s2">{g[1]}</p><span className="me">First used: {g[3]}</span></>} />}
+        {sec === 'words' && <><div className="row"><Find v={q} on={setQ} ph="Find a line" /><Sel label="Who reads it" v={au} on={setAu} opts={['Everyone', 'Learners', 'Staff']} /></div>
+          <Table title="Words" right={<GBtn ic="plus" perm="build" label="Add a line" go={() => setEd(['', '', 'Learners', 'word'])}>Add a line</GBtn>} rows={words} onRow={w => setEd([...w, 'word'])} empty={{ ic: 'file', t: 'No line matches', b: 'Try fewer letters.' }}
+            cols={[{ k: 1, l: 'What it says', w: 'minmax(240px,2fr)', r: w => <span className="w5 cl2">{w[1]}</span> }, { k: 0, l: 'Key', w: 'minmax(190px,1fr)', mo: 1, hide: 'lap' }, { k: 2, l: 'Who reads it', w: '112px', r: w => <Pill v={w[2]} tone={w[2] === 'Staff' ? '' : 'info'} /> }]}
+            card={w => <><span className="w6">{w[1]}</span><span className="me mo">{w[0]}</span><Pill v={w[2]} tone={w[2] === 'Staff' ? '' : 'info'} /></>} />
+          <p className="me">Short lines the portal shows in fixed places. A week's own words are in the week.</p></>}
+        {dirty && <div className="svb"><span className="w5" style={{ flex: 1 }}>Unsaved changes to {names[sec]}</span><Btn onClick={() => { setDirty(false); setK(k + 1); }}>Discard</Btn><Btn k="p" onClick={save}>Save changes</Btn></div>}
+      </div>
+    </div>
+    {ed && <Modal title={ed[3] === 'word' ? (ed[0] || 'New line') : (ed[0] || 'New term')} w={560} onClose={() => setEd(null)} foot={<><Btn onClick={() => setEd(null)}>Cancel</Btn><Btn k="p" onClick={() => guard('build', 'Save', () => { setEd(null); toast('Saved'); })}>Save</Btn></>}>
+      {ed[3] === 'word' ? <><label className="lab">Key<input className="in mo" defaultValue={ed[0]} placeholder="locked.opens" /></label><label className="lab">What it says<textarea className="in" rows={3} defaultValue={ed[1]} /></label><label className="lab">Who reads it<select className="in" defaultValue={ed[2]}><option>Learners</option><option>Staff</option></select></label></>
+        : <><label className="lab">Term<input className="in" defaultValue={ed[0]} /></label><label className="lab">Short definition<textarea className="in" rows={2} defaultValue={ed[1]} /></label><label className="lab">Also matches<input className="in" defaultValue={ed[2]} placeholder="Other words to underline, separated by commas" /></label></>}
+    </Modal>}
+  </div>;
+}
+
 /* ---------- which cohort: the sidebar's switcher, and the same choice in the Cohort page's title ---------- */
 function CtxSwitch({ r }) {
   const { go, route } = useC();
@@ -1558,7 +2063,7 @@ function CohortPick() {
 
 /* ---------- the breadcrumb: Admin / the page / its tab / what is open ---------- */
 const DETAIL = { builder: 'curriculum', workspace: 'teams', user: 'everyone', as: 'masquerade' };
-const hereOf = (r, mods) => r.s === 'builder' ? (mods.find(m => m.id === (r.id || 'm1')) || {}).n : r.s === 'workspace' ? (WS.find(x => x.id === r.id) || {}).n : r.s === 'user' ? (USERS.find(x => x.id === r.id) || {}).n : r.s === 'as' ? 'Learner view' : r.s === 'newcohort' ? 'New Cohort' : r.s === 'incident' ? r.id : '';
+const hereOf = (r, mods) => r.s === 'builder' ? (P6_LIB.find(w => w.id === (r.id || 'accelerator-week-1')) || P6_LIB[1]).t : r.s === 'workspace' ? (WS.find(x => x.id === r.id) || {}).n : r.s === 'user' ? (USERS.find(x => x.id === r.id) || {}).n : r.s === 'as' ? 'Learner view' : r.s === 'newcohort' ? 'New Cohort' : r.s === 'incident' ? r.id : '';
 function Crumbs() {
   const { route, go, mods } = useC();
   const par = PARENT[route.s], key = par || route.s, item = NAV.flatMap(g => g[1]).find(n => n[0] === key), grp = item && NAV.find(g => g[1].includes(item))[0];
@@ -1614,15 +2119,17 @@ function ReasonModal({ mq, onGo, onCancel }) {
 }
 function Confirm({ d, onClose }) {
   const [r, setR] = useState('');
-  const ok = !d.needReason || r.trim();
+  const ok = (!d.needReason || r.trim()) && !d.error;
   return <Modal title={d.title} onClose={onClose} foot={<><Btn onClick={onClose}>Cancel</Btn><Btn k={'p' + (d.danger ? ' d' : '')} disabled={!ok} onClick={() => { onClose(); d.yes(r.trim()); }}>{d.cta}</Btn></>}>
     <p className="s2">{d.body}</p>
+    {d.warn && <p className="s2">{d.warn}</p>}
     {d.needReason && <label className="lab">Reason<input className="in" autoFocus value={r} onChange={e => setR(e.target.value)} placeholder="Required" /></label>}
+    {d.error && <p className="er" role="alert">{d.error}</p>}
     <p className="me">This action is audit-logged.</p>
   </Modal>;
 }
 
-const SCREENS = { newcohort: NewCohort, program: ProgramArea, cohort: CohortArea, people: PeopleArea, revenue: RevenueArea, overview: Overview, health: Health, curriculum: Curriculum, builder: Builder, vault: Vault, cohorts: Cohorts, announce: Announce, learners: Learners, workspaces: Workspaces, workspace: Workspace, users: Users, user: User, masquerade: Masquerade, as: LearnerView, tiers: Tiers, billing: Billing, usage: Usage, incidents: Incidents, incident: Incident, audit: Audit, api: Api, jobs: Jobs, email: Email, integrations: Integrations, deploys: Deploys, db: Db, flags: Flags, roles: Roles, denied: Denied };
+const SCREENS = { newcohort: NewCohort, program: ProgramArea, cohort: CohortArea, people: PeopleArea, revenue: RevenueArea, overview: Overview, health: Health, curriculum: Curriculum, builder: WeekEdit, vault: Vault, cohorts: Cohorts, announce: Announce, learners: Learners, workspaces: Workspaces, workspace: Workspace, users: Users, user: User, masquerade: Masquerade, as: LearnerView, tiers: Tiers, billing: Billing, usage: Usage, incidents: Incidents, incident: Incident, audit: Audit, api: Api, jobs: Jobs, email: Email, integrations: Integrations, deploys: Deploys, db: Db, flags: Flags, roles: Roles, denied: Denied };
 /* Brand lockup: paths copied verbatim from amplified-impact-wordmark.svg (ink #0A0D0C, ring-and-dot tittle #1F8A5C). The rail crops the same artwork to its first glyph. */
 const WM_VB = [41, -963.1, 7408, 1113.2];
 const WM_PATHS = [{"fill":"#0A0D0C","d":"M41 -134Q41 -202 83.5 -241.5Q126 -281 215 -298L392 -333Q392 -389 366 -418Q340 -447 290 -447Q199 -447 181 -364L50 -370Q66 -454 128 -500Q190 -546 290 -546Q403 -546 461.5 -488.5Q520 -431 520 -324V-130Q520 -109 527 -101Q534 -93 550 -93H567V0Q551 4 521 4Q474 4 445.5 -16Q417 -36 409 -83Q389 -40 340.5 -14Q292 12 227 12Q142 12 91.5 -26.5Q41 -65 41 -134ZM392 -216V-246L254 -218Q212 -210 193 -192Q174 -174 174 -146Q174 -115 194.5 -98Q215 -81 253 -81Q316 -81 354 -118Q392 -155 392 -216Z M619 -534H735L738 -444Q757 -493 796 -519.5Q835 -546 885 -546Q943 -546 983 -517Q1023 -488 1040 -436Q1058 -489 1097.5 -517.5Q1137 -546 1193 -546Q1277 -546 1324 -493.5Q1371 -441 1371 -343V0H1243V-310Q1243 -376 1220.5 -409Q1198 -442 1152 -442Q1106 -442 1080 -406Q1054 -370 1054 -306V0H935V-306Q935 -374 914 -408Q893 -442 846 -442Q800 -442 773.5 -406Q747 -370 747 -306V0H619Z M1449 -534H1572L1574 -455Q1597 -499 1639 -522.5Q1681 -546 1734 -546Q1807 -546 1858.5 -509Q1910 -472 1935.5 -409Q1961 -346 1961 -267Q1961 -188 1935 -125Q1909 -62 1858 -25Q1807 12 1733 12Q1682 12 1640.5 -11Q1599 -34 1577 -73V150H1449ZM1828 -267Q1828 -349 1795 -395.5Q1762 -442 1703 -442Q1643 -442 1610 -397.5Q1577 -353 1577 -267Q1577 -181 1610 -136.5Q1643 -92 1703 -92Q1762 -92 1795 -138.5Q1828 -185 1828 -267Z M2022 -126 2023 -710H2151V-139Q2151 -99 2191 -99H2230V0H2151Q2089 0 2055.5 -30.5Q2022 -61 2022 -126Z M2291 -534H2419V0H2291ZM2289 -719H2422V-605H2289Z M2736 -710H2840V-611H2760Q2700 -611 2700 -548V-520H2833V-421H2700V0H2571V-421H2495V-520H2571V-555Q2571 -629 2612 -669.5Q2653 -710 2736 -710Z M2902 -534H3030V0H2902ZM2900 -719H3033V-605H2900Z M3094 -267Q3094 -350 3126 -413.5Q3158 -477 3216.5 -511.5Q3275 -546 3353 -546Q3429 -546 3486.5 -512Q3544 -478 3575.5 -413.5Q3607 -349 3607 -260V-231H3227Q3231 -162 3265 -126Q3299 -90 3357 -90Q3399 -90 3428 -109.5Q3457 -129 3468 -164L3599 -156Q3577 -78 3512.5 -33Q3448 12 3356 12Q3277 12 3217.5 -22.5Q3158 -57 3126 -120Q3094 -183 3094 -267ZM3353 -445Q3301 -445 3267.5 -412Q3234 -379 3227 -317H3474Q3470 -381 3438 -413Q3406 -445 3353 -445Z M3637 -267Q3637 -352 3664.5 -415Q3692 -478 3742 -512Q3792 -546 3859 -546Q3914 -546 3956.5 -522.5Q3999 -499 4021 -458V-710H4149V0H4028L4025 -79Q4002 -36 3958 -12Q3914 12 3859 12Q3791 12 3741 -22Q3691 -56 3664 -119Q3637 -182 3637 -267ZM4021 -267Q4021 -352 3989 -397Q3957 -442 3897 -442Q3838 -442 3804 -395Q3770 -348 3770 -267Q3770 -187 3804.5 -139.5Q3839 -92 3897 -92Q3956 -92 3988.5 -137.5Q4021 -183 4021 -267Z M4435 -534H4563V0H4435Z M4659 -534H4775L4778 -444Q4797 -493 4836 -519.5Q4875 -546 4925 -546Q4983 -546 5023 -517Q5063 -488 5080 -436Q5098 -489 5137.5 -517.5Q5177 -546 5233 -546Q5317 -546 5364 -493.5Q5411 -441 5411 -343V0H5283V-310Q5283 -376 5260.5 -409Q5238 -442 5192 -442Q5146 -442 5120 -406Q5094 -370 5094 -306V0H4975V-306Q4975 -374 4954 -408Q4933 -442 4886 -442Q4840 -442 4813.5 -406Q4787 -370 4787 -306V0H4659Z M5489 -534H5612L5614 -455Q5637 -499 5679 -522.5Q5721 -546 5774 -546Q5847 -546 5898.5 -509Q5950 -472 5975.5 -409Q6001 -346 6001 -267Q6001 -188 5975 -125Q5949 -62 5898 -25Q5847 12 5773 12Q5722 12 5680.5 -11Q5639 -34 5617 -73V150H5489ZM5868 -267Q5868 -349 5835 -395.5Q5802 -442 5743 -442Q5683 -442 5650 -397.5Q5617 -353 5617 -267Q5617 -181 5650 -136.5Q5683 -92 5743 -92Q5802 -92 5835 -138.5Q5868 -185 5868 -267Z M6034 -134Q6034 -202 6076.5 -241.5Q6119 -281 6208 -298L6385 -333Q6385 -389 6359 -418Q6333 -447 6283 -447Q6192 -447 6174 -364L6043 -370Q6059 -454 6121 -500Q6183 -546 6283 -546Q6396 -546 6454.5 -488.5Q6513 -431 6513 -324V-130Q6513 -109 6520 -101Q6527 -93 6543 -93H6560V0Q6544 4 6514 4Q6467 4 6438.5 -16Q6410 -36 6402 -83Q6382 -40 6333.5 -14Q6285 12 6220 12Q6135 12 6084.5 -26.5Q6034 -65 6034 -134ZM6385 -216V-246L6247 -218Q6205 -210 6186 -192Q6167 -174 6167 -146Q6167 -115 6187.5 -98Q6208 -81 6246 -81Q6309 -81 6347 -118Q6385 -155 6385 -216Z M6579 -267Q6579 -350 6611.5 -413.5Q6644 -477 6703.5 -511.5Q6763 -546 6842 -546Q6945 -546 7012 -492.5Q7079 -439 7091 -345L6959 -338Q6952 -388 6920.5 -415Q6889 -442 6842 -442Q6780 -442 6746 -396Q6712 -350 6712 -267Q6712 -184 6746 -138Q6780 -92 6842 -92Q6890 -92 6921 -120Q6952 -148 6959 -203L7091 -197Q7080 -101 7012.5 -44.5Q6945 12 6842 12Q6763 12 6703.5 -22.5Q6644 -57 6611.5 -120Q6579 -183 6579 -267Z M7180 -153V-435H7096V-534H7180V-659H7308V-534H7449V-435H7308V-165Q7308 -128 7323.5 -113.5Q7339 -99 7374 -99H7449V0H7335Q7255 0 7217.5 -37Q7180 -74 7180 -153Z"}];
@@ -1640,10 +2147,10 @@ function Sidebar({ rail, setRail, drawer, close }) {
   const [peek, setPeek] = useState(undefined);   // the one group opened by hand (null: all shut); undefined: the group you are in
   useEffect(() => { setPeek(undefined); }, [active]);
   // Program: its draft weeks. Cohort: "N waiting" (Community threads) or "Draft"; this reference has no threads and no draft cohort.
-  // Revenue's "N failed" waits for a count Billing already holds (D-253): none is drawn yet. Upgrade requests are counted on
-  // Plans & upgrades, not on the row.
+  // Revenue: "N failed", the count of the Failed list, as Billing holds it in memory (D-269; the mockup's "3 failed"). Upgrade
+  // requests are counted on Plans & upgrades, not on the row.
   const drafts = mods.filter(m => m.st === 'Draft').length;
-  const badge = n => n[0] === 'program' ? (drafts ? drafts + ' draft' : '') : n[0] === 'cohort' ? (P3C.draft ? 'Draft' : '') : n[0] === 'incidents' && n[3] ? n[3] + (n[3] === '1' ? ' incident' : ' incidents') : n[3];
+  const badge = n => n[0] === 'program' ? (drafts ? drafts + ' draft' : '') : n[0] === 'cohort' ? (P3C.draft ? 'Draft' : '') : n[0] === 'revenue' ? (RV_FAILED ? RV_FAILED + ' failed' : '') : n[0] === 'incidents' && n[3] ? n[3] + (n[3] === '1' ? ' incident' : ' incidents') : n[3];
   // Collapse and expand travel. Three things, so the width and the layout can change at different moments:
   //   nar   the column is 64px wide        r   the rail's layout (one icon per group)        anim   'collapsing' | 'expanding' while it moves
   // Closing: the column narrows (380 ms, the system's curve) and the logo's window closes to "ai" with it; for the first 160 ms
@@ -1746,7 +2253,7 @@ function AdminRedesign() {
         <optgroup label="Overview"><option value="overview">Overview</option></optgroup>
         <optgroup label="Program"><option value="curriculum">Curriculum</option><option value="course">Course Settings</option><option value="vault">Resource Vault</option></optgroup>
         <optgroup label="Cohort"><option value="cohortov">Overview</option><option value="cohorts">Schedule</option><option value="learners">People</option><option value="community">Community</option><option value="announce">Announcements</option><option value="cohortset">Settings</option><option value="newcohort">New cohort</option><option value="january">January, created (Overview)</option><option value="janschedule">January, created (Schedule)</option><option value="jansettings">January, created (Settings)</option></optgroup>
-        <optgroup label="People"><option value="users">Everyone</option><option value="workspaces">Teams</option><option value="masquerade">Masquerade</option></optgroup>
+        <optgroup label="People"><option value="users">Everyone</option><option value="workspaces">Teams</option><option value="utah">Utah Life</option><option value="masquerade">Masquerade</option></optgroup>
         <optgroup label="Revenue"><option value="billing">Summary</option><option value="payments">Payments</option><option value="tiers">Plans &amp; Upgrades</option><option value="usage">Usage</option></optgroup>
         {NAV.filter(g => !SOLO[g[0]]).map(g => <optgroup key={g[0]} label={g[0]}>{g[1].map(n => <option key={n[0]} value={n[0]}>{n[1]}</option>)}</optgroup>)}
         <optgroup label="Detail and system"><option value="builder">Program › a week (Module Builder)</option><option value="workspace">Workspace detail</option><option value="user">User detail</option><option value="incident">Incident detail</option><option value="as">Learner view (masquerade)</option><option value="missing">404</option><option value="denied">Access denied</option></optgroup>

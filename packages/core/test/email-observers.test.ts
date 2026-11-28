@@ -1,4 +1,4 @@
-// D-264: the cohort observer list's rules. Which templates an observer may ever get, how a typed or env list is read,
+// D-271: the cohort observer list's rules. Which templates an observer may ever get, how a typed or env list is read,
 // and which list is in force. The sends themselves are the API's (`apps/api/test/email-observers.test.ts`).
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,7 +17,7 @@ import {
   rollupOf,
 } from '../src';
 
-describe('which templates an observer gets (D-264)', () => {
+describe('which templates an observer gets (D-271)', () => {
   it('copies the seven cohort-wide emails the brief names, and the welcome', () => {
     expect([...OBSERVER_COPY_TEMPLATES].sort()).toEqual(
       ['announcement', 'build-reminder', 'cohort-welcome', 'replay-ready', 'session-1h', 'session-24h', 'week0-open', 'weekly-digest'].sort(),
@@ -37,7 +37,7 @@ describe('which templates an observer gets (D-264)', () => {
   });
 });
 
-describe('reading an observer list (D-264)', () => {
+describe('reading an observer list (D-271)', () => {
   it('trims, lowercases and collapses duplicates, in first-seen order', () => {
     expect(parseObserverAddresses(['  Connor@Example.com ', 'spring@example.com', 'connor@example.com'])).toEqual({
       ok: true,
@@ -78,7 +78,7 @@ describe('reading an observer list (D-264)', () => {
   });
 });
 
-describe('the list in force (D-264)', () => {
+describe('the list in force (D-271)', () => {
   it('is the Console’s saved list when there is one', () => {
     expect(resolveObservers(['connor@example.com'], 'spring@example.com')).toEqual({ addresses: ['connor@example.com'], source: 'console' });
   });
@@ -100,7 +100,7 @@ describe('the list in force (D-264)', () => {
   });
 });
 
-describe('the Email Log’s delivery rollup (D-263) leaves copies out (D-264)', () => {
+describe('the Email Log’s delivery rollup (D-263) leaves copies out (D-271)', () => {
   it('counts a learner’s delivered, opened email and not an observer’s copy of it', () => {
     const row = { status: 'sent', delivery: 'delivered', openCount: 1, clickCount: 1 };
     expect(rollupOf([row, { ...row, observerCopy: true }])).toEqual({ sent: 1, delivered: 1, delayed: 0, bounced: 0, complained: 0, opened: 1, clicked: 1 });

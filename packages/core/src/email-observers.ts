@@ -1,4 +1,4 @@
-// Cohort observer emails (D-264): Connor and Spring see what a cohort receives without a learner seat.
+// Cohort observer emails (D-271): Connor and Spring see what a cohort receives without a learner seat.
 //
 // WHAT AN OBSERVER GETS. One copy of each cohort-wide email, per cohort send: a session's 24-hour and 1-hour reminders,
 // its replay notice and its 48-hour build reminder, a cohort's weekly digest for a week, an announcement, a cohort's

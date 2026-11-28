@@ -20,6 +20,7 @@ import { ACCELERATOR_WEEKS, DEFAULT_COHORT_ID, acceleratorModuleId, cohortOpensA
 import { COURSE_TZ } from './course-actions';
 import { SCHEDULE_ICS_PATH } from './schedule';
 import type { CohortCourse } from './course-types';
+import { programCourse } from './program';
 import type { AIEmployee, Announcement, Cohort, Db, Session } from './types';
 
 // ================================================================================================
@@ -103,13 +104,8 @@ export const FIRST_LIVE_BUILD_TOKEN = '{first live build}';
 /** What the token reads when the cohort has no session at all: the mockup's own words (`firstBuildOf`). */
 export const FIRST_LIVE_BUILD_NONE = 'the first session';
 
-/**
- * The program's shared words. Until the program record arrives (Phase 6), they are the `course` stored on the default
- * cohort's row (December's), which is where every word the course shares lives today (the spec's § 2 table: "the rest
- * of `cohorts.course` on the `dec26` row"). Null while the database holds no course (the seed hasn't run).
- */
-export const programCourse = (db: Pick<Db, 'cohorts'>): CohortCourse | null =>
-  db.cohorts.find((c) => c.id === DEFAULT_COHORT_ID)?.course ?? null;
+// R-5 Phase 6 (D-265): the program record and its words are `program.ts`'s (`programCourse`), re-exported here.
+export { DEFAULT_PROGRAM_ID, programCourse, programIdOf, programOf } from './program';
 
 /** The words only this cohort's learners read (spec § 2): its promise, how it works and its holiday note. */
 type OwnWords = Partial<Pick<CohortCourse['intro'], 'sub' | 'how' | 'holiday'>>;
@@ -124,14 +120,14 @@ const ownWordsOf = (c: Pick<Cohort, 'words' | 'course'>): OwnWords | undefined =
 /**
  * The course's words for one cohort, as `GET /api/course` sends them, or null while there are none (no program words,
  * or no such cohort). `intro.sub`, `intro.how` and `intro.holiday` are the cohort's own (`ownWordsOf`); everything else
- * is the program's shared words (`programCourse`). A cohort with none of its own reads the program's three too, as
+ * is the program's shared words (`programCourse`: its program's record, D-265). A cohort with none of its own reads the program's three too, as
  * Connor's amendment drafts a new cohort's words (PLAN § 10.3: "start as December's words"). Then `{first live build}`
  * is filled from the cohort (`fillFirstLiveBuild`).
  *
  * December's own words are the program row's own, so its words are that very object while no word carries the token.
  */
-export function cohortCourseCopy(db: Pick<Db, 'cohorts'> & Partial<Pick<Db, 'sessions'>>, cohortId: string): CohortCourse | null {
-  const program = programCourse(db);
+export function cohortCourseCopy(db: Pick<Db, 'cohorts'> & Partial<Pick<Db, 'sessions' | 'programs'>>, cohortId: string): CohortCourse | null {
+  const program = programCourse(db, cohortId);
   const cohort = db.cohorts.find((c) => c.id === cohortId);
   if (!program || !cohort) return null;
   return fillFirstLiveBuild(withOwnWords(program, ownWordsOf(cohort)), () => firstLiveBuildDay(cohort, db.sessions ?? []));
@@ -183,6 +179,8 @@ export function fillFirstLiveBuild<T>(words: T, day: () => string): T {
 
 /** Connor's approved Week 0 Is Open line names December this way (`email/subjects.ts`). */
 export const DEFAULT_WEEK0_LABEL = 'December Cohort';
+/** And its body, with the year (`email/templates/week0-open-html.ts`). */
+export const DEFAULT_WEEK0_NAME = 'December 2026 Cohort';
 
 /** A name with the noun "Cohort", once ("January 2027" is "January 2027 Cohort"). */
 const withNoun = (s: string): string => (!s ? 'Cohort' : /\bcohort$/i.test(s) ? s : `${s} Cohort`);
@@ -212,13 +210,20 @@ export const week0CohortLabel = (name: string): string =>
 const MONTH_TAG = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 /**
- * What GoHighLevel's Cohort custom field holds for a plan's cohort (PLAN § 10.4, Q-33). December's is its id,
- * `dec26`, the value it has always sent, so nothing in GoHighLevel moves. Another cohort's id is drawn at random
- * (`c_…`), so it sends its start's month and two-digit year in its own zone: "jan27" for Connor's January. A plan with
- * no cohort, or one the database no longer holds, sends December's, as every Accelerator order did before.
+ * What GoHighLevel's Cohort custom field holds for a plan's cohort (PLAN § 10.4, Q-33). R-5 Phase 5 (D-262, § 10.10):
+ * the value stored on the cohort (Settings › Enrollment; December's "dec26", written by its data step). With none stored,
+ * its start's month and two-digit year in its own zone, which is how New cohort prefills it: "jan27" for Connor's
+ * January, and "dec26" for December (it starts Wed, Dec 2, 2026), the value December has always sent. A plan with no
+ * cohort, or one the database no longer holds, sends December's, as every Accelerator order did before.
  */
-export function ghlCohortValue(cohort: Pick<Cohort, 'id' | 'start' | 'timezone'> | null | undefined): string {
-  if (!cohort || cohort.id === DEFAULT_COHORT_ID) return DEFAULT_COHORT_ID;
+export function ghlCohortValue(cohort: Pick<Cohort, 'id' | 'start' | 'timezone' | 'ghlValue'> | null | undefined): string {
+  if (!cohort) return DEFAULT_COHORT_ID;
+  if (cohort.ghlValue) return cohort.ghlValue;
+  return ghlMonthValue(cohort);
+}
+
+/** A cohort's start as GoHighLevel's Cohort value: its month and two-digit year in its zone ("jan27"). */
+export function ghlMonthValue(cohort: Pick<Cohort, 'start' | 'timezone'>): string {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: cohort.timezone ?? COURSE_TZ, month: 'numeric', year: '2-digit' }).formatToParts(cohort.start);
   const month = Number(parts.find((p) => p.type === 'month')?.value ?? '0');
   const year = parts.find((p) => p.type === 'year')?.value ?? '';
@@ -259,6 +264,23 @@ export function announcementInCohort(
   return !s || s.cohortId === cohortId;
 }
 
+/**
+ * R-5 audit (D-267): whether an announcement reaches a learner. One sent from a cohort's Announcements tab names its
+ * cohort (`cohortId`) and reaches only the people who count in it (`rostered`, `cohort-roster.ts`): never another
+ * cohort's, and never an access group's member (Utah Life), who counts in none. One that names no cohort (every
+ * announcement made before this change) reaches whom it always has (`announcementInCohort`), so nothing already sent
+ * moves.
+ */
+export function announcementReaches(
+  a: Pick<Announcement, 'sessionId' | 'cohortId'>,
+  sessions: readonly Pick<Session, 'id' | 'cohortId'>[],
+  cohortId: string,
+  rostered: boolean,
+): boolean {
+  if (a.cohortId !== undefined) return rostered && a.cohortId === cohortId;
+  return announcementInCohort(a, sessions, cohortId);
+}
+
 // ================================================================================================
 // The learner Schedule's "Add all to calendar"
 // ================================================================================================
@@ -268,5 +290,12 @@ export function announcementInCohort(
  * before (`/calendar/schedule.ics`); another cohort's names it (`?cohort=`), and the API hands it only to that cohort's
  * learners.
  */
-export const scheduleIcsPath = (cohortId: string | null | undefined): string =>
-  !cohortId || cohortId === DEFAULT_COHORT_ID ? SCHEDULE_ICS_PATH : `${SCHEDULE_ICS_PATH}?cohort=${encodeURIComponent(cohortId)}`;
+export const scheduleIcsPath = (cohortId: string | null | undefined): string => cohortIcsPath(SCHEDULE_ICS_PATH, cohortId);
+
+/**
+ * R-5 Phase 5 (D-262): a calendar file's address for a cohort: December's is the bare address, its subscribed feeds'
+ * (a changed address or UID duplicates every event in a calendar that holds them, PLAN § 5.3); another cohort's names
+ * it (`?cohort=`). The welcome page's two buttons (builds, office hours) and the learner Schedule's file alike.
+ */
+export const cohortIcsPath = (path: string, cohortId: string | null | undefined): string =>
+  !cohortId || cohortId === DEFAULT_COHORT_ID ? path : `${path}?cohort=${encodeURIComponent(cohortId)}`;

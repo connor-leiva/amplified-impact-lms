@@ -1,11 +1,12 @@
-// D-264: cohort observer emails, end to end. Connor and Spring get one copy of each cohort-wide email per cohort send,
+// D-271: cohort observer emails, end to end. Connor and Spring get one copy of each cohort-wide email per cohort send,
 // never a copy of anyone's sign-in, password, invite, nudge or receipt email, and nothing a learner, a roster or a
 // seat cap counts moves.
 //
 //   1. The rules: the template map is total and matches core; the transport refuses a copy of a personal email; a
 //      copy carries no one person (no first name, no progress, no live link).
 //   2. One copy per cohort send: fourteen learners' reminder is one copy per observer; a digest is one per cohort; an
-//      announcement is one whatever cohorts it reaches; a second tick sends nothing new.
+//      announcement with no cohort is one whatever cohorts it reaches; a cohort-tab announcement is one copy of its
+//      own; a second tick sends nothing new.
 //   3. Nothing else moves: the learners' mail, `job_runs`, the roster, the seats and the Usage screen's count are what
 //      they are with no observers; the email log marks the copies.
 //   4. Where the list comes from: the Console's saved list, else `COHORT_OBSERVER_EMAILS`, and a saved empty list
@@ -205,6 +206,20 @@ describe('one copy per cohort send @observers', () => {
     expect(units).toEqual(['weekly-digest 2026-12-07@dec26', 'weekly-digest 2026-12-07@jan27', 'announcement a9']);
     // Each cohort's digest is its own cohort's (its day), not the first one's.
     expect(out.filter((c) => c.kind === 'weekly-digest').map((c) => c.data)).toEqual([{ before: 'Wednesday' }, { before: 'Wednesday' }, { before: 'Tuesday' }, { before: 'Tuesday' }]);
+  });
+
+  it('a cohort-tab announcement is one copy of its own, so two cohorts are two copies', () => {
+    const one = (id: string, user: string, title: string): Send => ({
+      job: 'announcement',
+      key: `announcement:${id}:${user}`,
+      template: 'announcement',
+      to: `${user}@example.test`,
+      data: { title, body: title },
+    });
+    const out = observerCopiesFor([one('a-dec', 'u1', 'December'), one('a-dec', 'u2', 'December'), one('a-jan', 'jan1', 'January')], cohortOf, OBS);
+    expect(out.filter((c) => c.to === OBS[0]).map((c) => `${c.kind} ${c.unit}`)).toEqual(['announcement a-dec', 'announcement a-jan']);
+    expect(out.filter((c) => c.unit === 'a-dec').map((c) => c.data)).toEqual([{ title: 'December', body: 'December' }, { title: 'December', body: 'December' }]);
+    expect(out.filter((c) => c.unit === 'a-jan').map((c) => c.data)).toEqual([{ title: 'January', body: 'January' }, { title: 'January', body: 'January' }]);
   });
 
   it('copies nothing with no observers, and nothing for a personal email', () => {

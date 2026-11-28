@@ -6,7 +6,7 @@
 //                                               env switches (read-only), each secret's presence, the
 //                                               modes. Booleans and modes only (spec § 7.13).
 //   POST /api/console/flags/:key                flip a Console flag (`flags.ts`).
-//   GET  /api/console/email-observers           D-264: the cohort observer addresses; POST saves them
+//   GET  /api/console/email-observers           D-271: the cohort observer addresses; POST saves them
 //                                               (`email-observers.ts`, `flags.write`, audited).
 //   GET  /api/console/integrations              one card per service (`infra-integrations.ts`).
 //   POST /api/console/integrations/:id/check    Check now, Stripe and Resend only, read-only.

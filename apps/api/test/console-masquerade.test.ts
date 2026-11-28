@@ -527,6 +527,9 @@ describe('Look-only: the write block (D1) and the paused Console (D2) @console',
       { method: 'GET', url: CONSOLE_PATHS.billingFailed },
       { method: 'GET', url: CONSOLE_PATHS.billingRefunds },
       { method: 'GET', url: CONSOLE_PATHS.billingScopes },
+      // R-5 Phase 8 (D-269): Revenue › Summary and the sidebar's "N failed".
+      { method: 'GET', url: CONSOLE_PATHS.billingRevenue },
+      { method: 'GET', url: CONSOLE_PATHS.billingFailedCount },
       // PR 5 (D-164): the confirmed refund and void, previews included, are writes the block refuses.
       { method: 'POST', url: CONSOLE_PATHS.billingRefundPreview },
       { method: 'POST', url: CONSOLE_PATHS.billingRefund },
@@ -556,7 +559,7 @@ describe('Look-only: the write block (D1) and the paused Console (D2) @console',
       { method: 'POST', url: '/api/console/flags/masquerade_enabled' },
       { method: 'POST', url: CONSOLE_PATHS.welcomeTest },
       { method: 'POST', url: CONSOLE_PATHS.week0Test },
-      // D-264: the cohort observer addresses, read and save alike.
+      // D-271: the cohort observer addresses, read and save alike.
       { method: 'GET', url: CONSOLE_PATHS.emailObservers },
       { method: 'POST', url: CONSOLE_PATHS.emailObservers },
       { method: 'GET', url: CONSOLE_PATHS.integrations },
@@ -572,6 +575,12 @@ describe('Look-only: the write block (D1) and the paused Console (D2) @console',
       // Comp a team: the cohorts list and the comp, read and write alike.
       { method: 'GET', url: CONSOLE_PATHS.compCohorts },
       { method: 'POST', url: CONSOLE_PATHS.compTeam },
+      // R-5 Phase 7 (D-268): People's counts, and an access group's tab, its two writes and its export.
+      { method: 'GET', url: CONSOLE_PATHS.audiences },
+      { method: 'GET', url: '/api/console/groups/utah-life' },
+      { method: 'POST', url: '/api/console/groups/utah-life/addresses' },
+      { method: 'POST', url: '/api/console/groups/utah-life/end' },
+      { method: 'POST', url: '/api/console/groups/utah-life/export' },
     ];
     // Every Console path is here or allowed.
     const covered = new Set([...probes.map((p) => p.url.split('?')[0]!), ...allowed]);

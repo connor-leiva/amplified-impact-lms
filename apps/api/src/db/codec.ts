@@ -26,8 +26,9 @@
 // real cohort moves through its dates on its own. `Dashboard.vm.ts` already reads an absent phase
 // as `'live'`, which is the correct answer for production.
 
-import { DB_V, ZERO_BASE } from '@ai/core';
+import { DB_V, ZERO_BASE, rosterCount } from '@ai/core';
 import type {
+  CohortRoster,
   AIEmployee,
   ActivityEvent,
   Announcement,
@@ -39,6 +40,7 @@ import type {
   VideoProgress,
   Learner,
   PermKey,
+  Program,
   Progress,
   Reminder,
   Resource,
@@ -71,7 +73,8 @@ export type TableName =
   | 'requests'
   | 'permissions'
   | 'activity'
-  | 'copyStrings';
+  | 'copyStrings'
+  | 'programs';
 
 export type Rows = Record<TableName, Row[]>;
 
@@ -95,6 +98,7 @@ export const KEYS: Record<TableName, readonly string[]> = {
   permissions: ['role', 'perm'],
   activity: ['id'],
   copyStrings: ['key'],
+  programs: ['id'],
 };
 
 /**
@@ -157,6 +161,7 @@ export const ORDER: Record<TableName, readonly { by: string; dir: 'asc' | 'desc'
   ],
   activity: [{ by: 't', dir: 'desc' }],
   copyStrings: [{ by: 'key', dir: 'asc' }],
+  programs: [{ by: 'id', dir: 'asc' }],
 };
 
 /**
@@ -182,7 +187,7 @@ export const COLUMNS_OWNED: Record<TableName, readonly string[]> = {
     'seq',
   ],
   teams: ['id', 'name', 'ownerId', 'seats', 'seq'],
-  cohorts: ['id', 'name', 'start', 'end', 'weeks', 'status', 'capacity', 'cadence', 'previewOpensAt', 'timezone', 'defaultOpenTime', 'course', 'welcomeSendsAt', 'run', 'shape', 'programId', 'archivedAt', 'includedUntil', 'wordsCheckedAt', 'overlapOkAt', 'words', 'hosts'],
+  cohorts: ['id', 'name', 'start', 'end', 'weeks', 'status', 'capacity', 'cadence', 'previewOpensAt', 'timezone', 'defaultOpenTime', 'course', 'welcomeSendsAt', 'run', 'shape', 'programId', 'archivedAt', 'includedUntil', 'wordsCheckedAt', 'overlapOkAt', 'words', 'hosts', 'founding', 'foundingClosesAt', 'lookupKeyFull', 'lookupKeyRollover', 'lookupKeyTwoPay', 'twoPay', 'linkFull', 'linkTwoPay', 'ghlValue', 'enrollmentClosedAt'],
   sessions: ['id', 'cohortId', 'n', 'title', 'start', 'mins', 'zoom', 'live', 'attended', 'replay', 'views', 'movedFrom', 'replayUrl', 'kind', 'moduleId', 'replayVisibility', 'slot'],
   modules: [
     'id',
@@ -223,6 +228,7 @@ export const COLUMNS_OWNED: Record<TableName, readonly string[]> = {
   announcements: [
     'id',
     'sessionId',
+    'cohortId',
     'title',
     'body',
     'severity',
@@ -241,6 +247,7 @@ export const COLUMNS_OWNED: Record<TableName, readonly string[]> = {
   permissions: ['role', 'perm', 'allowed'],
   activity: ['id', 't', 'who', 'what', 'tone'],
   copyStrings: ['key', 'value', 'audience'],
+  programs: ['id', 'name', 'course'],
 };
 
 // ---------------------------------------------------------------------------
@@ -346,6 +353,17 @@ const cohortRow = (c: Cohort): Row => ({
   overlapOkAt: col(c.overlapOkAt),
   words: col(c.words),
   hosts: col(c.hosts),
+  // R-5 Phase 5 (D-262, migration 0047).
+  founding: col(c.founding),
+  foundingClosesAt: col(c.foundingClosesAt),
+  lookupKeyFull: col(c.lookupKeyFull),
+  lookupKeyRollover: col(c.lookupKeyRollover),
+  lookupKeyTwoPay: col(c.lookupKeyTwoPay),
+  twoPay: col(c.twoPay),
+  linkFull: col(c.linkFull),
+  linkTwoPay: col(c.linkTwoPay),
+  ghlValue: col(c.ghlValue),
+  enrollmentClosedAt: col(c.enrollmentClosedAt),
 });
 
 const sessionRow = (s: Session): Row => ({
@@ -428,6 +446,7 @@ const resourceRow = (r: Resource, seq: number): Row => ({
 const announcementRow = (a: Announcement): Row => ({
   id: a.id,
   sessionId: col(a.sessionId),
+  cohortId: col(a.cohortId),
   title: a.title,
   body: a.body,
   severity: a.severity,
@@ -525,6 +544,7 @@ export function toRows(db: Db): Rows {
     permissions,
     activity: db.activity.map((e) => ({ id: e.id, t: e.t, who: e.who, what: e.what, tone: e.tone })),
     copyStrings: (db.copy ?? []).map((c) => ({ key: c.key, value: c.value, audience: c.audience })),
+    programs: (db.programs ?? []).map((p) => ({ id: p.id, name: p.name, course: col(p.course) })),
   };
 }
 
@@ -536,7 +556,7 @@ export function toRows(db: Db): Rows {
 const str = (v: unknown): string => v as string;
 const num = (v: unknown): number => v as number;
 
-export function fromRows(rows: Rows): Db {
+export function fromRows(rows: Rows, roster?: CohortRoster): Db {
   const progressByUser = new Map<string, Record<string, Progress>>();
   for (const r of rows.progress) {
     const forUser = progressByUser.get(str(r.userId)) ?? {};
@@ -630,10 +650,14 @@ export function fromRows(rows: Rows): Db {
       last: r.last as number | null,
     }));
 
-  // Derived, per § 7.2: the number of learners whose cohort it is. A seeded test account is enrolled
-  // for real and is left out of the number (D-202).
+  // Derived, per § 7.2. R-5 audit (D-267): with the roster (`@ai/core/cohort-roster`, read by `loadDb` for the snapshot
+  // route), the learners who count in the cohort by the one rule: a live cohort plan for it, not a test account, kind
+  // learner, so an access group's member (Utah Life) or another plan's buyer is in no cohort's number. Without it (the
+  // codec's own round trip, a mutation's before and after), the number of learners whose row names the cohort, a seeded
+  // test account left out (D-202), as before.
   const enrolled = new Map<string, number>();
-  for (const u of users) if (!u.test) enrolled.set(u.cohortId, (enrolled.get(u.cohortId) ?? 0) + 1);
+  if (roster) for (const id of Object.keys(roster)) enrolled.set(id, rosterCount(roster, id));
+  else for (const u of users) if (!u.test) enrolled.set(u.cohortId, (enrolled.get(u.cohortId) ?? 0) + 1);
 
   const dismissed: Record<string, 1> = {};
   for (const r of rows.dismissals) dismissed[`${str(r.userId)}:${str(r.announcementId)}`] = 1;
@@ -676,6 +700,16 @@ export function fromRows(rows: Rows): Db {
           overlapOkAt: r.overlapOkAt,
           words: r.words,
           hosts: r.hosts,
+          founding: r.founding,
+          foundingClosesAt: r.foundingClosesAt,
+          lookupKeyFull: r.lookupKeyFull,
+          lookupKeyRollover: r.lookupKeyRollover,
+          lookupKeyTwoPay: r.lookupKeyTwoPay,
+          twoPay: r.twoPay,
+          linkFull: r.linkFull,
+          linkTwoPay: r.linkTwoPay,
+          ghlValue: r.ghlValue,
+          enrollmentClosedAt: r.enrollmentClosedAt,
         },
       ),
     ),
@@ -765,7 +799,8 @@ export function fromRows(rows: Rows): Db {
           at: num(r.at),
           opens: r.opens === null || r.opens === undefined ? null : num(r.opens) / 100,
         },
-        { sessionId: r.sessionId },
+        // R-5 audit (D-267): null for every announcement made before it (absent, so nothing already sent moves).
+        { sessionId: r.sessionId, cohortId: r.cohortId },
       ),
     ),
     dismissed,
@@ -807,6 +842,10 @@ export function fromRows(rows: Rows): Db {
     ),
     // D-173: absent when there are none, so every fixture (which has no copy strings) round-trips.
     ...(rows.copyStrings.length ? { copy: rows.copyStrings.map((r): CopyString => ({ key: str(r.key), value: str(r.value), audience: str(r.audience) })) } : {}),
+    // D-265: absent when there are none, as `copy` is, so every database before the program step round-trips as it did.
+    ...(rows.programs.length
+      ? { programs: rows.programs.map((r): Program => ({ id: str(r.id), name: str(r.name), ...(r.course ? { course: r.course as Program['course'] } : {}) })) }
+      : {}),
   };
 }
 

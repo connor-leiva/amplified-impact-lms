@@ -29,6 +29,8 @@ import type {
   BillingRefundRow,
   BillingSubscriptionRow,
   BillingSummary,
+  RevenuePeriod,
+  RevenueSummary,
   ConsoleErrorCode,
   ConsoleSkillRow,
   HealthResponse,
@@ -63,6 +65,8 @@ import type {
   WorkspaceDetail,
   WorkspaceFilters,
   WorkspaceRow,
+  AccessGroupDetail,
+  PeopleAudiences,
 } from '@ai/core';
 import { COMMUNITY_PATH, communityPostDeletePath, communityPostPath, communityRepliesPath, communityThreadPath } from '@ai/core/community';
 import type { CommunityList, CommunityThread } from '@ai/core/community';
@@ -166,6 +170,13 @@ export interface ConsoleApi {
   /** Which link went out: a reset, or a set-password link for someone with no password yet. */
   resetPassword(userId: string): Promise<{ link: 'reset' | 'set' }>;
   exportUsers(filters: UserFilters): Promise<{ csv: string; filename: string }>;
+  /** R-5 Phase 7 (D-268): People's counts: how each learner got in, the teams listed, the teams of one left out. */
+  audiences(): Promise<PeopleAudiences>;
+  /** R-5 Phase 7 (D-268): People › an access group's tab, and its two writes (Owner and Admin) and its export. */
+  group(groupId: string): Promise<AccessGroupDetail>;
+  addGroupAddress(groupId: string, email: string): Promise<void>;
+  endGroup(groupId: string, reason: string): Promise<void>;
+  exportGroup(groupId: string): Promise<{ csv: string; filename: string }>;
   /** Spec § 7.5: 2 to 100 characters; users, workspaces, orders and skills, five each. */
   search(q: string): Promise<SearchResults>;
   /** D-160 R2-3b, the Owner's two-step change: what it would do, and the token that confirms it. */
@@ -186,6 +197,10 @@ export interface ConsoleApi {
    * http client has no such method, so production prints its own words (D-163).
    */
   billingSample?(): BillingSample;
+  /** R-5 Phase 8 (D-269): Revenue › Summary for a period (`billing.read`). */
+  revenueSummary(period: RevenuePeriod): Promise<RevenueSummary>;
+  /** R-5 Phase 8 (D-269): the sidebar's "N failed", from what Billing holds in memory; null while unknown. */
+  billingFailedCount(): Promise<{ failed: number | null; asOf: number | null }>;
   // PR 5 (D-164): the confirmed refund and void, in two steps (spec § 7.6).
   /** What the action would do, and a confirm token good for 5 minutes. A refund is of what is left to refund. */
   billingPreview(action: BillingAction, params: { invoiceId: string }): Promise<BillingActionPreview>;
@@ -232,11 +247,11 @@ export interface ConsoleApi {
   /** One Week 0 Is Open email, to the same allowlist. Does not mark a learner sent. */
   sendWeek0Test(to: string, cohortId: string): Promise<{ ok: true; subject: string }>;
   /**
-   * D-264: the cohort observer addresses in force (`ops.read`). Null where this build has none to show: the fixture,
+   * D-271: the cohort observer addresses in force (`ops.read`). Null where this build has none to show: the fixture,
    * whose mockup draws no such card.
    */
   emailObservers(): Promise<EmailObserversView | null>;
-  /** D-264: save them (`flags.write`). `[]` sends no copies; `null` forgets the saved list, so the env var applies. */
+  /** D-271: save them (`flags.write`). `[]` sends no copies; `null` forgets the saved list, so the env var applies. */
   saveEmailObservers(addresses: string[] | null): Promise<EmailObserversView>;
   integrations(): Promise<IntegrationView[]>;
   checkIntegration(id: ProbeIntegration): Promise<ProbeResult>;
@@ -252,10 +267,14 @@ export interface ConsoleApi {
   healthSample?(): HealthSample;
   // D-238 (B-45): Admin › Support › Community, through the Community's own routes (D-231) with the staff session; no
   // second API. A refusal is the server's own sentence (`COMMUNITY_ERRORS`), as the error's message.
-  /** The list, with staff's `waiting` on each thread and the cohort's `members`. */
-  community(): Promise<CommunityList>;
+  /**
+   * The list, with staff's `waiting` on each thread and the cohort's `members`. R-5 audit (D-267): the cohort Cohort ›
+   * Community is on (`?cohort=`); none, the default, as before.
+   */
+  community(cohortId?: string): Promise<CommunityList>;
   communityThread(id: string): Promise<CommunityThread>;
-  startThread(input: { space: string; title: string; body: string }): Promise<{ id: number }>;
+  /** Start a thread in that cohort's Community (D-267). */
+  startThread(input: { space: string; title: string; body: string }, cohortId?: string): Promise<{ id: number }>;
   replyThread(id: number, body: string): Promise<{ id: number }>;
   /** Pin or unpin, hide or show a thread (audited by the server). */
   setThread(id: number, change: { pinned: boolean } | { hidden: boolean }): Promise<void>;
@@ -319,6 +338,11 @@ export function listQuery(values: Record<string, string | number | undefined>, c
 export const INCIDENTS_CHANGED = 'ai-incidents-changed';
 /** D-238: a Community screen changed a thread, so the sidebar's "N waiting" reads again. */
 export const COMMUNITY_CHANGED = 'ai-community-changed';
+/** R-5 Phase 8 (D-269): Billing's figures were read (Revenue › Summary, Payments), so the sidebar's "N failed" is known. */
+export const BILLING_READ = 'ai-billing-read';
+
+/** R-5 audit (D-267): the Community's address for staff on one cohort's tab (`?cohort=`). */
+export const communityQuery = (cohortId?: string): string => (cohortId ? `${COMMUNITY_PATH}?cohort=${encodeURIComponent(cohortId)}` : COMMUNITY_PATH);
 
 const incidentPath = (id: string): string => `/api/console/incidents/${encodeURIComponent(id)}`;
 
@@ -378,9 +402,9 @@ export function createConsoleHttp(fetchImpl: typeof fetch = (...a) => fetch(...a
   return {
     source: 'http',
     me: async () => json<ConsoleMe>(await request(fetchImpl, '/api/console/me')),
-    community: async () => json<CommunityList>(await request(fetchImpl, COMMUNITY_PATH)),
+    community: async (cohortId) => json<CommunityList>(await request(fetchImpl, communityQuery(cohortId))),
     communityThread: async (id) => json<CommunityThread>(await request(fetchImpl, communityThreadPath(encodeURIComponent(id)))),
-    startThread: async (input) => json<{ id: number }>(await request(fetchImpl, COMMUNITY_PATH, JSON_POST(input))),
+    startThread: async (input, cohortId) => json<{ id: number }>(await request(fetchImpl, communityQuery(cohortId), JSON_POST(input))),
     replyThread: async (id, body) => json<{ id: number }>(await request(fetchImpl, communityRepliesPath(id), JSON_POST({ body }))),
     setThread: async (id, change) => {
       await request(fetchImpl, communityThreadPath(id), JSON_PATCH(change));
@@ -400,7 +424,7 @@ export function createConsoleHttp(fetchImpl: typeof fetch = (...a) => fetch(...a
     },
     roles: async () => json<RolesMatrix>(await request(fetchImpl, '/api/console/roles')),
     workspaces: async (f, cursor) =>
-      json<ConsolePage<WorkspaceRow>>(await request(fetchImpl, `/api/console/workspaces${listQuery({ q: f.q, plan: f.plan, status: f.status }, cursor)}`)),
+      json<ConsolePage<WorkspaceRow>>(await request(fetchImpl, `/api/console/workspaces${listQuery({ q: f.q, plan: f.plan, status: f.status, holds: f.holds }, cursor)}`)),
     workspace: async (teamId) => json<WorkspaceDetail>(await request(fetchImpl, `/api/console/workspaces/${encodeURIComponent(teamId)}`)),
     teamIntake: async (teamId) => json(await request(fetchImpl, `/api/console/workspaces/${encodeURIComponent(teamId)}/intake`)),
     teamIntakePdf: async (teamId) => {
@@ -408,7 +432,24 @@ export function createConsoleHttp(fetchImpl: typeof fetch = (...a) => fetch(...a
       return { blob: await res.blob(), filename: filenameOf(res.headers.get('content-disposition'), 'Week 0 Intake.pdf') };
     },
     teamStack: async (teamId) => json(await request(fetchImpl, `/api/console/workspaces/${encodeURIComponent(teamId)}/stack`)),
-    users: async (f, cursor) => json<ConsolePage<ConsoleUserRow>>(await request(fetchImpl, `/api/console/users${listQuery({ q: f.q, role: f.role, kind: f.kind }, cursor)}`)),
+    users: async (f, cursor) =>
+      json<ConsolePage<ConsoleUserRow>>(await request(fetchImpl, `/api/console/users${listQuery({ q: f.q, role: f.role, kind: f.kind, gotIn: f.gotIn }, cursor)}`)),
+    audiences: async () => json<PeopleAudiences>(await request(fetchImpl, '/api/console/users/audiences')),
+    group: async (groupId) => json<AccessGroupDetail>(await request(fetchImpl, `/api/console/groups/${encodeURIComponent(groupId)}`)),
+    addGroupAddress: async (groupId, email) => {
+      await request(fetchImpl, `/api/console/groups/${encodeURIComponent(groupId)}/addresses`, JSON_POST({ email }));
+    },
+    endGroup: async (groupId, reason) => {
+      await request(fetchImpl, `/api/console/groups/${encodeURIComponent(groupId)}/end`, JSON_POST({ reason }));
+    },
+    exportGroup: async (groupId) => {
+      const res = await request(fetchImpl, `/api/console/groups/${encodeURIComponent(groupId)}/export`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'text/csv' },
+        body: '{}',
+      });
+      return { csv: await res.text(), filename: filenameOf(res.headers.get('content-disposition'), `${groupId}-agents.csv`) };
+    },
     user: async (userId) => json<ConsoleUserDetail>(await request(fetchImpl, `/api/console/users/${encodeURIComponent(userId)}`)),
     notes: async (targetType, targetId) =>
       (await json<{ rows: StaffNote[] }>(await request(fetchImpl, `/api/console/notes${listQuery({ targetType, targetId })}`))).rows,
@@ -443,6 +484,8 @@ export function createConsoleHttp(fetchImpl: typeof fetch = (...a) => fetch(...a
     changeStaff: async (confirmToken) =>
       json<{ toast: string }>(await request(fetchImpl, '/api/console/staff', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmToken }) })),
     billingSummary: async () => json<BillingSummary>(await request(fetchImpl, '/api/console/billing/summary')),
+    revenueSummary: async (period) => json<RevenueSummary>(await request(fetchImpl, `/api/console/billing/revenue?period=${period}`)),
+    billingFailedCount: async () => json<{ failed: number | null; asOf: number | null }>(await request(fetchImpl, '/api/console/billing/failed-count')),
     billingList: async (kind, cursor) => json(await request(fetchImpl, `/api/console/billing/${kind}${listQuery({}, cursor)}`)),
     billingPreview: async (action, params) =>
       json<BillingActionPreview>(await request(fetchImpl, `/api/console/billing/${action}/preview`, JSON_POST({ invoiceId: params.invoiceId }))),

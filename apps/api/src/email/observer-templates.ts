@@ -1,4 +1,4 @@
-// D-264: which templates a cohort observer may ever be sent, as a map that is total over `TemplateName`.
+// D-271: which templates a cohort observer may ever be sent, as a map that is total over `TemplateName`.
 //
 // A leaf, like `templates/payload.ts`: it imports core's two lists and the template names' type and nothing else, so
 // the transport can refuse an observer copy of a personal email without importing the code that makes copies.

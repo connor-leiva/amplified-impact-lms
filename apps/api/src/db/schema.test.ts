@@ -60,7 +60,7 @@ const propsOf = (t: PgTable): Set<string> => new Set(Object.keys(columnsOf(t)));
 const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 | 9 }> = {
   users: { table: 'users', columns: ['cohort_id', 'early_access', 'email', 'id', 'is_test', 'joined', 'kind', 'last', 'name', 'nudged', 'prefs', 'reminded', 'role', 'seq', 'staff_role', 'status', 'team_id', 'tier'] },
   teams: { table: 'teams', columns: ['id', 'name', 'owner_id', 'seats', 'seq'] },
-  cohorts: { table: 'cohorts', columns: ['archived_at', 'cadence', 'capacity', 'course', 'default_open_time', 'end', 'hosts', 'id', 'included_until', 'name', 'overlap_ok_at', 'preview_opens_at', 'program_id', 'run', 'shape', 'start', 'status', 'timezone', 'weeks', 'welcome_sends_at', 'words', 'words_checked_at'] },
+  cohorts: { table: 'cohorts', columns: ['archived_at', 'cadence', 'capacity', 'course', 'default_open_time', 'end', 'enrollment_closed_at', 'founding', 'founding_closes_at', 'ghl_value', 'hosts', 'id', 'included_until', 'link_full', 'link_two_pay', 'lookup_key_full', 'lookup_key_rollover', 'lookup_key_two_pay', 'name', 'overlap_ok_at', 'preview_opens_at', 'program_id', 'run', 'shape', 'start', 'status', 'timezone', 'two_pay', 'weeks', 'welcome_sends_at', 'words', 'words_checked_at'] },
   sessions: { table: 'sessions', columns: ['attended', 'cohort_id', 'id', 'kind', 'live', 'mins', 'module_id', 'moved_from', 'n', 'replay', 'replay_url', 'replay_visibility', 'slot', 'start', 'title', 'views', 'zoom'] },
   modules: { table: 'modules', columns: ['build', 'checklist', 'course', 'due_at', 'dur', 'files', 'for_who', 'headline', 'icon', 'id', 'instructor', 'kind', 'name', 'notes', 'opens', 'order', 'outcome', 'outputs', 'platform', 'prompt', 'resources', 'run_demo', 'run_label', 'session', 'short', 'status', 'tier', 'tone', 'transcript'] },
   progress: { table: 'progress', columns: ['built_at', 'deployed_at', 'issue', 'last_run', 'module_id', 'runtime', 'steps', 'user_id'] },
@@ -80,7 +80,7 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // D-236: one seat card per team per week. Not a `Db` record.
   teamSeatCards: { table: 'team_seat_cards', columns: ['answers', 'module_id', 'ready_at', 'signed_at', 'signed_by', 'team_id', 'updated_at', 'updated_by'] },
   resources: { table: 'resources', columns: ['cat', 'desc', 'dl', 'exec', 'file_name', 'id', 'kind', 'module_id', 'platform', 'seq', 'size', 'status', 'step_id', 'storage_key', 'tier', 'title', 'type', 'updated', 'visibility'] },
-  announcements: { table: 'announcements', columns: ['action', 'action_label', 'at', 'audience', 'body', 'channels', 'id', 'opens_pct', 'session_id', 'severity', 'status', 'title'] },
+  announcements: { table: 'announcements', columns: ['action', 'action_label', 'at', 'audience', 'body', 'channels', 'cohort_id', 'id', 'opens_pct', 'session_id', 'severity', 'status', 'title'] },
   dismissals: { table: 'dismissals', columns: ['announcement_id', 'user_id'] },
   reminders: { table: 'reminders', columns: ['channel', 'id', 'label', 'on'] },
   tiers: { table: 'tiers', columns: ['blurb', 'features', 'id', 'name', 'price', 'seats'] },
@@ -111,7 +111,7 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // the public pages sit; these are their tables.
   orders: {
     table: 'orders',
-    columns: ['account_id', 'agreement_accepted_at', 'agreement_version', 'amount_total', 'campaign', 'company', 'created_at', 'crm', 'currency', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'membership_ended_at', 'name', 'option', 'origin', 'paid_at', 'payment_failed_at', 'payments_made', 'phone', 'plan', 'refunded_at', 'renewal_consent_at', 'renewal_consent_text', 'sms_consent', 'sms_consent_at', 'sms_consent_text', 'src', 'status', 'stripe_customer_id', 'stripe_payment_intent_id', 'stripe_session_id', 'stripe_subscription_id', 'team_size'],
+    columns: ['account_id', 'agreement_accepted_at', 'agreement_version', 'amount_total', 'campaign', 'cohort_id', 'company', 'created_at', 'crm', 'currency', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'membership_ended_at', 'name', 'option', 'origin', 'paid_at', 'payment_failed_at', 'payments_made', 'phone', 'plan', 'refunded_at', 'renewal_consent_at', 'renewal_consent_text', 'sms_consent', 'sms_consent_at', 'sms_consent_text', 'src', 'status', 'stripe_customer_id', 'stripe_payment_intent_id', 'stripe_session_id', 'stripe_subscription_id', 'team_size'],
     gate: 9,
   },
   stripeEvents: { table: 'stripe_events', columns: ['error', 'id', 'processed_at', 'received_at', 'type'], gate: 9 },
@@ -180,7 +180,7 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // D-263: and what Resend's webhook reports about each sent row, folded from `resend_events`.
   emailLog: {
     table: 'email_log',
-    // D-264: `observer_copy`, true on an observer's copy of a cohort-wide email.
+    // D-271: `observer_copy`, true on an observer's copy of a cohort-wide email.
     columns: [
       'at', 'bounce_message', 'bounce_sub_type', 'bounce_type', 'bounced_at', 'click_count', 'clicked_first_at', 'clicked_last_at', 'clicked_link',
       'complained_at', 'delayed_at', 'delivered_at', 'delivery_status', 'error_kind', 'id', 'observer_copy', 'open_count', 'opened_first_at', 'opened_last_at',
@@ -191,6 +191,8 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // D-263: every Resend webhook event the email log records, once, by its message id. Not a `Db` record.
   resendEvents: { table: 'resend_events', columns: ['bounce_message', 'bounce_sub_type', 'bounce_type', 'email_id', 'id', 'link', 'occurred_at', 'received_at', 'type'], gate: 9 },
   usageDaily: { table: 'usage_daily', columns: ['count', 'day', 'kind', 'team_id', 'user_id'], gate: 9 },
+  // D-268: which skill a learner opened, per day (People › Utah Life's Most opened). Not a `Db` record.
+  skillOpensDaily: { table: 'skill_opens_daily', columns: ['count', 'day', 'skill_id', 'user_id'], gate: 9 },
   // D-167: the Admin Console's incidents and their timelines (spec § 7.14). Not `Db` records, like `audit_log`.
   incidents: {
     table: 'incidents',
@@ -200,11 +202,13 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   incidentEvents: { table: 'incident_events', columns: ['actor_user_id', 'at', 'body', 'id', 'incident_id', 'kind', 'link'], gate: 9 },
   // D-168: the Admin Console's own flags (spec § 7.13). Not a `Db` record, like `audit_log`.
   consoleFlags: { table: 'console_flags', columns: ['key', 'on', 'sensitive', 'turned_on_at', 'updated_at', 'updated_by'], gate: 9 },
-  // D-264: the Console's saved settings (the cohort observer addresses) and the observer copies' ledger. Not `Db` records.
+  // D-271: the Console's saved settings (the cohort observer addresses) and the observer copies' ledger. Not `Db` records.
   consoleSettings: { table: 'console_settings', columns: ['key', 'updated_at', 'updated_by', 'value'], gate: 9 },
   observerCopies: { table: 'observer_copies', columns: ['address', 'cohort_id', 'kind', 'sent_at', 'template', 'unit'], gate: 9 },
   // D-173: the curriculum builder's copy strings. A `Db` record (`Db.copy`), round-tripped by the codec.
   copyStrings: { table: 'copy_strings', columns: ['audience', 'key', 'value'] },
+  // D-265: the program record (`Db.programs`), round-tripped by the codec.
+  programs: { table: 'programs', columns: ['course', 'id', 'name'] },
   // D-175: which one-time data steps the deploy has run (release plan, copy strings). Not a `Db` record.
   dataMigrations: { table: 'data_migrations', columns: ['id', 'ran_at', 'summary'], gate: 9 },
 };
@@ -368,6 +372,10 @@ const EPOCH_COLUMNS: [string, string][] = [
   // R-5 Phase 3 (D-255, migration 0044): when a cohort's words were saved, and when its overlap was kept.
   ['cohorts', 'wordsCheckedAt'],
   ['cohorts', 'overlapOkAt'],
+  // R-5 Phase 5 (D-262): when a cohort's founding prices stop selling.
+  ['cohorts', 'foundingClosesAt'],
+  // R-5 Phase 5 (D-262): when Close enrollment was pressed (it never writes `status`, PLAN.md § 2.5).
+  ['cohorts', 'enrollmentClosedAt'],
   ['progress', 'builtAt'], ['progress', 'deployedAt'],
   ['checklistState', 'checkedAt'],
   ['learnerPrefs', 'updatedAt'],
@@ -457,7 +465,7 @@ const EPOCH_COLUMNS: [string, string][] = [
   // D-168: when a Console flag was last flipped, as `clock.now()` stamps it.
   ['consoleFlags', 'updatedAt'],
   ['consoleFlags', 'turnedOnAt'],
-  // D-264: when the observer list was last saved, and when an observer copy was claimed, as `clock.now()` stamps them.
+  // D-271: when the observer list was last saved, and when an observer copy was claimed, as `clock.now()` stamps them.
   ['consoleSettings', 'updatedAt'],
   ['observerCopies', 'sentAt'],
   // D-175: when the deploy ran a one-time data step, as `clock.now()` stamps it.
@@ -534,13 +542,15 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   jobTicks: { unit: 'epoch-ms', why: 'D-165: a run’s start and end from clock.now(); the next run is the start plus an interval in ms' },
   emailLog: { unit: 'epoch-ms', why: 'D-166: at is clock.now() as written by email/log.ts, pruned against it, and printed in MST by the R2 admin' },
   usageDaily: { unit: 'epoch-ms', why: 'D-166: no instant at all; `day` is a program-zone calendar day, YYYY-MM-DD' },
+  skillOpensDaily: { unit: 'epoch-ms', why: 'D-268: no instant at all; `day` is a program-zone calendar day, YYYY-MM-DD' },
   resendEvents: { unit: 'epoch-ms', why: 'D-263: occurred_at is Resend’s created_at parsed to ms, received_at is clock.now(); both folded into email_log and pruned against it' },
   incidents: { unit: 'epoch-ms', why: 'D-167: clock.now() at each change, compared with the rules’ evidence times' },
   incidentEvents: { unit: 'epoch-ms', why: 'D-167: clock.now() at each line; a rule repeats only on evidence newer than its last' },
   consoleFlags: { unit: 'epoch-ms', why: 'D-168: updated_at and turned_on_at are clock.now() as written by console/flags.ts, and fmt.* formats them' },
-  consoleSettings: { unit: 'epoch-ms', why: 'D-264: updated_at is clock.now() as written by email/observers.ts, and fmt.* formats it' },
-  observerCopies: { unit: 'epoch-ms', why: 'D-264: sent_at is the scheduler clock (or the job’s now), as job_runs.sent_at is' },
+  consoleSettings: { unit: 'epoch-ms', why: 'D-271: updated_at is clock.now() as written by email/observers.ts, and fmt.* formats it' },
+  observerCopies: { unit: 'epoch-ms', why: 'D-271: sent_at is the scheduler clock (or the job’s now), as job_runs.sent_at is' },
   copyStrings: { unit: 'epoch-ms', why: 'D-173: no instant at all; a key, its words and who reads them' },
+  programs: { unit: 'epoch-ms', why: 'D-265: no instant at all; the program, its name and its shared course words' },
   dataMigrations: { unit: 'epoch-ms', why: 'D-175: ran_at is clock.now() as the deploy ran the step' },
 };
 
@@ -705,11 +715,12 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   apiMetrics: ['minute', 'route'],
   // D-166: one count per learner, day and kind; each event upserts it (`on conflict … count + 1`).
   usageDaily: ['day', 'user_id', 'kind'],
+  skillOpensDaily: ['day', 'user_id', 'skill_id'],
   // D-236: one seat card per team per week; each save upserts it (`on conflict … do update`).
   teamSeatCards: ['team_id', 'module_id'],
   // One welcome per team owner and cohort. The pair is the key, so a second plan cannot send a second welcome.
   cohortEnrollments: ['user_id', 'cohort_id'],
-  // D-264: one observer copy per kind, cohort send and address, claimed with `on conflict do nothing` as job_runs is.
+  // D-271: one observer copy per kind, cohort send and address, claimed with `on conflict do nothing` as job_runs is.
   observerCopies: ['kind', 'unit', 'address'],
 };
 

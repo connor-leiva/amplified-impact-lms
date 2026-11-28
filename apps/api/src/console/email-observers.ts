@@ -1,4 +1,4 @@
-// D-264: the cohort observer addresses, on Environment Flags. Registered by `registerInfraRoutes`, inside the Console's
+// D-271: the cohort observer addresses, on Environment Flags. Registered by `registerInfraRoutes`, inside the Console's
 // scope, so every answer is `private, no-store` and a masquerade is refused like every Console route.
 //
 //   GET  /api/console/email-observers   the list in force, where it came from (saved here, the env var, or none),

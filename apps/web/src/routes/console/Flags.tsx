@@ -7,7 +7,7 @@
 // `flags.write_sensitive` for `masquerade_enabled`, from `/me`'s caps):
 // the R2 Confirm, with the key typed, then one audit row. Owner and Admin read it (`ops.read`).
 //
-// D-264: production adds one card the mockup doesn't draw, "Cohort observer emails" (`observers.vm.ts`): the addresses
+// D-271: production adds one card the mockup doesn't draw, "Cohort observer emails" (`observers.vm.ts`): the addresses
 // that get one copy of each cohort-wide email. The fixture has no observer view, so in the fixture build (and its
 // goldens) the page is exactly the mockup's.
 
@@ -112,7 +112,7 @@ function FlagsBody({ env, api, caps, reload }: { env: OpsEnv; api: ConsoleApi; c
 }
 
 /**
- * D-264: the cohort observer addresses. Nothing until the list is read, and nothing at all where the build has none to
+ * D-271: the cohort observer addresses. Nothing until the list is read, and nothing at all where the build has none to
  * show (the fixture) or it can't be read: the rest of the page never waits on it.
  */
 function ObserverEmails({ api, caps }: { api: ConsoleApi; caps: readonly string[] }) {
@@ -184,8 +184,9 @@ function TestSend({ title, failed, send }: { title: string; failed: string; send
   const { toast, cohort } = useAdminChrome();
   const [to, setTo] = useState('accelerator-test@amplifiedimpact.io');
   // D-255 (PLAN.md § 10.3): the cohort is picked from the cohorts not archived (the pickers' list), the one the admin
-  // is on first. "Before it opens" counts a test send for the cohort it was sent for.
-  const [cohortId, setCohortId] = useState(cohort.id ?? cohort.choices[0]?.id ?? 'dec26');
+  // is on first. "Before it opens" counts a test send for the cohort it was sent for. R-5 Phase 9 (D-270, PLAN § 10.10):
+  // with no cohort to pick there is nothing to send for, so the button waits; no cohort is named in code.
+  const [cohortId, setCohortId] = useState(cohort.id ?? cohort.choices[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   return (
     <Card title={title} sub="Only accelerator-test@amplifiedimpact.io, unless an allowlist adds another address. This does not email a learner.">
@@ -197,7 +198,7 @@ function TestSend({ title, failed, send }: { title: string; failed: string; send
         <label className={k.col}>
           <span className={k.me}>Cohort</span>
           <Sel className={k.full} value={cohortId} onChange={(e) => setCohortId(e.target.value)}>
-            {(cohort.choices.length ? cohort.choices : [{ id: cohortId, label: cohortId }]).map((c) => (
+            {cohort.choices.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
               </option>
@@ -206,7 +207,7 @@ function TestSend({ title, failed, send }: { title: string; failed: string; send
         </label>
         <Button
           kind="primary"
-          disabled={busy}
+          disabled={busy || !cohortId}
           onClick={() => {
             setBusy(true);
             send(to, cohortId)

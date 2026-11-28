@@ -132,6 +132,7 @@ import type { Send } from './due';
 import { jobOf } from './keys';
 import type { JobName } from './keys';
 import { acceleratorRoster } from '../lib/course-access';
+import { cohortRoster } from '../lib/cohort-roster';
 import { sweepMasquerades } from '../console/masquerade';
 import { SCHEDULER_TICK_JOB, recordTick } from './ticks';
 import { pruneEmailAndUsage } from './prune-logs';
@@ -238,7 +239,7 @@ export interface SchedulerRun {
   /** Announcement ids this tick moved `scheduled` → `sent`. */
   flipped: string[];
   /**
-   * D-264: the cohort observer copies this tick claimed and sent, one per cohort send per observer. Counted here and
+   * D-271: the cohort observer copies this tick claimed and sent, one per cohort send per observer. Counted here and
    * NOT in `sent` or `failed`, which stay the learners' own. Absent when the tick owed no copy.
    */
   observers?: { claimed: number; sent: number; failed: number };
@@ -438,7 +439,9 @@ export async function runScheduledJobs(options: RunOptions = {}): Promise<Schedu
     const rows = (await tx.execute(TRY_LOCK)) as unknown as { locked: unknown }[];
     if (!lockGranted(rows[0]?.locked)) return null;
 
-    const snapshot = await loadDb(tx);
+    // R-5 audit (D-267): with the roster, so a cohort's own announcement reaches only the people who count in it.
+    const roster = await cohortRoster(tx);
+    const snapshot = { ...(await loadDb(tx, { roster })), roster };
     // Who the AI Accelerator's reminders may go to: the plan decides, not the cohort (D-110), read at each
     // session's start for a reminder before it (H-14, D-248), so the first live build's reminders go out.
     const accelerator = await acceleratorRoster(tx);
@@ -456,7 +459,7 @@ export async function runScheduledJobs(options: RunOptions = {}): Promise<Schedu
     const recorded = await recordSends(tx, sends, now, log);
     const flipped = await flipAnnouncements(tx, flip);
 
-    // D-264: the cohort observers' copies of what this tick claimed, one per cohort send per observer, claimed in their
+    // D-271: the cohort observers' copies of what this tick claimed, one per cohort send per observer, claimed in their
     // own ledger in a savepoint of this transaction (`email/observers.ts`), so a failure there never costs a learner
     // their email. Nothing here reads or writes `job_runs`.
     const cohorts = new Map(snapshot.users.map((u) => [u.id, u.cohortId] as const));
@@ -515,7 +518,7 @@ export async function runScheduledJobs(options: RunOptions = {}): Promise<Schedu
     }
   }
 
-  // D-264: the observers' copies, after every learner's email, so a copy can never delay a reminder.
+  // D-271: the observers' copies, after every learner's email, so a copy can never delay a reminder.
   const observers = claimed.observerCopies.length ? { claimed: claimed.observerCopies.length, ...(await sendObserverCopies(claimed.observerCopies, log)) } : null;
 
   return {

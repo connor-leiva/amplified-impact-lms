@@ -64,7 +64,7 @@
 
 import { subjectFor } from './subjects';
 import type { TemplateName } from './subjects';
-// D-264: a leaf (core's lists and a type), so the transport can refuse an observer copy of a personal email.
+// D-271: a leaf (core's lists and a type), so the transport can refuse an observer copy of a personal email.
 import { observerMayReceive } from './observer-templates';
 // Type-only, and `templates/payload.ts` is a leaf module that imports nothing but `./subjects`, so
 // naming the payload type here adds no runtime edge and does not pull the React Email renderer
@@ -112,7 +112,7 @@ export interface SendRequest<K extends TemplateName> {
   to: string;
   data: EmailData<K>;
   /**
-   * D-264: this send is a cohort observer's copy (`observers.ts`), not a learner's email. The email log marks its row
+   * D-271: this send is a cohort observer's copy (`observers.ts`), not a learner's email. The email log marks its row
    * so no learner count includes it, and the outbox entry says so. Refused for a template an observer may never get
    * (`observer-templates.ts`): a copy of a sign-in or password email is a copy of someone's key.
    */
@@ -154,7 +154,7 @@ export interface OutboxEntry {
   html: string | null;
   /** The plain-text alternative, when the template produced one. */
   text?: string;
-  /** D-264: present, and true, only on a cohort observer's copy. */
+  /** D-271: present, and true, only on a cohort observer's copy. */
   observerCopy?: true;
 }
 
@@ -322,7 +322,7 @@ function fail(
 export interface SendRecord {
   result: SendResult;
   providerId: string | null;
-  /** D-264: present, and true, only on a cohort observer's copy. */
+  /** D-271: present, and true, only on a cohort observer's copy. */
   observerCopy?: true;
 }
 
@@ -373,7 +373,7 @@ async function deliver<K extends TemplateName>(
 
   const badRecipient = invalidRecipient(to);
   if (badRecipient) return fail(mode, template, String(to), '', badRecipient);
-  // D-264: the last line before an inbox for an observer, too. Whatever a caller builds, a copy of a sign-in, password,
+  // D-271: the last line before an inbox for an observer, too. Whatever a caller builds, a copy of a sign-in, password,
   // invite, nudge or receipt email never leaves here.
   if (observerCopy && !observerMayReceive(template)) return fail(mode, template, to, '', `${template} is never sent to a cohort observer`);
 

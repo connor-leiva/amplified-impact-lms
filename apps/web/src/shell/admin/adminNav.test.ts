@@ -23,7 +23,7 @@ import type { AdminNavEntry, AdminNavGroup, AdminNavInput, AdminNavPage } from '
 // at most. D-253 (R-5 Phase 1, ADMIN-RESTRUCTURE-SPEC.md § 3): Overview, Program, Cohort, People and Revenue as single
 // rows, a hairline, then Operations and Access.
 
-const COUNTS = { drafts: 6, requests: 2, incidents: 1, waiting: 0 };
+const COUNTS = { drafts: 6, requests: 2, incidents: 1, waiting: 0, failed: 0 };
 const nav = (over: Partial<AdminNavInput> = {}) =>
   adminNav({ pathname: '/admin/no-such-page', role: 'Owner', fullNav: true, counts: COUNTS, cohortId: 'dec26', peek: undefined, ...over });
 const pages = (e: AdminNavEntry[]) => e.filter((x): x is AdminNavPage => x.kind === 'page');
@@ -102,7 +102,7 @@ describe('the admin sidebar (D-253: the frame)', () => {
   it('draws each page’s tabs this phase: those whose page exists', () => {
     const tabs = (a: (typeof AREA_IDS)[number]) => AREAS[a].tabs.map((t) => t.label);
     expect(tabs('program')).toEqual(['Curriculum', 'Course Settings', 'Resource Vault']);
-    expect(tabs('cohort')).toEqual(['Overview', 'Schedule', 'People', 'Community', 'Announcements', 'Settings']);
+    expect(tabs('cohort')).toEqual(['Overview', 'Schedule', 'People', 'Submissions', 'Community', 'Announcements', 'Settings']);
     expect(tabs('people')).toEqual(['Everyone', 'Teams', 'Masquerade']);
     expect(tabs('revenue')).toEqual(['Summary', 'Payments', 'Plans & Upgrades', 'Usage']);
   });
@@ -130,14 +130,14 @@ describe('the admin sidebar (D-253: the frame)', () => {
     expect(tabsFor('Owner')).toEqual(tabsFor('Admin'));
     expect(tabsFor('Owner')).toEqual({
       program: ['Curriculum', 'Course Settings', 'Resource Vault'],
-      cohort: ['Overview', 'Schedule', 'People', 'Community', 'Announcements', 'Settings'],
+      cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Community', 'Announcements', 'Settings'],
       people: ['Everyone', 'Teams', 'Masquerade'],
       revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage'],
     });
     // Support: Masquerade is the Owner's and Admin's (D-162 3b); Support reads billing (D3).
     expect(tabsFor('Support')).toEqual({
       program: ['Curriculum', 'Course Settings', 'Resource Vault'],
-      cohort: ['Overview', 'Schedule', 'People', 'Community', 'Announcements', 'Settings'],
+      cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Community', 'Announcements', 'Settings'],
       people: ['Everyone', 'Teams'],
       revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage'],
     });
@@ -145,7 +145,7 @@ describe('the admin sidebar (D-253: the frame)', () => {
     for (const role of ['Instructor', 'Content Editor']) {
       expect(tabsFor(role), role).toEqual({
         program: ['Curriculum', 'Course Settings', 'Resource Vault'],
-        cohort: ['Overview', 'Schedule', 'People', 'Announcements', 'Settings'],
+        cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Announcements', 'Settings'],
         people: [],
         revenue: ['Plans & Upgrades'],
       });
@@ -209,8 +209,11 @@ describe('the admin sidebar (D-253: the frame)', () => {
     expect(roll('Cohort', { counts: { ...COUNTS, waiting: 3 }, cohortDraft: true })).toEqual({ text: 'Draft', draft: true });
     // An Instructor has no Community tab, so no "waiting" on its Cohort row.
     expect(roll('Cohort', { counts: { ...COUNTS, waiting: 3 }, role: 'Instructor', fullNav: false })).toBeUndefined();
-    // Revenue: no "N failed" until there is a count Billing already holds (D-253). Upgrade requests are on the tab.
+    // Revenue: "N failed", the Failed list's count as Billing holds it in memory (D-269), hidden at zero and for a role that
+    // can't open its Summary (an Instructor). Upgrade requests are on the tab.
     expect(roll('Revenue', { counts: { ...COUNTS, requests: 5 } })).toBeUndefined();
+    expect(roll('Revenue', { counts: { ...COUNTS, failed: 3 } })).toEqual({ text: '3 failed' });
+    expect(roll('Revenue', { counts: { ...COUNTS, failed: 3 }, role: 'Instructor', fullNav: false })).toBeUndefined();
     expect(roll('Overview')).toBeUndefined();
     expect(roll('People')).toBeUndefined();
     // A row's roll-up shows whether or not it is the page (the mockup's Cohort row, lit, with "3 waiting").
@@ -256,6 +259,7 @@ describe('the four pages’ addresses (spec § 3)', () => {
       '/admin/cohort/dec26',
       '/admin/cohort/dec26/schedule',
       '/admin/cohort/dec26/people',
+      '/admin/cohort/dec26/submissions',
       '/admin/cohort/dec26/community',
       '/admin/cohort/dec26/announcements',
       '/admin/cohort/dec26/settings',
@@ -285,7 +289,9 @@ describe('the four pages’ addresses (spec § 3)', () => {
     // D-255: New cohort is a page of the Cohort row's, named in the crumb.
     expect(placeOf('/admin/cohort/new')).toEqual({ row: 'cohort', group: 'Cohort', area: 'cohort', record: true, newCohort: true });
     expect(placeOf('/admin/cohort/dec26/settings')).toEqual({ row: 'cohort', group: 'Cohort', area: 'cohort', cohortId: 'dec26', tab: 'settings' });
-    for (const p of ['/admin/no-such-page', '/admin/cohort', '/admin/cohort/dec26/submissions', '/admin/program/weeks', '/admin/people/u_1/x', '/admin/revenue/summary', '/admin/denied', '/sessions'])
+    // D-268 (R-5 Phase 7): Cohort › Submissions is a tab now (D-265 made it a page).
+    expect(placeOf('/admin/cohort/dec26/submissions')).toEqual({ row: 'cohort', group: 'Cohort', area: 'cohort', cohortId: 'dec26', tab: 'submissions' });
+    for (const p of ['/admin/no-such-page', '/admin/cohort', '/admin/cohort/dec26/submissions/x', '/admin/program/weeks', '/admin/people/u_1/x', '/admin/revenue/summary', '/admin/denied', '/sessions'])
       expect(placeOf(p), p).toBeNull();
   });
 });
@@ -350,6 +356,7 @@ describe('the palette’s pages (spec Phase 1: the four pages and their tabs)', 
       'Cohort › Overview',
       'Cohort › Schedule',
       'Cohort › People',
+      'Cohort › Submissions',
       'Cohort › Community',
       'Cohort › Announcements',
       'Cohort › Settings',

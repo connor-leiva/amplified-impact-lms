@@ -72,7 +72,7 @@ export interface EmailLogRow extends EmailDelivery {
   status: string;
   errorKind: string | null;
   /**
-   * D-264: present, and true, only on a cohort observer's copy of a cohort-wide email (`email_log.observer_copy`).
+   * D-271: present, and true, only on a cohort observer's copy of a cohort-wide email (`email_log.observer_copy`).
    * Listed like any send, and never counted in the delivery rollup (`rollupOf`), which is about learners' email.
    */
   observerCopy?: true;

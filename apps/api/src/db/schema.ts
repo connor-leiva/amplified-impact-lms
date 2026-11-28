@@ -68,10 +68,20 @@ export const cohorts = pgTable('cohorts', {
   run: jsonb('run'), shape: jsonb('shape'), programId: text('program_id'), archivedAt: ts('archived_at'),
   // R-5 Phase 3 (D-255, migration 0044): the Cohort page's own facts. All nullable, no default (D-173).
   includedUntil: text('included_until'), wordsCheckedAt: ts('words_checked_at'), overlapOkAt: ts('overlap_ok_at'), words: jsonb('words'), hosts: text('hosts'),
+  // R-5 Phase 5 (D-262, migration 0047): what it sells through. All nullable, no default (D-173); December's are written
+  // by the data step `2026-11-27-december-selling`. The price is Stripe's, under the lookup keys: no amount is stored.
+  founding: boolean('founding'), foundingClosesAt: ts('founding_closes_at'),
+  lookupKeyFull: text('lookup_key_full'), lookupKeyRollover: text('lookup_key_rollover'), lookupKeyTwoPay: text('lookup_key_two_pay'),
+  twoPay: boolean('two_pay'), linkFull: text('link_full'), linkTwoPay: text('link_two_pay'), ghlValue: text('ghl_value'),
+  // When Close enrollment was pressed; null while open. Close never writes `status` (PLAN.md § 2.5).
+  enrollmentClosedAt: ts('enrollment_closed_at'),
 }, (t) => [
   check('cohorts_default_open_time', sql`${t.defaultOpenTime} is null or ${t.defaultOpenTime} ~ '^[0-2][0-9]:[0-5][0-9]$'`),
   // D-255: a calendar date, not an instant (§ 7.2), so text in its one shape.
   check('cohorts_included_until', sql`${t.includedUntil} is null or ${t.includedUntil} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
+  // D-262: a Payment Link is an https address.
+  check('cohorts_link_full', sql`${t.linkFull} is null or ${t.linkFull} ~ '^https://'`),
+  check('cohorts_link_two_pay', sql`${t.linkTwoPay} is null or ${t.linkTwoPay} ~ '^https://'`),
 ]);
 // D-172: `replay_url`, the recording a past session's Attach replay records (nullable; nothing learner-facing reads it yet).
 export const sessions = pgTable('sessions', {
@@ -228,11 +238,15 @@ export const resources = pgTable('resources', {
 // D-173: learner-facing copy the builder edits, by key (`locked.utah_life`, `locked.opens`, ...). A `Db`
 // record (`Db.copy`), so it round-trips through the codec and the mutate route like any other.
 export const copyStrings = pgTable('copy_strings', { key: text('key').primaryKey(), value: text('value').notNull(), audience: text('audience').notNull() });
+// R-5 Phase 6 (D-265): the program record, what every cohort runs (one today, `accelerator`): its name and the course
+// words every cohort shares (`CohortCourse`). A `Db` record (`Db.programs`). Written once by the data step
+// `2026-11-28-program`, a copy of December's `cohorts.course` (which stays as it is), then by Course Settings.
+export const programs = pgTable('programs', { id: text('id').primaryKey(), name: text('name').notNull(), course: jsonb('course') });
 // D-175: one-time data steps the deploy's curriculum ensure runs (a release plan, a content load), each
 // once, by id: a row here means it ran, with what it changed and what it left for the PM. Not part of a
 // snapshot; read and written only by `db/data-migrations.ts`.
 export const dataMigrations = pgTable('data_migrations', { id: text('id').primaryKey(), ranAt: ts('ran_at').notNull(), summary: jsonb('summary').notNull() });
-export const announcements = pgTable('announcements', { id: text('id').primaryKey(), sessionId: text('session_id'), title: text('title').notNull(), body: text('body').notNull(), severity: text('severity').notNull(), action: text('action'), actionLabel: text('action_label').notNull(), audience: text('audience').notNull(), channels: jsonb('channels').$type<string[]>().notNull(), status: text('status').notNull(), at: ts('at').notNull(), opens: integer('opens_pct') });
+export const announcements = pgTable('announcements', { id: text('id').primaryKey(), sessionId: text('session_id'), cohortId: text('cohort_id'), title: text('title').notNull(), body: text('body').notNull(), severity: text('severity').notNull(), action: text('action'), actionLabel: text('action_label').notNull(), audience: text('audience').notNull(), channels: jsonb('channels').$type<string[]>().notNull(), status: text('status').notNull(), at: ts('at').notNull(), opens: integer('opens_pct') });
 export const dismissals = pgTable('dismissals', { userId: text('user_id').notNull(), announcementId: text('announcement_id').notNull() }, (t) => [primaryKey({ columns: [t.userId, t.announcementId] })]);
 export const reminders = pgTable('reminders', { id: text('id').primaryKey(), label: text('label').notNull(), channel: text('channel').notNull(), on: boolean('on').notNull() });
 export const tiers = pgTable('tiers', { id: tier('id').primaryKey(), name: text('name').notNull(), price: integer('price').notNull(), seats: integer('seats').notNull(), blurb: text('blurb').notNull(), features: jsonb('features').$type<string[]>().notNull() });
@@ -390,6 +404,8 @@ export const orders = pgTable('orders', {
   ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'), // D-134, as on ai101_waitlist
   accountId: text('account_id'),
   createdAt: ts('created_at').notNull(),
+  // R-5 Phase 5 (D-262, migration 0047): the checkout's `ai_cohort`. Null: none, which is December, forever.
+  cohortId: text('cohort_id'),
 }, (t) => [
   uniqueIndex('orders_stripe_session_idx').on(t.stripeSessionId),
   check('orders_plan', sql`${t.plan} in ('library', 'cohort', 'agents', 'membership', 'agent_plan', 'insiders_agent')`),
@@ -779,7 +795,7 @@ export const emailLog = pgTable('email_log', {
   clickedFirstAt: ts('clicked_first_at'),
   clickedLastAt: ts('clicked_last_at'),
   clickedLink: text('clicked_link'),
-  // D-264 (migration 0047): an observer's copy of a cohort-wide email (`email/observers.ts`). Never a learner's
+  // D-271 (migration 0051): an observer's copy of a cohort-wide email (`email/observers.ts`). Never a learner's
   // delivery, so neither the Usage screen's "emails sent" nor the Email Log's delivery rollup counts it. False on every
   // row written before it.
   observerCopy: boolean('observer_copy').notNull().default(false),
@@ -838,6 +854,20 @@ export const usageDaily = pgTable('usage_daily', {
   check('usage_daily_day', sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
   check('usage_daily_kind', sql`${t.kind} in ('sign_in', 'lesson_play', 'guide_view', 'session_join')`),
   check('usage_daily_count', sql`${t.count} > 0`),
+]);
+
+// R-5 Phase 7 (D-268): which skill a learner opened, per program-zone day (migration 0050). One fire-and-forget upsert
+// per guide view beside `usage_daily`'s (`lib/usage.ts`, `recordSkillOpen`), skipped during a masquerade. People › Utah
+// Life's "Most opened" reads its last 30 days. Not a `Db` record.
+export const skillOpensDaily = pgTable('skill_opens_daily', {
+  day: text('day').notNull(),
+  userId: text('user_id').notNull(),
+  skillId: text('skill_id').notNull(),
+  count: integer('count').notNull().default(1),
+}, (t) => [
+  primaryKey({ columns: [t.day, t.userId, t.skillId] }),
+  check('skill_opens_daily_day', sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
+  check('skill_opens_daily_count', sql`${t.count} > 0`),
 ]);
 
 // ================================================================================================
@@ -910,7 +940,7 @@ export const consoleFlags = pgTable('console_flags', {
 ]);
 
 // ================================================================================================
-// D-264: cohort observer emails (migration 0047)
+// D-271: cohort observer emails (migration 0051)
 // ================================================================================================
 // `console_settings`: the Console's saved settings that are not on/off flags, one row per key in a closed list the
 // CHECK repeats. One key today, `cohort_observer_emails`, whose `value` is `{ addresses: string[] }`. No row reads as

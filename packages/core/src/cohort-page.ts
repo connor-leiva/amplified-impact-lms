@@ -6,8 +6,11 @@
 // Pure: no clock (`now` comes in), no random source. Facts the snapshot does not hold (the audit rows the test sends
 // write, the cohort plans a cohort has sold) come in as `CohortFacts`, read by the API.
 
-import { DEFAULT_COHORT_ID, isCourseWeek } from './accelerator';
+import { isCourseWeek } from './accelerator';
 import { LAYOUT_KIND_LABEL, cohortRun, layoutWarnings, meetsLine } from './cohort-run';
+import { programCourse } from './program';
+import { cohortSelling, enrollmentOpen, paymentLinksLine, stripePriceLine } from './cohort-selling';
+import type { CohortStripeFacts } from './cohort-selling';
 import { COURSE_TZ, zonedInputs, zonedInstant } from './course-actions';
 import { fmt } from './time';
 import type { Cohort, CohortShape, CohortSlot, CohortWords, Db, Session, SessionType } from './types';
@@ -176,6 +179,38 @@ export function week1OpensAt(db: Pick<Db, 'cohorts' | 'modules' | 'sessions'>, c
   return cohortRun(db, cohortId).find((w) => w.n === 1)?.opensAt ?? null;
 }
 
+/**
+ * R-5 audit (D-267, Connor, Nov 26): where a cohort is in its run. Before Week 1 opens: Week 1's opening, and its setup
+ * week's (the run's Week 0, else the preview it opens with), if it has one. Once Week 1 has opened: "Week N of M", N the
+ * last of its building weeks to open and M how many it has. Null for a cohort whose run holds no Week 1.
+ */
+export type CohortProgress =
+  | { kind: 'before'; setup: number | null; week1: number }
+  | { kind: 'running'; n: number; of: number };
+
+export function cohortProgress(db: Pick<Db, 'cohorts' | 'modules' | 'sessions'>, cohortId: string, now: number): CohortProgress | null {
+  const co = cohortOf(db, cohortId);
+  if (!co) return null;
+  const run = cohortRun(db, cohortId);
+  const week1 = run.find((w) => w.n === 1)?.opensAt ?? null;
+  if (week1 === null) return null;
+  const building = run.filter((w) => w.n >= 1);
+  if (now < week1) {
+    const setupWeek = run.find((w) => w.n === 0);
+    const setup = setupWeek ? (setupWeek.opensAt ?? co.previewOpensAt ?? null) : null;
+    return { kind: 'before', setup, week1 };
+  }
+  const opened = building.filter((w) => w.opensAt !== null && w.opensAt <= now);
+  return { kind: 'running', n: Math.max(1, ...opened.map((w) => w.n)), of: building.length };
+}
+
+/** "Week 0 opened Tue, Nov 24 · Week 1 opens Sun, Nov 29", "Week 1 opens Sun, Jan 3", or "Week 2 of 6". */
+export function cohortProgressLine(p: CohortProgress, now: number): string {
+  if (p.kind === 'running') return `Week ${p.n} of ${p.of}`;
+  const w1 = `Week 1 opens ${fmt.mtDay(p.week1)}`;
+  return p.setup === null ? w1 : `Week 0 ${p.setup <= now ? 'opened' : 'opens'} ${fmt.mtDay(p.setup)} · ${w1}`;
+}
+
 // ================================================================================================
 // Included time (Q-22, PLAN.md § 10.3): a date; its instant is the start of that day in America/Chicago
 // ================================================================================================
@@ -253,6 +288,68 @@ export interface CohortFacts {
   signedIn?: number;
   intakeSubmitted?: number;
   paidInFull?: number;
+  /**
+   * R-5 Phase 5 (D-262): what Stripe says about the cohort's lookup keys and Payment Links, read only (`PriceBook` and
+   * Payment Links: Read). Absent: not asked (Before It Opens' two Stripe lines are then not done).
+   */
+  stripe?: CohortStripeFacts | null;
+  /**
+   * R-5 audit (D-267): the second payments still to come on its two-payment seats (Needs You's "2 second payments are on
+   * the calendar"): how many, the amount of each when they are all the same (the first payment's, as Stripe charged it),
+   * and when the next is due (`secondPaymentAt`). Absent, or a count of 0: no row.
+   */
+  secondPayments?: { count: number; each: number | null; next: number | null };
+  /**
+   * R-5 Phase 7 (D-268): Cohort › People's Paid and Intake, one row per team in its roster (by team id). Absent: not
+   * asked (the fixture); a team with no row reads "Not started" and no payment.
+   */
+  teamRows?: Record<string, CohortTeamFacts>;
+}
+
+/**
+ * R-5 Phase 9 (D-270): the Overview's read (`GET /api/admin/overview`): every cohort not archived, by id, with its facts as
+ * the facts route answers them but without Stripe (`stripe` absent) and without Cohort › People's rows.
+ */
+export interface AdminOverviewFacts {
+  cohorts: Record<string, CohortFacts>;
+}
+
+/** R-5 Phase 7 (D-268): one roster team's Week 0 intake, for Cohort › Submissions (`GET /api/admin/cohorts/:id/intake`). */
+export interface CohortIntakeRow {
+  teamId: string;
+  name: string;
+  owner: string;
+  status: 'submitted' | 'draft' | 'not_started';
+  updatedAt: number | null;
+  submittedAt: number | null;
+  /** `team_intake.ghl_sync_status`: none, pending, synced or failed. */
+  ghl: string;
+  answers: Record<string, string | string[]>;
+}
+
+/** R-5 Phase 7 (D-268): one roster team's payment and intake, for Cohort › People. */
+export interface CohortTeamFacts {
+  /** Its live cohort plan for this cohort: paid in full, on two payments, or a comp; null when none is found. */
+  pay: 'full' | 'two_pay' | 'comp' | null;
+  /** A two-payment order's payments made (0, 1 or 2). */
+  paymentsMade: number;
+  /** Its `team_intake`: submitted, a draft (a row not submitted), or not started (no row). */
+  intake: 'submitted' | 'draft' | 'not_started';
+}
+
+/**
+ * R-5 audit (D-267): when a two-payment seat's second payment comes, from when its first was paid: the same day of the
+ * next month, at the same time, in Central (Stripe bills it one month later, PLAN.md § 10.5); the last day of a shorter
+ * month when that day doesn't exist.
+ */
+export function secondPaymentAt(paidAt: number): number {
+  const { date, time } = zonedInputs(paidAt, INCLUDED_TZ);
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const ny = m === 12 ? y + 1 : y;
+  const nm = m === 12 ? 1 : m + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return zonedInstant(`${ny}-${two(nm)}-${two(Math.min(d, last))}`, time, INCLUDED_TZ);
 }
 
 export const NO_FACTS: CohortFacts = { testSends: { welcome: false, week0: false }, plans: 0 };
@@ -343,7 +440,7 @@ export function beforeItOpens(
   const zoom = sessions.filter((s) => s.zoom.trim() !== '').length;
   const setup = run.find((w) => w.n === 0);
   const words = cohortWordsOf(db, cohortId);
-  const open = co.status !== 'draft';
+  const open = enrollmentOpen(co);
 
   const lines: BeforeLine[] = [];
   lines.push({
@@ -394,9 +491,13 @@ export function beforeItOpens(
           warn: true,
         },
   );
-  // Phase 5 records a cohort's lookup keys and links; until then neither is entered, so neither is done (§ 10.2).
-  lines.push({ key: 'stripe', label: 'Stripe price found for each lookup key', detail: 'None yet. Prices and Payment Links are made in Stripe.', done: false });
-  lines.push({ key: 'links', label: 'Payment Links entered', detail: 'None yet', done: false });
+  // R-5 Phase 5 (D-262): the cohort's lookup keys found in Stripe (`PriceBook`), and its Payment Links entered and naming
+  // this cohort in Stripe (`ai_cohort`), read only. Not done while Stripe can't be asked.
+  const selling = cohortSelling(db, cohortId);
+  const price = stripePriceLine(selling, facts.stripe);
+  const links = paymentLinksLine(selling, facts.stripe);
+  lines.push({ key: 'stripe', label: 'Stripe price found for each lookup key', detail: price.detail, done: price.done });
+  lines.push({ key: 'links', label: 'Payment Links entered', detail: links.detail, done: links.done });
   lines.push({
     key: 'included',
     label: 'Included time ends',
@@ -486,9 +587,19 @@ export function programWeeks(db: Pick<Db, 'modules'>): { id: string; week: numbe
     }));
 }
 
-/** The cohort the Cohort page defaults its New cohort's source to: the program's first (December). */
-export const SOURCE_COHORT_ID = DEFAULT_COHORT_ID;
+/**
+ * R-5 Phase 5 (D-262, PLAN § 10.10): New cohort's "Start from": every cohort that is not archived, the newest first,
+ * not December by id. It starts on the newest that is past its draft (the one running now), else the newest.
+ */
+export function newCohortSources(db: Pick<Db, 'cohorts'>): Cohort[] {
+  return db.cohorts.filter((c) => c.archivedAt === undefined).sort((a, b) => b.start - a.start || a.id.localeCompare(b.id));
+}
 
+/** The cohort New cohort starts from: the newest past its draft, else the newest, else none. */
+export function defaultSourceId(db: Pick<Db, 'cohorts'>): string | null {
+  const all = newCohortSources(db);
+  return (all.find((c) => c.status !== 'draft') ?? all[0])?.id ?? null;
+}
 
 
 // ================================================================================================
@@ -497,13 +608,14 @@ export const SOURCE_COHORT_ID = DEFAULT_COHORT_ID;
 
 /**
  * The database as the staff preview of one cohort's course reads it: that cohort's own course words when it holds them
- * (December), else the default cohort's with this cohort's own words in their places (`intro.sub`, `intro.how`,
+ * (December), else the program's (D-265) with this cohort's own words in their places (`intro.sub`, `intro.how`,
  * `intro.holiday`), which is what the spec's Phase 4 assembles for its learners. Staff only: `courseFor(previewDb(db,
  * id), now, 'staff', id)`. The database is not written.
  */
-export function previewDb<T extends Pick<Db, 'cohorts'>>(db: T, cohortId: string): T {
+export function previewDb<T extends Pick<Db, 'cohorts'> & Partial<Pick<Db, 'programs'>>>(db: T, cohortId: string): T {
   const co = cohortOf(db, cohortId);
-  const base = cohortOf(db, DEFAULT_COHORT_ID)?.course;
+  // D-265: the program's shared words (its record's, else December's row until the program step has run).
+  const base = programCourse(db, cohortId);
   if (!co || co.course || !base) return db;
   const course = structuredClone(base);
   if (co.words) {

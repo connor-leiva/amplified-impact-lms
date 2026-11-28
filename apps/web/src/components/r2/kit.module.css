@@ -719,6 +719,15 @@
 .nowrap {
   white-space: nowrap;
 }
+/* D-267: a stamp in a table's narrow column, the MT moment over its zones (`Stamp two`). */
+.tz2 {
+  display: block;
+}
+.tz2 > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* `button.pl`: a pill that is a button (the tier pill). The mockup's `.arx button` reset outranks
    `.pl`'s size and weight, so the words take the cell's; a neutral one takes its colour too. */
 .plBtn {
@@ -788,6 +797,15 @@
 }
 .toneBad {
   color: var(--r2-bad);
+}
+/* D-269: the mockup's info-toned line (Revenue's Still to collect), and a tile that is a button (`button.stat`). */
+.toneInfo {
+  color: var(--r2-info);
+}
+.statButton {
+  font: inherit;
+  margin: 0;
+  width: 100%;
 }
 .skel {
   padding: 20px;
@@ -888,6 +906,12 @@
   }
   .fx > div > span {
     max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* D-267: a key fact's stamp on a phone, the MT moment over its zones (`Stamp fx`). */
+  .tzp > span {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
   }

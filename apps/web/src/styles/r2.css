@@ -76,8 +76,18 @@
   --r2-skeleton: #efede6;
   --r2-skeleton-shine: #f7f5f0;
   --r2-not-started: #dad6cb;
+  /* D-268: a picked audience chip's count (People › Everyone, the mockup's `.ch.on .tn`) */
+  --r2-chip-on-count: #c9d2cd;
+  /* D-269: Revenue's "on the calendar" hatch (the mockup's `.hat`, over --r2-tint) */
+  --r2-hatch: #bfe3d0;
   /* Toast */
   --r2-toast-bg: #15211d;
+  /* D-265: the unsaved-changes bar (`.svb`), the mockup's own colours */
+  --r2-svb-ink: #f4f2ec;
+  --r2-svb-line: #47534e;
+  --r2-svb-button: #202d28;
+  --r2-svb-button-hover: #2a3832;
+  --r2-mint-hover: #86ddb5;
   --r2-toast-ink: #f4f2ec;
 
   /* Shadows and overlays (exact) */

@@ -27,7 +27,7 @@ export interface EmailLogEntry {
   providerId: string | null;
   status: EmailStatus;
   errorKind: EmailErrorKind | null;
-  /** D-264: present, and true, only on a cohort observer's copy, so a learner's row is exactly what it was. */
+  /** D-271: present, and true, only on a cohort observer's copy, so a learner's row is exactly what it was. */
   observerCopy?: true;
 }
 
@@ -51,7 +51,7 @@ export function emailLogEntry({ result, providerId, observerCopy }: SendRecord, 
 /**
  * `transport.send()`'s observer: one row per send, never awaited by it.
  *
- * D-264: an observer's copy is marked (`observer_copy`) and names no user, even when the address is a staff member's
+ * D-271: an observer's copy is marked (`observer_copy`) and names no user, even when the address is a staff member's
  * account: it is a copy of the cohort's email, not that person's own, so neither a person's nor a workspace's emails
  * and no learner count ever include it.
  */

@@ -644,6 +644,10 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/course', methods: 'GET, HEAD', guard: 'session' },
   // D-255 (R-5 Phase 3): what the Cohort page reads beyond the snapshot. Signed in, then staff with `cohorts`.
   { path: '/api/admin/cohorts/:cohortId/facts', methods: 'GET, HEAD', guard: 'session' },
+  // R-5 Phase 7 (D-268): every roster team's intake, for Cohort › Submissions.
+  { path: '/api/admin/cohorts/:cohortId/intake', methods: 'GET, HEAD', guard: 'session' },
+  // R-5 Phase 9 (D-270): every cohort's facts, for the Overview, without Stripe. Signed in, then staff with `cohorts`.
+  { path: '/api/admin/overview', methods: 'GET, HEAD', guard: 'session' },
   // D-196: the team's intake. Signed in, then the owner and the operator.
   { path: '/api/intake', methods: 'GET, HEAD, PUT', guard: 'session' },
   // D-229 (B-18): the intake as a PDF. Signed in, then the owner and the operator.
@@ -696,6 +700,12 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/users/:userId', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/users/:userId/password-reset', methods: 'POST', guard: 'session' },
   { path: '/api/console/users/export', methods: 'POST', guard: 'session' },
+  // R-5 Phase 7 (D-268): People's counts, and an access group's tab, its two writes and its export.
+  { path: '/api/console/users/audiences', methods: 'GET, HEAD', guard: 'session' },
+  { path: '/api/console/groups/:groupId', methods: 'GET, HEAD', guard: 'session' },
+  { path: '/api/console/groups/:groupId/addresses', methods: 'POST', guard: 'session' },
+  { path: '/api/console/groups/:groupId/end', methods: 'POST', guard: 'session' },
+  { path: '/api/console/groups/:groupId/export', methods: 'POST', guard: 'session' },
   { path: '/api/console/notes', methods: 'GET, HEAD, POST', guard: 'session' },
   { path: '/api/console/notes/:id/delete', methods: 'POST', guard: 'session' },
   { path: '/api/console/search', methods: 'GET, HEAD', guard: 'session' },
@@ -715,6 +725,9 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/billing/failed', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/billing/refunds', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/billing/scopes', methods: 'GET, HEAD', guard: 'session' },
+  // R-5 Phase 8 (D-269): Revenue › Summary and the sidebar's "N failed", billing.read.
+  { path: '/api/console/billing/revenue', methods: 'GET, HEAD', guard: 'session' },
+  { path: '/api/console/billing/failed-count', methods: 'GET, HEAD', guard: 'session' },
   // Admin Console PR 5 (D-164): Billing's confirmed refund and void. Signed in, then billing.refund or
   // billing.void (`test/console-authz.test.ts`), then a confirm token (`test/console-billing-actions.test.ts`).
   { path: '/api/console/billing/refund/preview', methods: 'POST', guard: 'session' },
@@ -751,7 +764,7 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/flags/:key', methods: 'POST', guard: 'session' },
   { path: '/api/console/welcome/test', methods: 'POST', guard: 'session' },
   { path: '/api/console/week0/test', methods: 'POST', guard: 'session' },
-  // D-264: the cohort observer addresses (read ops.read, save flags.write).
+  // D-271: the cohort observer addresses (read ops.read, save flags.write).
   { path: '/api/console/email-observers', methods: 'GET, HEAD, POST', guard: 'session' },
   { path: '/api/console/integrations', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/integrations/:id/check', methods: 'POST', guard: 'session' },
@@ -1207,6 +1220,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/billing/portal': () => app.inject({ method: 'GET', url: '/api/billing/portal' }),
           '/api/course': () => app.inject({ method: 'GET', url: '/api/course' }),
           '/api/admin/cohorts/:cohortId/facts': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/facts' }),
+          '/api/admin/cohorts/:cohortId/intake': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/intake' }),
+          '/api/admin/overview': () => app.inject({ method: 'GET', url: '/api/admin/overview' }),
           // D-132's account page.
           '/api/auth/password': () => app.inject({ method: 'GET', url: '/api/auth/password' }),
           '/api/auth/password/change': () =>
@@ -1267,6 +1282,14 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/seat-card/pdf': () => app.inject({ method: 'GET', url: '/api/seat-card/pdf?moduleId=accelerator-week-1' }),
           '/api/admin/seat-cards': () => app.inject({ method: 'GET', url: '/api/admin/seat-cards?moduleId=accelerator-week-1' }),
           '/api/console/users': () => app.inject({ method: 'GET', url: '/api/console/users' }),
+          '/api/console/users/audiences': () => app.inject({ method: 'GET', url: '/api/console/users/audiences' }),
+          '/api/console/groups/:groupId': () => app.inject({ method: 'GET', url: '/api/console/groups/utah-life' }),
+          '/api/console/groups/:groupId/addresses': () =>
+            app.inject({ method: 'POST', url: '/api/console/groups/utah-life/addresses', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
+          '/api/console/groups/:groupId/end': () =>
+            app.inject({ method: 'POST', url: '/api/console/groups/utah-life/end', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
+          '/api/console/groups/:groupId/export': () =>
+            app.inject({ method: 'POST', url: '/api/console/groups/utah-life/export', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
           '/api/console/users/:userId': () => app.inject({ method: 'GET', url: '/api/console/users/u_jamie' }),
           '/api/console/users/:userId/password-reset': () =>
             app.inject({
@@ -1319,7 +1342,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/console/masquerade/sessions': () => app.inject({ method: 'GET', url: '/api/console/masquerade/sessions' }),
           // Admin Console PR 4 (D-163).
           ...Object.fromEntries(
-            ['summary', 'customers', 'subscriptions', 'invoices', 'failed', 'refunds', 'scopes'].map((x) => [
+            // R-5 Phase 8 (D-269): Revenue › Summary and the sidebar's "N failed".
+            ['summary', 'customers', 'subscriptions', 'invoices', 'failed', 'refunds', 'scopes', 'revenue', 'failed-count'].map((x) => [
               `/api/console/billing/${x}`,
               () => app.inject({ method: 'GET', url: `/api/console/billing/${x}` }),
             ]),
@@ -1618,8 +1642,10 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // five (D-230), 99 with the seat card form's three (D-236), 101 with D-237's turned-in files, counted and deleted.
     // 102 with a single skill's checkout. 104 with D-247's Resend Invite and Send Nudge. 105 with the cohort welcome's
     // test send. 106 with the Week 0 Is Open email's test send. 107 with the Cohort page's facts (D-255). 109 with
-    // Comp a team's two. 110 with the cohort observer addresses (D-264).
-    expect(EXECUTED.unauthenticated).toBe(110);
+    // Comp a team's two. 115 with R-5 Phase 7's six (D-268: People's counts, an access group's tab, its two writes and its
+    // export, and Cohort › Submissions' intake). 117 with R-5 Phase 8's two (D-269: Revenue › Summary, and the sidebar's
+    // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
+    expect(EXECUTED.unauthenticated).toBe(119);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1649,8 +1675,11 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // probed unauthenticated. And + 1 for the cohort welcome's test send, probed unauthenticated. And + 1 for the Week 0
     // Is Open email's test send, probed unauthenticated. And + 1 for the Cohort page's facts (D-255), probed unauthenticated.
     // And + 2 for Comp a team's cohorts list and comp, probed unauthenticated.
-    // And + 1 for Resend's webhook (D-263), probed as exempt.
-    // And + 1 for the cohort observer addresses (D-264), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 1);
+    // And + 1 for Resend's webhook (D-263), probed as exempt. And + 6 for R-5 Phase 7's (D-268: People's counts, an access
+    // group's tab, its two writes and its export, and Cohort › Submissions' intake), probed unauthenticated. And + 2 for
+    // R-5 Phase 8's (D-269: Revenue › Summary and the sidebar's "N failed"), probed unauthenticated. And + 1 for R-5
+    // Phase 9's Overview read (D-270), probed unauthenticated. And + 1 for the cohort observer addresses (D-271), probed
+    // unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1);
   });
 });

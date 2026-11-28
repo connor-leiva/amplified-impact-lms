@@ -1,4 +1,4 @@
-// D-264: cohort observer emails. Connor and Spring see what a cohort receives, once per cohort send, with no learner
+// D-271: cohort observer emails. Connor and Spring see what a cohort receives, once per cohort send, with no learner
 // seat and without a copy of every team's email. Core holds the rules (`@ai/core`'s `email-observers.ts`); this file
 // reads the list, builds the copies, claims them in their own ledger and sends them.
 //
@@ -91,8 +91,10 @@ const copyOf = <K extends TemplateName>(kind: string, unit: string, cohortId: st
   ({ kind, unit, cohortId, template, to, data }) as ObserverCopy;
 
 /**
- * The cohort send a learner's send belongs to. An announcement is one send whatever cohorts it reaches; every other
- * job's scope is read in the learner's cohort (a session belongs to one; a week's digest is per cohort).
+ * The cohort send a learner's send belongs to. A session belongs to one cohort and a week's digest is per cohort, so
+ * those units are the job's scope read in the learner's cohort. An announcement sent from a cohort's tab is already
+ * its own send (its own id, D-267), so two cohorts are two copies. An announcement with no cohort is one send whatever
+ * cohorts it reaches, because they read the same words.
  */
 export function cohortSendUnit(job: string, scope: string, cohortId: string | null): string {
   return job === 'announcement' ? scope : `${scope}@${cohortId ?? '-'}`;

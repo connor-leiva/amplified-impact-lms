@@ -31,7 +31,7 @@
 // WEEK 0 FROM DATA. The copy's Week 0 due date, name, step count and baseline count come from the
 // Week 0 module (`welcomeWeek0`). While Week 0 has no Due, the welcome waits on the builder.
 //
-// OBSERVERS (D-264). A cohort's first sent welcome is copied to each cohort observer, once (`cohortCopier`): with no
+// OBSERVERS (D-271). A cohort's first sent welcome is copied to each cohort observer, once (`cohortCopier`): with no
 // first name and NEVER the owner's set-password link, which becomes an inert placeholder. No token is minted for it.
 
 import { and, eq, sql } from 'drizzle-orm';
@@ -208,7 +208,7 @@ export async function sendDueWelcomes(options: { db?: Database; log: BillingLog;
         .set({ welcomeStatus: 'sent', welcomeSentAt: now, welcomeError: null })
         .where(and(eq(cohortEnrollments.userId, row.user_id), eq(cohortEnrollments.cohortId, row.cohort_id)));
       run.sent += 1;
-      // D-264: this cohort's welcome, copied to each observer once, its set-password link an inert placeholder.
+      // D-271: this cohort's welcome, copied to each observer once, its set-password link an inert placeholder.
       await observers.copy('cohort-welcome', cohort.id, data);
     } else {
       await db

@@ -13,7 +13,7 @@
 //   3. Nothing reads the clock or a random source, so two calls on the same db are deep-equal.
 
 import { isCourseWeek } from './accelerator';
-import { announcementInCohort } from './cohort-learner';
+import { announcementReaches } from './cohort-learner';
 import { cohortView } from './cohort-run';
 import { canOpenModule, kitVisible } from './release';
 import { can } from './can';
@@ -106,8 +106,30 @@ const redactSession = (session: Session, w: ReplayWeek = { access: false, open: 
  * D-255 (R-5 Phase 3): nor the cohort's stored run, which is staff's record of its dates. A learner reads their weeks
  * already seen through it (the snapshot's modules are the cohort's view), so the run itself tells them nothing new, and
  * December's, written by its data step, leaves its learners' snapshot exactly as it was.
+ *
+ * D-262 (R-5 Phase 5): nor what the cohort sells through (its founding and its close, its lookup keys, two payments,
+ * its Payment Links, its GoHighLevel value, when its enrollment was closed) or its included-time end: staff's record of how a seat is sold, which no
+ * learner page reads. December's, written by Phase 5's data step, leaves its learners' snapshot exactly as it was.
+ *
+ * D-265 (R-5 Phase 6): nor which program the cohort runs: staff's record, which no learner page reads.
  */
-const cohortForLearner = ({ course: _course, run: _run, ...c }: Cohort): Cohort => c;
+const cohortForLearner = ({
+  course: _course,
+  run: _run,
+  programId: _programId,
+  includedUntil: _includedUntil,
+  founding: _founding,
+  foundingClosesAt: _foundingClosesAt,
+  lookupKeyFull: _lookupKeyFull,
+  lookupKeyRollover: _lookupKeyRollover,
+  lookupKeyTwoPay: _lookupKeyTwoPay,
+  twoPay: _twoPay,
+  linkFull: _linkFull,
+  linkTwoPay: _linkTwoPay,
+  ghlValue: _ghlValue,
+  enrollmentClosedAt: _enrollmentClosedAt,
+  ...c
+}: Cohort): Cohort => c;
 const moduleForLearner = ({ course: _course, ...m }: AIEmployee): AIEmployee => m;
 
 const redactResource = (r: Resource): Resource => {
@@ -205,6 +227,16 @@ export interface ViewerAccess {
    * database row stays scheduled; only this viewer's snapshot is open.
    */
   early?: boolean;
+  /**
+   * R-5 audit (D-267): the cohort this learner is in, by the one rule (`viewerCohortOf`: their team's newest live cohort
+   * plan, else their row's `cohort_id`). Absent: their row's, as before.
+   */
+  cohortId?: string;
+  /**
+   * R-5 audit (D-267): whether they count in that cohort (`cohort-roster.ts`). A cohort's own announcement reaches only
+   * the people who count in it, so an access group's member (Utah Life) never gets one. Absent: no.
+   */
+  rostered?: boolean;
 }
 
 /**
@@ -270,8 +302,12 @@ function withoutAccelerator(db: Db, modules: AIEmployee[], sessions: Session[]):
 
 /** `db` is already this call's private clone, so these reads and spreads cannot reach the caller. */
 function scopeForLearner(full: Db, userId: string, access?: ViewerAccess): Db {
-  const me = full.users.find((u) => u.id === userId);
-  if (!me) return denyAll(full);
+  const row = full.users.find((u) => u.id === userId);
+  if (!row) return denyAll(full);
+  // R-5 audit (D-267): the cohort they are in by the one rule, which the route reads (`viewerCohortId`). Their own row in
+  // the snapshot says it, so the portal finds the one cohort it is handed.
+  const cohortId = access?.cohortId ?? row.cohortId;
+  const me = cohortId === row.cohortId ? row : { ...row, cohortId };
   // R-5 (D-254): the course as the learner's own cohort has it (`cohortView`): its weeks, their numbers and dates
   // there. The same object for a cohort with no stored run, which is every cohort before R-5 and December until its
   // run is written.
@@ -332,11 +368,12 @@ function scopeForLearner(full: Db, userId: string, access?: ViewerAccess): Db {
     // Themselves, plus their team's roster. An Agent-tier learner with no team sees only themselves.
     users: db.users
       .filter((u) => u.id === me.id || (teamId !== null && u.teamId === teamId))
-      .map((u) => (u.id === me.id ? u : redactTeammate(u, showEmail))),
+      .map((u) => (u.id === me.id ? me : redactTeammate(u, showEmail))),
     teams: db.teams.filter((t) => teamId !== null && t.id === teamId),
     resources,
     // R-5 Phase 4 (D-261): an announcement about a session is that session's cohort's (`announcementInCohort`).
-    announcements: db.announcements.filter((a) => forAudience(a, me) && announcementInCohort(a, db.sessions, me.cohortId)),
+    // R-5 audit (D-267): a cohort's own announcement only to the people who count in it (`announcementReaches`).
+    announcements: db.announcements.filter((a) => forAudience(a, me) && announcementReaches(a, db.sessions, me.cohortId, access?.rostered === true)),
     dismissed: Object.fromEntries(Object.entries(db.dismissed ?? {}).filter(([k]) => k.startsWith(mine))),
     reminders: db.reminders,
     tiers: db.tiers,
@@ -352,8 +389,13 @@ function scopeForStaff(db: Db, staffId: string): Db {
   if (!db.staff.some((s) => s.id === staffId)) return denyAll(db);
   // Everything except the auth tables, which `Db` does not model in the first place.
   const out: Db = { ...db, base: zeroBase() };
-  // No `viewLearners` means no learner rows at all, and therefore no learner progress.
-  if (!can(db, { kind: 'staff', staffId }, 'viewLearners')) out.users = [];
+  // No `viewLearners` means no learner rows at all, and therefore no learner progress. Nor who counts in each cohort, or
+  // who is in an access group (D-267): that is learner data too.
+  if (!can(db, { kind: 'staff', staffId }, 'viewLearners')) {
+    out.users = [];
+    delete out.roster;
+    delete out.groups;
+  }
   return out;
 }
 

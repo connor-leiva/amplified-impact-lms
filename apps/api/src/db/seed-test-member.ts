@@ -37,6 +37,8 @@ import { passwordProblem, userByEmail } from '../auth';
 import type { UserRow } from '../auth';
 import { createGroupMember, emailDomainOf, normalizeAddress, recordVerified } from '../billing/access-groups';
 import { CARTS, initialPlanDates } from '../billing/catalog';
+import { planCohortOf } from '../billing/cohort-sale';
+import { NO_SELLING_ENV } from '@ai/core/cohort-selling';
 import { DEFAULT_COHORT_ID } from '@ai/core/accelerator';
 import { audit } from '../console/audit';
 import { clock, randomIds } from '../lib/clock';
@@ -63,7 +65,10 @@ export interface SeedTestMemberInput {
   password: string;
   name: string;
   kind: SeedTestMemberKind | 'invalid';
-  /** R-5 Phase 4 (D-261): the cohort an Accelerator test team is placed in (`SEED_TEST_MEMBER_COHORT`); absent, December. */
+  /**
+   * R-5 Phase 4 (D-261): the cohort an Accelerator test team is placed in (`SEED_TEST_MEMBER_COHORT`); absent, the default
+   * cohort (`DEFAULT_COHORT_ID`). R-5 Phase 9 (D-270): a cohort named is kept as named, December's id included.
+   */
   cohortId?: string;
 }
 
@@ -86,7 +91,7 @@ export function readSeedTestMember(env: NodeJS.ProcessEnv = process.env): SeedTe
     password,
     name: name === undefined || name.trim() === '' ? 'Connor Test' : name.trim().slice(0, NAME_MAX),
     kind,
-    ...(cohortId !== '' && cohortId !== DEFAULT_COHORT_ID ? { cohortId } : {}),
+    ...(cohortId !== '' ? { cohortId } : {}),
   };
 }
 
@@ -155,7 +160,8 @@ async function ensureAcceleratorPlan(tx: Database, user: UserRow, email: string,
     if (held) await tx.update(accounts).set({ inviteSentAt: now }).where(eq(accounts.id, existing.id));
     if (plan) return held;
   }
-  const dates = initialPlanDates(ACCELERATOR, now, true);
+  // R-5 Phase 5 (D-262): the plan's dates are its cohort's (its first live build and its included-time end).
+  const dates = initialPlanDates(ACCELERATOR, now, true, await planCohortOf(tx, cohortId, NO_SELLING_ENV));
   const ids = randomIds();
   const accountId = existing?.id ?? ids('acct');
   const orderId = ids('ord');
@@ -189,8 +195,8 @@ async function ensureAcceleratorPlan(tx: Database, user: UserRow, email: string,
     kind: 'cohort',
     option: 'full',
     seats: ACCELERATOR.seats,
-    // R-5 Phase 4 (D-261): the cohort it is placed in; December's (`dates.cohortId`) when none is named.
-    cohortId: cohortId === DEFAULT_COHORT_ID ? dates.cohortId : cohortId,
+    // R-5 Phase 4 (D-261): the cohort it is placed in (R-5 Phase 5: its dates are that cohort's).
+    cohortId: dates.cohortId,
     status: 'active',
     startsAt: dates.startsAt,
     paidThrough: dates.paidThrough,
@@ -207,13 +213,15 @@ async function ensureAcceleratorPlan(tx: Database, user: UserRow, email: string,
  * count as a seat, with early access. An address that already has a user keeps its password and
  * gains only the flag and the enrollment it does not already have.
  */
-async function seedAccelerator(tx: Database, email: string, name: string, password: string, cohortId: string = DEFAULT_COHORT_ID): Promise<SeedTestMemberOutcome> {
+async function seedAccelerator(tx: Database, email: string, name: string, password: string, named?: string): Promise<SeedTestMemberOutcome> {
   const at = clock.now();
   const existing = await userByEmail(tx, email);
   if (existing?.kind === 'staff') return { status: 'skipped', reason: 'refused' };
-  // R-5 Phase 4 (D-261): another cohort is one the database holds, and an address already in a different cohort
-  // stays where it is: nothing is moved.
-  if (cohortId !== DEFAULT_COHORT_ID) {
+  // No cohort named: the default cohort, which a test database may not hold (D-261), so it is not looked for.
+  const cohortId = named ?? DEFAULT_COHORT_ID;
+  // R-5 Phase 4 (D-261): a cohort named is one the database holds, and an address already in a different cohort
+  // stays where it is: nothing is moved. R-5 Phase 9 (D-270): by whether one was named, not by which (PLAN § 10.10).
+  if (named !== undefined) {
     const [cohort] = await tx.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.id, cohortId)).limit(1);
     if (!cohort) return { status: 'skipped', reason: 'cohort' };
     if (existing && existing.cohortId !== cohortId) return { status: 'skipped', reason: 'cohort' };
@@ -245,7 +253,7 @@ async function seedAccelerator(tx: Database, email: string, name: string, passwo
       outcome: 'ok',
       actor: { source: 'system', role: SEED_TEST_MEMBER_ACTOR },
       target: { type: 'user', id: user.id },
-      after: { email, kind: 'accelerator', ...(cohortId !== DEFAULT_COHORT_ID ? { cohortId } : {}) },
+      after: { email, kind: 'accelerator', ...(named !== undefined ? { cohortId } : {}) },
     },
     tx,
   );

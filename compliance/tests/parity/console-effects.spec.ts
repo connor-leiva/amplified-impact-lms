@@ -66,6 +66,16 @@ async function console_(p: Pair, path: string, now: NowKey = 'week1'): Promise<v
 }
 
 /**
+ * A learner's details (the drawer with Upgrade to Team Tier and Send Nudge). D-268 (R-5 Phase 7): Learners & Teams is
+ * Cohort › People, which opens on Teams; on its Learners a row opens the person, and the details are on the row's menu.
+ */
+async function learnerDetails(admin: Page, name: string): Promise<void> {
+  await visit(admin, '/admin/cohort/dec26/people?tab=learners', 'admin', 'week1');
+  await admin.getByRole('row').filter({ hasText: name }).first().getByRole('button', { name: 'More actions' }).click();
+  await admin.getByRole('menuitem', { name: 'Open learner details' }).click();
+}
+
+/**
  * A session's "…" menu, then one of its items. D-255 (R-5 Phase 3): Cohorts & Sessions is Cohort › Schedule, where a
  * row is the session's title (Session 1 is "Map Your Spend Live Build", Session 2 "Lead Source Review Live Build").
  */
@@ -161,12 +171,15 @@ test.describe('learner parity: Console effects on an open learner screen', () =>
     const nav = p.learner.locator('aside[aria-label="Primary"]');
     await expect(nav.getByRole('link', { name: 'Leads That Pay Opens Dec 9' })).toBeVisible();
     await console_(p, '/admin/curriculum');
-    await p.admin
-      .getByRole('row')
-      .filter({ hasText: 'Week 2 · Leads That Pay' })
-      .getByRole('button', { name: 'More actions' })
-      .click();
-    await p.admin.getByRole('menuitem', { name: 'Publish' }).click();
+    // D-265 (R-5 Phase 6): Program › Curriculum lists the program's weeks; a week is Published or Draft there (a
+    // scheduled week reads Published: its date is its cohort's). So the week goes back to Draft first, then Publish
+    // opens it now, each after its confirm, and each reaches the open learner's nav without a reload.
+    const week2 = p.admin.locator('main [data-week="accelerator-week-2"]');
+    await week2.getByRole('button', { name: 'More actions' }).click();
+    await p.admin.getByRole('menuitem', { name: 'Unpublish' }).click();
+    await p.admin.getByRole('dialog').getByRole('button', { name: 'Unpublish', exact: true }).click();
+    await expect.poll(async () => (await storedDb(p.learner)).modules.find((m) => m.id === 'accelerator-week-2')?.status).toBe('draft');
+    await week2.getByRole('button', { name: 'Publish', exact: true }).click();
     await p.admin.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click();
     await expect
       .poll(async () => (await storedDb(p.learner)).modules.find((m) => m.id === 'accelerator-week-2')?.status)
@@ -254,8 +267,7 @@ test.describe('learner parity: Console effects on an open learner screen', () =>
       return item > 0;
     };
     expect(await teamHub(p.learner)).toBe(false);
-    await console_(p, '/admin/learners');
-    await p.admin.getByRole('row').filter({ hasText: 'Jamie Ortiz' }).first().click();
+    await learnerDetails(p.admin, 'Jamie Ortiz');
     await p.admin.getByRole('button', { name: 'Upgrade to Team Tier' }).click();
     await expect.poll(() => teamHub(p.learner)).toBe(true);
     expect(loads()).toBe(0);
@@ -264,8 +276,7 @@ test.describe('learner parity: Console effects on an open learner screen', () =>
 
   test('a nudge sends the build reminder, whose link lands on the week’s steps @parity:C-12', async ({ browser }) => {
     const p = await pair(browser, '/learn');
-    await console_(p, '/admin/learners');
-    await p.admin.getByRole('row').filter({ hasText: 'Jamie Ortiz' }).first().click();
+    await learnerDetails(p.admin, 'Jamie Ortiz');
     await p.admin.getByRole('button', { name: /Send Nudge/ }).click();
     await expect
       .poll(async () => (await storedDb(p.admin)).users.find((u) => u.id === 'u_jamie')?.nudged ?? null)

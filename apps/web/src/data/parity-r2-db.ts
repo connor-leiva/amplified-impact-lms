@@ -10,12 +10,9 @@
 // `req`, `STAFF`); every Deployed figure is the baseline plus those learners' builds, and the baseline
 // is chosen so each prints the mockup's `dep` (66 of 100 is 66%).
 //
-// ONE SCREEN'S OWN FIGURES (R2-3). The mockup hard-codes each screen's numbers, and the Overview's
-// disagree with Curriculum's (its funnel has Week 1 at 33 of 44, 75%; Curriculum has 74%) and with
-// themselves (190 deployed, a funnel that adds to 200). So the Overview (`/admin`) gets its own
-// baseline: `overviewDb` gives it the funnel's, the chart's and the "+6" aggregates, opens the
-// Database AI Employee its funnel lists, and leaves the modelled learners' builds out of it. Every
-// figure is still the production view-model's, printed from this snapshot.
+// ONE SCREEN'S OWN WORLD. R-5 Phase 9 (D-270): the Overview (`/admin`) is the mockup's `Home` now, and `overviewDb` gives
+// it the program as Program's pages have it, January created as a draft, and a roster. Every figure is still the
+// production view-model's, printed from this snapshot.
 
 import { EDITABLE_ROLES, createCohortFromShape, roleRowCeiling, roleRowOf, seed } from '@ai/core';
 import type {
@@ -46,16 +43,22 @@ import {
   JAN_SLOTS,
   MODS0,
   OVERVIEW_ACTIVITY,
-  OVERVIEW_FUNNEL,
-  OVERVIEW_PTS,
-  OVERVIEW_RECENT,
   P3_WEEKS,
+  P6_COURSE,
+  P6_GLOSS,
+  P6_KIT_FILES,
+  P6_KIT_SKILLS,
+  P6_W0_STEPS,
+  P6_WEEKS,
+  P6_WK_STEPS,
+  P6_WORDS,
   PERMS0,
   ROLES,
   STAFF,
   TIER_CARDS,
   UPGRADE_REQUESTS,
   USERS,
+  UTAH_LIFE,
   VAULT,
   WS,
 } from './parity-r2';
@@ -209,10 +212,17 @@ function learnerOf(u: (typeof USERS)[number]): Learner {
   const open: readonly string[] = team ? OPEN_TEAM : OPEN_AGENT;
   const at = mst('2026-12-08T10:00:00');
   const progress: Record<string, Progress> = Object.fromEntries(
-    open.slice(0, u.pr).map((id) => [
-      id,
-      { steps: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'], builtAt: at, deployedAt: at, runtime: 'deployed' } satisfies Progress,
-    ]),
+    open
+      .slice(0, u.pr)
+      .map((id) => [
+        id,
+        {
+          steps: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
+          builtAt: at,
+          deployedAt: at,
+          runtime: 'deployed',
+        } satisfies Progress,
+      ]),
   );
   return {
     id: u.id,
@@ -264,21 +274,21 @@ const CURRICULUM_BASE: Db['base']['mod'] = {
   m5: [37, 58, 0],
 };
 
-/** The Overview's own figures (see above). */
+/**
+ * R-5 Phase 9 (D-270): the Overview (`/admin`), as the R2 reference's `Overview` draws it: the program as its pages have
+ * it (`programPageDb`: the nine course weeks with the mockup's statuses, December running all nine on the mockup's dates
+ * with its first four weeks' sessions), January created as a draft (New cohort's own action, as on `/admin/revenue`),
+ * and the roster the API would send (D-267): December's one AI Accelerator team (Copper Basin Realty, the reference's
+ * People › Everyone has its one person there), January's none. Every figure is still the production view-model's.
+ */
 function overviewDb(db: Db): Db {
-  const pool = (id: string) => db.users.filter((u) => db.modules.find((m) => m.id === id)!.tier === 'agent' || u.tier === 'team').length;
-  for (const u of db.users) u.progress = {};
-  const m6 = db.modules.find((m) => m.id === 'm6')!;
-  Object.assign(m6, { status: 'published', opens: null });
-  db.base = {
-    ...db.base,
-    mod: {
-      ...Object.fromEntries(OVERVIEW_FUNNEL.map(([id, d, p, n]) => [id, [d, p, n - d - p - pool(id)]])),
-      // Week 0 is open, and counts toward the builds available, but nobody has started it.
-      m2: [0, 0, 44 - pool('m2')],
-    },
-    daily: [...OVERVIEW_PTS],
-    recent: OVERVIEW_RECENT,
+  programPageDb(db);
+  const jan = januaryOf(db);
+  db.cohorts = jan.cohorts;
+  db.sessions = jan.sessions;
+  db.roster = {
+    [COHORT]: { teams: ['ws_copperbasin'], learners: ['u_1090'] },
+    [JANUARY]: { teams: [], learners: [] },
   };
   return db;
 }
@@ -295,13 +305,18 @@ export function parityDb(path = '/admin/curriculum'): Db {
     start: mst('2026-12-02T12:00:00'),
     end: mst('2027-01-06T13:00:00'),
     weeks: 6,
-    status: 'live',
+    // R-5 Phase 5 (D-262): taking sales, as the mockup's December is (its Enrollment card reads Open): `enrolling`.
+    status: 'enrolling',
     enrolled: 148,
     cadence: 'Wednesdays, weekly',
     // D-255 (R-5 Phase 3): the mockup's December words (`DEC_WORDS`, read once) and its host, for the Cohort page.
     words: { ...DEC_WORDS, how: [...DEC_WORDS.how] },
     wordsCheckedAt: mst('2026-11-25T09:00:00'),
     hosts: 'Connor Leiva',
+    // R-5 Phase 5 (D-262): the two Payment Links it sells through, as its record holds them once its data step has run
+    // (sample addresses: the fixture has no Stripe).
+    linkFull: 'https://buy.stripe.com/test_dec26_full',
+    linkTwoPay: 'https://buy.stripe.com/test_dec26_two',
   });
   db.cohorts = [cohort];
   db.sessions = SESSIONS.map(([title, day, zoom, attended], i): Session => ({
@@ -342,8 +357,25 @@ export function parityDb(path = '/admin/curriculum'): Db {
     teams: 0,
     mod: { ...CURRICULUM_BASE },
   };
+  // R-5 audit (D-267): staff's snapshot names its access groups (People › Utah Life), as the API's does.
+  db.groups = [
+    {
+      id: UTAH_LIFE.id,
+      name: UTAH_LIFE.name,
+      emailDomain: UTAH_LIFE.emailDomain,
+      plan: UTAH_LIFE.plan,
+      members: UTAH_LIFE.members.map(([email, last], i) => ({ userId: `u_ul${i + 1}`, name: '', email, last: last ? stamp(last) : null, invited: last === null })),
+    },
+  ];
   const at = path.replace(/\/+$/, '');
   if (COHORT_PAGE.test(at)) cohortPageDb(db, at);
+  // D-269 (R-5 Phase 8): Revenue › Summary names every cohort (a By Product row each), January created as a draft, as the
+  // reference's `P3_COH` holds it.
+  else if (at === '/admin/revenue') cohortPageDb(db, `/admin/cohort/${JANUARY}`);
+  // D-268 (R-5 Phase 7): Utah Life's "What They Can Open" quotes the line a locked skill shows its members, a copy
+  // string (Words): the reference's own Words, as Program › Course Settings holds them.
+  if (/^\/admin\/people\/groups\//.test(at)) db.copy = P6_WORDS.map(([key, value, audience]) => ({ key, value, audience }));
+  if (PROGRAM_PAGE.test(at)) programPageDb(db);
   return at === '/admin' ? overviewDb(db) : db;
 }
 
@@ -496,4 +528,164 @@ export function parityAuditRows(): AuditRow[] {
       requestId: `req-${(9000 - i * 37).toString(36)}`,
     };
   });
+}
+
+// ------------------------------------------------------------------------------------------------
+// D-265 (R-5 Phase 6): Program's pages
+// ------------------------------------------------------------------------------------------------
+
+/** December's weeks on the Program pages: each opens at 12:00 PM MT on its day. */
+const P6_DEC_OPENS = [
+  '2026-11-29',
+  '2026-11-29',
+  '2026-12-06',
+  '2026-12-13',
+  '2027-01-03',
+  '2027-01-10',
+  '2027-01-17',
+  '2027-01-24',
+  '2027-01-31',
+];
+
+/** December's sessions on the Program pages: a Wednesday build and Thursday office hours for Weeks 1 to 4. */
+const P6_DEC_SES: readonly (readonly [title: string, week: number, day: string])[] = [
+  ['Map Your Spend', 1, '2026-12-02'],
+  ['Lead Source Review', 2, '2026-12-09'],
+  ['Numbers on the 5th', 3, '2026-12-16'],
+  ['Protect the Pipeline', 4, '2027-01-06'],
+];
+
+/** Program's addresses: Curriculum, Course Settings, the Resource Vault and a week. */
+const PROGRAM_PAGE = /^\/admin\/program(\/|$)/;
+
+/** A week's steps as the mockup lists them, with the minutes its time adds up from. */
+function weekSteps(week: number, mins: readonly number[]): Step[] {
+  const words = week === 0 ? P6_W0_STEPS : P6_WK_STEPS;
+  return mins.map((m, i) => {
+    const [title, who, time, done] = words[i % words.length]!;
+    return { id: `c${i + 1}`, text: title, ch: title, mins: m, t: 0, hint: '', who, timeLabel: time, doneWhen: done };
+  });
+}
+
+/**
+ * The program as its pages draw it (the R2 reference's `P6_LIB`): the nine course weeks with the mockup's statuses, steps,
+ * time and kit, and December running all nine on the mockup's dates with its first four weeks' sessions. The AI Employees
+ * stay, published, for the Vault's "Attached to"; Curriculum lists the course weeks (D-265). The program's shared words
+ * and its copy strings are `CourseSet`'s.
+ */
+function programPageDb(db: Db): void {
+  const weeks = P3_WEEKS.map((w, i): AIEmployee => {
+    const [status, mins, nFiles] = P6_WEEKS[i]!;
+    const base = courseWeekOf(w, i);
+    const week = w[1];
+    return {
+      ...base,
+      status,
+      // What a published week's save checks (`saveModule`): three outputs and a system prompt (sample words).
+      outputs: ['The report', 'The rubric, filled in', 'The next step'],
+      prompt: '# Role\nYou run this week’s hire for the team, on its own numbers.',
+      checklist: weekSteps(week, mins),
+      files: P6_KIT_FILES.slice(0, nFiles).map((name) => ({
+        name,
+        type: 'JSON' as const,
+        size: '1 KB',
+        desc: '',
+        steps: [],
+      })),
+      course: {
+        ...base.course!,
+        skills:
+          week <= 5
+            ? P6_KIT_SKILLS.map((title) => ({
+                title,
+                route: title.toLowerCase().replace(/\s+/g, '-'),
+                role: 'flagship' as const,
+              }))
+            : [],
+      },
+    };
+  });
+  db.modules = [...db.modules.map((m) => ({ ...m, status: 'published' as const, opens: null })), ...weeks];
+  const dec = db.cohorts[0]!;
+  dec.run = P3_WEEKS.map(([moduleId, n], i) => ({
+    moduleId,
+    n,
+    opensAt: mst(`${P6_DEC_OPENS[i]}T12:00:00`),
+    dueAt: null,
+  }));
+  db.sessions = P6_DEC_SES.flatMap(([title, week, day], i): Session[] =>
+    (['live_build', 'office_hours'] as const).map((kind, j) => ({
+      id: `${COHORT}-p${i * 2 + j + 1}`,
+      cohortId: COHORT,
+      n: i * 2 + j + 1,
+      title: `${title} ${kind === 'live_build' ? 'Live Build' : 'Office Hours'}`,
+      start: mst(`${day}T12:00:00`) + j * 864e5,
+      mins: kind === 'live_build' ? 90 : 60,
+      zoom: i === 0 ? `https://zoom.us/j/88413${String(i * 2 + j + 1).padStart(5, '0')}` : '',
+      live: false,
+      attended: null,
+      replay: null,
+      views: 0,
+      kind,
+      moduleId: P3_WEEKS[week]![0],
+    })),
+  );
+  const intro = P6_COURSE;
+  db.programs = [
+    {
+      id: 'accelerator',
+      name: intro.title,
+      course: {
+        intro: {
+          title: intro.title,
+          sub: DEC_WORDS.promise,
+          how: [...DEC_WORDS.how],
+          roles: { owner: intro.owner, operator: intro.operator },
+          scope: intro.scope,
+          support: intro.support,
+          instructor: intro.instructor,
+          holiday: DEC_WORDS.holiday,
+          join: { label: intro.joinLabel, note: intro.joinNote, path: '/join' },
+        },
+        shared: {
+          liveBuildMins: 90,
+          officeHoursMins: 60,
+          officeHoursRules: [...intro.officeHoursRules],
+          issueForm: [],
+          evidence: intro.evidence.map((label) => ({ label, hint: '' })),
+          rubric: [],
+          rubricScale: [],
+          rubricRules: [],
+          readiness: [],
+          paths: [],
+          missedAWeek: intro.missedAWeek,
+          estimateNote: '',
+        },
+        before: {
+          intake: [...intro.intake],
+          orientation: { minutes: 30, topics: [], media: '' },
+          dataPack: [],
+          practiceSetNote: intro.practiceSetNote,
+          safeSharing: [...intro.safeSharing],
+          lanes: [],
+        },
+        after: {
+          graduation: [...intro.graduation],
+          graduationNote: intro.graduationNote,
+          paths: intro.paths.map((label) => ({ label, text: '' })),
+          noPaywall: intro.noPaywall,
+          pilotQuestions: [],
+        },
+        glossary: P6_GLOSS.map(([term, short, aliases, first], i) => ({
+          id: `g${i + 1}`,
+          term,
+          short,
+          long: '',
+          aliases: aliases ? aliases.split(', ') : [],
+          firstStep: Number(/Step (\d+)/.exec(first)![1]),
+        })),
+      },
+    },
+  ];
+  db.copy = P6_WORDS.map(([key, value, audience]) => ({ key, value, audience }));
 }

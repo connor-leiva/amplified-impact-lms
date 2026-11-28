@@ -335,7 +335,35 @@
       "idx": 47,
       "version": "7",
       "when": 1797100000000,
-      "tag": "0047_cohort_observer_emails",
+      "tag": "0047_cohort_selling",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797200000000,
+      "tag": "0048_announcement_cohort",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0049_program",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0050_skill_opens",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0051_cohort_observer_emails",
       "breakpoints": true
     }
   ]

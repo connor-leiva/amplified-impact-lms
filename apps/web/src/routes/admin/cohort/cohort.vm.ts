@@ -12,7 +12,8 @@ import {
   clashWords,
   cohortClashes,
   cohortHosts,
-  cohortOpensFirst,
+  cohortProgress,
+  cohortProgressLine,
   cohortShapeOf,
   cohortShortName,
   cohortStatusWord,
@@ -31,7 +32,15 @@ import {
   slotLine,
   weekOpensLine,
   zonedInputs,
+  cohortSelling,
+  enrollmentOpen,
+  foundingCloseInputs,
+  foundingCloseLine,
+  cohortLinksNeeded,
+  twoPayWords,
 } from '@ai/core';
+import { dollars } from '@ai/core/offer';
+import type { CohortSelling, StripePrice } from '@ai/core';
 import type {
   BeforeKey,
   CohortFacts,
@@ -56,7 +65,7 @@ export const FLAGS_PATH = '/admin/flags';
 export const enrollmentPath = (id: string): string => `${cohortPath(id, 'settings')}#enrollment`;
 
 // The mockup's `TONE`: Draft is `off`, Scheduled `info`, Active `ok`; Finished has none, so it is plain.
-const STATUS_TONE: Record<CohortStatusWord, Tone> = {
+export const STATUS_TONE: Record<CohortStatusWord, Tone> = {
   Draft: 'off',
   Scheduled: 'info',
   Active: 'ok',
@@ -80,7 +89,10 @@ const sessionsOf = (db: Db, id: string): Session[] =>
 export interface CohortHeadVM {
   label: string;
   status: { label: CohortStatusWord; tone: Tone };
-  /** "Amplified AI Accelerator · 6 weeks of building · twice a week · opens Sun, Dec 27". */
+  /**
+   * "Amplified AI Accelerator · 6 weeks of building · twice a week · Week 0 opens Sun, Dec 27 · Week 1 opens Sun, Jan 3",
+   * and "… · Week 2 of 6" once Week 1 has opened (R-5 audit, D-267).
+   */
   line: string;
   draft: boolean;
 }
@@ -90,15 +102,16 @@ export function cohortHeadVM(db: Db, cohortId: string, now: number): CohortHeadV
   if (!co) return null;
   const status = cohortStatusWord(db, cohortId, now);
   const shape = cohortShapeOf(db, cohortId);
-  const opens = cohortOpensFirst(db, cohortId);
+  const progress = cohortProgress(db, cohortId, now);
   return {
     label: cohortLabel(co),
     status: { label: status, tone: STATUS_TONE[status] },
-    // The mockup's `p3Line`: a cohort with no building weeks has no shape to say.
+    // The mockup's `p3Line`: a cohort with no building weeks has no shape to say. R-5 audit (D-267, Connor): Week 1's
+    // opening (and the setup week's) until it opens, then where the cohort is: "Week N of M".
     line: [
       PROGRAM,
       shape && shape.shape.buildWeeks ? shapeLine(shape.shape) : null,
-      opens !== null ? `opens ${fmt.mtDay(opens)}` : null,
+      progress ? cohortProgressLine(progress, now) : null,
     ]
       .filter(Boolean)
       .join(' · '),
@@ -116,6 +129,8 @@ export interface FactVM {
   /** The value on a phone, where it differs (the mockup's `ph ? …`). */
   short?: string;
   to?: string;
+  /** R-5 Phase 7 (D-268): a fact that opens a list on the same page (Utah Life's counts open its Agents table). */
+  onClick?: () => void;
 }
 
 export interface TodoVM {
@@ -128,7 +143,7 @@ export interface TodoVM {
 }
 
 export interface NeedVM {
-  icon: 'r2File' | 'r2Integrations' | 'r2Community' | 'r2Cohorts';
+  icon: 'r2File' | 'r2Integrations' | 'r2Community' | 'r2Cohorts' | 'r2Billing';
   title: string;
   detail: string;
   to: string;
@@ -164,7 +179,36 @@ export interface OverviewVM {
   teams: number | null;
   seats: { taken: number | null; cap: number; note: string };
   coming: ComingVM[];
-  shape: { promise: string; meets: string; seats: string };
+  shape: {
+    promise: string;
+    meets: string;
+    seats: string;
+    /** R-5 Phase 5 (D-262): Stripe's price, "$7,500, or two payments"; null for "Not set". */ price: string | null;
+  };
+}
+
+/**
+ * R-5 audit (D-267): "2 second payments are on the calendar · $3,750 each, on Wed, Dec 30." (the mockup's row), opening
+ * Revenue › Payments.
+ */
+function secondPaymentsNeed(p: NonNullable<CohortFacts['secondPayments']>): NeedVM {
+  const one = p.count === 1;
+  const each = p.each !== null ? dollars(p.each) : null;
+  const day = p.next !== null ? fmt.mtDay(p.next) : null;
+  const detail = !day
+    ? each
+      ? `${each}${one ? '' : ' each'}.`
+      : ''
+    : each
+      ? `${each}${one ? '' : ' each'}, on ${day}.`
+      : `The next is on ${day}.`;
+  return {
+    icon: 'r2Billing',
+    title: `${p.count} second payment${one ? ' is' : 's are'} on the calendar`,
+    detail,
+    to: '/admin/revenue/payments',
+    tone: '',
+  };
 }
 
 const BEFORE_TO = (id: string): Record<BeforeKey, string> => ({
@@ -181,23 +225,36 @@ const BEFORE_TO = (id: string): Record<BeforeKey, string> => ({
   open: enrollmentPath(id),
 });
 
-export function overviewVM(db: Db, cohortId: string, now: number, facts: CohortFacts | null): OverviewVM | null {
+/**
+ * `waiting` (R-5 audit, D-267): the threads in this cohort's Community whose last word is a member's (the sidebar's
+ * "3 waiting", `useWaitingThreads`, for the cohort the admin is on).
+ */
+export function overviewVM(
+  db: Db,
+  cohortId: string,
+  now: number,
+  facts: CohortFacts | null,
+  waiting = 0,
+): OverviewVM | null {
   const co = db.cohorts.find((c) => c.id === cohortId);
   if (!co) return null;
   const draft = co.status === 'draft';
   const shape = cohortShapeOf(db, cohortId);
-  const opens = cohortOpensFirst(db, cohortId);
+  const progress = cohortProgress(db, cohortId, now);
   const ses = sessionsOf(db, cohortId);
   const next = ses.find((s) => s.start + s.mins * 60_000 > now) ?? null;
   const teams = facts?.teams ?? null;
   const settings = cohortPath(cohortId, 'settings');
   const factsVM: FactVM[] = [
-    {
-      label: 'Opens',
-      value: opens !== null ? `${fmt.mtDay(opens)} · ${fmt.mtCt(opens)}` : 'Not set',
-      short: opens !== null ? fmt.mtDay(opens) : 'Not set',
-      to: `${settings}#dates`,
-    },
+    // R-5 audit (D-267, Connor): Week 1's opening until it opens, then "Week 2 of 6" (the reference's Week fact).
+    progress?.kind === 'running'
+      ? { label: 'Week', value: `${progress.n} of ${progress.of}`, to: `${settings}#dates` }
+      : {
+          label: 'Opens',
+          value: progress ? `${fmt.mtDay(progress.week1)} · ${fmt.mtCt(progress.week1)}` : 'Not set',
+          short: progress ? fmt.mtDay(progress.week1) : 'Not set',
+          to: `${settings}#dates`,
+        },
     {
       label: 'Shape',
       value: shape ? `${shape.shape.buildWeeks} weeks · ${meetsHowOften(shape.shape.slots)}` : 'Not set',
@@ -249,6 +306,16 @@ export function overviewVM(db: Db, cohortId: string, now: number, facts: CohortF
             tone: 'bad' as const,
           }
         : null,
+      // R-5 audit (D-267): the mockup's two rows D-255 left out, each from a source that exists.
+      waiting > 0
+        ? {
+            icon: 'r2Community' as const,
+            title: `${waiting} thread${waiting === 1 ? ' is' : 's are'} waiting on you`,
+            detail: waiting === 1 ? 'The last word in it is a member’s.' : 'The last word in each is a member’s.',
+            to: cohortPath(cohortId, 'community'),
+            tone: 'warn' as const,
+          }
+        : null,
       noZoom.length
         ? {
             icon: 'r2Cohorts' as const,
@@ -258,6 +325,7 @@ export function overviewVM(db: Db, cohortId: string, now: number, facts: CohortF
             tone: 'warn' as const,
           }
         : null,
+      facts?.secondPayments?.count ? secondPaymentsNeed(facts.secondPayments) : null,
     ];
     needs = list.filter((x): x is NeedVM => x !== null);
   }
@@ -329,6 +397,7 @@ export function overviewVM(db: Db, cohortId: string, now: number, facts: CohortF
       promise: words?.promise || 'Not set',
       meets: shape?.shape.slots.length ? meetsLine(shape.shape.slots) : 'Self-paced',
       seats: `${co.capacity} teams`,
+      price: enrollmentVM(db, cohortId, facts).shapePrice,
     },
   };
 }
@@ -496,7 +565,7 @@ export interface SettingsVM {
     setupWeek: boolean;
   };
   dates: { label: string; value: string }[];
-  enrollment: { seats: string; open: boolean };
+  enrollment: EnrollmentVM;
   words: { name: string; promise: string; how: string[]; holiday: string; unread: boolean } | null;
   includedFrozen: boolean;
 }
@@ -558,12 +627,143 @@ export function settingsVM(db: Db, cohortId: string, facts: CohortFacts | null):
       { label: 'Session reminders', value: 'The day before and an hour before, in MT and CT' },
       { label: 'Time zone', value: 'Mountain in the admin. Learners see Central.' },
     ],
-    enrollment: { seats: `${facts?.teams ?? 0} of ${co.capacity} taken`, open: co.status !== 'draft' },
+    enrollment: enrollmentVM(db, cohortId, facts),
     words: words
       ? { name: words.name, promise: words.promise, how: words.how, holiday: words.holiday, unread: words.unread }
       : null,
     includedFrozen: (facts?.plans ?? 0) > 0,
   };
+}
+
+// ================================================================================================
+// R-5 Phase 5 (D-262): Settings › Enrollment, what the cohort sells through (PLAN.md § 10.5's "Sells through")
+// ================================================================================================
+
+/** A value on the Enrollment card: words, or a warning pill (the mockup's `pl warn`) when there is nothing to show. */
+export interface EnrollValue {
+  text: string;
+  warn: boolean;
+}
+
+export interface EnrollmentVM {
+  open: boolean;
+  /** "0 of 15 taken": opens the cohort's people. */
+  seats: string;
+  /** Stripe's price for paid in full, or "Not set" / "Not found in Stripe". */
+  price: EnrollValue;
+  twoPay: string;
+  founding: string;
+  links: EnrollValue;
+  ghl: string;
+  /** The mockup's button: "Set the price" with no keys, else "Change the price". */
+  priceButton: string;
+  /** The Overview's "This Cohort's Shape" price: "$7,500, or two payments", or null for its "Not set" pill. */
+  shapePrice: string | null;
+}
+
+/** Stripe's price under a key, from the cohort's facts; undefined when Stripe was not asked or has none there. */
+export const stripePriceOf = (facts: CohortFacts | null | undefined, key: string | null): StripePrice | undefined =>
+  key && facts?.stripe?.prices === 'ok' ? (facts.stripe.price[key] ?? undefined) : undefined;
+
+export function enrollmentVM(db: Db, cohortId: string, facts: CohortFacts | null): EnrollmentVM {
+  const s: CohortSelling = cohortSelling(db, cohortId);
+  const co = db.cohorts.find((c) => c.id === cohortId);
+  const full = stripePriceOf(facts, s.keys.full);
+  const anyKey = !!(s.keys.full || s.keys.rollover || s.keys.twoPay);
+  const price: EnrollValue = !s.keys.full
+    ? { text: 'Not set', warn: true }
+    : full
+      ? { text: dollars(full.unitAmount), warn: false }
+      : { text: facts?.stripe?.prices === 'ok' ? 'Not found in Stripe' : 'Not found yet', warn: true };
+  const needed = cohortLinksNeeded(s);
+  const entered = needed.filter((l) => !!l.url).length;
+  return {
+    open: enrollmentOpen(co),
+    seats: `${facts?.teams ?? 0} of ${s.capacity} taken`,
+    price,
+    twoPay:
+      s.twoPay && !s.keys.twoPay
+        ? 'Offered. Set its price to see Stripe’s schedule.'
+        : twoPayWords(s, stripePriceOf(facts, s.keys.twoPay)),
+    founding: !s.founding
+      ? 'No'
+      : s.foundingClosesAt === null
+        ? 'Yes. No close is set.'
+        : `Yes, until ${foundingCloseLine(s.foundingClosesAt)}`,
+    links:
+      entered === 0
+        ? { text: 'Not set', warn: true }
+        : { text: `${entered} of ${needed.length} entered`, warn: entered < needed.length },
+    ghl: s.ghlValue,
+    priceButton: anyKey ? 'Change the price' : 'Set the price',
+    shapePrice: full ? `${dollars(full.unitAmount)}${s.twoPay ? ', or two payments' : ''}` : null,
+  };
+}
+
+/** The price dialog's form: the three lookup keys and whether two payments are offered. */
+export interface PriceForm {
+  full: string;
+  rollover: string;
+  twoPay: string;
+  offerTwoPay: boolean;
+}
+
+export function priceForm(db: Db, cohortId: string): PriceForm {
+  const s = cohortSelling(db, cohortId);
+  return {
+    full: s.keys.full ?? '',
+    rollover: s.keys.rollover ?? '',
+    twoPay: s.keys.twoPay ?? '',
+    offerTwoPay: s.twoPay,
+  };
+}
+
+/** What Stripe has under a key as the price dialog says it: its price, or why there is none to show. */
+export function keyPriceLine(facts: CohortFacts | null | undefined, saved: string | null, typed: string): string {
+  const key = typed.trim();
+  if (!key) return 'Not set';
+  if (key !== saved) return 'Save to look it up in Stripe.';
+  if (facts?.stripe?.prices !== 'ok') return 'Stripe can’t be asked right now.';
+  const p = facts.stripe.price[key];
+  if (!p) return 'Not found in Stripe';
+  return `Stripe: ${p.interval ? `${dollars(p.unitAmount)} a ${p.interval}${(p.intervalCount ?? 1) > 1 ? ` (every ${p.intervalCount})` : ''}` : `${dollars(p.unitAmount)} once`}`;
+}
+
+/** The Edit enrollment dialog's form: founding and its close (MT), the two links, the seats and GoHighLevel's value. */
+export interface EnrollmentForm {
+  founding: boolean;
+  closesDate: string;
+  closesTime: string;
+  linkFull: string;
+  linkTwoPay: string;
+  capacity: string;
+  ghl: string;
+}
+
+export function enrollmentForm(db: Db, cohortId: string): EnrollmentForm {
+  const s = cohortSelling(db, cohortId);
+  const co = db.cohorts.find((c) => c.id === cohortId);
+  const at = foundingCloseInputs(s.foundingClosesAt, co?.timezone ?? MT);
+  return {
+    founding: s.founding,
+    closesDate: at.date,
+    closesTime: at.time,
+    linkFull: s.links.full ?? '',
+    linkTwoPay: s.links.twoPay ?? '',
+    capacity: String(s.capacity),
+    ghl: s.ghlValue,
+  };
+}
+
+/** The Open enrollment dialog's sentence (the mockup's `useEnroll`): who is placed here, up to its cap, and from when. */
+export function openEnrollmentBody(db: Db, cohortId: string): string {
+  const co = db.cohorts.find((c) => c.id === cohortId)!;
+  const s = cohortSelling(db, cohortId);
+  const rows = runRows(db, cohortId);
+  const setup = rows.some((w) => w.n === 0);
+  const at = setup ? (co.previewOpensAt ?? null) : (rows.find((w) => w.n === 1)?.opensAt ?? null);
+  const when = at !== null ? fmt.mtDay(at) : 'its first day';
+  return `From now on, a team that buys a seat is placed in this cohort, up to ${s.capacity} seats. They get the welcome email and can start ${setup ? 'the setup week' : 'Week 1'} on ${when}.`;
 }
 
 // ================================================================================================
@@ -672,7 +872,8 @@ export function runChanged(f: DatesForm, initial: DatesForm): boolean {
 
 export interface NewCohortForm {
   name: string | null;
-  from: 'dec26' | '';
+  /** R-5 Phase 5 (D-262): the cohort it starts from (any cohort not archived), or '' for a blank cohort. */
+  from: string;
   promise: string | null;
   setupWeek: boolean;
   picks: string[];
@@ -754,7 +955,7 @@ export function newCohortVM(
           sessions: mine.map((s) => {
             const clash = clashAt.has(s.start);
             return {
-              label: `${fmt.mtDay(s.start).replace(',', '')} · ${fmt.mtTime(s.start).replace(':00', '')} · ${LAYOUT_KIND_LABEL[s.kind]}`,
+              label: `${fmt.mtDay(s.start).replace(',', '')} · ${fmt.mtCt(s.start).replace(/:00/g, '')} · ${LAYOUT_KIND_LABEL[s.kind]}`,
               tone: clash ? ('warn' as const) : s.kind === 'live_build' ? ('build' as const) : ('alt' as const),
               ...(clash
                 ? { title: 'Same time as another cohort’s session' }
@@ -807,7 +1008,7 @@ function clashWordsFor(db: Db, warnings: ReturnType<typeof layoutWarnings>): str
     .join(' and ');
 }
 
-/** The same-time note's second sentence, from the other cohort's own rhythm: "Its Wednesday build and Thursday office hours are at 12:00 PM MT through Thu, Feb 4." */
+/** The same-time note's second sentence, from the other cohort's own rhythm: "Its Wednesday build and Thursday office hours are at 12:00 PM MT / 1:00 PM CT through Thu, Feb 4." */
 export function otherRhythmLine(db: Db, warnings: ReturnType<typeof layoutWarnings>): string | null {
   const id = warnings.find((w) => w.kind === 'same_time') as { cohortId: string } | undefined;
   if (!id) return null;
@@ -819,6 +1020,6 @@ export function otherRhythmLine(db: Db, warnings: ReturnType<typeof layoutWarnin
   const kinds = shape.shape.slots
     .map((s) => `${DAY_NAME[s.day]} ${s.kind === 'live_build' ? 'build' : LAYOUT_KIND_LABEL[s.kind].toLowerCase()}`)
     .join(' and ');
-  const at = times.length === 1 ? ` are at ${fmt.mtTime(Date.parse(`2027-01-05T${times[0]}:00-07:00`))}` : '';
+  const at = times.length === 1 ? ` are at ${fmt.mtCt(Date.parse(`2027-01-05T${times[0]}:00-07:00`))}` : '';
   return `Its ${kinds}${at} through ${fmt.mtDay(last.start)}.`;
 }

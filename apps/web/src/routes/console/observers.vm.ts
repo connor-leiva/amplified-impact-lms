@@ -1,8 +1,8 @@
-// D-264: the Environment Flags page's "Cohort observer emails" card, as words. Pure: the card renders this, and the
+// D-271: the Environment Flags page's "Cohort observer emails" card, as words. Pure: the card renders this, and the
 // words are core's (`EMAIL_OBSERVERS_COPY`), so the API's audit label and the card cannot drift.
 //
 // Production only. The fixture answers no observer view (`emailObservers` resolves null), so the page the mockup
-// draws, and its goldens, are unchanged; the card is the one net-new piece D-264 approves.
+// draws, and its goldens, are unchanged; the card is the one net-new piece D-271 approves.
 
 import { EMAIL_OBSERVERS_COPY as C, adminStamp, parseObserverAddresses } from '@ai/core';
 import type { EmailObserversView } from '@ai/core';
