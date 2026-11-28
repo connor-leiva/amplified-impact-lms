@@ -764,6 +764,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/flags/:key', methods: 'POST', guard: 'session' },
   { path: '/api/console/welcome/test', methods: 'POST', guard: 'session' },
   { path: '/api/console/week0/test', methods: 'POST', guard: 'session' },
+  // D-271: the cohort observer addresses (read ops.read, save flags.write).
+  { path: '/api/console/email-observers', methods: 'GET, HEAD, POST', guard: 'session' },
   { path: '/api/console/integrations', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/integrations/:id/check', methods: 'POST', guard: 'session' },
   { path: '/api/console/deploys', methods: 'GET, HEAD', guard: 'session' },
@@ -1416,6 +1418,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
               headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' },
               payload: { to: 'accelerator-test@amplifiedimpact.io', cohortId: 'dec26' },
             }),
+          '/api/console/email-observers': () => app.inject({ method: 'GET', url: '/api/console/email-observers' }),
           '/api/console/integrations': () => app.inject({ method: 'GET', url: '/api/console/integrations' }),
           '/api/console/integrations/:id/check': () =>
             app.inject({ method: 'POST', url: '/api/console/integrations/resend/check', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
@@ -1641,8 +1644,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // test send. 106 with the Week 0 Is Open email's test send. 107 with the Cohort page's facts (D-255). 109 with
     // Comp a team's two. 115 with R-5 Phase 7's six (D-268: People's counts, an access group's tab, its two writes and its
     // export, and Cohort › Submissions' intake). 117 with R-5 Phase 8's two (D-269: Revenue › Summary, and the sidebar's
-    // "N failed"). 118 with R-5 Phase 9's Overview read (D-270).
-    expect(EXECUTED.unauthenticated).toBe(118);
+    // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
+    expect(EXECUTED.unauthenticated).toBe(119);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1675,7 +1678,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // And + 1 for Resend's webhook (D-263), probed as exempt. And + 6 for R-5 Phase 7's (D-268: People's counts, an access
     // group's tab, its two writes and its export, and Cohort › Submissions' intake), probed unauthenticated. And + 2 for
     // R-5 Phase 8's (D-269: Revenue › Summary and the sidebar's "N failed"), probed unauthenticated. And + 1 for R-5
-    // Phase 9's Overview read (D-270), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1);
+    // Phase 9's Overview read (D-270), probed unauthenticated. And + 1 for the cohort observer addresses (D-271), probed
+    // unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1);
   });
 });
