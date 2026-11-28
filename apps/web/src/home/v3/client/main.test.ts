@@ -143,9 +143,11 @@ describe('count-ups', () => {
     expect(seen).toHaveLength(document.querySelectorAll('[data-v3-count]').length);
     expect(seen.length).toBe(7);
     for (const cb of seen) cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
-    await new Promise((r) => setTimeout(r, 50));
-    expect([...document.querySelectorAll('.hh-num')].map((n) => n.textContent)).toEqual(['100', '700+', '58']);
-    expect([...document.querySelectorAll('.cvs-n')].map((n) => n.textContent)).toEqual(['12', '1']);
-    expect([...document.querySelectorAll('.pst-num')].map((n) => n.textContent)).toEqual(['38%', '95%', 'Daily']);
+    // Each frame is a real timeout. On a busy runner 50ms can lapse before they all land, so wait for the end.
+    await vi.waitFor(() => {
+      expect([...document.querySelectorAll('.hh-num')].map((n) => n.textContent)).toEqual(['100', '700+', '58']);
+      expect([...document.querySelectorAll('.cvs-n')].map((n) => n.textContent)).toEqual(['12', '1']);
+      expect([...document.querySelectorAll('.pst-num')].map((n) => n.textContent)).toEqual(['38%', '95%', 'Daily']);
+    });
   });
 });
