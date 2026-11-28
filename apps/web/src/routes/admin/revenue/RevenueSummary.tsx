@@ -36,6 +36,7 @@ const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ b
 
 export function Component() {
   const gate = useConsoleGate('billing');
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const raw = params.get('period');
   const period: RevenuePeriod = isRevenuePeriod(raw) ? raw : 'all';
@@ -63,6 +64,14 @@ export function Component() {
     setParams(next, { replace: true });
   };
 
+  const go = (to: string) => {
+    const [path, search] = to.split('?');
+    const next = new URLSearchParams(params);
+    new URLSearchParams(search ?? '').forEach((v, k) => next.set(k, v));
+    const q = next.toString();
+    navigate(`${path}${q ? `?${q}` : ''}`);
+  };
+
   return (
     <Page>
       <PageHead
@@ -79,7 +88,7 @@ export function Component() {
       ) : record.status === 'error' && record.failure ? (
         <LoadError failure={record.failure} detail={record.detail} retry={record.retry} />
       ) : vm ? (
-        <Summary vm={vm} phone={phone} />
+        <Summary vm={vm} phone={phone} go={go} />
       ) : (
         <Skel lines={5} />
       )}
@@ -103,7 +112,7 @@ function Legend() {
   );
 }
 
-function Summary({ vm, phone }: { vm: RevenueVM; phone: boolean }) {
+function Summary({ vm, phone, go }: { vm: RevenueVM; phone: boolean; go: (to: string) => void }) {
   const navigate = useNavigate();
   const product: Column<RevenueProductVM>[] = [
     { key: 'product', label: C.products.product, width: 'minmax(160px,1.4fr)', value: (p) => p.product, cell: (p) => <Two a={p.product} b={p.line} /> },
@@ -209,7 +218,7 @@ function Summary({ vm, phone }: { vm: RevenueVM; phone: boolean }) {
           cols={product}
           rows={vm.products}
           rowKey={(p) => p.key}
-          onRow={(p) => navigate(p.to)}
+          onRow={(p) => go(p.to)}
           empty={{ icon: 'r2Billing', title: C.products.title }}
         />
       </div>

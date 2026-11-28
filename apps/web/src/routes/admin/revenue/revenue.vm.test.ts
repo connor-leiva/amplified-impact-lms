@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RevenueSummary } from '@ai/core';
 import { fixtureRevenueSummary, fixtureRevenueUnreadable } from '../../../data/console-fixture-billing';
 import { parityDb } from '../../../data/parity-r2-db';
+import { paymentsProductPath } from '../../console/billing.vm';
 import { PAYMENTS, SECTION, comingFor, revenueVM, shortUsd } from './revenue.vm';
 
 // R-5 Phase 8 (D-269): Revenue › Summary's view-model. On the parity snapshot and the reference's figures it prints the
@@ -76,14 +77,14 @@ describe('revenueVM (D-269)', () => {
   it('By Product: a row per cohort, per billing line, and Skills', () => {
     const { products } = revenueVM(all, db, NOW);
     expect(products.map((p) => [p.product, p.line, p.collected, p.still, p.total, p.mrr, p.to])).toEqual([
-      ['AI Accelerator', 'December 2026 · 7 of 200 seats', '$45,000', '$7,500', '$52,500', 'One-time', '/admin/cohort/dec26/people'],
-      ['AI Accelerator', 'January 2027 · 0 of 200 seats', '$0', '$0', '$0', 'One-time', '/admin/cohort/jan27/people'],
-      ['Team Plan · 16 seats', '5 teams · 27 people', '$10,425', '$0', '$10,425', '$3,475', PAYMENTS.subscriptions],
-      ['Team Plan · 41 seats', '2 teams · 12 people', '$8,970', '$0', '$8,970', '$2,990', PAYMENTS.subscriptions],
-      ['Agent Plan', '46 agents', '$16,146', '$0', '$16,146', '$5,382', PAYMENTS.subscriptions],
-      ['Insiders', '6 members', '$1,746', '$0', '$1,746', '$582', PAYMENTS.subscriptions],
-      ['Insiders for Agents', '0 members', '$0', '$0', '$0', '$0', PAYMENTS.subscriptions],
-      ['Skills', '11 bought', '$407', '$0', '$407', 'One-time', PAYMENTS.invoices],
+      ['AI Accelerator', 'December 2026 · 7 of 200 seats', '$45,000', '$7,500', '$52,500', 'One-time', paymentsProductPath('invoices', 'cohort:dec26')],
+      ['AI Accelerator', 'January 2027 · 0 of 200 seats', '$0', '$0', '$0', 'One-time', paymentsProductPath('invoices', 'cohort:jan27')],
+      ['Team Plan · 16 seats', '5 teams · 27 people', '$10,425', '$0', '$10,425', '$3,475', paymentsProductPath('subscriptions', 'agents16')],
+      ['Team Plan · 41 seats', '2 teams · 12 people', '$8,970', '$0', '$8,970', '$2,990', paymentsProductPath('subscriptions', 'agents41')],
+      ['Agent Plan', '46 agents', '$16,146', '$0', '$16,146', '$5,382', paymentsProductPath('subscriptions', 'agent_plan')],
+      ['Insiders', '6 members', '$1,746', '$0', '$1,746', '$582', paymentsProductPath('subscriptions', 'membership')],
+      ['Insiders for Agents', '0 members', '$0', '$0', '$0', '$0', paymentsProductPath('subscriptions', 'insiders_agent')],
+      ['Skills', '11 bought', '$407', '$0', '$407', 'One-time', paymentsProductPath('invoices', 'skills')],
     ]);
   });
 

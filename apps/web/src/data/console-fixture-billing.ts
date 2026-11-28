@@ -4,8 +4,10 @@
 // and `console.ts` loads that behind `VITE_DATA_SOURCE` (`console-build.test.ts` proves the http build
 // has none of it). Every figure is the mockup's sample; its "· sample" qualifiers come with them.
 
-import { COURSE_OPENS_AT } from '@ai/core/accelerator';
+import { COURSE_OPENS_AT, DEFAULT_COHORT_ID } from '@ai/core/accelerator';
 import {
+  BILLING_LINES,
+  billingLineLabel,
   monthOf,
   monthStart,
   BILLING_CONFIRM_MESSAGES,
@@ -65,6 +67,12 @@ const KIND: Record<string, PlanKind> = {
   Insiders: 'membership',
 };
 const kindOf = (plan: string): PlanKind => KIND[plan.split(' · ')[0]!] ?? 'library';
+/** The fixture's plan line as Payments' `?product=`. The reference's Accelerator seats are December's. */
+function productOfLabel(plan: string | null): string | null {
+  if (!plan) return null;
+  if (plan.startsWith('AI Accelerator')) return `cohort:${DEFAULT_COHORT_ID}`;
+  return BILLING_LINES.find((line) => line !== 'cohort' && billingLineLabel(line) === plan) ?? null;
+}
 const STATUS: Record<string, PlanStatus> = {
   Active: 'active',
   Trialing: 'trialing',
@@ -241,6 +249,7 @@ export function fixtureBillingRows(): { [K in keyof BillingRows]: BillingRows[K]
     planStatus: STATUS[w.st] ?? null,
     mrrCents: money(w.mrr),
     url: url('customers', w.cus),
+    product: productOfLabel(w.plan),
   }));
   const subscriptions = SUPPORT_WS.filter((w) => w.sub !== '—').map((w): BillingSubscriptionRow => ({
     id: w.sub,
@@ -250,6 +259,7 @@ export function fixtureBillingRows(): { [K in keyof BillingRows]: BillingRows[K]
     status: STATUS[w.st] ?? 'active',
     mrrCents: money(w.mrr),
     url: url('subscriptions', w.sub),
+    product: productOfLabel(w.plan),
   }));
   const invoices = INV.map((i): BillingInvoiceRow => {
     const s = INVOICE[i.st]!;
@@ -268,6 +278,7 @@ export function fixtureBillingRows(): { [K in keyof BillingRows]: BillingRows[K]
       created: mockStamp(i.d),
       url: url('invoices', i.id),
       seatTier: tierOfCustomer(i.c),
+      product: productOfLabel(SUPPORT_WS.find((w) => w.n === i.c)?.plan ?? null),
     };
   });
   const failed = BILLING_FAILED.map(([c, amt, reason, attempts, next], n): BillingFailedRow => ({
@@ -281,6 +292,7 @@ export function fixtureBillingRows(): { [K in keyof BillingRows]: BillingRows[K]
     attempts: Number(attempts.split(' ')[0]),
     nextRetryAt: mockStamp(next),
     url: url('invoices', `in_fixture_failed_${n}`),
+    product: productOfLabel(SUPPORT_WS.find((w) => w.n === c)?.plan ?? null),
   }));
   const refunds = BILLING_REFUNDS.map(([id, invoiceId, amt, reason, by, when]): BillingRefundRow => ({
     id,
@@ -291,6 +303,7 @@ export function fixtureBillingRows(): { [K in keyof BillingRows]: BillingRows[K]
     status: 'succeeded',
     created: mockStamp(when),
     url: url('payments', id),
+    product: productOfLabel(SUPPORT_WS.find((w) => w.n === INV.find((i) => i.id === invoiceId)?.c)?.plan ?? null),
   }));
   return { customers, subscriptions, invoices, failed, refunds };
 }
@@ -395,6 +408,7 @@ export function fixtureBillingExecute(
     status: 'succeeded',
     created: now,
     url: url('payments', `re_fixture${rows.refunds.length}`),
+    product: r.product,
   };
   rows.refunds.unshift(refund);
   return { action, invoiceId, auditId, refund: { id: refund.id, amountCents: cents, status: 'succeeded' }, invoice: null };

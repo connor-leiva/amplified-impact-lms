@@ -529,7 +529,7 @@ Connor decides these. None blocks Phases 0 to 4.
   (they are keyed by team and week).
 - **Q-24.** January's Thursday office hours at the same hour as December's: run together, or move one? The portal
   warns and allows either.
-- **Q-25.** Cash collected is net of refunds here. Say if it should be gross.
+- **Q-25.** Resolved Nov 28, 2026 (D-271). Cash collected stays net of refunds, as this definition has it.
 - **Q-20 (from R-3, still open).** Keep or remove the staff door into the learner Community now that the admin has
   its own page.
 

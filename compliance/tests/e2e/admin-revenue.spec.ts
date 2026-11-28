@@ -87,8 +87,24 @@ test.describe('Revenue › Summary (D-269) @console', () => {
     const products = page.getByRole('table', { name: 'By Product' });
     for (const t of ['December 2026 · 7 of 200 seats', 'January 2027 · 0 of 200 seats', 'Team Plan · 16 seats', '5 teams · 27 people', 'Skills', '11 bought'])
       await expect(products).toContainText(t);
+    // D-271: each product row opens Payments filtered to that product, and the filter stays in the address.
     await products.getByText('January 2027 · 0 of 200 seats').click();
-    await expect(page).toHaveURL(/\/admin\/cohort\/jan27\/people(\?|$)/);
+    await expect(page).toHaveURL(/\/admin\/revenue\/payments\/invoices\?/);
+    await expect(page).toHaveURL(/product=cohort(?:%3A|:)jan27/);
+    await expect(page.getByRole('combobox', { name: 'Product' })).toHaveValue('cohort:jan27');
+    await page.reload();
+    await page.locator('body[data-app-ready="true"]').waitFor();
+    await expect(page.getByRole('combobox', { name: 'Product' })).toHaveValue('cohort:jan27');
+    await page.goto(`${APP_BASE}/admin/revenue?${PARITY_QUERY}`);
+    await page.getByRole('table', { name: 'By Product' }).getByText('Team Plan · 16 seats', { exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/revenue\/payments\/subscriptions\?/);
+    await expect(page).toHaveURL(/product=agents16/);
+    await expect(page.getByRole('combobox', { name: 'Product' })).toHaveValue('agents16');
+    await expect(page.getByRole('table', { name: 'Subscriptions' })).toContainText('Hale & Marlowe Realty');
+    await expect(page.getByRole('table', { name: 'Subscriptions' })).not.toContainText('Northshore Group');
+    await page.getByRole('combobox', { name: 'Product' }).selectOption('');
+    await expect(page).not.toHaveURL(/product=/);
+    await expect(page.getByRole('table', { name: 'Subscriptions' })).toContainText('Northshore Group');
     await page.goto(`${APP_BASE}/admin/revenue?${PARITY_QUERY}`);
     const coming = page.getByRole('table', { name: 'Coming In' });
     await expect(page.locator('main')).toContainText('Next 60 days · $11,237');

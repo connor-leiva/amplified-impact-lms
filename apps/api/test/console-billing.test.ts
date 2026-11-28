@@ -315,11 +315,13 @@ describe('the billing lists (spec § 7.6, § 7’s conventions) @console', () =>
       status: 'active',
       mrrCents: 49_700,
       url: 'https://dashboard.stripe.com/test/subscriptions/sub_Team16',
+      product: 'agents16',
     });
     expect(page.nextCursor).toBe('sub_AgentY');
-    const next = body<ConsolePage<{ id: string; mrrCents: number | null }>>(await get(`${P.billingSubscriptions}?limit=3&cursor=sub_AgentY`));
+    const next = body<ConsolePage<{ id: string; mrrCents: number | null; product: string | null }>>(await get(`${P.billingSubscriptions}?limit=3&cursor=sub_AgentY`));
     expect(next.rows.map((r) => r.id)).toEqual(['sub_Ins', 'sub_Trial', 'sub_TwoPay']);
     expect(next.rows.find((r) => r.id === 'sub_TwoPay')!.mrrCents).toBeNull();
+    expect(next.rows.find((r) => r.id === 'sub_TwoPay')).toMatchObject({ product: 'cohort:dec26' });
     expect((await get(`${P.billingSubscriptions}?cursor=nope'`)).statusCode).toBe(400);
   });
 
@@ -358,6 +360,7 @@ describe('the billing lists (spec § 7.6, § 7’s conventions) @console', () =>
           attempts: 2,
           nextRetryAt: NOW + DAY,
           url: 'https://dashboard.stripe.com/test/invoices/in_Open1',
+          product: 'cohort:dec26',
         },
       ],
       nextCursor: null,
@@ -377,6 +380,7 @@ describe('the billing lists (spec § 7.6, § 7’s conventions) @console', () =>
       status: 'succeeded',
       created: NOW - 2 * DAY,
       url: 'https://dashboard.stripe.com/test/payments/pi_Paid1',
+      product: null,
     });
     expect(rows.find((r) => r.id === 're_Dash')).toMatchObject({ reason: 'Requested by customer', byStaff: null, invoiceId: 'in_Refunded', url: 'https://dashboard.stripe.com/test/payments/ch_Ref' });
   });
@@ -391,7 +395,7 @@ describe('the billing lists (spec § 7.6, § 7’s conventions) @console', () =>
     expect(all.map((r) => r.id).sort()).toEqual(['cus_Harbor9', 'cus_North123']);
     const harbor = all.find((r) => r.id === 'cus_Harbor9')!;
     // Its running plan is the Accelerator (two-pay), so its MRR reads one-time.
-    expect(harbor).toMatchObject({ workspace: { teamId: 'harbor' }, planKind: 'cohort', mrrCents: null, url: 'https://dashboard.stripe.com/test/customers/cus_Harbor9' });
+    expect(harbor).toMatchObject({ workspace: { teamId: 'harbor' }, planKind: 'cohort', mrrCents: null, url: 'https://dashboard.stripe.com/test/customers/cus_Harbor9', product: 'cohort:dec26' });
     expect((await get(`${P.billingCustomers}?cursor=%%%`)).statusCode).toBe(400);
   });
 

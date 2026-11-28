@@ -21,8 +21,11 @@ import {
   billingTabPath,
   customerVM,
   failedVM,
+  filterByProduct,
   invoiceVM,
   isBillingTab,
+  paymentProductOptions,
+  paymentsProductPath,
   refundVM,
   subscriptionVM,
 } from './billing.vm';
@@ -282,5 +285,41 @@ describe('the refund and void dialogs (D-164)', () => {
       null,
     );
     expect(invoiceVM(rows.invoices[4]!)).toMatchObject({ status: { label: 'Void' }, void: false });
+  });
+});
+
+describe('the product filter (D-271)', () => {
+  const cohorts = [
+    { id: 'jan27', name: 'January 2027 Cohort', start: 2 },
+    { id: 'dec26', name: 'December 2026', start: 1 },
+    { id: 'old', name: 'Finished Cohort', start: 0, archivedAt: 1 },
+  ];
+
+  it('lists every cohort not archived, then each billing line, then Skills', () => {
+    expect(paymentProductOptions(cohorts).map((o) => [o.value, o.label])).toEqual([
+      ['', 'All products'],
+      ['cohort:dec26', 'AI Accelerator, December 2026'],
+      ['cohort:jan27', 'AI Accelerator, January 2027'],
+      ['agents16', 'Team Plan · 16 seats'],
+      ['agents41', 'Team Plan · 41 seats'],
+      ['agent_plan', 'Agent Plan'],
+      ['membership', 'Insiders'],
+      ['insiders_agent', 'Insiders for Agents'],
+      ['skills', 'Skills'],
+    ]);
+  });
+
+  it('keeps the filter in the address, and keeps only that product’s rows', () => {
+    expect(paymentsProductPath('subscriptions', 'agents16')).toBe('/admin/revenue/payments/subscriptions?product=agents16');
+    expect(paymentsProductPath('invoices', 'cohort:dec26')).toBe('/admin/revenue/payments/invoices?product=cohort%3Adec26');
+    const rows = fixtureBillingRows();
+    expect(filterByProduct(rows.subscriptions.map(subscriptionVM), 'agents16').map((r) => r.workspace)).toEqual([
+      'Hale & Marlowe Realty',
+      'Lantern Street Partners',
+      'Fourth Meridian',
+    ]);
+    expect(filterByProduct(rows.customers.map(customerVM), 'cohort:dec26').map((r) => r.name)).toEqual(['Copper Basin Realty']);
+    expect(filterByProduct(rows.invoices.map(invoiceVM), 'skills')).toEqual([]);
+    expect(filterByProduct(rows.subscriptions.map(subscriptionVM), '').length).toBe(rows.subscriptions.length);
   });
 });

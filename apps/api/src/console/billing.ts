@@ -36,6 +36,8 @@ import {
   billingLineLabel,
   buildBillingSummary,
   isPlanKind,
+  paymentProductKey,
+  paymentProductOf,
   planLine,
   primaryPlan,
   refundReasonOf,
@@ -132,22 +134,22 @@ export interface LocalRefs {
   /** A Stripe customer's workspace, by its account (or an order that names it). */
   workspaceOf: (customerId: string | null) => BillingWorkspaceRef | null;
   /** A subscription's local plan and order. */
-  planOf: (subscriptionId: string | null) => { kind: PlanKind; orderId: string; option: string } | null;
+  planOf: (subscriptionId: string | null) => { kind: PlanKind; orderId: string; option: string; cohortId: string | null } | null;
   /** Every account with a Stripe customer: its workspace and its plans. */
-  customers: { customerId: string; name: string; workspace: BillingWorkspaceRef; plans: { kind: PlanKind; status: PlanStatus; seats: number; createdAt: number }[] }[];
+  customers: { customerId: string; name: string; workspace: BillingWorkspaceRef; plans: { kind: PlanKind; status: PlanStatus; seats: number; option: string; cohortId: string | null; createdAt: number }[] }[];
 }
 
 export async function localRefs(db: Database): Promise<LocalRefs> {
   const accts = await db.select({ id: accounts.id, teamId: accounts.teamId, name: teams.name, own: accounts.name, customer: accounts.stripeCustomerId }).from(accounts).leftJoin(teams, eq(teams.id, accounts.teamId));
-  const planRows = await db.select({ accountId: plans.accountId, kind: plans.kind, status: plans.status, seats: plans.seats, sub: plans.stripeSubscriptionId, orderId: plans.orderId, createdAt: plans.createdAt, option: plans.option }).from(plans);
-  const orderRows = await db.select({ id: orders.id, plan: orders.plan, option: orders.option, accountId: orders.accountId, customer: orders.stripeCustomerId, sub: orders.stripeSubscriptionId }).from(orders);
+  const planRows = await db.select({ accountId: plans.accountId, kind: plans.kind, status: plans.status, seats: plans.seats, sub: plans.stripeSubscriptionId, orderId: plans.orderId, createdAt: plans.createdAt, option: plans.option, cohortId: plans.cohortId }).from(plans);
+  const orderRows = await db.select({ id: orders.id, plan: orders.plan, option: orders.option, accountId: orders.accountId, customer: orders.stripeCustomerId, sub: orders.stripeSubscriptionId, cohortId: orders.cohortId }).from(orders);
   const ws = new Map(accts.map((a) => [a.id, { teamId: a.teamId, name: a.name ?? a.own }]));
   const byCustomer = new Map<string, string>();
   for (const a of accts) if (a.customer) byCustomer.set(a.customer, a.id);
   for (const o of orderRows) if (o.customer && o.accountId && !byCustomer.has(o.customer)) byCustomer.set(o.customer, o.accountId);
-  const bySub = new Map<string, { kind: PlanKind; orderId: string; option: string }>();
-  for (const o of orderRows) if (o.sub && isPlanKind(o.plan)) bySub.set(o.sub, { kind: o.plan, orderId: o.id, option: o.option });
-  for (const p of planRows) if (p.sub && isPlanKind(p.kind)) bySub.set(p.sub, { kind: p.kind, orderId: p.orderId, option: p.option });
+  const bySub = new Map<string, { kind: PlanKind; orderId: string; option: string; cohortId: string | null }>();
+  for (const o of orderRows) if (o.sub && isPlanKind(o.plan)) bySub.set(o.sub, { kind: o.plan, orderId: o.id, option: o.option, cohortId: o.cohortId });
+  for (const p of planRows) if (p.sub && isPlanKind(p.kind)) bySub.set(p.sub, { kind: p.kind, orderId: p.orderId, option: p.option, cohortId: p.cohortId });
   return {
     workspaceOf: (c) => (c && byCustomer.has(c) ? (ws.get(byCustomer.get(c)!) ?? null) : null),
     planOf: (s) => (s ? (bySub.get(s) ?? null) : null),
@@ -156,7 +158,7 @@ export async function localRefs(db: Database): Promise<LocalRefs> {
       if (!workspace) return [];
       const mine = planRows
         .filter((p) => p.accountId === accountId && isPlanKind(p.kind))
-        .map((p) => ({ kind: p.kind as PlanKind, status: p.status as PlanStatus, seats: p.seats, createdAt: Number(p.createdAt) }));
+        .map((p) => ({ kind: p.kind as PlanKind, status: p.status as PlanStatus, seats: p.seats, option: p.option, cohortId: p.cohortId, createdAt: Number(p.createdAt) }));
       return [{ customerId, name: workspace.name, workspace, plans: mine }];
     }),
   };
@@ -284,6 +286,8 @@ async function subscriptionRows(stripe: ConsoleStripe, refs: LocalRefs, mode: St
         status: s.status,
         mrrCents: line === 'cohort' ? null : Math.round(subscriptionMrr(s)),
         url: stripeDashboardUrl(mode, 'subscriptions', s.id),
+        // The line is already on the subscription Stripe returned. No further read.
+        product: paymentProductKey(line, s.metadata.ai_cohort),
       };
     }),
     nextCursor: next,
@@ -302,6 +306,7 @@ async function invoiceRows(stripe: ConsoleStripe, refs: LocalRefs, mode: StripeM
     rows: rows.map((i, n) => {
       const c = charges[n] ?? null;
       const refunded = c?.refundedCents ?? 0;
+      const plan = refs.planOf(i.subscriptionId);
       return {
         id: i.id,
         customerId: i.customerId,
@@ -316,7 +321,8 @@ async function invoiceRows(stripe: ConsoleStripe, refs: LocalRefs, mode: StripeM
         created: i.created,
         url: stripeDashboardUrl(mode, 'invoices', i.id),
         // D-164: the gated seat-tier control is drawn on a Team Plan's invoices.
-        seatTier: ((p) => seatTierOf(p?.kind, p?.option))(refs.planOf(i.subscriptionId)),
+        seatTier: seatTierOf(plan?.kind, plan?.option),
+        product: plan ? paymentProductOf(plan.kind, plan.option, plan.cohortId) : null,
       };
     }),
     nextCursor: next,
@@ -343,14 +349,35 @@ async function failedRows(stripe: ConsoleStripe, refs: LocalRefs, mode: StripeMo
         attempts: i.attemptCount,
         nextRetryAt: i.nextPaymentAttempt,
         url: stripeDashboardUrl(mode, 'invoices', i.id),
+        product: plan ? paymentProductOf(plan.kind, plan.option, plan.cohortId) : null,
       };
     }),
     nextCursor: start + size < all.length ? String(start + size) : null,
   };
 }
 
+/** The product a refunded payment was for, from the order or skill purchase that names its payment intent. No Stripe read. */
+async function productByPayment(db: Database, ids: readonly (string | null)[]): Promise<Map<string, string>> {
+  const keys = [...new Set(ids.filter((id): id is string => !!id))];
+  const out = new Map<string, string>();
+  if (!keys.length) return out;
+  const [bought, skills] = await Promise.all([
+    db.select({ pi: orders.stripePaymentIntentId, plan: orders.plan, option: orders.option, cohortId: orders.cohortId }).from(orders).where(inArray(orders.stripePaymentIntentId, keys)),
+    db.select({ pi: skillPurchases.stripePaymentIntentId }).from(skillPurchases).where(inArray(skillPurchases.stripePaymentIntentId, keys)),
+  ]);
+  for (const o of bought) {
+    if (!o.pi) continue;
+    const product = paymentProductOf(o.plan, o.option, o.cohortId);
+    if (product) out.set(o.pi, product);
+  }
+  // A skill purchase is not an order. When a payment is both, it is the skill.
+  for (const s of skills) if (s.pi) out.set(s.pi, 'skills');
+  return out;
+}
+
 async function refundRows(db: Database, stripe: ConsoleStripe, mode: StripeMode, size: number, cursor: string | null): Promise<ConsolePage<BillingRefundRow>> {
   const { rows, next } = await stripeRows((limit, after) => stripe.listRefunds({ limit, startingAfter: after, withInvoice: true }), size, cursor);
+  const products = await productByPayment(db, rows.map((r) => r.paymentIntentId));
   // A Console refund (PR 5) carries `console_actor` and `console_audit_id`: the audit row has its staff
   // member and their reason (the reason is never sent to Stripe).
   const auditIds = rows.map((r) => Number(r.metadata.console_audit_id)).filter((n) => Number.isSafeInteger(n) && n > 0);
@@ -373,6 +400,7 @@ async function refundRows(db: Database, stripe: ConsoleStripe, mode: StripeMode,
         status: r.status,
         created: r.created,
         url: payment ? stripeDashboardUrl(mode, 'payments', payment) : null,
+        product: r.paymentIntentId ? (products.get(r.paymentIntentId) ?? null) : null,
       };
     }),
     nextCursor: next,
@@ -400,6 +428,7 @@ async function customerRows(stripe: ConsoleStripe, refs: LocalRefs, mode: Stripe
         planStatus: p?.status ?? null,
         mrrCents: p?.kind === 'cohort' ? null : Math.round(mrr.get(c.customerId) ?? 0),
         url: stripeDashboardUrl(mode, 'customers', c.customerId),
+        product: p ? paymentProductOf(p.kind, p.option, p.cohortId) : null,
       };
     }),
     nextCursor: all.length > size && last ? encodeCursor({ name: last.key, id: last.customerId }) : null,

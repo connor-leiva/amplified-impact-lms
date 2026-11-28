@@ -35,7 +35,7 @@ Period: All time, This month (the head's select). The figures, by the spec's def
 
 | Figure | What it reads | Opens |
 |---|---|---|
-| Cash collected | Stripe's paid invoices (paid in the period) and the one-time skill payments (`skill_purchases`, Stripe's payment-mode checkouts, which have no invoice), less Stripe's refunds in the period (Q-25 read as net) | Payments › Invoices (the mockup's) |
+| Cash collected | Stripe's paid invoices (paid in the period) and the one-time skill payments (`skill_purchases`, Stripe's payment-mode checkouts, which have no invoice), less Stripe's refunds in the period (Q-25, resolved in D-271: it stays net) | Payments › Invoices (the mockup's) |
 | Still to collect | `acceleratorFigures`' `scheduledCents` for every cohort (orders and plans, `countedCohortSeat`), with the next date Stripe holds for a second payment | Coming in, on this page (the mockup's; Payments has no scheduled list) |
 | Total revenue | Cash collected + Still to collect. Renewals are not in it | By product, on this page (the spec's) |
 | MRR | `subscriptionMrr`, `MRR_STATUSES`, as today | Payments › Subscriptions |
