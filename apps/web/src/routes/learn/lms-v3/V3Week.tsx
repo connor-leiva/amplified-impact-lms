@@ -18,6 +18,7 @@ import { saveIcs } from '../ics';
 import { INTAKE_LOAD_FAILED, intakeSaver, loadIntake } from '../intake-sync';
 import type { IntakeSaver } from '../intake-sync';
 import type { WeekRow } from '../learn.vm';
+import { useSkills } from '../skills-data';
 import type { LockedWeekVM } from '../Week.vm';
 import { PromptModal } from '../WeekContent';
 import type { BuildKitVM } from '../WeekContent.vm';
@@ -61,6 +62,9 @@ export function V3Week({
   now: number;
 }) {
   const mutate = useMutate();
+  // D-273: the kit's "Open now" is the Skill Library's own answer, not "a page exists".
+  const skillsLoad = useSkills();
+  const skills = skillsLoad.kind === 'ready' ? skillsLoad.payload : null;
   const [prompt, setPrompt] = useState(false);
   const [params, setParams] = useSearchParams();
   // B-15: `?form=intake` opens the drawer (the old intake page's address lands here).
@@ -97,6 +101,7 @@ export function V3Week({
     onViewPrompt: () => setPrompt(true),
     formRow: asForm,
     formItem: standIn,
+    skills,
     now,
   });
   const moduleId = r.moduleId;

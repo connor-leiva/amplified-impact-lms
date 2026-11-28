@@ -7,16 +7,22 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { isLockedWeek } from '@ai/core/course';
 import type { StackCardContent } from '@ai/core/course-types';
+import { learnerOf } from '@ai/core/learner';
 import { stackEdit } from '@ai/core/stack';
 import type { StackRow } from '@ai/core/stack';
 import { Icon } from '../../components/Icon';
 import { useLearn } from './data';
+import { v3For } from './lms-v3/v3';
 import { learnWeek } from './routes';
 import s from './Intake.module.css';
 import l from './Learn.module.css';
 
 export function StackPage({ week }: { week: number }) {
-  const { course, viewer } = useLearn();
+  const { course, db, viewer } = useLearn();
+  const me = learnerOf(db, viewer.actor.kind === 'learner' ? viewer.actor.userId : null);
+  // D-273: inside the v3 shell this page has no page of its own, so it takes the same inset the other
+  // pages do. Outside v3 the old page is unchanged.
+  const framed = v3For(viewer, me);
   const staff = viewer.actor.kind === 'staff';
   const open = course.kind === 'ready' ? course.payload.course.weeks.find((w) => w.week === week && !isLockedWeek(w)) : undefined;
   const card: StackCardContent | undefined = open && 'stackCard' in open ? open.stackCard : undefined;
@@ -91,9 +97,9 @@ export function StackPage({ week }: { week: number }) {
       .catch((e: Error) => setError(e.message));
   };
 
-  if (!card) return <p className={s.intro}>This week has no stack card.</p>;
+  if (!card) return framed ? <div className={s.v3}><p className={s.intro}>This week has no stack card.</p></div> : <p className={s.intro}>This week has no stack card.</p>;
   return (
-    <div className={s.page}>
+    <div className={framed ? `${s.page} ${s.v3}` : s.page}>
       <Link className={l.back} to={learnWeek(week)}>
         <Icon name="r2Back" size={14} strokeWidth={1.75} />
         Back

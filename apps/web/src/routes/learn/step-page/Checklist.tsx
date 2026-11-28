@@ -17,7 +17,7 @@ const CALLOUT_ICON: Record<string, SpIcon> = { tip: 'info', heads_up: 'alert', d
 
 export function Callout({ c }: { c: SpCallout }) {
   return (
-    <div className={'callout ' + c.kind}><Icon name={CALLOUT_ICON[c.kind] ?? 'info'} size={18} /><p><strong>{c.label}</strong>{c.node ?? c.text}</p></div>
+    <div className={'callout ' + c.kind}><Icon name={CALLOUT_ICON[c.kind] ?? 'info'} size={18} /><p><strong>{c.label}</strong> {c.node ?? c.text}</p></div>
   );
 }
 

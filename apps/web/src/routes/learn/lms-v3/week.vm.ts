@@ -18,9 +18,11 @@ import { weekStepStatuses } from '../Week.vm';
 import type { LockedWeekVM } from '../Week.vm';
 import { crumbsVM, playbookSection, sampleSection, seatSection } from '../WeekContent.vm';
 import type { BuildKitVM, SectionVM } from '../WeekContent.vm';
+import { guidePageOf, skillIdOfPage } from '@ai/core/skill-guides';
 import { hrs } from './Hero';
-import { nextSessionOf } from './shell.vm';
 import { SCHEDULE_V3, lineState } from './schedule.vm';
+import { lockLine } from '../Library.vm';
+import type { SkillsPayload } from '../Library.vm';
 import type { KitAct, KitRow, LockedWeekProps, RefBlock, WeekLabels, WeekProps, WeekSession, WeekStep } from './types';
 
 /** The mockup's chrome words for the week page (handoff/lms-v3/src/sample-data.js › sampleLabels). */
@@ -156,19 +158,18 @@ export function weekCardRefs(w: OpenCourseWeek): WeekProps['reference'] | null {
 }
 
 /**
- * A week's sessions as the locked week draws them (date tile, title, "Live build · Wed, Dec 2"): the hero's live
- * build carries its time, as on the Schedule. D-234: an open week's line also carries the Schedule's state (Live
- * now, Replay processing, Watch replay, Session ended).
+ * A week's sessions as the locked week draws them (date tile, title, "Live build · Wed, Dec 2 · 12:00 PM MT / 1:00 PM CT").
+ * D-273: every session carries its clock. The next live build used to be the only line with a time. D-234: an open
+ * week's line also carries the Schedule's state (Live now, Replay processing, Watch replay, Session ended).
  */
 export function weekSessionsOf(sessions: readonly CourseSession[], week: number, now: number, open: boolean): WeekSession[] {
   const own = sessions.filter((s) => s.week === week).sort((a, b) => a.start - b.start);
-  const heroId = nextSessionOf(sessions, now)?.s.id ?? null;
   return own.map((s) => {
     const t = dateTile(s.start);
     return {
       title: s.title,
       kind: s.kind === 'build' ? SCHEDULE_V3.liveBuild : SCHEDULE_V3.officeHours,
-      when: s.id === heroId && s.kind === 'build' ? fmt.when(s.start) : fmt.day(s.start),
+      when: fmt.when(s.start),
       tile: [t.dw, t.dd],
       ...(open ? { state: lineState(s, now), replayHref: learnWeek(week) } : {}),
     };
@@ -193,6 +194,11 @@ export interface KitInput {
   fileUrl: (id: string) => string | null;
   download: (href: string) => void;
   onViewPrompt: () => void;
+  /**
+   * D-273: the Skill Library's answer for this learner, so a skill says "Open now" only when the library
+   * says it is open. Null while that answer is still loading (don't claim Open now). Absent: today's rule.
+   */
+  skills?: SkillsPayload | null;
   /** B-14 (Phase 6): the intake's kit row as a form row; until then the intake is an ordinary file row. */
   formRow?: (item: CourseKitItem, row: KitRow) => KitRow;
   /**
@@ -221,11 +227,16 @@ export function kitGroups(x: KitInput): WeekProps['kit'] {
     const linked = x.steps.find((s) => linkedRoutes(s.step.linkedSkill).includes(route));
     const zips = items.filter((it) => it.title.trim().toLowerCase() === k.title.trim().toLowerCase());
     const flagship = k.role === 'flagship';
-    const where = inLibrary(route)
-      ? WEEK_V3.openNow
-      : linked
-        ? `${WEEK_V3.step} ${linked.n}`
-        : (x.copy?.['skill.coming'] ?? '');
+    const gate = x.skills ? skillGateOf(route, x.skills) : null;
+    const where = x.skills === null
+      ? (linked ? `${WEEK_V3.step} ${linked.n}` : '')
+      : gate && !gate.open && gate.line
+        ? gate.line
+        : inLibrary(route)
+          ? WEEK_V3.openNow
+          : linked
+            ? `${WEEK_V3.step} ${linked.n}`
+            : (x.copy?.['skill.coming'] ?? '');
     // Where it goes is today's rule (D-189): its Library page, else the step that links it.
     const href =
       todaySkillRow(k, x.copy, { week: x.week, steps: x.steps }).href ?? (linked ? learnStep(x.week, linked.n) : null);
@@ -377,8 +388,23 @@ export interface WeekInput {
   onViewPrompt: () => void;
   formRow?: KitInput['formRow'];
   formItem?: KitInput['formItem'];
+  /** D-273: the Skill Library's answer, forwarded to the kit. */
+  skills?: SkillsPayload | null;
   /** D-234: the clock, for a live week's session states. */
   now: number;
+}
+
+/**
+ * D-273: the Skill Library's own line for a course skill, so the week and the library agree.
+ * Null when this route is not one of the library's skills.
+ */
+export function skillGateOf(route: string, skills: SkillsPayload): { open: boolean; line: string | null } | null {
+  const page = route.replace(/^\//, '').split('#')[0] ?? '';
+  if (!page) return null;
+  const id = skillIdOfPage(page);
+  const k = skills.skills.find((s) => s.id === (id ?? page) || guidePageOf(s.id) === page);
+  if (!k) return null;
+  return { open: k.state === 'open', line: lockLine(k, skills) };
 }
 
 /** `WeekPage`'s `week` (§7.3). */
@@ -458,9 +484,7 @@ export function weekProps(x: WeekInput): WeekProps {
     deployed: !!progressOnModule(x.me, r.moduleId)?.deployedAt,
     deployedWhen: w.homework.acceptance.join(' '),
     platform: w.module.platform,
-    next: next
-      ? { n: next.week, title: next.title, href: next.href }
-      : { n: r.week + 1, title: '', href: learnWeek(r.week + 1) },
+    ...(next ? { next: { n: next.week, title: next.title, href: next.href } } : {}),
     libraryHref: learnSkills(),
     supportEmail: ACCELERATOR_SUPPORT_EMAIL,
     note:
@@ -478,6 +502,7 @@ export function weekProps(x: WeekInput): WeekProps {
       onViewPrompt: x.onViewPrompt,
       formRow: x.formRow,
       formItem: x.formItem,
+      skills: x.skills,
     }),
     reference: [...referenceOf(p, w, mins('owner'), mins('operator')), ...(weekCardRefs(w) ?? [])],
     ...(sessions.length ? { sessions } : {}),

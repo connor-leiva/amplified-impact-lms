@@ -8,7 +8,8 @@ import { weekRows } from '../learn.vm';
 import { weekVM } from '../Week.vm';
 import { LEARNER_ID, PRELAUNCH_NOW, learnState } from '../test/fixture';
 import type { LearnState } from '../test/fixture';
-import { kitGroups, lockedWeekProps, stepsTitle, v3LockedDraws, v3WeekDraws, weekProps } from './week.vm';
+import { kitGroups, lockedWeekProps, skillGateOf, stepsTitle, v3LockedDraws, v3WeekDraws, weekProps } from './week.vm';
+import { buyerSkills } from '../test/library-fixture';
 import { formItem, formRow, intakeStepOf } from './form.vm';
 
 beforeEach(() => setViewerZone('America/Chicago'));
@@ -303,7 +304,7 @@ describe('the gap rule (§4.D) and the locked week (§7.7)', () => {
     const listed = { ...w1, open: { ...w1.open!, sampleOutput: { title: 'Sample', blocks: [{ type: 'list', items: ['One line'] }] } } };
     expect(v3WeekDraws(listed as unknown as typeof w1)).toBe(true);
   });
-  it('a locked week draws from its stub, with the hero’s session’s time on its line', () => {
+  it('a locked week draws from its stub, with each session’s time on its line', () => {
     const st = learnState(PRELAUNCH_NOW, true, { 0: ['c1'] });
     const rows = weekRows(st.payload, st.db, learnerOf(st.db, LEARNER_ID));
     const r = rows.find((x) => x.week === 1)!;
@@ -319,8 +320,8 @@ describe('the gap rule (§4.D) and the locked week (§7.7)', () => {
     });
     expect(lk.opensAt).toBe(new Date(r.locked!.opensAt!).toISOString());
     expect(lk.sessions[0]).toMatchObject({ kind: 'Live build' });
-    expect(lk.sessions[0]!.when).toContain(' · ');
-    expect(lk.sessions.slice(1).every((s) => !s.when.includes(' · '))).toBe(true);
+    expect(lk.sessions.length).toBeGreaterThan(1);
+    expect(lk.sessions.every((s) => s.when.includes(' · '))).toBe(true);
     expect(lk.crumbs).toEqual([{ label: 'Home', href: '/learn' }, { label: r.title }]);
   });
 });
@@ -360,5 +361,45 @@ describe('D-234: a live week on the week page', () => {
     const props = weekProps({ p: st.payload, rows, r, me, checks: me?.checks ?? [], build: null, fileUrl: () => null, download: () => undefined, onViewPrompt: () => undefined, now: st.now });
     expect(props.sessions).toBeUndefined();
     expect(props.tags[0]!.label).toBe('Self-paced');
+  });
+});
+
+describe('D-273: the last week, and a skill’s line agreeing with the library', () => {
+  it('the last week has no Next week link', () => {
+    const st = learnState(Date.parse('2027-06-01T17:00:00Z'), false, {});
+    const me = learnerOf(st.db, LEARNER_ID);
+    const rows = weekRows(st.payload, st.db, me);
+    const ordered = [...rows].sort((a, b) => a.week - b.week);
+    const last = ordered[ordered.length - 1]!;
+    const prev = ordered[ordered.length - 2]!;
+    expect(last.state).not.toBe('locked');
+    const props = (r: typeof last) => weekProps({ p: st.payload, rows, r, me, checks: [], build: null, fileUrl: () => null, download: () => undefined, onViewPrompt: () => undefined, now: st.now });
+    expect(props(last).next).toBeUndefined();
+    expect(props(prev).next).toMatchObject({ n: last.week, title: last.title, href: last.href });
+  });
+
+  it('a skill the library has not opened says the library’s line, not Open now', () => {
+    const skills = buyerSkills();
+    expect(skillGateOf('agent-1on1-prep', skills)).toEqual({ open: false, line: 'Opens Wed, Dec 2' });
+    expect(skillGateOf('/ai-brain-setup', skills)).toEqual({ open: true, line: null });
+    const st = learnState(Date.parse('2026-12-02T19:10:00Z'), false, { 0: ['c1'] });
+    const me = learnerOf(st.db, LEARNER_ID);
+    const rows = weekRows(st.payload, st.db, me);
+    const r = rows.find((x) => x.open)!;
+    const groups = kitGroups({
+      w: { ...r.open!, skills: [{ title: 'Agent 1:1 Prep', route: 'agent-1on1-prep', role: 'flagship' }, { title: 'AI Brain Setup', route: '/ai-brain-setup', role: 'supporting' }] },
+      steps: r.steps,
+      week: r.week,
+      build: null,
+      fileUrl: () => null,
+      download: () => undefined,
+      onViewPrompt: () => undefined,
+      skills,
+    });
+    const rowsOf = groups.find((g) => g.label === 'Skills')!.rows;
+    expect(rowsOf.map((x) => [x.title, x.meta])).toEqual([
+      ['Agent 1:1 Prep', 'Opens Wed, Dec 2'],
+      ['AI Brain Setup', 'Open now · Supporting'],
+    ]);
   });
 });

@@ -8470,3 +8470,23 @@ No migration, env var, Railway variable, Stripe, billing data, role, tier, permi
 4. *The build reminder copy* shows "0 of N steps verified" and Start Build (what a learner who hasn't started reads), not any one learner's progress.
 5. *The welcome copy* always shows the new buyer's version (the "First time signing in? Set your password" line), with the inert link; a buyer who already has a password reads the sign-in line instead.
 6. *No backfill.* Copies start with the first cohort send after the addresses are saved; an email already sent to a cohort, or a Week 0 or welcome cohort that has already sent to all its owners, is not copied after the fact.
+
+## D-273 · Learner v3 fixes before the flag flips on for every learner
+
+**Date:** 2026-11-28
+**Number:** D-272 is the open payments filter (PR #291). Checked Nov 28, 2026, on `main` and open pull requests: the next free heading is D-273. No migration.
+**Asked for by:** Connor Leiva (repository owner), Nov 28, 2026, from a read-only walkthrough of production as the seeded test learner, before `VITE_LMS_V3` is turned on for every learner.
+
+- **The stack card inside the v3 shell.** `/learn/week/0/stack` stays its own page (C-15, D-197). It had no page inset, so inside the v3 frame it sat flush on the sidebar, with Back under the top bar and a 720px column. When v3 draws, the page takes the same inset the other learner pages use and sits in that column. With v3 off, the page is unchanged.
+- **A skill's line agrees with the Skill Library.** A week said "Open now" whenever a library page existed. The library's own rule (released, and the plan's skills have started) is what the week now prints: "Open now" only when that skill is open, otherwise the library's lock line ("Opens Wed, Dec 2"). The test learner's early access (D-202) still opens non-draft weeks before their dates. It does not open skills. A real learner's week still opens on the week's own date (`weekOpenFor`): Published is open now, Scheduled waits for Opens, a draft stays out.
+- **No next week on the last week.** The week page invented "Week 9" when the course had no next week. The Next week link, and Go to Week on a deployed week, are absent when there is no next week.
+- **Every session line carries its clock.** Build it live and the Schedule printed a time only on the next live build. Every other session, including Thursday office hours and later Wednesday builds, showed the day. Each session has a start, so each line now uses `fmt.when`. With `VITE_LMS_V3` on, that is Mountain and Central (D-259). A session that is live, ended, or has a replay still says that state instead of the clock, as it did.
+- **Home's breadcrumb.** The shell's hidden breadcrumb said "Home / Home" on Home. On Home it is "Home". Every other page stays "Home / {page}", matching the package.
+- **A callout label has a space.** The v6 step page printed "Heads up" against the next word (the mockup used a 4px margin and no space). It now has one space, as the older checklist does.
+- **Start here cards receive the click.** The small cards in that row were `display: contents`, so they were grid items with no box of their own and a click did not open the skill. They are a grid of their own. The count is unchanged: the heading counts every skill (53), and All counts the skills in the groups, which leaves out the free skills already shown in Start here (49).
+
+**Left as content, not code.** The Schedule subtitle is the cohort's cadence line, or the copy string `schedule.subtitle` when one is saved (Program, Course Settings, Words). The checklist line "Wed, Dec 2, 2026, 12:00 to 1:30 PM MT" is that item's detail in the week builder. A vault file's category, type and description are the file's own fields (Program, Resource Vault). The upload form's blank is Lead Generation Scripts and Prompt pack, which is the reference's blank.
+
+**Not changed.** Billing, Stripe, users, roles, tiers, `/agreement`, goldens, tolerances and masks. With the v3 flag off, today's pages and `fmt` are as they were (D-259).
+
+**Blast radius.** No migration. The v3 week, Schedule and shell change for a learner v3 draws for. The step page's callout space shows for everyone on the v6 step page. The old stack page, with v3 off, is unchanged.

@@ -2,6 +2,10 @@
    ai-motion.css): the same sizes, radii, borders, type and motion as the mockup's neighbouring pieces. Loaded after
    step-page.css. */
 
+/* D-273: the mockup's 4px margin after a callout label read as no space ("Heads upLive reads…"). The older
+   checklist puts one space after the label. The space is in the markup; this drops the extra margin. */
+.callout strong{margin-right:0}
+
 /* The step's paths (Claude, ChatGPT): a segmented control that sits in the tag row and matches a tag's height. */
 .seg{display:inline-flex;align-items:center;gap:2px;height:28px;padding:2px;border-radius:var(--sp-r-pill);background:var(--sp-surface);border:var(--sp-border)}
 .seg button{height:22px;padding:0 10px;border:0;border-radius:var(--sp-r-pill);background:transparent;font:500 13px/1 var(--sp-font);color:var(--sp-ink-2);cursor:pointer;

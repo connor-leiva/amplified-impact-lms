@@ -171,7 +171,7 @@ export function AppShell({ shell, current, hideNext, now = Date.now, defaultColl
               <a className="wk-btn wk-btn-accent wk-btn-sm" id="sh-join" href={next.joinHref} onClick={stop(next.joinHref)}><Icon name="video" /><RollLabel>{`Join on ${next.where}`}</RollLabel></a>
             </>))}
           </div>
-          <nav className="wk-sr" aria-label="Breadcrumb"><a href={shell.homeHref} onClick={stop(shell.homeHref)}>Home</a>{' / '}<span aria-current="page" id="sh-here">{shell.here}</span></nav>
+          <nav className="wk-sr" aria-label="Breadcrumb">{current === 'home' ? <span aria-current="page" id="sh-here">Home</span> : <><a href={shell.homeHref} onClick={stop(shell.homeHref)}>Home</a>{' / '}<span aria-current="page" id="sh-here">{shell.here}</span></>}</nav>
           {/* The account menu's trigger: the learner's initials. The menu itself is the LMS's own (not in the mockup). */}
           <button className="wk-btn wk-btn-ghost wk-btn-sm sh-acct" type="button" aria-label={shell.account.aria} aria-haspopup="menu" aria-expanded={shell.account.open ? 'true' : 'false'} onClick={shell.account.onClick}>{shell.account.initials}<Icon name="chev" /></button>
         </header>

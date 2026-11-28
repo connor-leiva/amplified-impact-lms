@@ -26,9 +26,11 @@ export function Hero({ week, view, labels, onDeploy, onUndo }: { week: WeekProps
             <h2 className="wk-hero-t">{labels.deployedTitle}</h2>
             <p className="wk-hero-d">{`All ${week.steps.length} steps are done.`}</p>
             <div className="wk-hero-acts">
-              <a className="wk-btn wk-btn-accent wk-btn-lg wk-btn-arrow" id="wk-go" href={week.next.href} onClick={stop(week.next.href)}>
-                <RollLabel>{`Go to Week ${week.next.n}`}</RollLabel><Icon name="arrow" size={16} className="wk-arrow" />
-              </a>
+              {week.next ? (
+                <a className="wk-btn wk-btn-accent wk-btn-lg wk-btn-arrow" id="wk-go" href={week.next.href} onClick={stop(week.next.href)}>
+                  <RollLabel>{`Go to Week ${week.next.n}`}</RollLabel><Icon name="arrow" size={16} className="wk-arrow" />
+                </a>
+              ) : null}
               <button className="wk-btn wk-btn-onforest" type="button" id="wk-undo" onClick={onUndo}>{labels.undo}</button>
             </div>
           </ModuleComplete>
