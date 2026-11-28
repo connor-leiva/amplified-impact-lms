@@ -141,7 +141,7 @@ export const BILLING_COPY = {
     tooMany: 'Too many requests.',
   },
   more: 'Load more',
-  /** D-271: the product filter, the same words as People › Teams' Product select. */
+  /** D-272: the product filter, the same words as People › Teams' Product select. */
   product: {
     label: 'Product',
     all: 'All products',

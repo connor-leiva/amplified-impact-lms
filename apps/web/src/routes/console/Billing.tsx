@@ -74,7 +74,7 @@ function Billing() {
   const tab: Exclude<BillingTab, 'summary'> | null = raw === undefined ? 'customers' : isBillingTab(raw) && raw !== 'summary' ? raw : null;
   const gate = useConsoleGate('billing');
   const navigate = useNavigate();
-  // D-271: the product filter is in the address, so a By Product row can open this list filtered, and a reload keeps it.
+  // D-272: the product filter is in the address, so a By Product row can open this list filtered, and a reload keeps it.
   const [params, setParams] = useSearchParams();
   const rawProduct = params.get('product') ?? '';
   const product = isPaymentProduct(rawProduct) ? rawProduct : '';

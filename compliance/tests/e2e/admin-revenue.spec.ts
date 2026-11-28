@@ -87,7 +87,7 @@ test.describe('Revenue › Summary (D-269) @console', () => {
     const products = page.getByRole('table', { name: 'By Product' });
     for (const t of ['December 2026 · 7 of 200 seats', 'January 2027 · 0 of 200 seats', 'Team Plan · 16 seats', '5 teams · 27 people', 'Skills', '11 bought'])
       await expect(products).toContainText(t);
-    // D-271: each product row opens Payments filtered to that product, and the filter stays in the address.
+    // D-272: each product row opens Payments filtered to that product, and the filter stays in the address.
     await products.getByText('January 2027 · 0 of 200 seats').click();
     await expect(page).toHaveURL(/\/admin\/revenue\/payments\/invoices\?/);
     await expect(page).toHaveURL(/product=cohort(?:%3A|:)jan27/);

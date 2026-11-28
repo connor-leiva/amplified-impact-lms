@@ -288,7 +288,7 @@ describe('the refund and void dialogs (D-164)', () => {
   });
 });
 
-describe('the product filter (D-271)', () => {
+describe('the product filter (D-272)', () => {
   const cohorts = [
     { id: 'jan27', name: 'January 2027 Cohort', start: 2 },
     { id: 'dec26', name: 'December 2026', start: 1 },

@@ -162,7 +162,7 @@ export const subscriptionLine = (s: BillingSubscription): BillingLine | null =>
   s.items.map((i) => billingLineOf(i.lookupKey, s.metadata)).find((l) => l !== null) ?? billingLineOf(null, s.metadata);
 
 /**
- * The billing line a local plan is (Payments' product filter, D-271). The Team Plan's two tiers are its option.
+ * The billing line a local plan is (Payments' product filter, D-272). The Team Plan's two tiers are its option.
  * Anything else (the retired library, an option the line does not name) is no product.
  */
 export function billingLineFromPlan(kind: string | null | undefined, option: string | null | undefined): BillingLine | null {
