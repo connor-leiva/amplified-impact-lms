@@ -7,6 +7,8 @@
 // `usdWhole`. Statuses are a word and a tone, never colour alone.
 
 import {
+  BILLING_LINES,
+  billingLineLabel,
   cleanReason,
   typedConfirms,
   acceleratorPriceSentence,
@@ -16,6 +18,7 @@ import {
   invoiceRefundable,
   invoiceStatusOf,
   invoiceVoidable,
+  isPaymentProduct,
   planStatusOf,
   seatBar,
   seatPct,
@@ -138,7 +141,52 @@ export const BILLING_COPY = {
     tooMany: 'Too many requests.',
   },
   more: 'Load more',
+  /** D-272: the product filter, the same words as People › Teams' Product select. */
+  product: {
+    label: 'Product',
+    all: 'All products',
+    skills: 'Skills',
+    accelerator: (name: string) => `${billingLineLabel('cohort')}, ${name}`,
+  },
 } as const;
+
+export { isPaymentProduct };
+
+export interface PaymentProductOption {
+  value: string;
+  label: string;
+}
+
+const cohortName = (name: string): string => name.replace(/\s+cohort$/i, '');
+
+/** Product: every cohort not archived, then each billing line except the Accelerator (those are the cohorts), then Skills. */
+export function paymentProductOptions(cohorts: readonly { id: string; name: string; start: number; archivedAt?: number }[]): PaymentProductOption[] {
+  const rows = cohorts.filter((c) => c.archivedAt === undefined).sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+  return [
+    { value: '', label: BILLING_COPY.product.all },
+    ...rows.map((c) => ({ value: `cohort:${c.id}`, label: BILLING_COPY.product.accelerator(cohortName(c.name)) })),
+    ...BILLING_LINES.filter((l) => l !== 'cohort').map((l) => ({ value: l, label: billingLineLabel(l) })),
+    { value: 'skills', label: BILLING_COPY.product.skills },
+  ];
+}
+
+/** A product the select does not list (a cohort this snapshot does not hold), so the control can still show it. */
+export function paymentProductLabel(product: string): string {
+  if (product === 'skills') return BILLING_COPY.product.skills;
+  const line = BILLING_LINES.find((l) => l === product);
+  if (line && line !== 'cohort') return billingLineLabel(line);
+  return billingLineLabel('cohort');
+}
+
+/** Payments, filtered to one product. The query survives a reload. */
+export function paymentsProductPath(tab: 'subscriptions' | 'invoices', product: string): string {
+  return `${billingTabPath(tab)}?product=${encodeURIComponent(product)}`;
+}
+
+/** Rows of the chosen product. Empty means every product. */
+export function filterByProduct<T extends { product: string | null }>(rows: readonly T[], product: string): T[] {
+  return product ? rows.filter((r) => r.product === product) : [...rows];
+}
 
 export interface StatVM {
   key: string;
@@ -242,6 +290,7 @@ export interface CustomerVM extends RowBase {
   plan: string;
   mrr: string;
   status: AdminStatus;
+  product: string | null;
 }
 export const customerVM = (r: BillingCustomerRow): CustomerVM => ({
   key: r.id,
@@ -252,6 +301,7 @@ export const customerVM = (r: BillingCustomerRow): CustomerVM => ({
   plan: r.planLabel ?? NONE,
   mrr: mrrText(r.mrrCents),
   status: planStatusOf(r.planStatus),
+  product: r.product,
 });
 
 export interface SubscriptionVM extends RowBase {
@@ -260,6 +310,7 @@ export interface SubscriptionVM extends RowBase {
   plan: string;
   mrr: string;
   status: AdminStatus;
+  product: string | null;
 }
 export const subscriptionVM = (r: BillingSubscriptionRow): SubscriptionVM => ({
   key: r.id,
@@ -270,6 +321,7 @@ export const subscriptionVM = (r: BillingSubscriptionRow): SubscriptionVM => ({
   plan: r.planLabel ?? NONE,
   mrr: mrrText(r.mrrCents),
   status: subscriptionStatusOf(r.status),
+  product: r.product,
 });
 
 export interface InvoiceVM extends RowBase {
@@ -289,6 +341,7 @@ export interface InvoiceVM extends RowBase {
   paymentMethod: string | null;
   /** It bills a Team Plan: the gated seat-tier control is drawn in its "…" (D-164). */
   teamPlan: boolean;
+  product: string | null;
 }
 export const invoiceVM = (r: BillingInvoiceRow): InvoiceVM => ({
   key: r.id,
@@ -307,6 +360,7 @@ export const invoiceVM = (r: BillingInvoiceRow): InvoiceVM => ({
   customerName: r.customerName,
   paymentMethod: r.paymentMethod,
   teamPlan: r.seatTier !== null && r.seatTier !== undefined,
+  product: r.product,
 });
 
 // --- the refund and void dialogs (D-164) ----------------------------------------------------------
@@ -372,6 +426,7 @@ export interface FailedVM extends RowBase {
   amount: string;
   attempts: string;
   retry: string;
+  product: string | null;
 }
 export const failedVM = (r: BillingFailedRow): FailedVM => ({
   key: r.invoiceId,
@@ -383,6 +438,7 @@ export const failedVM = (r: BillingFailedRow): FailedVM => ({
   amount: usdCents(r.amountCents),
   attempts: String(r.attempts),
   retry: r.nextRetryAt === null ? NONE : adminStamp(r.nextRetryAt),
+  product: r.product,
 });
 
 export interface RefundVM extends RowBase {
@@ -393,6 +449,7 @@ export interface RefundVM extends RowBase {
   amount: string;
   when: string;
   at: number;
+  product: string | null;
 }
 export const refundVM = (r: BillingRefundRow): RefundVM => ({
   key: r.id,
@@ -405,4 +462,5 @@ export const refundVM = (r: BillingRefundRow): RefundVM => ({
   amount: usdCents(r.amountCents),
   when: adminStamp(r.created),
   at: r.created,
+  product: r.product,
 });

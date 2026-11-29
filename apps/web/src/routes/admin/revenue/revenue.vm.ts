@@ -23,6 +23,7 @@ import {
 } from '@ai/core';
 import type { BillingLine, ComingKind, Db, RevenueCohortFigures, RevenuePeriod, RevenueSummary, SeatBar } from '@ai/core';
 import { teamPath } from '../../../shell/admin/addresses';
+import { paymentsProductPath } from '../../console/billing.vm';
 import type { StatusTone } from '../../../components/r2/Status';
 
 export const REVENUE_COPY = {
@@ -334,7 +335,7 @@ export function revenueVM(s: RevenueSummary, db: Pick<Db, 'cohorts' | 'modules' 
         still: usdWhole(c.scheduledCents),
         total: plus(c.collectedCents, c.scheduledCents),
         mrr: P.oneTime,
-        to: `/admin/cohort/${encodeURIComponent(c.cohortId)}/people`,
+        to: paymentsProductPath('invoices', `cohort:${c.cohortId}`),
       })),
     ...BILLING_LINES.filter((l) => l !== 'cohort').flatMap((line) => {
       const r = s.lines.find((x) => x.line === line);
@@ -348,7 +349,7 @@ export function revenueVM(s: RevenueSummary, db: Pick<Db, 'cohorts' | 'modules' 
           still: usdWhole(0),
           total: plus(r.collectedCents, 0),
           mrr: or(r.mrrCents),
-          to: PAYMENTS.subscriptions,
+          to: paymentsProductPath('subscriptions', line),
         },
       ];
     }),
@@ -360,7 +361,7 @@ export function revenueVM(s: RevenueSummary, db: Pick<Db, 'cohorts' | 'modules' 
       still: usdWhole(0),
       total: plus(s.skills.collectedCents, 0),
       mrr: P.oneTime,
-      to: PAYMENTS.invoices,
+      to: paymentsProductPath('invoices', 'skills'),
     },
   ];
 

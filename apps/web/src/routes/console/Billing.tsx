@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { SEAT_TIER_GATED } from '@ai/core';
 import type { BillingActionResult, ConsoleCap } from '@ai/core';
 import { Button } from '../../components/r2/Button';
@@ -8,9 +8,10 @@ import { Page } from '../../components/r2/Page';
 import { Status } from '../../components/r2/Status';
 import { Table } from '../../components/r2/Table';
 import type { Column } from '../../components/r2/Table';
-import { PageHead, Pill, Skel, Tabs, Two, k, Stamp } from '../../components/r2/kit';
+import { PageHead, Pill, Sel, Skel, Tabs, Two, k, Stamp } from '../../components/r2/kit';
 import { BILLING_READ, masqueradeActive } from '../../data/console';
 import type { BillingListKind, BillingRows, ConsoleApi } from '../../data/console';
+import { useDb } from '../../data/hooks';
 import { useAdminChrome } from '../../shell/admin/chrome';
 import { useViewportWidth } from '../../shell/hooks';
 import { BillingActionDialog } from './BillingAction';
@@ -26,8 +27,12 @@ import {
   billingTabPath,
   customerVM,
   failedVM,
+  filterByProduct,
   invoiceVM,
   isBillingTab,
+  isPaymentProduct,
+  paymentProductLabel,
+  paymentProductOptions,
   refundVM,
   subscriptionVM,
 } from './billing.vm';
@@ -69,6 +74,21 @@ function Billing() {
   const tab: Exclude<BillingTab, 'summary'> | null = raw === undefined ? 'customers' : isBillingTab(raw) && raw !== 'summary' ? raw : null;
   const gate = useConsoleGate('billing');
   const navigate = useNavigate();
+  // D-272: the product filter is in the address, so a By Product row can open this list filtered, and a reload keeps it.
+  const [params, setParams] = useSearchParams();
+  const rawProduct = params.get('product') ?? '';
+  const product = isPaymentProduct(rawProduct) ? rawProduct : '';
+  const db = useDb();
+  const productOptions = useMemo(() => {
+    const options = paymentProductOptions(db.cohorts);
+    return product && !options.some((o) => o.value === product) ? [...options, { value: product, label: paymentProductLabel(product) }] : options;
+  }, [db.cohorts, product]);
+  const setProduct = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value && isPaymentProduct(value)) next.set('product', value);
+    else next.delete('product');
+    setParams(next, { replace: true });
+  };
   const phone = useViewportWidth() < 768;
   const api = gate.kind === 'ready' ? gate.api : null;
   const { toast } = useAdminChrome();
@@ -110,7 +130,25 @@ function Billing() {
   return (
     <Page>
       <PageHead title={C.title} meta={ro ? <Pill tone="neutral">{C.readOnly}</Pill> : undefined} description={C.description} />
-      <Tabs tabs={tabs} value={tab} onChange={(t) => navigate(billingTabPath(t))} phone={phone} label={C.sections} />
+      <Tabs
+        tabs={tabs}
+        value={tab}
+        onChange={(t) => {
+          const q = params.toString();
+          navigate(`${billingTabPath(t)}${q ? `?${q}` : ''}`);
+        }}
+        phone={phone}
+        label={C.sections}
+      />
+      <div className={k.row}>
+        <Sel aria-label={C.product.label} value={product} onChange={(e) => setProduct(e.target.value)}>
+          {productOptions.map((o) => (
+            <option key={o.value || 'all'} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Sel>
+      </div>
       {gate.kind === 'error' ? (
         <LoadError failure={gate.failure} retry={gate.retry} />
       ) : api ? (
@@ -120,6 +158,8 @@ function Billing() {
           api={api}
           can={can}
           version={version}
+          product={product}
+          skills={vm?.skillPurchases ?? []}
           act={setActing}
           open={(href) => navigate(href)}
         />
@@ -186,6 +226,8 @@ function List({
   api,
   can,
   version,
+  product,
+  skills,
   act,
   open,
 }: {
@@ -193,14 +235,19 @@ function List({
   api: ConsoleApi;
   can: { refund: boolean; void: boolean; tier: boolean };
   version: number;
+  product: string;
+  skills: BillingSummaryVM['skillPurchases'];
   act: (t: ActionTarget) => void;
   open: (href: string) => void;
 }) {
   const list = useConsolePages(api, (a, cursor) => a.billingList(kind, cursor), `${kind}:${version}`);
+  // A skill is a payment-mode checkout, which has no invoice. The purchases already read for the summary are that list.
+  if (product === 'skills' && kind === 'invoices' && skills.length) return <SkillPurchases rows={skills} />;
   if (list.status === 'error' && list.failure)
     return <LoadError failure={list.failure} detail={list.detail} retry={list.retry} />;
   const common = {
     loading: list.status === 'loading',
+    filtered: product !== '',
     empty: { icon: kind === 'failed' ? ('r2Check' as const) : ('r2Billing' as const), title: C.empty[kind] },
     footer: list.next ? (
       <div className={k.more}>
@@ -213,8 +260,9 @@ function List({
   const openRow = (r: { href: string | null }) => (r.href ? open(r.href) : undefined);
   const customer = (r: { href: string | null }): MenuEntry[] =>
     r.href ? [{ label: C.menu.open, onSelect: () => open(r.href!) }] : [];
-  /** This tab's rows (its kind's, as the API answered them), through its view-model. */
-  const rows = <R extends BillingRows[BillingListKind], V>(map: (r: R) => V): V[] => (list.rows as R[]).map(map);
+  /** This tab's rows (its kind's, as the API answered them), through its view-model, then the product filter. */
+  const rows = <R extends BillingRows[BillingListKind], V extends { product: string | null }>(map: (r: R) => V): V[] =>
+    filterByProduct((list.rows as R[]).map(map), product);
 
   if (kind === 'customers') {
     const cols: Column<CustomerVM>[] = [
