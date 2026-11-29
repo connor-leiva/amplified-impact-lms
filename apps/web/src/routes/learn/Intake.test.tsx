@@ -266,8 +266,9 @@ describe('the page’s side gutter on a phone (audit M-3, D-248)', () => {
   it('gives everything outside the question cards the page gutter at 767px and under, and leaves wider screens alone', () => {
     const css = readFileSync('src/routes/learn/Intake.module.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).toMatch(/@media \(max-width: 767px\) \{\s*\.page \{\s*padding-inline: var\(--r2-pad\);\s*\}\s*\.lock \{\s*margin-inline: calc\(var\(--r2-pad\) \* -1\);\s*\}\s*\}/);
-    // Nothing else sets a side gutter, so 768px and up are as they were.
-    expect(css.match(/padding-inline|margin-inline/g)).toHaveLength(2);
+    // Those two are the phone gutter. D-273 adds one more, the stack card's column centered inside the v3 shell
+    // (`.v3 { margin-inline: auto }`), which is not a side gutter on the intake page.
+    expect(css.match(/padding-inline|margin-inline/g)).toHaveLength(3);
   });
 });
 

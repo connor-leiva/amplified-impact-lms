@@ -82,8 +82,10 @@
   gap: 12px;
 }
 .feat {
+  grid-column: 1;
   grid-row: 1 / span 2;
   display: flex;
+  cursor: pointer;
   flex-direction: column;
   gap: 14px;
   padding: 22px;
@@ -102,6 +104,7 @@
 }
 .sm {
   display: flex;
+  cursor: pointer;
   flex-direction: column;
   gap: 6px;
   padding: 18px;
@@ -154,8 +157,15 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* A real grid, not `display: contents`. Contents made these cards grid items of `.start` without their own
+   box, and a click on one did not open the skill (D-273). */
 .smg {
-  display: contents;
+  display: grid;
+  grid-column: 2 / span 2;
+  grid-row: 1 / span 2;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
 }
 
 /* ---- filter chips: they wrap on a desk, and scroll edge to edge on a phone, never wrapping ---------- */
@@ -439,6 +449,10 @@
     grid-row: auto;
     grid-column: 1 / -1;
   }
+  .smg {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 767px) {
@@ -467,6 +481,8 @@
   .smg {
     display: flex;
     flex-direction: column;
+    grid-column: auto;
+    grid-row: auto;
     background: var(--r2-sf);
     border: 1px solid var(--r2-line);
     border-radius: 14px;

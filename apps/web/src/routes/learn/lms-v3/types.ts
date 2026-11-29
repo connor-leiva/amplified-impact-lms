@@ -57,7 +57,8 @@ export interface WeekProps {
   deployed: boolean;
   deployedWhen: string;
   platform: string;
-  next: { n: number; title: string; href: string };
+  /** Absent on the last week: there is no next week to open (D-273). */
+  next?: { n: number; title: string; href: string };
   libraryHref: string;
   supportEmail: string;
   note: { initials: string; name: string; text: string } | null;

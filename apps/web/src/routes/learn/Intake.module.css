@@ -160,3 +160,15 @@
     margin-inline: calc(var(--r2-pad) * -1);
   }
 }
+
+/* D-273: the stack card inside the v3 shell. The old shell's pages bring their own inset (`.pg`); this page
+   did not, so it sat flush on the sidebar with a 720px column and the rest of the frame empty. */
+.v3 {
+  box-sizing: border-box;
+  width: min(720px, 100%);
+  margin-inline: auto;
+  padding: 32px var(--r2-pad) 72px;
+}
+.page.v3 {
+  max-width: none;
+}

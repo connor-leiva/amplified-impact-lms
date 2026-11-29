@@ -107,9 +107,10 @@ function weekRow(
     ? own.map((s) => ({
         icon: s.kind === 'build' ? 'radio' : 'users',
         title: s.title?.trim() || SCHEDULE.type[typeOf(s)],
-        // The hero's session carries its time on its line when it is a live build (today's Join row became the hero:
-        // UX-AUDIT, Schedule); office hours keep their day, as the mockup draws them on every clock.
-        when: s.id === heroId && s.kind === 'build' ? fmt.when(s.start) : fmt.day(s.start),
+        // D-273: every session has a start, so every line carries the clock. The hero used to be the only
+        // live build with a time, and office hours kept the day, which hid Wednesday builds after the next
+        // one and every Thursday office hour.
+        when: fmt.when(s.start),
         id: s.id,
         state: lineState(s, now),
         replayHref: r?.href ?? learnWeek(s.week),
