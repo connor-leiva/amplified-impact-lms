@@ -4,7 +4,7 @@
    "implementer": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -30,7 +30,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "45d4f380f285d62dbb6e92e05e4bd7e9f695f0a65ef55a4c906e2bab525d45ec",
+     "sha": "c515e0051ed13047bbe7723e1fca0a9ba809673e7c3f7d2bb54187bbd21c5fd1",
      "status": 200
     },
     "start": 201
@@ -72,7 +72,7 @@
    "owner": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -98,7 +98,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "45d4f380f285d62dbb6e92e05e4bd7e9f695f0a65ef55a4c906e2bab525d45ec",
+     "sha": "c515e0051ed13047bbe7723e1fca0a9ba809673e7c3f7d2bb54187bbd21c5fd1",
      "status": 200
     },
     "start": 201
@@ -208,7 +208,7 @@
    "testEarly": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -234,7 +234,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "6236baef8ff2a75244d927c2c9fb90dc3c5332a6699125e5ef1022fce67e0772",
+     "sha": "75fff7f134226dbef167cd1f3a6d980a55b2866a696f0a2d0cceaa51ac002f52",
      "status": 200
     },
     "start": 201
@@ -242,7 +242,7 @@
    "twoPayOwner": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -268,7 +268,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "af0fed199e62acb921b5566258549c177b43b80a177161400d442bb8eef13c57",
+     "sha": "c66f1faada6553d3f1d3a7ce9765ad6d2f1c022d6e0fc5e899420739287e7c0c",
      "status": 200
     },
     "start": 201
@@ -312,7 +312,7 @@
    "implementer": {
     "actor": "learner",
     "course": {
-     "sha": "b27fe3c627df111373175358dd512b9600a1ca289b52dfa08022f89d93afd0f1",
+     "sha": "74cd7cc6930ab78c1e41f3d0a2f1791412994843b4fcd927dab32857fbb2e702",
      "status": 200
     },
     "exit": 200,
@@ -338,7 +338,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "698e90b7141400afa83aa9e42ff240ae34c9285055c393de101aa0384d86457b",
+     "sha": "f7acb0ce32a72ccaaf9a1ec296eb887da25ffdeb7935748fbb7964cd55c5fd5e",
      "status": 200
     },
     "start": 201
@@ -380,7 +380,7 @@
    "owner": {
     "actor": "learner",
     "course": {
-     "sha": "b27fe3c627df111373175358dd512b9600a1ca289b52dfa08022f89d93afd0f1",
+     "sha": "74cd7cc6930ab78c1e41f3d0a2f1791412994843b4fcd927dab32857fbb2e702",
      "status": 200
     },
     "exit": 200,
@@ -406,7 +406,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "698e90b7141400afa83aa9e42ff240ae34c9285055c393de101aa0384d86457b",
+     "sha": "f7acb0ce32a72ccaaf9a1ec296eb887da25ffdeb7935748fbb7964cd55c5fd5e",
      "status": 200
     },
     "start": 201
@@ -516,7 +516,7 @@
    "testEarly": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -542,7 +542,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "6236baef8ff2a75244d927c2c9fb90dc3c5332a6699125e5ef1022fce67e0772",
+     "sha": "75fff7f134226dbef167cd1f3a6d980a55b2866a696f0a2d0cceaa51ac002f52",
      "status": 200
     },
     "start": 201
@@ -550,7 +550,7 @@
    "twoPayOwner": {
     "actor": "learner",
     "course": {
-     "sha": "b27fe3c627df111373175358dd512b9600a1ca289b52dfa08022f89d93afd0f1",
+     "sha": "74cd7cc6930ab78c1e41f3d0a2f1791412994843b4fcd927dab32857fbb2e702",
      "status": 200
     },
     "exit": 200,
@@ -576,7 +576,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "ee88d196d0aa5fdbd8a280a8b3b8dbed93500f6b211c8552681e649889697bc2",
+     "sha": "86c6c7a62776be6d1b5a42c0a0210ada11f4f22ea46f7025b6989488d06aa9cc",
      "status": 200
     },
     "start": 201
@@ -620,7 +620,7 @@
    "implementer": {
     "actor": "learner",
     "course": {
-     "sha": "64250160a9f93a8b5ac61c53b60076d6e56d4e4a599525a7b971575129141c91",
+     "sha": "a204ff1f44e77725cc4c1f6314adc36e0bb3ff047ab383df29717b0d4d763017",
      "status": 200
     },
     "exit": 200,
@@ -646,7 +646,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "064b5ee5e50ec9084460bfb9eb9bcf016f7ca6b69fbc9b9f0c5d5f731e9ee846",
+     "sha": "fcd19aeb9e7621d7eb4ffde4063e7e08a6d43814349dafd53e9ed0482be91a7e",
      "status": 200
     },
     "start": 201
@@ -688,7 +688,7 @@
    "owner": {
     "actor": "learner",
     "course": {
-     "sha": "64250160a9f93a8b5ac61c53b60076d6e56d4e4a599525a7b971575129141c91",
+     "sha": "a204ff1f44e77725cc4c1f6314adc36e0bb3ff047ab383df29717b0d4d763017",
      "status": 200
     },
     "exit": 200,
@@ -714,7 +714,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "064b5ee5e50ec9084460bfb9eb9bcf016f7ca6b69fbc9b9f0c5d5f731e9ee846",
+     "sha": "fcd19aeb9e7621d7eb4ffde4063e7e08a6d43814349dafd53e9ed0482be91a7e",
      "status": 200
     },
     "start": 201
@@ -824,7 +824,7 @@
    "testEarly": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -850,7 +850,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "6236baef8ff2a75244d927c2c9fb90dc3c5332a6699125e5ef1022fce67e0772",
+     "sha": "75fff7f134226dbef167cd1f3a6d980a55b2866a696f0a2d0cceaa51ac002f52",
      "status": 200
     },
     "start": 201
@@ -858,7 +858,7 @@
    "twoPayOwner": {
     "actor": "learner",
     "course": {
-     "sha": "64250160a9f93a8b5ac61c53b60076d6e56d4e4a599525a7b971575129141c91",
+     "sha": "a204ff1f44e77725cc4c1f6314adc36e0bb3ff047ab383df29717b0d4d763017",
      "status": 200
     },
     "exit": 200,
@@ -884,7 +884,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "fd099305c8dacac7ff3b43e2333bf3b52c0565458f1551d1095daf6a7556d40d",
+     "sha": "babb0ab0863bf8141d22c4705ee24d5723482aa9cc1bf91bff9d0856545eb5e8",
      "status": 200
     },
     "start": 201
@@ -1132,7 +1132,7 @@
    "testEarly": {
     "actor": "learner",
     "course": {
-     "sha": "198adff3cc99736d1d8061766bc64d228a51e3fa6cf998aad1ace1e7add74e40",
+     "sha": "5bbe38cc8a173060699f34cd88cd362ddd6f8cb01fcfc14e468554046c552865",
      "status": 200
     },
     "exit": 200,
@@ -1158,7 +1158,7 @@
     },
     "snapshot": {
      "differs": [],
-     "sha": "6236baef8ff2a75244d927c2c9fb90dc3c5332a6699125e5ef1022fce67e0772",
+     "sha": "75fff7f134226dbef167cd1f3a6d980a55b2866a696f0a2d0cceaa51ac002f52",
      "status": 200
     },
     "start": 201

@@ -29,6 +29,7 @@ import { planStackV1 } from '../../packages/core/seed/stack-v1';
 import { planStartHereV1 } from '../../packages/core/seed/start-here-v1';
 import { planUnshownV1 } from '../../packages/core/seed/unshown-v1';
 import { planWeeks12V1 } from '../../packages/core/seed/weeks-1-2-steps-v1';
+import { planOwnerNoteV1 } from '../../packages/core/seed/owner-note-v1';
 
 /**
  * R-5 Phase 5 (D-262): the environment Phase 5's step reads as production has it, its two cohort Payment Link variables
@@ -61,6 +62,8 @@ const STEPS: readonly ((db: Db) => { db: Db })[] = [
   (db) => planDecemberSellingV1(db, LAUNCH_SELLING_ENV),
   // D-265 (R-5 Phase 6): December's shared course words copied onto the program record.
   planProgramV1,
+  // Connor, Nov 30, 2026: the Finance Analyst's Owner Note and Gmail draft, where the seeded words remain.
+  planOwnerNoteV1,
 ];
 
 /** The launch database: December as production has it, before anyone bought, with the fixture's admin as its Owner. */
