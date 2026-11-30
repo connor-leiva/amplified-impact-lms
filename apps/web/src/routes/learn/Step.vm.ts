@@ -6,12 +6,13 @@
 // items placed on this step (D-189). The learner's progress and the step's id come from the snapshot,
 // so "Mark step done" writes through the portal's own `toggleStep`.
 
-import { fmt, mountainWhen } from '@ai/core';
+import { fmt, mountainWhen, withCentralTime } from '@ai/core';
 import { watchThreshold } from '@ai/core/video';
 import type { ChecklistMark, CoursePref, IcsEvent } from '@ai/core';
 import type { Actor } from '@ai/core/mutations';
 import type { AccordionBlock, CalloutBlock, CheckAction, CheckBlock, ContentBlock, GlossaryTerm, PathBlock, SeatCard, StepPaths, VideoBlock } from '@ai/core/course-types';
 import { seatCardRows } from '@ai/core/seat-card';
+import { withCentralRich } from '@ai/core/rich-text';
 import type { RichText } from '@ai/core/rich-text';
 import { cardTerms, markSequence } from '@ai/core/glossary';
 import type { GlossarySpan } from '@ai/core/glossary';
@@ -432,7 +433,7 @@ function countdown(dueAt: number, now: number): string {
 }
 
 function calloutVM(b: CalloutBlock): CalloutVM {
-  return { kind: b.kind, label: CALLOUT_LABEL[b.kind], text: b.text, ...(b.rich ? { rich: b.rich } : {}) };
+  return { kind: b.kind, label: CALLOUT_LABEL[b.kind], text: withCentralTime(b.text), ...(b.rich ? { rich: withCentralRich(b.rich) } : {}) };
 }
 
 function actionVM(action: CheckAction | undefined, kit: readonly CourseKitItem[], fileUrl: (id: string) => string | null, sessions: readonly CourseSession[]): CheckActionVM | null {
@@ -473,11 +474,13 @@ function itemVM(b: CheckBlock, callouts: CalloutBlock[], isOn: (stepId: string, 
   const folded = conditionMet(b.collapseIf, answers);
   const shown = callouts.filter((c) => !c.showIf || !answers || conditionMet(c.showIf, answers));
   const note = b.role === 'operator' && operatorNote ? operatorNote : undefined;
+  const detail = folded ? (b.collapsedNote ?? b.detail ?? null) : (b.detail ?? null);
   return {
     id: b.id,
     title: b.title,
-    detail: folded ? (b.collapsedNote ?? b.detail ?? null) : (b.detail ?? null),
-    ...(!folded && b.detailRich ? { detailRich: b.detailRich } : {}),
+    // D-274: an MT time with no CT pair gains Central when LMS v3 is on. The stored words stay as typed.
+    detail: detail ? withCentralTime(detail) : null,
+    ...(!folded && b.detailRich ? { detailRich: withCentralRich(b.detailRich) } : {}),
     role: b.role ? (ROLE_LABEL[b.role] ?? null) : null,
     checked: folded || itemChecked(b, (itemId) => isOn(stepId, itemId)),
     ...(note ? { note } : {}),
@@ -508,7 +511,8 @@ function layoutFor(blocks: readonly PathBlock[], ctx: LayoutCtx): ChecklistLayou
   const shows = (c: CalloutBlock): boolean => !c.showIf || !ctx.answers || conditionMet(c.showIf, ctx.answers);
   const leading = regions.leading.filter(shows).map(calloutVM);
   const items = regions.groups.filter((g) => checkVisible(g.item, ctx.answers)).map((g) => itemVM(g.item, g.callouts.filter(shows), ctx.isOn, ctx.stepId, ctx.waiting, ctx.kit, ctx.fileUrl, ctx.sessions, ctx.glossary, ctx.answers, ctx.operatorNote, ctx.intakeItem));
-  const extraMarks = applyGlossary(leading, items, regions.extras, ctx.glossary, ctx.n);
+  const extras = regions.extras.map((b) => (b.type === 'text' ? { ...b, text: withCentralTime(b.text), ...(b.rich ? { rich: withCentralRich(b.rich) } : {}) } : b));
+  const extraMarks = applyGlossary(leading, items, extras, ctx.glossary, ctx.n);
   return {
     eyebrow: `${STEP.week} ${ctx.week} · ${LABELS.step} ${ctx.n}`,
     time: ctx.time,
@@ -522,14 +526,14 @@ function layoutFor(blocks: readonly PathBlock[], ctx: LayoutCtx): ChecklistLayou
     videos: regions.videos,
     leading,
     items,
-    extras: regions.extras,
+    extras,
     accordions: regions.accordions.map((b, index) => {
       const prefKey = `acc:${ctx.moduleId}:${ctx.stepId}:${index}`;
       return {
         index,
         title: b.title,
-        body: b.body,
-        ...(b.bodyRich ? { bodyRich: b.bodyRich } : {}),
+        body: b.body.map((line) => withCentralTime(line)),
+        ...(b.bodyRich ? { bodyRich: withCentralRich(b.bodyRich) } : {}),
         table: tableOf(b, ctx.seatCard),
         link: b.link ?? null,
         open: ctx.prefs.some((p) => p.key === prefKey && p.value === '1'),

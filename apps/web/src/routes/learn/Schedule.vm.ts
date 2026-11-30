@@ -11,7 +11,7 @@
 // week between two live builds. What it says is the cohort's holiday note (`Cohort.course.intro.holiday`),
 // split into its title and its line; without one, the skipped days in the viewer's zone.
 
-import { fmt } from '@ai/core';
+import { fmt, withCentralTime } from '@ai/core';
 import type { Cohort, IconName, IcsEvent, SessionType } from '@ai/core';
 import { countWord, currentWeek, duration, joinableSession, liveSessionAt, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
 import { scheduleIcsPath } from '@ai/core/cohort-learner';
@@ -531,7 +531,8 @@ export function scheduleVM(
   const nowWeek = live ? live.week : (currentWeek(rows)?.week ?? null);
   return {
     title: LABELS.schedule,
-    lede: p.copy?.['schedule.subtitle'] || cohort?.cadence || null,
+    // D-274: a typed MT time with no CT pair gains Central when LMS v3 is on. A pair already written stays.
+    lede: withCentralTime(p.copy?.['schedule.subtitle'] || cohort?.cadence || '') || null,
     view,
     views: {
       label: SCHEDULE.view,

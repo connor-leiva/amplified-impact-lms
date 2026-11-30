@@ -163,6 +163,28 @@ describe('vaultVM @g5', () => {
       ]);
     });
 
+    it('lists the new file types in the filter, and Cohort Onboarding once a file uses it (D-274)', () => {
+      expect(vm.typeOptions.map((o) => o.value)).toEqual([
+        'Claude Project',
+        'Workflow JSON',
+        'Prompt pack',
+        'PDF guide',
+        'Notion template',
+        'Skill file (zip)',
+        'Spreadsheet',
+        'CSV',
+      ]);
+      expect(vm.typeOptions.find((o) => o.value === 'Skill file (zip)')!.label).toBe('Skill File (zip)');
+      expect(chips(vm)).not.toContain('Cohort Onboarding 0');
+      const added = structuredClone(db);
+      const row = added.resources.find((r) => r.id === 'r4')!;
+      row.cat = 'Cohort Onboarding';
+      row.type = 'CSV';
+      const next = vaultVM(added, jamie, now, ui());
+      expect(chips(next)).toContain('Cohort Onboarding 1');
+      expect(next.rows.find((r) => r.id === 'r4')).toMatchObject({ cat: 'Cohort Onboarding', type: 'CSV' });
+    });
+
     it('leaves the chip counts alone when a category is selected', () => {
       const c = vaultVM(db, jamie, now, ui({ cat: 'TC Automation Workflows' }));
       expect(titles(c)).toEqual([

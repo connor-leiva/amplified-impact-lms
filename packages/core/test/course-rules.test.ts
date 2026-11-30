@@ -43,6 +43,10 @@ describe('the copy rules (D-174)', () => {
     for (const t of ['Wednesdays at 1:00 PM CT.', 'Starts at 12 pm.', 'At 9:30 a.m. MST.', 'From 12:00 PM to 1:00 PM.']) {
       expect(rulesBroken(f(t)), t).toEqual(['time_zone']);
     }
+    // D-274: MT followed by the Central time the session line already prints.
+    expect(rulesBroken(f('12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT'))).toEqual([]);
+    expect(rulesBroken(f('12:00 PM MT / 1:00 PM CT'))).toEqual([]);
+    expect(rulesBroken(f('12:00 PM MT / 2:00 PM CT'))).toEqual(['time_zone']);
     // Not a time of day.
     expect(rulesBroken(f('Week 1 has 3 steps, about 45 min in all.'))).toEqual([]);
   });

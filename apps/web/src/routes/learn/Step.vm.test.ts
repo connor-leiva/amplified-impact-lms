@@ -1,6 +1,6 @@
 // D-177: the step player's view-model: the step, its Claude and ChatGPT paths, Mark step done, For this step.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { setViewerZone } from '@ai/core';
+import { setTimeStyle, setViewerZone } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import type { PathBlock, SeatCard } from '@ai/core/course-types';
 import { weekRows } from './learn.vm';
@@ -256,6 +256,30 @@ describe('the step player (D-177)', () => {
     expect(plain.kind === 'step' && plain.pathDefault).toBeUndefined();
     const unknown = stepVM(p, row, 1, learner, st.now, { intake: { missing: 'Yes' } });
     expect(unknown.kind === 'step' && unknown.layouts?.claude?.items.map((item) => item.title)).toContain('Invite your operator');
+  });
+
+  it('Save the live build gains Central on both paths when v3 is on, and a pair is not written twice (D-274)', () => {
+    setTimeStyle('mtct');
+    try {
+      const p = structuredClone(st.payload);
+      const detail = 'Wed, Dec 2, 2026, 12:00 to 1:30 PM MT. Every live build is on Wednesday.';
+      const paired = 'Wed, Dec 2, 2026, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT. Every live build is on Wednesday.';
+      const week = p.course.weeks[0] as { module: { checklist: { paths?: { claude?: { blocks: PathBlock[] }; chatgpt?: { blocks: PathBlock[] } } }[] } };
+      const blocks = (text: string): PathBlock[] => [{ type: 'check', id: 'w1s4c-save', title: 'Save the live build', detail: text }];
+      week.module.checklist[0]!.paths = { claude: { blocks: blocks(detail) }, chatgpt: { blocks: blocks(detail) } };
+      const row = weekRows(p, st.db, learnerOf(st.db, LEARNER_ID))[0]!;
+      const vm = stepVM(p, row, 1, learner, st.now);
+      if (vm.kind !== 'step') throw new Error(vm.kind);
+      for (const path of ['claude', 'chatgpt'] as const) {
+        expect(vm.layouts?.[path]?.items.find((item) => item.title === 'Save the live build')?.detail, path).toBe(paired);
+      }
+      week.module.checklist[0]!.paths = { claude: { blocks: blocks(paired) }, chatgpt: { blocks: blocks(paired) } };
+      const again = stepVM(p, weekRows(p, st.db, learnerOf(st.db, LEARNER_ID))[0]!, 1, learner, st.now);
+      if (again.kind !== 'step') throw new Error(again.kind);
+      expect(again.layouts?.claude?.items[0]?.detail).toBe(paired);
+    } finally {
+      setTimeStyle('viewer');
+    }
   });
 
   it('a locked week or a step that isn’t there goes to the week', () => {

@@ -15,8 +15,20 @@ export const STEPS = 6;
 
 export const CATEGORIES: readonly string[] = ['MLS & Fair Housing Compliance', 'Lead Generation Scripts', 'Sisu & CRM Webhook Guides', 'TC Automation Workflows'];
 export const EXEC_CATEGORIES: readonly string[] = ['Organizational SOPs', 'Leadership Meeting Frameworks', 'Finance Tracker Integrations'];
+// D-274: one more library category. Not in the reference's `CATEGORIES`, so the differential test stays on the five above.
+export const VAULT_EXTRA_CATEGORIES: readonly string[] = ['Cohort Onboarding'];
 // Sentence case for 'Prompt pack' and 'PDF guide' is what the reference has; the reference wins.
 export const TYPES: readonly string[] = ['Claude Project', 'Workflow JSON', 'Prompt pack', 'PDF guide', 'Notion template'];
+// D-274: file types the vault offers past the reference's five. `TYPES` stays the reference list.
+export const VAULT_EXTRA_TYPES: readonly string[] = ['Skill file (zip)', 'Spreadsheet', 'CSV'];
+export const VAULT_FILE_TYPES: readonly string[] = [...TYPES, ...VAULT_EXTRA_TYPES];
+/** The select's Title Case label. The stored value stays the spelling above. */
+export const VAULT_TYPE_LABEL: Readonly<Record<string, string>> = {
+  'Prompt pack': 'Prompt Pack',
+  'PDF guide': 'PDF Guide',
+  'Notion template': 'Notion Template',
+  'Skill file (zip)': 'Skill File (zip)',
+};
 export const STAFF_ROLES: readonly StaffRole[] = ['Owner', 'Admin', 'Instructor', 'Content Editor', 'Support'];
 export const PERMS: readonly [PermKey, string][] = [
   ['curriculum', 'Edit curriculum'], ['publish', 'Publish modules'], ['cohorts', 'Manage cohorts & sessions'], ['viewLearners', 'View learners'],

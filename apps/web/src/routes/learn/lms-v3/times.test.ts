@@ -48,6 +48,15 @@ describe('the v3 surfaces, for an Eastern viewer', () => {
     expect(p.sub).toBe('Wed builds and Thu office hours · 1:00 PM CT');
   });
 
+  it('a typed Mountain time in the subtitle gains Central, and a pair is not written twice (D-274)', () => {
+    const mt = prelaunchState();
+    mt.payload.copy = { ...mt.payload.copy, 'schedule.subtitle': 'Live builds run 12:00 to 1:30 PM MT.' };
+    expect(schedule(mt).sub).toBe('Live builds run 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT.');
+    const both = prelaunchState();
+    both.payload.copy = { ...both.payload.copy, 'schedule.subtitle': 'Live builds run 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT.' };
+    expect(schedule(both).sub).toBe('Live builds run 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT.');
+  });
+
   it('the week page: the live build’s tag and the due tag', () => {
     const at = Date.parse('2026-12-02T19:10:00Z');
     const st = learnState(at, false, { 0: ['c1'] });

@@ -103,13 +103,16 @@ const TABS: readonly [VaultTabId, string][] = [
   ['exec', 'Executive Vault'],
 ];
 
-/** The reference's `exts` map: the extension the drop zone gives the attachment, by Type. */
+/** The reference's `exts` map: the extension the drop zone gives the attachment, by Type. D-274 adds the new types. */
 const EXT: Record<string, string> = {
   'Claude Project': 'json',
   'Workflow JSON': 'json',
   'Prompt pack': 'md',
   'PDF guide': 'pdf',
   'Notion template': 'zip',
+  'Skill file (zip)': 'zip',
+  Spreadsheet: 'xlsx',
+  CSV: 'csv',
 };
 
 export function vaultManagerVM(db: Db, ui: VaultManagerUi): VaultManagerVM {
@@ -237,7 +240,7 @@ export function vaultR2VM(db: Db): VaultR2VM {
  * `/api/files/resource/:id` instead, which serves the vault's editors the stored object.
  */
 export function vaultFileOf(r: Pick<Resource, 'title' | 'type' | 'desc' | 'cat'>): { name: string; body: string; mime: string } {
-  const ext = r.type === 'Workflow JSON' || r.type === 'Claude Project' ? '.json' : r.type === 'PDF guide' ? '.pdf' : '.md';
+  const ext = vaultExt(r.type);
   return {
     name: r.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + ext,
     body:
@@ -248,12 +251,24 @@ export function vaultFileOf(r: Pick<Resource, 'title' | 'type' | 'desc' | 'cat'>
   };
 }
 
+/** The stand-in file's extension. The reference's three stay; D-274 names the new types. */
+function vaultExt(type: string): string {
+  if (type === 'Workflow JSON' || type === 'Claude Project') return '.json';
+  if (type === 'PDF guide') return '.pdf';
+  if (type === 'CSV') return '.csv';
+  if (type === 'Spreadsheet') return '.xlsx';
+  if (type === 'Skill file (zip)') return '.zip';
+  return '.md';
+}
+
 /** Edit details' fields, from a resource; `module` is '' for none (the select's value). */
 export interface VaultEditForm {
   id: string;
   title: string;
   desc: string;
   cat: string;
+  /** D-274: the file's type, which Edit details can change. */
+  type: string;
   tier: Tier;
   module: string;
 }
@@ -263,6 +278,7 @@ export const vaultEditForm = (r: Resource): VaultEditForm => ({
   title: r.title,
   desc: r.desc,
   cat: r.cat,
+  type: r.type,
   tier: r.tier,
   module: r.module ?? '',
 });
@@ -273,6 +289,7 @@ export const vaultEditArgs = (f: VaultEditForm) => ({
   title: f.title,
   desc: f.desc,
   cat: f.cat,
+  type: f.type,
   tier: f.tier,
   module: f.module === '' ? null : f.module,
 });

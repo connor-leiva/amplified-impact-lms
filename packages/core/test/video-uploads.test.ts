@@ -23,6 +23,7 @@ import {
   seed,
   uploadAccept,
   uploadTypeFor,
+  vaultTypeForName,
   videoIssues,
   videoSourceOk,
 } from '../src';
@@ -74,6 +75,16 @@ describe('what may be uploaded (D-188)', () => {
   it('says what a picker accepts', () => {
     expect(uploadAccept(true)).toBe('.mp4');
     expect(uploadAccept()).toBe('.json,.pdf,.md,.markdown,.zip,.mp4,.xlsx,.csv,.jpg,.jpeg,.vtt');
+  });
+
+  it('defaults a vault type from the file name (D-274)', () => {
+    expect(vaultTypeForName('onboarding.zip')).toBe('Skill file (zip)');
+    expect(vaultTypeForName('Leads.xlsx')).toBe('Spreadsheet');
+    expect(vaultTypeForName('Leads export.csv')).toBe('CSV');
+    expect(vaultTypeForName('Guide.PDF')).toBe('PDF guide');
+    expect(vaultTypeForName('flow.json')).toBe('Workflow JSON');
+    expect(vaultTypeForName('pack.md')).toBe('Prompt pack');
+    expect(vaultTypeForName('tour.mp4')).toBeNull();
   });
 
   it('knows a key the upload route mints, and nothing else', () => {
