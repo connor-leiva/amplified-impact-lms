@@ -10,7 +10,10 @@
 //      flagship, the seat card (except "Can't do", which is where those limits are said), the sample
 //      output and the status labels. Steps and course pages talk to the owner and the operator, who
 //      may well send a brief; they are not hire copy.
-//   4. A time of day is shown in Mountain Time with "MT" ("12:00 PM MT", "12:00 to 1:00 PM MT").
+//   4. A time of day is shown in Mountain Time with "MT" ("12:00 PM MT", "12:00 to 1:00 PM MT"),
+//      or as that Mountain time followed by its matching Central time (D-274: "12:00 PM MT / 1:00 PM CT",
+//      "12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT"). A Central time on its own, a time with no zone, or a
+//      Central time that does not match its Mountain time is refused.
 //
 // ONLY WHAT A SAVE CHANGES IS CHECKED. The course's first copy predates these rules (the seed is
 // `main`'s course, word for word), so checking every string on every save would block an unrelated
@@ -25,6 +28,7 @@ import type { CohortCourse, MediaItem, ModuleCourse, PathBlock, VideoBlock } fro
 import { isVideoUpload } from './course-types';
 import { chapterProblems } from './video';
 import { LMS_TOUR_MODULE_ID, TOUR_RULE } from './lms-tour';
+import { typedTimeBroken } from './typed-time';
 
 export type CopyRule = 'em_dash' | 'banned_line' | 'hire_claim' | 'time_zone';
 
@@ -59,18 +63,9 @@ const HIRE_CLAIMS = [
   /\bupdat(e|es|ed|ing)\s+(the\s+|your\s+)?crm\b/i,
   /\btouch(es|ed|ing)?\s+(the\s+|your\s+)?books\b/i,
 ];
-/** A time of day: `12:00 PM`, `1 pm`, `9:30a.m.`. */
-const TIME = /\b(1[0-2]|0?[1-9])(?::[0-5]\d)?\s?(?:[ap]\.?m\.?)(?![a-z])/gi;
-/** What may follow a time: `MT`, or a range whose end carries `MT` ("12:00 PM to 1:00 PM MT"). */
-const FOLLOWED_BY_MT = /^\s*MT\b/;
-const RANGE_TO_MT = /^\s*(?:to|until|-|–)\s*(1[0-2]|0?[1-9])(?::[0-5]\d)?\s?(?:[ap]\.?m\.?)\s*MT\b/i;
-
+/** D-274: MT alone, or MT followed by the matching CT. A bare time, a CT-only time, or a mismatched CT fails. */
 function timesWithoutMt(text: string): boolean {
-  for (const m of text.matchAll(TIME)) {
-    const rest = text.slice((m.index ?? 0) + m[0].length);
-    if (!FOLLOWED_BY_MT.test(rest) && !RANGE_TO_MT.test(rest)) return true;
-  }
-  return false;
+  return typedTimeBroken(text);
 }
 
 /** Every rule one string breaks. */

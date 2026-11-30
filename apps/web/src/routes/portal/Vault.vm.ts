@@ -4,7 +4,7 @@
 // no clock read. `now` and the UI state come in; strings and flags come out. The component renders
 // what this returns and computes nothing of its own.
 
-import { CATEGORIES, EXEC_CATEGORIES, fmt } from '@ai/core';
+import { CATEGORIES, EXEC_CATEGORIES, VAULT_EXTRA_CATEGORIES, VAULT_FILE_TYPES, VAULT_TYPE_LABEL, fmt } from '@ai/core';
 import type { Db, IconName, Learner, Resource } from '@ai/core';
 
 /** The reference's `New` window: updated within three days of `now`. */
@@ -17,6 +17,9 @@ const TYPE_ICON: Record<string, IconName> = {
   'Prompt pack': 'chat',
   'PDF guide': 'file',
   'Notion template': 'book',
+  'Skill file (zip)': 'archive',
+  Spreadsheet: 'file',
+  CSV: 'file',
 };
 
 export type VaultTabId = 'library' | 'exec';
@@ -89,11 +92,19 @@ export interface VaultUpsell {
   requested: boolean;
 }
 
+export interface VaultTypeOption {
+  value: string;
+  /** Title Case in the filter. The value is the stored spelling. */
+  label: string;
+}
+
 export interface VaultVM {
   tab: VaultTabId;
   tabs: VaultTab[];
   q: string;
   type: string;
+  /** D-274: every vault type, plus the selected one when a file uses a type the list does not name. */
+  typeOptions: VaultTypeOption[];
   chips: VaultChip[];
   rows: VaultRow[];
   empty: boolean;
@@ -116,7 +127,13 @@ function fileOf(r: Resource): VaultFile {
       ? '.json'
       : r.type === 'PDF guide'
         ? '.pdf'
-        : '.md';
+        : r.type === 'CSV'
+          ? '.csv'
+          : r.type === 'Spreadsheet'
+            ? '.xlsx'
+            : r.type === 'Skill file (zip)'
+              ? '.zip'
+              : '.md';
   return {
     name: r.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + ext,
     body:
@@ -150,7 +167,14 @@ export function vaultVM(db: Db, user: Learner, now: number, ui: VaultUi): VaultV
   ];
 
   const pool = ui.tab === 'exec' ? exec : library;
-  const cats = ui.tab === 'exec' ? EXEC_CATEGORIES : CATEGORIES;
+  // The reference categories always, in their order. D-274's Cohort Onboarding, and any other category
+  // a published file already uses, join once a file is in them, so an empty chip does not move the reference vault.
+  const base = ui.tab === 'exec' ? EXEC_CATEGORIES : CATEGORIES;
+  const extra = ui.tab === 'exec' ? [] : VAULT_EXTRA_CATEGORIES;
+  const known = new Set<string>([...base, ...extra]);
+  const used = [...new Set(pool.map((r) => r.cat))].filter((c) => !base.includes(c) && (extra.includes(c) || !known.has(c)));
+  const cats = [...base, ...used];
+  const typeValues = ui.type && !VAULT_FILE_TYPES.includes(ui.type) ? [...VAULT_FILE_TYPES, ui.type] : [...VAULT_FILE_TYPES];
 
   const ql = ui.q.trim().toLowerCase();
   const matchQT = (r: Resource): boolean =>
@@ -206,6 +230,7 @@ export function vaultVM(db: Db, user: Learner, now: number, ui: VaultUi): VaultV
     tabs,
     q: ui.q,
     type: ui.type,
+    typeOptions: typeValues.map((value) => ({ value, label: VAULT_TYPE_LABEL[value] ?? value })),
     chips,
     rows,
     empty: !rows.length,

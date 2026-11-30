@@ -200,11 +200,11 @@ export function Component() {
               aria-label="File Type"
             >
               <option value="">All File Types</option>
-              <option value="Claude Project">Claude Project</option>
-              <option value="Workflow JSON">Workflow JSON</option>
-              <option value="Prompt pack">Prompt Pack</option>
-              <option value="PDF guide">PDF Guide</option>
-              <option value="Notion template">Notion Template</option>
+              {vm.typeOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
             </Select>
           </div>
 

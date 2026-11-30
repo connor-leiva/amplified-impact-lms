@@ -7,6 +7,7 @@ export * from './constants';
 export * from './plan-prices';
 export * from './icons';
 export * from './time';
+export * from './typed-time';
 export * from './status';
 export * from './sessions';
 export * from './curriculum-week';

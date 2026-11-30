@@ -246,6 +246,18 @@ describe('Resource Vault › Edit details (editResource)', () => {
     expect(out.audit!.after).toMatchObject({ module: null, attachedTo: null, descChanged: false });
   });
 
+  it('saves a new type and leaves the type alone when the edit does not send one (D-274)', () => {
+    const db = fresh();
+    const before = db.resources.find((x) => x.id === 'r1')!.type;
+    const out = editResource(db, OWNER, edit({ type: 'CSV', cat: 'Cohort Onboarding' }), mkCtx());
+    expect(out.db.resources.find((x) => x.id === 'r1')).toMatchObject({ type: 'CSV', cat: 'Cohort Onboarding' });
+    expect(out.audit).toMatchObject({ before: { type: before }, after: { type: 'CSV' } });
+    const kept = editResource(out.db, OWNER, edit({ title: 'Fair Housing Checker' }), mkCtx());
+    expect(kept.db.resources.find((x) => x.id === 'r1')!.type).toBe('CSV');
+    expect(kept.audit!.before).not.toHaveProperty('type');
+    expect(editResource(db, OWNER, edit({ type: '  ' }), mkCtx()).error).toBe('Choose a type.');
+  });
+
   it('refuses a blank title inline, an unknown AI Employee or resource, and a role without curriculum', () => {
     const db = fresh();
     expect(editResource(db, OWNER, edit({ title: ' ' }), mkCtx())).toEqual({ db, error: 'Add a title.' });

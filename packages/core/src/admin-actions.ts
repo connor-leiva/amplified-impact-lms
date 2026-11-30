@@ -377,9 +377,10 @@ const resourceSummary = (db: Db, r: Resource) => ({
 
 /**
  * Edit details: a resource's title, description, category, tier access and the AI Employee it is
- * attached to (`module`, an AI Employee's id, or null for none: the Vault's "Attached to"). The rules
- * are `uploadResource`'s: a title is required, and an executive category is always Team only. The
- * file, its size and its opens are not touched.
+ * attached to (`module`, an AI Employee's id, or null for none: the Vault's "Attached to"). D-274: `type`
+ * when the edit form sends one. The rules are `uploadResource`'s: a title is required, and an executive
+ * category is always Team only. The file, its size and its opens are not touched. A save that omits
+ * `type` leaves the stored type, so the week builder's kit edit does not rewrite it.
  */
 /** D-174: a kit item's place in its week: what it is, the step it belongs to, who sees it and when, its platform. */
 export interface ResourceKit {
@@ -394,13 +395,15 @@ export const kitOf = (r: Resource): ResourceKit => ({ kind: r.kind ?? null, step
 export function editResource(
   db: Db,
   a: Actor,
-  args: { id: string; title: string; desc: string; cat: string; tier: Tier; module: string | null; kit?: ResourceKit },
+  args: { id: string; title: string; desc: string; cat: string; tier: Tier; module: string | null; kit?: ResourceKit; type?: string },
   _c: Ctx,
 ): AdminOutcome {
   requirePerm(db, a, 'curriculum');
   const r = resourceOf(db, args.id);
   const title = (args.title || '').trim();
   if (!title) return { db, error: 'Add a title.' };
+  const type = args.type === undefined ? undefined : args.type.trim();
+  if (type === '') return { db, error: 'Choose a type.' };
   const attached = args.module !== null ? moduleOf(db, args.module) : null;
   // D-174: a kit item's step is a step of the week it is attached to.
   if (args.kit?.stepId) {
@@ -415,6 +418,7 @@ export function editResource(
     x.cat = args.cat;
     x.exec = exec;
     x.tier = exec ? 'team' : args.tier;
+    if (type !== undefined) x.type = type;
     if (args.module === null) delete x.module;
     else x.module = args.module;
     if (args.kit) {
@@ -432,8 +436,8 @@ export function editResource(
     audit: {
       action: 'vault.edit',
       target: { type: 'resource', id: r.id, label: title },
-      before: { ...resourceSummary(db, r), ...(args.kit ? { kit: kitOf(r) } : {}) },
-      after: { ...resourceSummary(next, after), descChanged: after.desc !== r.desc, ...(args.kit ? { kit: kitOf(after) } : {}) },
+      before: { ...resourceSummary(db, r), ...(type !== undefined ? { type: r.type } : {}), ...(args.kit ? { kit: kitOf(r) } : {}) },
+      after: { ...resourceSummary(next, after), descChanged: after.desc !== r.desc, ...(type !== undefined ? { type: after.type } : {}), ...(args.kit ? { kit: kitOf(after) } : {}) },
     },
   };
 }

@@ -3,6 +3,7 @@
 // as it always has.
 
 import type { GlossarySpan } from './glossary';
+import { withCentralTime } from './typed-time';
 
 export const BRAND_COLORS = [
   { id: 'ink', label: 'Ink', value: 'var(--r2-ink)' },
@@ -142,6 +143,28 @@ export function sanitizeRich(value: unknown): RichText | undefined {
 /** The words, one paragraph per line. This is what the copy rules and the glossary see. */
 export function stripRich(doc: RichText): string {
   return doc.content.map((p) => (p.content ?? []).map((n) => n.text).join('')).join('\n');
+}
+
+/**
+ * D-274: the same Central time `withCentralTime` appends, on each text node. A node that already
+ * names its CT is unchanged. With LMS v3 off the text is unchanged, so the doc is the same object.
+ */
+export function withCentralRich(doc: RichText): RichText {
+  let changed = false;
+  const content = doc.content.map((p) => {
+    if (!p.content) return p;
+    let nodeChanged = false;
+    const nodes = p.content.map((n) => {
+      const text = withCentralTime(n.text);
+      if (text === n.text) return n;
+      nodeChanged = true;
+      return { ...n, text };
+    });
+    if (!nodeChanged) return p;
+    changed = true;
+    return { ...p, content: nodes };
+  });
+  return changed ? { type: 'doc', content } : doc;
 }
 
 /** Store the doc only when it says more than the plain string. */

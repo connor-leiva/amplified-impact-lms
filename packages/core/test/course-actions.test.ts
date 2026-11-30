@@ -161,6 +161,11 @@ describe('the cohort: release plan and shared pages (D-174)', () => {
       'Cadence: Show times in Mountain Time with “MT”, like 12:00 PM MT.',
     );
     expect(saveCohortPlan(db, OWNER, { cohortId: 'dec26', name: co.name, cadence: 'Wednesdays at 12:00 PM MT', previewOpens: null, defaultOpenTime: '12:00' }, mkCtx()).error).toBeUndefined();
+    // D-274: MT followed by its matching CT passes. A CT that does not match does not.
+    expect(saveCohortPlan(db, OWNER, { cohortId: 'dec26', name: co.name, cadence: 'Wednesdays, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT', previewOpens: null, defaultOpenTime: '12:00' }, mkCtx()).error).toBeUndefined();
+    expect(saveCohortPlan(db, OWNER, { cohortId: 'dec26', name: co.name, cadence: 'Wednesdays at 12:00 PM MT / 3:00 PM CT', previewOpens: null, defaultOpenTime: '12:00' }, mkCtx()).error).toBe(
+      'Cadence: Show times in Mountain Time with “MT”, like 12:00 PM MT.',
+    );
   });
 
   it('saves what every week shares, audits the paths that changed, and is the curriculum permission’s', () => {

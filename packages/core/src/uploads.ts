@@ -72,3 +72,28 @@ export function fileSizeLabel(bytes: number): string {
   if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
   return `${(bytes / 1_000_000).toFixed(1).replace(/\.0$/, '')} MB`;
 }
+
+/**
+ * D-274: the vault Type a file name defaults to. The extension decides, the same way an upload's
+ * media type does. A name with no default (an mp4, a jpg, a vtt) leaves the Type the form already has.
+ */
+export function vaultTypeForName(name: string): string | null {
+  switch (extensionOf(name)) {
+    case 'zip':
+      return 'Skill file (zip)';
+    case 'xlsx':
+    case 'xls':
+      return 'Spreadsheet';
+    case 'csv':
+      return 'CSV';
+    case 'pdf':
+      return 'PDF guide';
+    case 'json':
+      return 'Workflow JSON';
+    case 'md':
+    case 'markdown':
+      return 'Prompt pack';
+    default:
+      return null;
+  }
+}

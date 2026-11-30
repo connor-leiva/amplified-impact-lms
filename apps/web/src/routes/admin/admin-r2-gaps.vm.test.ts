@@ -21,7 +21,7 @@ describe('Vault: Download and Edit details (D-172)', () => {
     const db = seed('live');
     const r = db.resources[0]!;
     const f = vaultEditForm(r);
-    expect(f).toEqual({ id: r.id, title: r.title, desc: r.desc, cat: r.cat, tier: r.tier, module: '' });
+    expect(f).toEqual({ id: r.id, title: r.title, desc: r.desc, cat: r.cat, type: r.type, tier: r.tier, module: '' });
     expect(vaultEditArgs(f).module).toBeNull();
     expect(vaultEditArgs({ ...f, module: 'sales' }).module).toBe('sales');
     expect(vaultEditForm({ ...r, module: 'sales' }).module).toBe('sales');

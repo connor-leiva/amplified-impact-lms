@@ -14,7 +14,8 @@ import { useToaster } from '../../components/primitives/Toaster';
 import { saveStoredFile, uploadFile } from '../../data/files';
 import type { UploadedFile } from '../../data/repository';
 import { UPLOAD_COPY } from '../../data/upload';
-import { uploadAccept } from '@ai/core/uploads';
+import { uploadAccept, vaultTypeForName } from '@ai/core/uploads';
+import { CATEGORIES, EXEC_CATEGORIES, VAULT_EXTRA_CATEGORIES, VAULT_FILE_TYPES, VAULT_TYPE_LABEL } from '@ai/core';
 import { useAct, useDb, useMutate } from '../../data/hooks';
 import {
   REPLACE_COPY,
@@ -52,22 +53,17 @@ import s from './VaultManager.module.css';
 //     (audited `vault.replace`, the old key in its row). With no file, Publish to Vault is the reference's
 //     `uploadResource` as before, so its inline refusals are unchanged.
 
-const CATEGORIES: readonly [string, string][] = [
-  ['MLS & Fair Housing Compliance', 'MLS & Fair Housing Compliance'],
-  ['Lead Generation Scripts', 'Lead Generation Scripts'],
-  ['Sisu & CRM Webhook Guides', 'Sisu & CRM Webhook Guides'],
-  ['TC Automation Workflows', 'TC Automation Workflows'],
-  ['Organizational SOPs', 'Exec · Organizational SOPs'],
-  ['Leadership Meeting Frameworks', 'Exec · Leadership Meeting Frameworks'],
-  ['Finance Tracker Integrations', 'Exec · Finance Tracker Integrations'],
+const CATEGORY_OPTIONS: readonly [string, string][] = [
+  ...CATEGORIES.map((c): [string, string] => [c, c]),
+  ...VAULT_EXTRA_CATEGORIES.map((c): [string, string] => [c, c]),
+  ...EXEC_CATEGORIES.map((c): [string, string] => [c, `Exec · ${c}`]),
 ];
-const TYPES: readonly [string, string][] = [
-  ['Claude Project', 'Claude Project'],
-  ['Workflow JSON', 'Workflow JSON'],
-  ['Prompt pack', 'Prompt Pack'],
-  ['PDF guide', 'PDF Guide'],
-  ['Notion template', 'Notion Template'],
-];
+const TYPE_OPTIONS: readonly [string, string][] = VAULT_FILE_TYPES.map((v): [string, string] => [v, VAULT_TYPE_LABEL[v] ?? v]);
+
+/** A stored category or type the lists do not name yet still shows, so a save does not drop it. */
+function withCurrent(options: readonly [string, string][], current: string): readonly [string, string][] {
+  return options.some(([v]) => v === current) ? options : [[current, current], ...options];
+}
 
 export function Component() {
   const db = useDb();
@@ -103,7 +99,8 @@ export function Component() {
       return;
     }
     setStored(out.file);
-    setForm((f) => ({ ...f, file: out.file.name }));
+    const guessed = vaultTypeForName(out.file.name);
+    setForm((f) => ({ ...f, file: out.file.name, ...(guessed ? { type: guessed } : {}) }));
   }, []);
 
   const pickForReplace = useCallback(async (file: File | undefined) => {
@@ -345,7 +342,7 @@ export function Component() {
             <label className={s.lab}>
               Category
               <Sel className={k.full} value={up.form.cat} onChange={(e) => setField({ cat: e.target.value })}>
-                {CATEGORIES.map(([v, l]) => (
+                {CATEGORY_OPTIONS.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
@@ -355,7 +352,7 @@ export function Component() {
             <label className={s.lab}>
               Type
               <Sel className={k.full} value={up.form.type} onChange={(e) => setField({ type: e.target.value })}>
-                {TYPES.map(([v, l]) => (
+                {TYPE_OPTIONS.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
@@ -409,7 +406,7 @@ export function Component() {
             <label className={s.lab}>
               Category
               <Sel className={k.full} value={edit.form.cat} onChange={(e) => setEditField({ cat: e.target.value })}>
-                {CATEGORIES.map(([v, l]) => (
+                {withCurrent(CATEGORY_OPTIONS, edit.form.cat).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
@@ -417,7 +414,18 @@ export function Component() {
               </Sel>
             </label>
             <label className={s.lab}>
-              Access
+              Type
+              <Sel className={k.full} value={edit.form.type} onChange={(e) => setEditField({ type: e.target.value })}>
+                {withCurrent(TYPE_OPTIONS, edit.form.type).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </Sel>
+            </label>
+          </div>
+          <label className={s.lab}>
+            Access
               <Sel
                 className={k.full}
                 value={forcesTeam(edit.form.cat) ? 'team' : edit.form.tier}
@@ -427,8 +435,7 @@ export function Component() {
                 <option value="agent">Agent + Team</option>
                 <option value="team">Team Only</option>
               </Sel>
-            </label>
-          </div>
+          </label>
           {forcesTeam(edit.form.cat) ? <p className={clsx(k.p, k.me)}>Executive categories are always Team only.</p> : null}
           <label className={s.lab}>
             Attached to

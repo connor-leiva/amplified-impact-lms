@@ -93,6 +93,8 @@ export const ADMIN_ACTION_SCHEMAS: { [K in AdminActionName]: z.ZodType<AdminActi
     cat: text(100),
     tier,
     module: id.nullable(),
+    // D-274: Edit details' Type. Absent on the week builder's kit edit, which leaves the stored type.
+    type: text(100).optional(),
     // D-174: a kit item's place in its week; absent from D-172's Edit details, which leaves it alone.
     kit: z
       .strictObject({
