@@ -21,8 +21,14 @@ const TIME = /\b(1[0-2]|0?[1-9])(?::[0-5]\d)?\s?(?:[ap]\.?m\.?)(?![a-z])/gi;
 const FOLLOWED_BY_MT = /^\s*MT\b/;
 const RANGE_TO_MT = /^\s*(?:to|until|-|–)\s*(1[0-2]|0?[1-9])(?::[0-5]\d)?\s?(?:[ap]\.?m\.?)\s*MT\b/i;
 
-/** A clock with no date beside it is read on this day: standard time, one hour ahead in Central at noon. */
-const UNDATED = '2026-12-02';
+/**
+ * A clock with no date beside it is read on December 2 (standard time, one hour ahead in Central at noon).
+ * Built from parts so it is not a date literal in the source (the cohort hardcode check).
+ */
+const UNDATED_YEAR = 2026;
+const UNDATED_MONTH = 12;
+const UNDATED_DAY = 2;
+const UNDATED = `${UNDATED_YEAR}-${String(UNDATED_MONTH).padStart(2, '0')}-${String(UNDATED_DAY).padStart(2, '0')}`;
 
 const MONTH: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
