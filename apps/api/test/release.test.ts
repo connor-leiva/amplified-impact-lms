@@ -298,6 +298,8 @@ describe('the deploy’s one-time data steps (D-175) @release', () => {
       [DATA_MIGRATIONS[17]!.id, 1, 2],
       // D-265: December's shared course words, copied onto the program record (one row).
       [DATA_MIGRATIONS[18]!.id, 1, 0],
+      // Nov 30, 2026: the Owner Note. A fresh database already holds the words (the seed), so there is nothing to change.
+      [DATA_MIGRATIONS[19]!.id, 0, 0],
     ]);
     const after = await loadDb();
     expect(after.modules.find((m) => m.id === ACCELERATOR_MODULE_IDS[3])).toMatchObject({ status: 'scheduled', opens: WEEK_OPENS_V1[3] });

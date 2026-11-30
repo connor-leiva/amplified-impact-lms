@@ -37,7 +37,7 @@
  {
   "field": "Seat card, Produces",
   "seeded": "The baseline report and team-file.json, saved to AI Office / Map Your Spend",
-  "change_to": "Last month's numbers at the top of the Owner Desk, with the date: the headline, what moved more than 2 points, anything new that needs a home and one decision. The monthly report and the updated team file are saved in AI Office / Map Your Spend"
+  "change_to": "Last month's numbers in a dated Owner Note saved in AI Office / Map Your Spend / reports, and the same note as a Gmail draft to the owner: the headline, what moved more than 2 points, anything new that needs a home and one decision. The monthly report and the updated team file are saved in AI Office / Map Your Spend"
  },
  {
   "field": "Seat card, Took Over",
@@ -47,6 +47,6 @@
  {
   "field": "Seat card, Can't Do",
   "seeded": "Change the books. It reads and never posts",
-  "change_to": "Change the books, or fill a missing month with guesses. It says what is missing and stops"
+  "change_to": "Send an email, change the books, or fill a missing month with guesses. It drafts, says what is missing and stops"
  }
 ]

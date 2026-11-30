@@ -150,7 +150,7 @@
     "type": "accordion",
     "title": "About This Step",
     "paras": [
-     "This week maps twelve months of your books onto Connor's Standard Chart and hires your Finance Analyst. At the live build, you put it on a monthly schedule. After the books close each month, it puts last month's numbers on your Owner Desk.",
+     "This week maps twelve months of your books onto Connor's Standard Chart and hires your Finance Analyst. At the live build, you put it on a monthly schedule. After the books close each month, it saves last month's numbers as an Owner Note in AI Office / Map Your Spend / reports and leaves the same note in Gmail as a draft to the owner.",
      "The operator pulls the files and runs the skill. The owner answers the flags in step 2. Run it by Tuesday night, so you can submit your report for a live read on Wednesday."
     ],
     "head": [],
@@ -360,7 +360,7 @@
     "type": "accordion",
     "title": "About This Step",
     "paras": [
-     "This week maps twelve months of your books onto Connor's Standard Chart and hires your Finance Analyst. At the live build, you put it on a monthly schedule. After the books close each month, it puts last month's numbers on your Owner Desk.",
+     "This week maps twelve months of your books onto Connor's Standard Chart and hires your Finance Analyst. At the live build, you put it on a monthly schedule. After the books close each month, it saves last month's numbers as an Owner Note in AI Office / Map Your Spend / reports and leaves the same note in Gmail as a draft to the owner.",
      "The operator pulls the files and runs the skill. The owner answers the flags in step 2. Run it by Tuesday night, so you can submit your report for a live read on Wednesday."
     ],
     "head": [],
@@ -1354,7 +1354,7 @@
      ],
      [
       "50 to 80",
-      "Hire Lab: everyone schedules the Finance Analyst, runs it once and checks the Owner Desk"
+      "Hire Lab: everyone schedules the Finance Analyst, runs it once and reads its Owner Note and email draft"
      ],
      [
       "80 to 90",
@@ -1463,7 +1463,7 @@
      ],
      [
       "50 to 80",
-      "Hire Lab: everyone schedules the Finance Analyst, runs it once and checks the Owner Desk"
+      "Hire Lab: everyone schedules the Finance Analyst, runs it once and reads its Owner Note and email draft"
      ],
      [
       "80 to 90",
@@ -1480,8 +1480,8 @@
   "who": "Each of you",
   "time": "15 min",
   "mins": 15,
-  "done": "The Finance Analyst is on its monthly schedule, has run once, and its first numbers are on your Owner Desk",
-  "goal": "Schedule the Finance Analyst and read its first numbers on your Owner Desk.",
+  "done": "The Finance Analyst is on its monthly schedule, has run once, and its first Owner Note is in AI Office / Map Your Spend / reports with an email draft to the owner",
+  "goal": "Schedule the Finance Analyst and read its first Owner Note and email draft.",
   "claude": [
    {
     "type": "video",
@@ -1559,9 +1559,25 @@
    },
    {
     "type": "check",
+    "id": "w1s5c-gmail",
+    "title": "Turn on Gmail for the drafts",
+    "detail": "Owner and AI Implementer, decide together which Gmail account the drafts land in: the owner's, so the owner sees them, or a shared one you both check. Then, in Claude, open Settings, then Connectors, and connect that account. The Finance Analyst only creates drafts. It never sends.",
+    "role": "Each of you",
+    "optional": false,
+    "click": [],
+    "tasks": [],
+    "deps": [],
+    "other": [],
+    "button": {
+     "kind": "No button"
+    },
+    "play_at": null
+   },
+   {
+    "type": "check",
     "id": "w1s5c-schedule",
     "title": "Schedule the Finance Analyst",
-    "detail": "In the Claude app, set up a scheduled task and paste the prompt. Fill in the brackets and keep only the line for your team.",
+    "detail": "In the Claude app, set up a scheduled task and paste the prompt. Fill in the brackets, including the owner's email, and keep only the line for your team.",
     "role": "Operator",
     "optional": false,
     "click": [
@@ -1572,13 +1588,14 @@
     "tasks": [],
     "deps": [
      "w1s5c-look",
-     "w1s5c-day"
+     "w1s5c-day",
+     "w1s5c-gmail"
     ],
     "other": [],
     "button": {
      "kind": "Copy",
      "label": "Copy prompt",
-     "text": "You are our Finance Analyst. You report to [OWNER'S NAME]. You run on a schedule with nobody watching, so follow these steps exactly.\nRun the Map Your Spend monthly run for [TEAM NAME]. Use the map-your-spend skill and follow references/monthly.md. The team file is AI Office / Map Your Spend / team-file.json.\nFirst run: if AI Office / Map Your Spend / reports has no monthly report yet, run the newest full month in the team file, using the files already in AI Office / Map Your Spend / inbox.\nEvery run after that: run last month. If today is before the 5th, or last month's report is already in the reports folder, reply \"Nothing to run\" and stop.\n[Connected teams, keep this line:] After the first run, pull last month from QuickBooks and Sisu. If either doesn't answer, say so and use the files in AI Office / Map Your Spend / inbox instead.\n[Export teams, keep this line:] After the first run, last month's files are in AI Office / Map Your Spend / inbox.\nMap the month, score it with --month for that month, and build the report. Save the report in AI Office / Map Your Spend / reports, and save the updated team file back to AI Office / Map Your Spend.\nThen add a note, with today's date, to the top of AI Office / Owner Desk: the month, the headline, what moved more than 2 points, anything new that needs a home, the one decision, and where the report is saved. Don't change or delete anything else on the page.\nIf the month's files are missing, say what is missing and where to drop it in that note, and stop. Never fill a missing month with guesses. If anything else fails or looks wrong, say what you saw in the note and stop before scoring.\nRead only. You may save drafts, save files in the AI Office and post to its desk pages. Never send an email. Never change the books, a lead, or anything else in a connected app. Don't change or delete any file outside AI Office / Map Your Spend, except adding your note to the top of the Owner Desk."
+     "text": "You are our Finance Analyst. You report to [OWNER'S NAME]. You run on a schedule with nobody watching, so follow these steps exactly.\nRun the Map Your Spend monthly run for [TEAM NAME]. Use the map-your-spend skill and follow references/monthly.md. The team file is AI Office / Map Your Spend / team-file.json.\nFirst run: if AI Office / Map Your Spend / reports has no monthly report yet, run the newest full month in the team file, using the files already in AI Office / Map Your Spend / inbox.\nEvery run after that: run last month. If today is before the 5th, or last month's report is already in the reports folder, reply \"Nothing to run\" and stop.\n[Connected teams, keep this line:] After the first run, pull last month from QuickBooks and Sisu. If either doesn't answer, say so and use the files in AI Office / Map Your Spend / inbox instead.\n[Export teams, keep this line:] After the first run, last month's files are in AI Office / Map Your Spend / inbox.\nMap the month, score it with --month for that month, and build the report. Save the report in AI Office / Map Your Spend / reports, and save the updated team file back to AI Office / Map Your Spend.\nThen write the owner's note: today's date, the month, the headline, what moved more than 2 points, anything new that needs a home, the one decision, and a link to that month's report.\nSave the note as a Google Doc named \"Owner Note YYYY-MM\", for the month you ran, in AI Office / Map Your Spend / reports, next to that month's report.\nThen, in the Gmail account we picked for these drafts, create a draft email to [OWNER'S EMAIL] with the subject \"[TEAM NAME] Owner Note YYYY-MM\", the same note as the body, and links to the report and the Owner Note. Leave it in Drafts for the owner to review. Never send it.\nIf the month's files are missing, say what is missing and where to drop it in that note, save the note and the draft the same way, and stop. Never fill a missing month with guesses. If anything else fails or looks wrong, say what you saw in the note and the draft, and stop before scoring.\nRead only. You may save drafts, save files in the AI Office and create email drafts. Never send an email. Never change the books, a lead, or anything else in a connected app. Don't change or delete any file outside AI Office / Map Your Spend."
     },
     "play_at": null
    },
@@ -1604,7 +1621,7 @@
     "type": "check",
     "id": "w1s5c-run",
     "title": "Save the task and run it once",
-    "detail": "Make sure Google Drive and, for connected teams, QuickBooks and Sisu are on for the task. Click Schedule, then run it once now. Its first run uses the newest month in your team file, so you see real numbers today.",
+    "detail": "Make sure Google Drive, Gmail and, for connected teams, QuickBooks and Sisu are on for the task. Click Schedule, then run it once now. Its first run uses the newest month in your team file, so you see real numbers today.",
     "role": "Operator",
     "optional": false,
     "click": [],
@@ -1621,8 +1638,8 @@
    {
     "type": "check",
     "id": "w1s5c-desk",
-    "title": "Read the note on your Owner Desk",
-    "detail": "Open the Owner Desk. The newest note at the top has the date, the month, the headline, what moved more than 2 points, anything new that needs a home and one decision. Take a screenshot for your checkpoint.",
+    "title": "Read the Owner Note and the email draft",
+    "detail": "Open AI Office / Map Your Spend / reports. The Owner Note for the month has the date, the month, the headline, what moved more than 2 points, anything new that needs a home, the one decision and a link to the report. Then open Drafts in the Gmail account you picked: the same note is there, addressed to the owner. Read it, and send it yourself if you want it in the owner's inbox. Take a screenshot of the Owner Note for your checkpoint.",
     "role": "Owner",
     "optional": false,
     "click": [],
@@ -1645,8 +1662,8 @@
     "type": "accordion",
     "title": "About This Step",
     "paras": [
-     "Your Finance Analyst is Map Your Spend on a monthly schedule. After the books close, it maps last month with the map you confirmed, shows what moved, and puts the numbers on your Owner Desk with one decision for the owner.",
-     "It reads and drafts. It never changes the books, and it never fills a missing month with guesses.",
+     "Your Finance Analyst is Map Your Spend on a monthly schedule. After the books close, it maps last month with the map you confirmed, shows what moved, and saves an Owner Note with one decision for the owner. The same note waits in Gmail as a draft to the owner.",
+     "It reads and drafts. It never sends an email, it never changes the books, and it never fills a missing month with guesses.",
      "The team file holds your confirmed map, your team's answers and your numbers by month. Every monthly run starts from it."
     ],
     "head": [],
@@ -1656,9 +1673,9 @@
    },
    {
     "type": "accordion",
-    "title": "What Lands on the Owner Desk",
+    "title": "What the Owner Note Says",
     "paras": [
-     "A short note with the date, at the top of the page. The full report is saved in AI Office / Map Your Spend / reports."
+     "A short Google Doc named Owner Note and the month, for example Owner Note 2026-11, saved next to that month's report in AI Office / Map Your Spend / reports. The same note waits in Gmail Drafts, addressed to the owner, with links to the report and the note. It never sends itself."
     ],
     "head": [
      "Line",
@@ -1680,6 +1697,10 @@
      [
       "The one decision",
       "A question about the month's biggest move. For the made-up Sample Team: \"Advertising rose 4.1 points in October, from 6.3% to 10.4% of the month's GCI. Is that a one-month swing, or a change to act on now?\""
+     ],
+     [
+      "Report",
+      "A link to that month's report in AI Office / Map Your Spend / reports"
      ]
     ],
     "link_label": "",
@@ -1729,7 +1750,7 @@
      ],
      [
       "AI Office / Map Your Spend / reports",
-      "Each month's report"
+      "Each month's report and Owner Note"
      ]
     ],
     "link_label": "",
@@ -1825,22 +1846,39 @@
    },
    {
     "type": "check",
+    "id": "w1s5g-gmail",
+    "title": "Turn on Gmail for the drafts",
+    "detail": "Owner and AI Implementer, decide together which Gmail account the drafts land in: the owner's, so the owner sees them, or a shared one you both check. Then, in ChatGPT, connect the Gmail app with that account. The Finance Analyst only creates drafts. It never sends, and ChatGPT asks before any send.",
+    "role": "Each of you",
+    "optional": false,
+    "click": [],
+    "tasks": [],
+    "deps": [],
+    "other": [],
+    "button": {
+     "kind": "No button"
+    },
+    "play_at": null
+   },
+   {
+    "type": "check",
     "id": "w1s5g-schedule",
     "title": "Schedule the Finance Analyst",
-    "detail": "In your AI Office project chat, paste this. Fill in the brackets, keep only the line for your team, and change the 5th if you picked another day.",
+    "detail": "In your AI Office project chat, paste this. Fill in the brackets, including the owner's email, keep only the line for your team, and change the 5th if you picked another day.",
     "role": "Operator",
     "optional": false,
     "click": [],
     "tasks": [],
     "deps": [
      "w1s5g-look",
-     "w1s5g-day"
+     "w1s5g-day",
+     "w1s5g-gmail"
     ],
     "other": [],
     "button": {
      "kind": "Copy",
      "label": "Copy prompt",
-     "text": "Please set up a scheduled task that runs on the 5th of every month at 6:00 AM MT (Mountain time). Don't run it now. Each time it runs, do this:\nYou are our Finance Analyst. You report to [OWNER'S NAME]. You run on a schedule with nobody watching, so follow these steps exactly.\nRun the Map Your Spend monthly run for [TEAM NAME]. Use the @map-your-spend skill and follow references/monthly.md. The team file is AI Office / Map Your Spend / team-file.json.\nFirst run: if AI Office / Map Your Spend / reports has no monthly report yet, run the newest full month in the team file, using the files already in AI Office / Map Your Spend / inbox.\nEvery run after that: run last month. If today is before the 5th, or last month's report is already in the reports folder, reply \"Nothing to run\" and stop.\n[Connected teams, keep this line:] After the first run, pull last month from QuickBooks and Sisu. If either doesn't answer, say so and use the files in AI Office / Map Your Spend / inbox instead.\n[Export teams, keep this line:] After the first run, last month's files are in AI Office / Map Your Spend / inbox.\nMap the month, score it with --month for that month, and build the report. Save the report in AI Office / Map Your Spend / reports, and save the updated team file back to AI Office / Map Your Spend.\nThen add a note, with today's date, to the top of AI Office / Owner Desk: the month, the headline, what moved more than 2 points, anything new that needs a home, the one decision, and where the report is saved. Don't change or delete anything else on the page.\nIf the month's files are missing, say what is missing and where to drop it in that note, and stop. Never fill a missing month with guesses. If anything else fails or looks wrong, say what you saw in the note and stop before scoring.\nRead only. You may save drafts, save files in the AI Office and post to its desk pages. Never send an email. Never change the books, a lead, or anything else in a connected app. Don't change or delete any file outside AI Office / Map Your Spend, except adding your note to the top of the Owner Desk."
+     "text": "Please set up a scheduled task that runs on the 5th of every month at 6:00 AM MT (Mountain time). Don't run it now. Each time it runs, do this:\nYou are our Finance Analyst. You report to [OWNER'S NAME]. You run on a schedule with nobody watching, so follow these steps exactly.\nRun the Map Your Spend monthly run for [TEAM NAME]. Use the @map-your-spend skill and follow references/monthly.md. The team file is AI Office / Map Your Spend / team-file.json.\nFirst run: if AI Office / Map Your Spend / reports has no monthly report yet, run the newest full month in the team file, using the files already in AI Office / Map Your Spend / inbox.\nEvery run after that: run last month. If today is before the 5th, or last month's report is already in the reports folder, reply \"Nothing to run\" and stop.\n[Connected teams, keep this line:] After the first run, pull last month from QuickBooks and Sisu. If either doesn't answer, say so and use the files in AI Office / Map Your Spend / inbox instead.\n[Export teams, keep this line:] After the first run, last month's files are in AI Office / Map Your Spend / inbox.\nMap the month, score it with --month for that month, and build the report. Save the report in AI Office / Map Your Spend / reports, and save the updated team file back to AI Office / Map Your Spend.\nThen write the owner's note: today's date, the month, the headline, what moved more than 2 points, anything new that needs a home, the one decision, and a link to that month's report.\nSave the note as a Google Doc named \"Owner Note YYYY-MM\", for the month you ran, in AI Office / Map Your Spend / reports, next to that month's report.\nThen, in the Gmail account we picked for these drafts, create a draft email to [OWNER'S EMAIL] with the subject \"[TEAM NAME] Owner Note YYYY-MM\", the same note as the body, and links to the report and the Owner Note. Leave it in Drafts for the owner to review. Never send it.\nIf the month's files are missing, say what is missing and where to drop it in that note, save the note and the draft the same way, and stop. Never fill a missing month with guesses. If anything else fails or looks wrong, say what you saw in the note and the draft, and stop before scoring.\nRead only. You may save drafts, save files in the AI Office and create email drafts. Never send an email. Never change the books, a lead, or anything else in a connected app. Don't change or delete any file outside AI Office / Map Your Spend."
     },
     "play_at": null
    },
@@ -1883,8 +1921,8 @@
    {
     "type": "check",
     "id": "w1s5g-desk",
-    "title": "Read the note on your Owner Desk",
-    "detail": "Open the Owner Desk. The newest note at the top has the date, the month, the headline, what moved more than 2 points, anything new that needs a home and one decision. Take a screenshot for your checkpoint. If the note came back in ChatGPT but isn't on the Owner Desk, paste it at the top yourself and tell us at office hours.",
+    "title": "Read the Owner Note and the email draft",
+    "detail": "Open AI Office / Map Your Spend / reports. The Owner Note for the month has the date, the month, the headline, what moved more than 2 points, anything new that needs a home, the one decision and a link to the report. Then open Drafts in the Gmail account you picked: the same note is there, addressed to the owner. Read it, and send it yourself if you want it in the owner's inbox. Take a screenshot of the Owner Note for your checkpoint. If the note came back in ChatGPT but isn't in the folder, or there's no draft, check Google Drive and Gmail are on, ask the same chat to save the note and draft the email for that month, and tell us at office hours.",
     "role": "Owner",
     "optional": false,
     "click": [],
@@ -1907,8 +1945,8 @@
     "type": "accordion",
     "title": "About This Step",
     "paras": [
-     "Your Finance Analyst is Map Your Spend on a monthly schedule. After the books close, it maps last month with the map you confirmed, shows what moved, and puts the numbers on your Owner Desk with one decision for the owner.",
-     "It reads and drafts. It never changes the books, and it never fills a missing month with guesses.",
+     "Your Finance Analyst is Map Your Spend on a monthly schedule. After the books close, it maps last month with the map you confirmed, shows what moved, and saves an Owner Note with one decision for the owner. The same note waits in Gmail as a draft to the owner.",
+     "It reads and drafts. It never sends an email, it never changes the books, and it never fills a missing month with guesses.",
      "The team file holds your confirmed map, your team's answers and your numbers by month. Every monthly run starts from it."
     ],
     "head": [],
@@ -1918,9 +1956,9 @@
    },
    {
     "type": "accordion",
-    "title": "What Lands on the Owner Desk",
+    "title": "What the Owner Note Says",
     "paras": [
-     "A short note with the date, at the top of the page. The full report is saved in AI Office / Map Your Spend / reports."
+     "A short Google Doc named Owner Note and the month, for example Owner Note 2026-11, saved next to that month's report in AI Office / Map Your Spend / reports. The same note waits in Gmail Drafts, addressed to the owner, with links to the report and the note. It never sends itself."
     ],
     "head": [
      "Line",
@@ -1942,6 +1980,10 @@
      [
       "The one decision",
       "A question about the month's biggest move. For the made-up Sample Team: \"Advertising rose 4.1 points in October, from 6.3% to 10.4% of the month's GCI. Is that a one-month swing, or a change to act on now?\""
+     ],
+     [
+      "Report",
+      "A link to that month's report in AI Office / Map Your Spend / reports"
      ]
     ],
     "link_label": "",
@@ -1991,7 +2033,7 @@
      ],
      [
       "AI Office / Map Your Spend / reports",
-      "Each month's report"
+      "Each month's report and Owner Note"
      ]
     ],
     "link_label": "",
@@ -2059,7 +2101,7 @@
     "type": "check",
     "id": "w1s6c-checkpoint",
     "title": "Turn in your checkpoint",
-    "detail": "Upload a screenshot of the note on your Owner Desk before the next live build on Wed, Dec 9, 2026 at 12:00 PM MT. The signed seat card comes in through the form.",
+    "detail": "Upload a screenshot of the Finance Analyst's first Owner Note before the next live build on Wed, Dec 9, 2026 at 12:00 PM MT / 1:00 PM CT. The signed seat card comes in through the form.",
     "role": "Owner",
     "optional": false,
     "click": [],
@@ -2107,7 +2149,7 @@
      ],
      [
       "Produces",
-      "Last month's numbers at the top of the Owner Desk, with the date: the headline, what moved more than 2 points, anything new that needs a home and one decision. The monthly report and the updated team file are saved in AI Office / Map Your Spend"
+      "Last month's numbers in a dated Owner Note saved in AI Office / Map Your Spend / reports, and the same note as a Gmail draft to the owner: the headline, what moved more than 2 points, anything new that needs a home and one decision. The monthly report and the updated team file are saved in AI Office / Map Your Spend"
      ],
      [
       "Took Over",
@@ -2115,7 +2157,7 @@
      ],
      [
       "Can't Do",
-      "Change the books, or fill a missing month with guesses. It says what is missing and stops"
+      "Send an email, change the books, or fill a missing month with guesses. It drafts, says what is missing and stops"
      ],
      [
       "First Run",
@@ -2167,7 +2209,7 @@
     "type": "check",
     "id": "w1s6g-checkpoint",
     "title": "Turn in your checkpoint",
-    "detail": "Upload a screenshot of the note on your Owner Desk before the next live build on Wed, Dec 9, 2026 at 12:00 PM MT. The signed seat card comes in through the form.",
+    "detail": "Upload a screenshot of the Finance Analyst's first Owner Note before the next live build on Wed, Dec 9, 2026 at 12:00 PM MT / 1:00 PM CT. The signed seat card comes in through the form.",
     "role": "Owner",
     "optional": false,
     "click": [],
@@ -2215,7 +2257,7 @@
      ],
      [
       "Produces",
-      "Last month's numbers at the top of the Owner Desk, with the date: the headline, what moved more than 2 points, anything new that needs a home and one decision. The monthly report and the updated team file are saved in AI Office / Map Your Spend"
+      "Last month's numbers in a dated Owner Note saved in AI Office / Map Your Spend / reports, and the same note as a Gmail draft to the owner: the headline, what moved more than 2 points, anything new that needs a home and one decision. The monthly report and the updated team file are saved in AI Office / Map Your Spend"
      ],
      [
       "Took Over",
@@ -2223,7 +2265,7 @@
      ],
      [
       "Can't Do",
-      "Change the books, or fill a missing month with guesses. It says what is missing and stops"
+      "Send an email, change the books, or fill a missing month with guesses. It drafts, says what is missing and stops"
      ],
      [
       "First Run",

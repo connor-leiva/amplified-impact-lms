@@ -31,6 +31,7 @@ import { AI_IMPLEMENTER_V1, planAiImplementerV1 } from '@ai/core/seed/ai-impleme
 import { DECEMBER_RUN_V1, planDecemberRunV1 } from '@ai/core/seed/december-run-v1';
 import { DECEMBER_SELLING_V1, planDecemberSellingV1 } from '@ai/core/seed/december-selling-v1';
 import { PROGRAM_V1, planProgramV1 } from '@ai/core/seed/program-v1';
+import { OWNER_NOTE_V1, planOwnerNoteV1 } from '@ai/core/seed/owner-note-v1';
 import { sellingEnvOf } from '@ai/core/cohort-selling';
 import { readOfferConfig } from '../billing/config';
 import { audit } from '../console/audit';
@@ -145,6 +146,12 @@ export const DATA_MIGRATIONS: readonly DataMigration[] = [
     describe:
       'R-5 Phase 6: December’s shared course words copied onto the program record, which Course Settings edits from now on; December’s row keeps them, and nothing any cohort reads moves (D-265)',
     plan: planProgramV1,
+  },
+  {
+    id: OWNER_NOTE_V1,
+    describe:
+      'Week 1: the Finance Analyst saves an Owner Note and a Gmail draft, where the seeded words are still in place (Connor, Nov 30, 2026)',
+    plan: planOwnerNoteV1,
   },
 ];
 
