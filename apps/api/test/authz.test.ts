@@ -1658,7 +1658,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // export, and Cohort › Submissions' intake). 117 with R-5 Phase 8's two (D-269: Revenue › Summary, and the sidebar's
     // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
     // 120 with a learner's team role, changed by staff from the person page.
-    expect(EXECUTED.unauthenticated).toBe(120);
+    // 121 with the session calendar's Zoom URLs.
+    expect(EXECUTED.unauthenticated).toBe(121);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1692,7 +1693,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // group's tab, its two writes and its export, and Cohort › Submissions' intake), probed unauthenticated. And + 2 for
     // R-5 Phase 8's (D-269: Revenue › Summary and the sidebar's "N failed"), probed unauthenticated. And + 1 for R-5
     // Phase 9's Overview read (D-270), probed unauthenticated. And + 1 for the cohort observer addresses (D-271), probed
-    // unauthenticated. And + 1 for a learner's team role, probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1);
+    // unauthenticated. And + 1 for a learner's team role, probed unauthenticated. And + 1 for the session
+    // calendar's Zoom URLs, probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1);
   });
 });
