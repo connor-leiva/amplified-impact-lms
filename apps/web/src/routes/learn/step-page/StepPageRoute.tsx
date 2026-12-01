@@ -109,6 +109,14 @@ function LiveStepPage({ vm, kit, title, local, turnIn, seatCard, intakeFiles, re
   const [cues, setCues] = useState<SpCue[]>([]);
   const [viewing, setViewing] = useState(false);
   const writes = !local && !vm.mark.disabled && !!vm.mark.stepId;
+  // A path switch is a different block. Drop the previous transcript before the new VTT arrives,
+  // or the panel keeps reading the other path.
+  const cueKey = `${videoKey}\0${captions ?? ''}`;
+  const [cueFor, setCueFor] = useState(cueKey);
+  if (cueFor !== cueKey) {
+    setCueFor(cueKey);
+    setCues([]);
+  }
 
   // The transcript, for the follow-along panel (the <track> keeps the captions).
   useEffect(() => {
@@ -123,7 +131,7 @@ function LiveStepPage({ vm, kit, title, local, turnIn, seatCard, intakeFiles, re
     return () => {
       stop = true;
     };
-  }, [captions]);
+  }, [captions, videoKey]);
 
   // The course video: HlsEngine on the page's <video>, resume, and the watched spans (D-191), as VideoView.
   const saved = (vm.videoProgress ?? []).find((p) => p.videoId === videoKey) ?? null;

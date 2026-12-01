@@ -11,7 +11,7 @@
 import './frame.css';
 import './lms.tokens.css';
 import './lms.css';
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Menu } from '../../../components/r2/Menu';
@@ -19,6 +19,7 @@ import type { MenuEntry, MenuGroup } from '../../../components/r2/Menu';
 import { useToaster } from '../../../components/primitives/Toaster';
 import { useJoin } from '../../../data/join';
 import { saveIcs } from '../ics';
+import { useSessionZooms, withSessionZooms } from '../session-zooms';
 import { LABELS, icsEvents } from '../learn.vm';
 import { learnSchedule, LEARN_ROOT } from '../routes';
 import { AppShell } from './AppShell';
@@ -72,8 +73,11 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
   const { toast } = useToaster();
   const [account, setAccount] = useState(false);
   const anchor = useAnchor(account);
+  const zooms = useSessionZooms();
+  const sessions = useMemo(() => withSessionZooms(input.sessions, zooms), [input.sessions, zooms]);
   const shell = shellProps({
     ...input,
+    sessions,
     logos: LOGOS,
     account: { open: account, onClick: () => setAccount((o) => !o) },
     saveIcs: (s) => saveIcs(icsEvents([s]), input.now),

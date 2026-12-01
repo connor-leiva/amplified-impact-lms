@@ -95,6 +95,7 @@ function weekRow(
   me: Learner | null,
   heroId: string | null,
   now: number,
+  saveIcs: (s: CourseSession) => void,
 ): ScheduleWeekRow {
   const anchor = own.find((s) => typeOf(s) === 'live_build') ?? own[0];
   const due = r?.module?.dueAt;
@@ -104,17 +105,28 @@ function weekRow(
       ? [SCHEDULE_V3.due, dateTile(due).dd]
       : [it.tile.dw, it.tile.dd];
   const sessions: ScheduleSession[] = own.length
-    ? own.map((s) => ({
-        icon: s.kind === 'build' ? 'radio' : 'users',
-        title: s.title?.trim() || SCHEDULE.type[typeOf(s)],
-        // D-273: every session has a start, so every line carries the clock. The hero used to be the only
-        // live build with a time, and office hours kept the day, which hid Wednesday builds after the next
-        // one and every Thursday office hour.
-        when: fmt.when(s.start),
-        id: s.id,
-        state: lineState(s, now),
-        replayHref: r?.href ?? learnWeek(s.week),
-      }))
+    ? own.map((s) => {
+        const state = lineState(s, now);
+        // The hero used to be the only session with Zoom, the join line and Add to calendar. Every
+        // scheduled session gets that same treatment while it can still be joined: office hours and
+        // goal-planning as well as live builds. A past session keeps its replay or ended line.
+        const waiting = state === 'wait';
+        const open = state === 'join' || state === 'live';
+        return {
+          icon: s.kind === 'build' ? 'radio' : 'users',
+          title: s.title?.trim() || SCHEDULE.type[typeOf(s)],
+          // D-273: every session has a start, so every line carries the clock. The hero used to be the only
+          // live build with a time, and office hours kept the day, which hid Wednesday builds after the next
+          // one and every Thursday office hour.
+          when: fmt.when(s.start),
+          id: s.id,
+          state,
+          replayHref: r?.href ?? learnWeek(s.week),
+          ...(waiting || open ? { where: LABELS.zoom } : {}),
+          ...(waiting ? { joinNote: `Join opens ${JOIN_BEFORE_MIN} minutes before.`, calendar: calendarOf(s, () => saveIcs(s)) } : {}),
+          ...(open ? { joinHref: learnJoin(s.id) } : {}),
+        };
+      })
     : it.lines.map((l) => ({ icon: l.key === 'due' ? 'clock' : 'users', title: l.text }));
   const locked = r?.state === 'locked';
   const deployed = !!r && !locked && !!progressOnModule(me, r.moduleId)?.deployedAt;
@@ -170,6 +182,7 @@ export function scheduleProps(x: ScheduleInput): (ScheduleProps & { next: Schedu
               x.me,
               heroId,
               x.now,
+              x.saveIcs,
             ),
       ),
     })),

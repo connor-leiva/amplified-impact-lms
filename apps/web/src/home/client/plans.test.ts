@@ -77,10 +77,17 @@ describe('Four ways in, live', () => {
   });
 
   it('leaves the button, and hides the seats, when the API can’t be reached: the live page’s link stands', async () => {
-    await start({}, false);
-    expect(insiders().hasAttribute('data-state')).toBe(false);
-    expect($('[data-seats]').hidden).toBe(true);
-    expect($('[data-plans]').dataset.founding).toBe('open');
+    // Founding follows the deadline written on the page when the API never answers. Pin the clock
+    // before that deadline so the assertion does not flip on November 30.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-15T12:00:00Z'));
+    try {
+      await start({}, false);
+      expect(insiders().hasAttribute('data-state')).toBe(false);
+      expect($('[data-seats]').hidden).toBe(true);
+      expect($('[data-plans]').dataset.founding).toBe('open');
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('after founding closes: the API’s word switches the Accelerator to its next-cohort price', async () => {

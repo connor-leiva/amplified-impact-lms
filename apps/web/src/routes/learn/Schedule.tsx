@@ -14,6 +14,7 @@ import { useLearn } from './data';
 import { saveIcs } from './ics';
 import { LABELS, icsEvents, weekRows } from './learn.vm';
 import { learnHome } from './routes';
+import { withSessionZooms, useSessionZooms } from './session-zooms';
 import { scheduleVM, viewOf } from './Schedule.vm';
 import type { AgendaGroupVM, GroupVM, HeroVM, MonthVM, ScheduleVM, WeekItemVM } from './Schedule.vm';
 import type { DateTileVM } from './learn.vm';
@@ -411,6 +412,7 @@ export function Body({ vm, now }: { vm: ScheduleVM; now: number }) {
 
 export function Component() {
   const { course, db, viewer, now } = useLearn();
+  const zooms = useSessionZooms();
   const [params] = useSearchParams();
   const me = learnerOf(db, viewer.actor.kind === 'learner' ? viewer.actor.userId : null);
   const payload = course.kind === 'ready' ? course.payload : null;
@@ -419,11 +421,12 @@ export function Component() {
   if (!payload) return <Navigate to={learnHome()} replace />;
   // R-5 Phase 4 (D-261): the viewer's own cohort.
   const cohort = me ? db.cohorts.find((c) => c.id === me.cohortId) : undefined;
-  const vm = scheduleVM(payload, rows, cohort, viewOf(params.get('view')), now);
+  const sessions = withSessionZooms(payload.sessions, zooms);
+  const vm = scheduleVM({ ...payload, sessions }, rows, cohort, viewOf(params.get('view')), now);
   // D-227: the v3 Schedule, for a learner v3 draws for, when nothing on it needs a piece the mockup doesn't draw
   // (`v3ScheduleDraws`); otherwise, and for the Calendar view, today's page whole.
   if (v3For(viewer, me)) {
-    const v3 = scheduleProps({ vm, rows, sessions: payload.sessions, me, now, saveIcs: (s) => saveIcs(icsEvents([s]), now) });
+    const v3 = scheduleProps({ vm, rows, sessions, me, now, saveIcs: (s) => saveIcs(icsEvents([s]), now) });
     if (v3) return <SchedulePage schedule={v3} now={() => now} />;
   }
   return <Body vm={vm} now={now} />;

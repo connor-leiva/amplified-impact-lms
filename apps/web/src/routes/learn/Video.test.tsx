@@ -98,6 +98,44 @@ describe('chapters, transcript and watched time (D-191)', () => {
     expect(screen.getByRole('button', { name: /Welcome/ })).toHaveAttribute('aria-current', 'true');
   });
 
+  it('follows the active path: a new block replaces the transcript, the poster and the accessible name', async () => {
+    const claude: VideoBlock = {
+      ...CHAPTERED,
+      id: 'w1-01a',
+      title: 'Run Map Your Spend (Claude)',
+      poster: { upload: 'uploads/2026/12/aaaaaaaa-bbbb-4ccc-8ddd-0000000000a1.jpg', name: 'a.jpg', size: 10, type: 'image/jpeg' },
+      transcript: { upload: 'uploads/2026/12/aaaaaaaa-bbbb-4ccc-8ddd-0000000000aa.vtt', name: 'a.vtt', size: 20, type: 'text/vtt' },
+    };
+    const chatgpt: VideoBlock = {
+      ...CHAPTERED,
+      id: 'w1-01b',
+      title: 'Run Map Your Spend (ChatGPT)',
+      poster: { upload: 'uploads/2026/12/aaaaaaaa-bbbb-4ccc-8ddd-0000000000b1.jpg', name: 'b.jpg', size: 10, type: 'image/jpeg' },
+      transcript: { upload: 'uploads/2026/12/aaaaaaaa-bbbb-4ccc-8ddd-0000000000bb.vtt', name: 'b.vtt', size: 20, type: 'text/vtt' },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        text: async () =>
+          url.includes('0000000000bb')
+            ? 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nThis video is the ChatGPT path.\n'
+            : 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nThis video is the Claude path.\n',
+      })),
+    );
+    const { container, rerender } = render(<VideoView block={claude} />);
+    expect(container.querySelector('video')).toHaveAccessibleName('Run Map Your Spend (Claude)');
+    expect(container.querySelector('img')?.getAttribute('src')).toContain('0000000000a1');
+    fireEvent.click(screen.getByRole('button', { name: 'Show transcript' }));
+    await waitFor(() => expect(screen.getByText(/Claude path/)).toBeInTheDocument());
+    rerender(<VideoView block={chatgpt} />);
+    expect(container.querySelector('video')).toHaveAccessibleName('Run Map Your Spend (ChatGPT)');
+    expect(container.querySelector('img')?.getAttribute('src')).toContain('0000000000b1');
+    expect(screen.queryByText(/Claude path/)).toBeNull();
+    await waitFor(() => expect(screen.getByText(/ChatGPT path/)).toBeInTheDocument());
+    vi.unstubAllGlobals();
+  });
+
   it('opens the transcript, traps focus, and closes on Escape', async () => {
     const vtt = 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nWelcome in.\n';
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => vtt })));

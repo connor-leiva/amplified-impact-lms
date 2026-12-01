@@ -11,6 +11,7 @@
 //              calendarAllHref downloads every session as one calendar file: a plain button, no menu.
 //   now        () => ms, defaults to Date.now (tests pin the clock)
 // D-225: `handoff/lms-v3/src/SchedulePage.jsx`, converted to TSX and nothing else.
+import './schedule-join.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { IconSprite, Icon } from './Icons';
@@ -100,7 +101,23 @@ function WeekRow({ r }: { r: ScheduleWeekRow }) {
         {r.outcome && <p className="sc-d">{r.outcome}</p>}
         {r.sessions && (
           <ul className="sc-sess">
-            {r.sessions.map((s) => <li key={s.title}><Icon name={s.icon} /><span>{s.title}</span><SessionWhen s={s} /></li>)}
+            {r.sessions.map((s) => {
+              const join = !!(s.where || s.joinNote || s.joinHref || s.calendar?.length);
+              if (!join) return <li key={s.title}><Icon name={s.icon} /><span>{s.title}</span><SessionWhen s={s} /></li>;
+              return (
+                <li key={s.id ?? s.title} className="sc-join">
+                  <Icon name={s.icon} /><span>{s.title}</span><SessionWhen s={s} />
+                  {s.where ? <span className="sc-where">{s.where}</span> : null}
+                  {s.joinNote ? <span className="sc-join-note">{s.joinNote}</span> : null}
+                  {s.joinHref ? (
+                    <a className="wk-btn wk-btn-accent wk-btn-sm" href={s.joinHref} onClick={stop(s.joinHref)}>
+                      <Icon name="video" size={14} /><RollLabel>{`Join on ${s.where ?? 'Zoom'}`}</RollLabel>
+                    </a>
+                  ) : null}
+                  {s.calendar?.length ? <CalMenu label="Add to calendar" items={s.calendar} variant="wk-btn-ghost wk-btn-sm" /> : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

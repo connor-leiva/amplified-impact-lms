@@ -109,6 +109,14 @@ export interface ScheduleSession {
   id?: string;
   state?: SessionState;
   replayHref?: string;
+  /** "Zoom", on a session that can still be joined. */
+  where?: string;
+  /** "Join opens 15 minutes before." while the window is shut. */
+  joinNote?: string;
+  /** The join route, once the window is open or the session is live. */
+  joinHref?: string;
+  /** Add to calendar, the same menu a live build's hero uses while it is waiting. */
+  calendar?: CalItem[];
 }
 
 export interface ScheduleWeekRow {

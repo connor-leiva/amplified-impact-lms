@@ -13,15 +13,21 @@ export interface CalLinkEvent {
   title: string;
   start: number;
   end: number;
-  /** The event's details. The learner portal v2 sends none: no join link ever goes in a calendar. */
+  /** Details, when `details` is not set. Older callers pass the join URL here. */
   url?: string;
+  /** Google `details` and Outlook `body`: the Zoom URL and the week page. */
+  details?: string;
+  /** Google and Outlook `location`: the Zoom join URL. */
+  location?: string;
 }
 
 /** The event as a Google Calendar template link and an Outlook compose link, each opened in a new tab. */
 export function calLinks(event: CalLinkEvent): { google: string; outlook: string } {
-  const url = event.url ?? '';
+  const details = event.details ?? event.url ?? '';
+  const location = event.location ?? '';
+  const loc = location ? `&location=${encodeURIComponent(location)}` : '';
   return {
-    google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${gcalStamp(event.start)}/${gcalStamp(event.end)}&details=${encodeURIComponent(url)}`,
-    outlook: `https://outlook.live.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(event.title)}&startdt=${new Date(event.start).toISOString()}&enddt=${new Date(event.end).toISOString()}&body=${encodeURIComponent(url)}`,
+    google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${gcalStamp(event.start)}/${gcalStamp(event.end)}&details=${encodeURIComponent(details)}${loc}`,
+    outlook: `https://outlook.live.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(event.title)}&startdt=${new Date(event.start).toISOString()}&enddt=${new Date(event.end).toISOString()}&body=${encodeURIComponent(details)}${loc}`,
   };
 }

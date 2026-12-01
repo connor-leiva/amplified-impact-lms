@@ -131,7 +131,10 @@ describe('the learner Schedule’s file (/calendar/schedule.ics, D-180)', () => 
     const starts = all.map((e) => e['DTSTART;TZID=America/Chicago']!);
     expect([...starts].sort()).toEqual(starts);
     const both = [...events(buildsIcs(deployed, (s) => INSTRUCTOR.get(s.moduleId!))), ...events(officeHoursIcs(deployed))];
-    expect([...all].sort((a, b) => a.UID!.localeCompare(b.UID!))).toEqual([...both].sort((a, b) => a.UID!.localeCompare(b.UID!)));
+    expect(all.map((e) => e.UID).sort()).toEqual(both.map((e) => e.UID).sort());
+    expect(all.map((e) => e['DTSTART;TZID=America/Chicago'])).toEqual(
+      [...both].sort((a, b) => a['DTSTART;TZID=America/Chicago']!.localeCompare(b['DTSTART;TZID=America/Chicago']!)).map((e) => e['DTSTART;TZID=America/Chicago']),
+    );
     expect(starts).toContain('20261211T130000');
     expect(starts).toContain('20261218T130000');
   });
@@ -144,10 +147,27 @@ describe('the learner Schedule’s file (/calendar/schedule.ics, D-180)', () => 
     expect(new Set(events(officeHoursIcs(deployed)).map((e) => e.UID)).size).toBe(10);
   });
 
-  it('skips the holidays and carries no join link', () => {
-    const ics = scheduleIcs(deployed);
-    expect(ics).not.toMatch(/2026122[34]|2026123[01]/);
-    expect(ics).not.toMatch(/zoom|meet\.google|TBA|https?:\/\//i);
+  it('skips the holidays', () => {
+    expect(scheduleIcs(deployed)).not.toMatch(/2026122[34]|2026123[01]/);
+  });
+
+  it('puts a stored Zoom URL in LOCATION, URL and the description, and the week page, and invents none', () => {
+    const plain = events(scheduleIcs(deployed));
+    expect(plain.every((e) => e.LOCATION === undefined && e.URL === undefined)).toBe(true);
+    expect(plain.every((e) => e.DESCRIPTION?.includes('Week page: https://learn.amplifiedimpact.io/learn/week/'))).toBe(true);
+    expect(scheduleIcs(deployed)).not.toMatch(/zoom\.us/i);
+    const zoomed = deployed.map((s) => (s.id === 'dec26-s1' || s.id === 'dec26-oh1' ? { ...s, zoom: 'https://zoom.us/j/123' } : s));
+    const ev = events(scheduleIcs(zoomed, (s) => INSTRUCTOR.get(s.moduleId!)));
+    const build = ev.find((e) => e.UID === 'accelerator-build-week1-dec26@amplifiedimpact.io')!;
+    expect(build.LOCATION).toBe('https://zoom.us/j/123');
+    expect(build.URL).toBe('https://zoom.us/j/123');
+    expect(build.DESCRIPTION).toContain('https://zoom.us/j/123');
+    expect(build.DESCRIPTION).toContain('Week page: https://learn.amplifiedimpact.io/learn/week/1');
+    const office = ev.find((e) => e['DTSTART;TZID=America/Chicago'] === '20261203T130000')!;
+    expect(office.LOCATION).toBe('https://zoom.us/j/123');
+    expect(office.DESCRIPTION).toContain('Week page: https://learn.amplifiedimpact.io/learn/week/1');
+    const untouched = ev.find((e) => e.UID === 'accelerator-build-week2-dec26@amplifiedimpact.io')!;
+    expect(untouched.LOCATION).toBeUndefined();
   });
 });
 

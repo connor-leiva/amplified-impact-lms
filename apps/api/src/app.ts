@@ -110,6 +110,7 @@ import type { ConsoleDeps } from './console/routes';
 import { masqueradeWriteBlock } from './auth/masquerade';
 import { registerBillingRoutes } from './routes/billing';
 import { registerCourseRoute } from './routes/course';
+import { registerSessionCalendarRoute } from './routes/session-calendar';
 import { registerCohortFactsRoute } from './routes/cohort-facts';
 import { stripeFactsReader } from './lib/cohort-facts';
 import { registerIntakeRoute } from './routes/intake';
@@ -701,6 +702,7 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerBillingRoutes(app, { stripe: offerStripe, config: offerConfig });
     // The AI Accelerator's pages (D-110): signed in, and only for a plan that opens the course.
     registerCourseRoute(app);
+    registerSessionCalendarRoute(app);
     // R-5 Phase 3 (D-255): what the Cohort page needs beyond the snapshot. Staff with the `cohorts` permission.
     // R-5 Phase 5 (D-262): what Stripe says about a cohort's keys and links, read only, beside its facts.
     registerCohortFactsRoute(app, cohortStripeFacts);

@@ -19,12 +19,13 @@
 // the session's own title. No builds or office hours on Dec 23, 24, 30 or 31 because the calendar
 // has none.
 //
-// NO JOIN LINK. No Zoom or Meet URL, and not "Zoom link TBA": the description says the link comes by
-// email and is in the LMS at learn.amplifiedimpact.io once staff set it.
+// The welcome page's two files still name no join URL: the description says the link comes by email
+// and is in the LMS. The learner Schedule's file (`schedule.ics`) adds the stored Zoom URL, when the
+// session has one, and a line to that session's week page. An empty URL is left empty.
 
 import { asc, eq } from 'drizzle-orm';
 import { DEFAULT_COHORT_ID, acceleratorModuleId, officeHoursSessionId } from '@ai/core/accelerator';
-import { sessionKind, sessionWeek } from '@ai/core';
+import { sessionCalendarCopy, sessionKind, sessionWeek } from '@ai/core';
 import { weekOfModuleIn } from '@ai/core/cohort-learner';
 import { SCHEDULE_ICS_PATH } from '@ai/core/schedule';
 import type { CohortWeek, Session } from '@ai/core';
@@ -48,8 +49,8 @@ export const OFFICE_HOURS_ICS_URL = `${CALENDAR_ORIGIN}${OFFICE_HOURS_ICS_PATH}`
 
 const JOIN = 'The join link comes by email and will also be in the LMS at learn.amplifiedimpact.io.';
 
-/** RFC 5545 TEXT: backslash, semicolon and comma escaped. */
-const text = (s: string): string => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+/** RFC 5545 TEXT: backslash, newline, semicolon and comma escaped. */
+const text = (s: string): string => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
 
 /** America/Chicago: CDT from the second Sunday in March, CST from the first Sunday in November. */
 const VTIMEZONE = [
@@ -95,6 +96,11 @@ interface CalEvent {
   end: number;
   summary: string;
   description: string;
+  /** The session this event was built from. Not written to the file. */
+  sessionId?: string;
+  week?: number;
+  /** Zoom join URL, when the schedule file is attaching one. */
+  location?: string;
 }
 
 function calendar(name: string, events: readonly CalEvent[]): string {
@@ -114,6 +120,7 @@ function calendar(name: string, events: readonly CalEvent[]): string {
       `DTSTART;TZID=${TZID}:${chicagoStamp(e.start)}`,
       `DTEND;TZID=${TZID}:${chicagoStamp(e.end)}`,
       `SUMMARY:${text(e.summary)}`,
+      ...(e.location ? [`LOCATION:${text(e.location)}`, `URL:${text(e.location)}`] : []),
       `DESCRIPTION:${text(e.description)}`,
       'END:VEVENT',
     ]),
@@ -139,6 +146,8 @@ function buildEvents(sessions: readonly Session[], instructorOf: (s: Session) =>
       const who = instructorOf(s);
       return {
         uid: `accelerator-build-week${sessionWeek(s)}-dec26`,
+        sessionId: s.id,
+        week: sessionWeek(s),
         start: s.start,
         end: endOf(s),
         summary: `Amplified AI Accelerator Live Build, Week ${sessionWeek(s)}: ${s.title.replace(/ Live Build$/, '')}`,
@@ -178,7 +187,7 @@ function officeHourEvents(sessions: readonly Session[]): CalEvent[] {
         : goal === 1
           ? `Our second goal planning session, ${s.mins} minutes. Owners' agents are invited. This week's office hours are a short segment of this call. ${JOIN}`
           : `${s.mins} minutes of office hours. Bring a real file and get help. ${JOIN}`;
-    return { uid: officeHoursUid(s), start: s.start, end: endOf(s), summary, description };
+    return { uid: officeHoursUid(s), sessionId: s.id, week: sessionWeek(s), start: s.start, end: endOf(s), summary, description };
   });
 }
 
@@ -200,10 +209,27 @@ export function officeHoursIcs(sessions: readonly Session[]): string {
  * two files above, exactly as they write it (the same UID, summary and description), in date order. A
  * calendar that already holds the welcome page's files updates those events instead of adding them twice.
  */
+/**
+ * The learner Schedule's file adds the Zoom join URL (location, URL and the description) and a line to the
+ * session's week page. The welcome page's two files stay as they are. An empty Zoom URL is left empty.
+ */
+function withJoin(events: readonly CalEvent[], sessions: readonly Session[]): CalEvent[] {
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  return events.map((e) => {
+    if (e.sessionId === undefined || e.week === undefined) return e;
+    const copy = sessionCalendarCopy(byId.get(e.sessionId)?.zoom, e.week);
+    return {
+      ...e,
+      ...(copy.location ? { location: copy.location } : {}),
+      description: `${e.description}\n${copy.details}`,
+    };
+  });
+}
+
 export function scheduleIcs(sessions: readonly Session[], instructorOf: (s: Session) => string | undefined = () => undefined): string {
   return calendar(
     'Amplified AI Accelerator Schedule',
-    [...buildEvents(sessions, instructorOf), ...officeHourEvents(sessions)].sort((a, b) => a.start - b.start),
+    withJoin([...buildEvents(sessions, instructorOf), ...officeHourEvents(sessions)].sort((a, b) => a.start - b.start), sessions),
   );
 }
 
@@ -221,6 +247,7 @@ async function readCalendar(cohortId: string): Promise<{ sessions: Session[]; in
         mins: sessionsTable.mins,
         kind: sessionsTable.kind,
         moduleId: sessionsTable.moduleId,
+        zoom: sessionsTable.zoom,
       })
       .from(sessionsTable)
       .where(eq(sessionsTable.cohortId, cohortId))
@@ -235,7 +262,7 @@ async function readCalendar(cohortId: string): Promise<{ sessions: Session[]; in
       title: r.title,
       start: r.start,
       mins: r.mins,
-      zoom: '',
+      zoom: r.zoom,
       live: false,
       attended: null,
       replay: null,
@@ -273,28 +300,31 @@ export async function cohortScheduleIcs(cohortId: string): Promise<string | null
  */
 export async function cohortCalendarFiles(cohortId: string): Promise<{ builds: string; officeHours: string; schedule: string } | null> {
   if (cohortId === DEFAULT_COHORT_ID) return calendarFiles();
-  const events = await cohortEvents(cohortId);
-  if (!events) return null;
+  const found = await cohortEvents(cohortId);
+  if (!found) return null;
+  const { events, sessions } = found;
   const byStart = (a: CalEvent, b: CalEvent) => a.start - b.start;
   return {
     builds: calendar('Amplified AI Accelerator Live Builds', events.filter((e) => e.uid.startsWith('accelerator-build-')).sort(byStart)),
     officeHours: calendar('Amplified Impact Office Hours', events.filter((e) => !e.uid.startsWith('accelerator-build-')).sort(byStart)),
-    schedule: calendar('Amplified AI Accelerator Schedule', [...events].sort(byStart)),
+    schedule: calendar('Amplified AI Accelerator Schedule', withJoin([...events].sort(byStart), sessions)),
   };
 }
 
 /** Another cohort's events, each named for its session; null for a cohort the database does not hold. */
-async function cohortEvents(cohortId: string): Promise<CalEvent[] | null> {
+async function cohortEvents(cohortId: string): Promise<{ events: CalEvent[]; sessions: Session[] } | null> {
   const [cohort] = await getDb().select({ id: cohortsTable.id, run: cohortsTable.run }).from(cohortsTable).where(eq(cohortsTable.id, cohortId)).limit(1);
   if (!cohort) return null;
   const run = (cohort.run ?? undefined) as CohortWeek[] | undefined;
   const { sessions, instructor } = await readCalendar(cohortId);
-  return sessions.map((s): CalEvent => {
+  const events = sessions.map((s): CalEvent => {
     const week = (s.moduleId ? weekOfModuleIn({ ...(run ? { run } : {}) }, s.moduleId) : null) ?? sessionWeek(s);
     if (typeOf(s) === 'live_build') {
       const who = s.moduleId ? instructor.get(s.moduleId) : undefined;
       return {
         uid: `accelerator-build-${s.id}`,
+        sessionId: s.id,
+        week,
         start: s.start,
         end: endOf(s),
         summary: `Amplified AI Accelerator Live Build, Week ${week}: ${s.title.replace(/ (· )?Live [Bb]uild$/, '')}`,
@@ -304,11 +334,22 @@ async function cohortEvents(cohortId: string): Promise<CalEvent[] | null> {
     if (typeOf(s) === 'office_hours')
       return {
         uid: `office-hours-${s.id}`,
+        sessionId: s.id,
+        week,
         start: s.start,
         end: endOf(s),
         summary: 'Amplified Impact Office Hours',
         description: `${s.mins} minutes of office hours. Bring a real file and get help. ${JOIN}`,
       };
-    return { uid: `session-${s.id}`, start: s.start, end: endOf(s), summary: s.title, description: `${s.mins} minutes. ${JOIN}` };
+    return {
+      uid: `session-${s.id}`,
+      sessionId: s.id,
+      week,
+      start: s.start,
+      end: endOf(s),
+      summary: s.title,
+      description: `${s.mins} minutes. ${JOIN}`,
+    };
   });
+  return { events, sessions };
 }

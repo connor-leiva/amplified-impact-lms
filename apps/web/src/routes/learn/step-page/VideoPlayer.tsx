@@ -111,11 +111,11 @@ export function VideoPlayer({ video, labels, videoRef, tick, started, buffering,
     <section id="watch" className="aim-rise" style={{ '--i': 2 } as MotionStyle} aria-labelledby="watch-h">
       <h2 className="sec-h" id="watch-h">{sectionTitle} <small>{video.sectionLength}</small></h2>
       <div className={'vframe' + (started ? ' started' : '') + (buffering ? ' buffering' : '')} id="vframe">
-        <video ref={videoRef} id="video" controls playsInline preload="metadata" poster={video.poster} aria-label={video.ariaLabel ?? 'Orientation video'}>
+        <video key={video.id || video.src || video.captions} ref={videoRef} id="video" controls playsInline preload="metadata" poster={video.poster} aria-label={video.ariaLabel || video.title || 'Video'}>
           {video.src && <source src={video.src} type={video.type} />}
-          {video.captions && <track kind="captions" srcLang="en" label="English" src={video.captions} />}
+          {video.captions && <track key={video.captions} kind="captions" srcLang="en" label="English" src={video.captions} />}
         </video>
-        <img className="vposter" src={video.poster} alt="" />
+        <img key={video.poster} className="vposter" src={video.poster} alt="" />
         <span className="vbuf aim-sweep" aria-hidden="true" />
         <button className="vhit" type="button" id="vplay" aria-label={`Play ${video.title}`}
           onClick={() => { onPlay(); videoRef.current?.focus(); }}>

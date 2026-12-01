@@ -64,6 +64,7 @@ describe('the Schedule (D-180)', () => {
         title: 'Map Your Spend Live Build',
         start: Date.parse('2026-12-02T19:00:00Z'),
         end: Date.parse('2026-12-02T20:30:00Z'),
+        desc: 'Week page: https://learn.amplifiedimpact.io/learn/week/1',
       },
     ]);
   });

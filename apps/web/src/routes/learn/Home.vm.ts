@@ -5,7 +5,7 @@
 // A learner whose plan has no course (Utah Life among them) gets Home without the cohort pieces: no
 // hero, no AI employees, nothing coming up and no cohort card.
 
-import { communityUrl, fmt } from '@ai/core';
+import { communityUrl, fmt, sessionCalendarCopy, sessionWeek } from '@ai/core';
 import type { Cohort, Db, IconName, IcsEvent, Learner } from '@ai/core';
 import { ACCELERATOR_SUPPORT_EMAIL } from '@ai/core/accelerator';
 import { countWord, countdown, currentWeek, firstName, inAppAnnouncement, joinableSession, monthYear, partOfDay, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
@@ -300,6 +300,19 @@ export function hireCard(r: HireRow): CardVM {
   };
 }
 
+/** One session as a calendar file: Zoom in the location when it is stored, and the week page in the description. */
+function inviteIcs(s: { id: string; n: number; title: string; start: number; mins: number; zoom: string }): IcsEvent {
+  const copy = sessionCalendarCopy(s.zoom, sessionWeek(s));
+  return {
+    id: s.id,
+    title: s.title,
+    start: s.start,
+    end: sessionEndsAt(s),
+    ...(copy.location ? { url: copy.location, link: copy.location } : {}),
+    desc: copy.details.replace(/\n/g, '\\n'),
+  };
+}
+
 /** D-183: the announcement a learner's Home shows, by the current portal's rule (`inAppAnnouncement`). */
 export function bannerVM(db: Pick<Db, 'announcements' | 'dismissed' | 'sessions'>, me: Learner | null, now: number): BannerVM | null {
   if (!me) return null;
@@ -317,7 +330,7 @@ export function bannerVM(db: Pick<Db, 'announcements' | 'dismissed' | 'sessions'
     action: !label
       ? null
       : raw.action === 'calendar' && moved
-        ? { label, kind: 'calendar', ics: [{ id: moved.id, title: moved.title, start: moved.start, end: sessionEndsAt(moved) }], name: `session-${moved.n}.ics`, toast: BANNER.updated }
+        ? { label, kind: 'calendar', ics: [inviteIcs(moved)], name: `session-${moved.n}.ics`, toast: BANNER.updated }
         : { label, kind: 'nav', href: learnSchedule() },
     dismiss: BANNER.dismiss,
   };
@@ -355,7 +368,7 @@ export function postVM(p: CoursePayload, cohort: Cohort | undefined, modules: re
     kicker: `${POST.wrapped} ${fmt.date(cohort.end)}`,
     title: POST.title,
     meta: `${POST.help} ${host} · ${POST.next} ${oh ? `${fmt.day(oh.start)} · ${fmt.time(oh.start)}` : POST.tba}`,
-    ics: oh ? [{ id: oh.id, title: oh.title, start: oh.start, end: sessionEndsAt(oh) }] : null,
+    ics: oh ? icsEvents([oh]) : null,
     icsName: 'office-hours.ics',
     addLabel: POST.addOfficeHours,
     rewatch: { label: POST.rewatch, href: rewatchHref(p, rows, now) },
