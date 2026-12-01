@@ -129,6 +129,7 @@ export const REFUSALS = [
   'staff_stale',
   'staff_invalid',
   'comp_refused',
+  'learner_role_refused',
 ] as const;
 
 /** A status and a code as a failure kind. The code wins where there is one. */
@@ -169,6 +170,11 @@ export interface ConsoleApi {
   deleteNote(noteId: string, reason: string): Promise<void>;
   /** Which link went out: a reset, or a set-password link for someone with no password yet. */
   resetPassword(userId: string): Promise<{ link: 'reset' | 'set' }>;
+  /**
+   * A learner's team role (`user.role_change`, Owner and Admin). `changed` is false when they
+   * already hold it. A seat that is taken refuses with the server's sentence.
+   */
+  setLearnerRole(userId: string, role: string): Promise<{ ok: true; role: string; changed: boolean }>;
   exportUsers(filters: UserFilters): Promise<{ csv: string; filename: string }>;
   /** R-5 Phase 7 (D-268): People's counts: how each learner got in, the teams listed, the teams of one left out. */
   audiences(): Promise<PeopleAudiences>;
@@ -461,6 +467,10 @@ export function createConsoleHttp(fetchImpl: typeof fetch = (...a) => fetch(...a
       const out = await json<{ link: 'reset' | 'set' }>(await request(fetchImpl, `/api/console/users/${encodeURIComponent(userId)}/password-reset`, JSON_POST({})));
       return { link: out.link };
     },
+    setLearnerRole: async (userId, role) =>
+      json<{ ok: true; role: string; changed: boolean }>(
+        await request(fetchImpl, `/api/console/users/${encodeURIComponent(userId)}/role`, JSON_POST({ role })),
+      ),
     exportUsers: async (f) => {
       const res = await request(fetchImpl, '/api/console/users/export', {
         method: 'POST',

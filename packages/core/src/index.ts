@@ -15,6 +15,7 @@ export * from './cards';
 export * from './files';
 export * from './tiers';
 export * from './seats';
+export * from './learner-role';
 export * from './seed';
 export * from './can';
 export * from './scope';
