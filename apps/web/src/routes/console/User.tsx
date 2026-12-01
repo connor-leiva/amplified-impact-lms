@@ -1,29 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { adminStamp } from '@ai/core';
-import type { StaffNote } from '@ai/core';
+import { TEAM_SEAT_ROLES, adminStamp } from '@ai/core';
+import type { StaffNote, TeamSeatRole } from '@ai/core';
 import { Button } from '../../components/r2/Button';
 import { Card } from '../../components/r2/Card';
 import { Empty } from '../../components/r2/Empty';
 import { Menu } from '../../components/r2/Menu';
-import { Confirm } from '../../components/r2/Modal';
+import { Confirm, Modal, modalStyles } from '../../components/r2/Modal';
 import { useToaster } from '../../components/primitives/Toaster';
 import { Page } from '../../components/r2/Page';
 import { Status } from '../../components/r2/Status';
 import { Table } from '../../components/r2/Table';
 import type { Column } from '../../components/r2/Table';
-import { Facts, KV, Note, PageHead, Pill, Tabs, Timeline, k } from '../../components/r2/kit';
+import { Facts, KV, Note, PageHead, Pill, Sel, Tabs, Timeline, k } from '../../components/r2/kit';
 import { Icon } from '../../components/Icon';
 import { useViewportWidth } from '../../shell/hooks';
 import { useAdminChrome, useRecordCrumb } from '../../shell/admin/chrome';
+import { ConsoleError } from '../../data/console';
 import { Denied, NotFound } from './Denied';
 import { LoadError } from './LoadError';
 import { useConsoleGate } from './useConsoleGate';
 import { useConsoleRecord } from './useConsoleData';
 import { useMasqueradeEntry } from './useMasqueradeEntry';
 import { UserEmailsTab } from './RecordTabs';
-import { REVIEW_SKILL_ROWS, USER_COPY as C, USER_TABS, canReset, userVM } from './users.vm';
+import { REVIEW_SKILL_ROWS, USER_COPY as C, USER_TABS, canReset, roleChangeOffer, userVM } from './users.vm';
 import type { UserTab, UserVM } from './users.vm';
 import { NONE } from './workspaces.vm';
 
@@ -87,6 +88,11 @@ export function Component() {
   const [tab, setTab] = useState<UserTab>('orders');
   const [notes, setNotes] = useState<StaffNote[]>([]);
   const [confirm, setConfirm] = useState(false);
+  const [roleDialog, setRoleDialog] = useState<
+    | { step: 'form'; role: TeamSeatRole | ''; error: string | null }
+    | { step: 'confirm'; role: TeamSeatRole; busy: boolean; error: string | null }
+    | null
+  >(null);
   const entry = useMasqueradeEntry(gate.kind === 'ready' ? gate.me : null);
   useRecordCrumb(vm?.title ?? null);
 
@@ -126,7 +132,21 @@ export function Component() {
 
   const user = rec.data.user;
   const mayReset = canReset(gate.me.role, user);
+  const roleOffer = roleChangeOffer({ caps: gate.me.caps, kind: user.kind, role: user.role, teamId: user.teamId });
   const mq = entry.state(user.kind);
+  const saveRole = () => {
+    if (roleDialog?.step !== 'confirm') return;
+    const next = roleDialog.role;
+    setRoleDialog({ step: 'confirm', role: next, busy: true, error: null });
+    gate.api.setLearnerRole(user.id, next).then(
+      () => {
+        toast(C.roleChange.toast(user.name, next));
+        setRoleDialog(null);
+        rec.retry();
+      },
+      (e: unknown) => setRoleDialog({ step: 'confirm', role: next, busy: false, error: e instanceof ConsoleError ? e.message : C.roleChange.failed }),
+    );
+  };
   const send = () => {
     gate.api.resetPassword(user.id).then(
       ({ link }) => toast(link === 'set' ? C.reset.setSent : C.reset.sent),
@@ -183,6 +203,17 @@ export function Component() {
             <Menu
               label={C.more}
               items={[
+                ...(roleOffer.show
+                  ? [
+                      {
+                        label: C.roleChange.item,
+                        locked: roleOffer.locked === C.roleChange.noCap,
+                        title: roleOffer.locked === C.roleChange.noCap ? roleOffer.locked : undefined,
+                        unavailable: roleOffer.locked !== null && roleOffer.locked !== C.roleChange.noCap ? roleOffer.locked : undefined,
+                        onSelect: () => setRoleDialog({ step: 'form', role: roleOffer.current ?? '', error: null }),
+                      },
+                    ]
+                  : []),
                 { label: C.reset.item, locked: !mayReset, onSelect: () => setConfirm(true) },
                 { label: C.changeEmail, locked: true, onSelect: () => {} },
               ]}
@@ -304,6 +335,65 @@ export function Component() {
         </div>
       </div>
       {entry.dialog}
+      {roleDialog?.step === 'form' ? (
+        <Modal
+          title={C.roleChange.title(user.name)}
+          onClose={() => setRoleDialog(null)}
+          foot={
+            <>
+              <Button onClick={() => setRoleDialog(null)}>Cancel</Button>
+              <Button
+                kind="primary"
+                disabled={roleDialog.role === '' || roleDialog.role === roleOffer.current}
+                onClick={() => {
+                  const next = roleDialog.role;
+                  if (!next) return;
+                  setRoleDialog({ step: 'confirm', role: next, busy: false, error: null });
+                }}
+              >
+                {C.roleChange.continue}
+              </Button>
+            </>
+          }
+        >
+          <label className={modalStyles.lab}>
+            {C.roleChange.label}
+            <Sel
+              className={k.full}
+              value={roleDialog.role}
+              onChange={(e) => {
+                const role = e.target.value as TeamSeatRole | '';
+                setRoleDialog({ step: 'form', role, error: null });
+              }}
+            >
+              {roleDialog.role === '' ? <option value="">{C.roleChange.choose}</option> : null}
+              {TEAM_SEAT_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </Sel>
+          </label>
+          <p className={clsx(k.p, k.mu)}>{C.roleChange.hint}</p>
+          {roleDialog.error ? (
+            <p className={modalStyles.error} role="alert">
+              {roleDialog.error}
+            </p>
+          ) : null}
+        </Modal>
+      ) : null}
+      {roleDialog?.step === 'confirm' ? (
+        <Confirm
+          title={C.roleChange.confirmTitle(user.name)}
+          body={C.roleChange.confirmBody(user.role ?? C.roleChange.label, roleDialog.role)}
+          cta={C.roleChange.cta}
+          keepOpen
+          busy={roleDialog.busy}
+          error={roleDialog.error}
+          onConfirm={saveRole}
+          onClose={() => setRoleDialog(null)}
+        />
+      ) : null}
       {confirm ? (
         <Confirm
           title={C.reset.title(user.name)}

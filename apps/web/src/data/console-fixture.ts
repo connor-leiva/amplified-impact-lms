@@ -43,6 +43,7 @@ import {
   consoleCapsWith,
   flagTypedOk,
   isRunNowJob,
+  learnerRoleChange,
   permissionChangeSummary,
   roleRowOf,
   rolesMatrix,
@@ -534,6 +535,32 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
         const link = u.identity.hasPassword ? ('reset' as const) : ('set' as const);
         record('user.password_reset', { type: 'user', id: u.user.id, label: u.user.name }, { link, staff: u.user.kind === 'staff' });
         return { link };
+      }),
+    setLearnerRole: (userId, role) =>
+      settle(() => {
+        need('user.role_change');
+        const u = records.users.find((x) => x.id === userId);
+        if (!u) throw notFound();
+        const mates = records.users.filter((x) => x.teamId && x.teamId === u.teamId);
+        const seats = records.ws.find((w) => w.id === u.teamId)?.cap ?? mates.length;
+        const decision = learnerRoleChange({
+          userId,
+          kind: u.kind,
+          teamId: u.teamId,
+          ownerId: mates.find((m) => m.role === 'Team Owner' || m.role === 'Team owner')?.id ?? null,
+          members: mates.map((m) => ({ id: m.id, name: m.name, role: m.role })),
+          seats,
+          role,
+        });
+        if (!decision.ok) {
+          if (decision.status === 'invalid') throw new ConsoleError('invalid', 400, 'invalid_body', decision.error);
+          throw new ConsoleError('refused', 409, 'learner_role_refused', decision.error);
+        }
+        if (decision.changed) {
+          u.role = decision.role;
+          record('user.role_change', { type: 'user', id: u.id, label: u.name }, { role: decision.role, teamId: u.teamId });
+        }
+        return { ok: true as const, role: decision.role, changed: decision.changed };
       }),
     exportUsers: (filters) =>
       settle(() => {

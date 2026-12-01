@@ -35,6 +35,9 @@ export const CONSOLE_CAPS = {
   'users.read': ALL,
   'notes.write': ALL,
   'user.password_reset': ALL,
+  // A learner's team role, from the person page. Owner and Admin. Not on the signed-off Roles
+  // matrix, as `billing.comp` is not: that screen stays the mockup's nine rows.
+  'user.role_change': ADMIN,
   'usage.read': ALL,
   'api.read': ALL,
   'jobs.read': ALL,
@@ -111,6 +114,7 @@ export const CONSOLE_CAP_LABELS: Record<ConsoleCap, string> = {
   'users.read': 'View Users',
   'notes.write': 'Write Staff Notes',
   'user.password_reset': 'Send a Password Reset',
+  'user.role_change': 'Change a Learner’s Team Role',
   'usage.read': 'View Usage',
   'api.read': 'View API & Webhooks',
   'jobs.read': 'View Scheduled Jobs',
@@ -162,6 +166,8 @@ export const AUDIT_ACTIONS = [
   'note.create',
   'note.delete',
   'user.password_reset',
+  // A learner's team role, changed by staff from the person page.
+  'user.role_change',
   'user.export',
   // PR 3: masquerade
   'masquerade.start',
@@ -609,6 +615,8 @@ export const CONSOLE_ERRORS = {
   // (a note's deletion here; masquerade and billing reuse it in PRs 3 and 5).
   not_found: { status: 404, message: 'That record doesn’t exist.' },
   invalid_body: { status: 400, message: 'That request isn’t valid.' },
+  // A learner's team role the seat rules refuse. The route supplies the sentence (who holds the seat).
+  learner_role_refused: { status: 409, message: null },
   reason_required: { status: 422, message: 'Give a reason of 10 to 500 characters.' },
   // PR 3a (D-162, spec § 6): masquerade.
   masquerade_target_staff: { status: 403, message: 'You can only masquerade as a learner.' },

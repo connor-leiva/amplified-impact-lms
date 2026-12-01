@@ -12,10 +12,12 @@ import {
   consoleCan,
   initialsOf,
   orderStatusOf,
+  teamSeatRoleOf,
   tierLabel,
   usdCents,
   userStatusOf,
 } from '@ai/core';
+import type { TeamSeatRole } from '@ai/core';
 import type { AdminStatus, ConsoleUserDetail, ConsoleUserRow, UserFilters } from '@ai/core';
 import { NONE, stampOrNever, welcomeWords } from './workspaces.vm';
 import type { Option } from './workspaces.vm';
@@ -144,7 +146,49 @@ export const USER_COPY = {
     failed: 'The reset email didn’t go out. Nothing was changed.',
   },
   changeEmail: 'Change email…',
+  /**
+   * The person page's Change role…. The choices are the stored role names. Admin already prints
+   * `users.role` unchanged (this fact, People › Everyone’s Seat, the users list, workspace members),
+   * and the screenshot of this page shows "Sales Agent". "AI Implementer" is the learner Account
+   * page's name for Operations Lead. Using it only in this menu would disagree with the Role fact
+   * on the same page once the change is saved.
+   */
+  roleChange: {
+    item: 'Change role…',
+    title: (name: string) => `Change role for ${name}`,
+    label: 'Role',
+    choose: 'Choose a role',
+    hint: 'Team Owner and Operations Lead are one seat each.',
+    continue: 'Continue',
+    confirmTitle: (name: string) => `Change ${name}’s role?`,
+    confirmBody: (before: string, role: string) => `${before} to ${role}. It applies right away.`,
+    cta: 'Change role',
+    toast: (name: string, role: string) => `${name} is now ${role}`,
+    failed: 'That role wasn’t changed.',
+    noCap: 'Your role cannot do this',
+    ownerLocked: 'The team owner’s role can’t be changed here.',
+    noTeam: 'This person isn’t on a team.',
+  },
 } as const;
+
+/**
+ * Whether this person page offers Change role…, and why it is off.
+ * Staff accounts are changed on Roles & Permissions, so the item is not shown for them.
+ * The only Team Owner stays put: moving them off that role would leave the team with no owner.
+ */
+export function roleChangeOffer(input: {
+  caps: readonly string[];
+  kind: string;
+  role: string | null;
+  teamId: string | null;
+}): { show: boolean; locked: string | null; current: TeamSeatRole | null } {
+  if (input.kind !== 'learner') return { show: false, locked: null, current: null };
+  const current = teamSeatRoleOf(input.role);
+  if (!input.caps.includes('user.role_change')) return { show: true, locked: USER_COPY.roleChange.noCap, current };
+  if (!input.teamId) return { show: true, locked: USER_COPY.roleChange.noTeam, current };
+  if (current === 'Team Owner') return { show: true, locked: USER_COPY.roleChange.ownerLocked, current };
+  return { show: true, locked: null, current };
+}
 
 /** How they sign in: "Password, Google", or the email link alone. */
 export function signInOf(i: ConsoleUserDetail['identity']): string {

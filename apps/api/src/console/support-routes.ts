@@ -9,6 +9,8 @@
 //   GET  /api/console/users/:userId                 one user: identity as existence only. users.read
 //   POST /api/console/users/:userId/password-reset  the existing "Forgot password?" email, `issuePasswordLink`.
 //                                                   user.password_reset; a STAFF user's is the Owner's alone.
+//   POST /api/console/users/:userId/role           a learner's team role. user.role_change (Owner and Admin).
+//                                                   One Team Owner, one Operations Lead. Agent is not a seat.
 //   POST /api/console/users/export                  the list's filters → CSV, 10,000 rows at most. export
 //   GET  /api/console/notes                         `?targetType=workspace|user&targetId` → { rows }. The target's read capability.
 //   POST /api/console/notes                         { targetType, targetId, body } → the note. notes.write
@@ -49,6 +51,7 @@ import { readTeamIntake, requeueTeamIntake, sendPdf, teamIntakePdf } from '../ro
 import { readTeamStack } from '../routes/stack';
 import { audit } from './audit';
 import { consoleAllows, consoleError, requireConsole, staffActor } from './guard';
+import { changeLearnerRole } from './learner-role';
 import { createNote, deleteNote, listNotes, noteTargetLabel } from './notes';
 import { countUsers, decodeCursor, encodeCursor, exportUsers, listUsers, listWorkspaces, peopleAudiences, userDetail, workspaceDetail } from './records';
 import type { NameCursor } from './records';
@@ -67,6 +70,8 @@ export const SUPPORT_PATHS = {
   users: '/api/console/users',
   user: '/api/console/users/:userId',
   passwordReset: '/api/console/users/:userId/password-reset',
+  /** A learner's team role. Owner and Admin (`user.role_change`). */
+  learnerRole: '/api/console/users/:userId/role',
   usersExport: '/api/console/users/export',
   /** R-5 Phase 7 (D-268): People's counts (how each learner got in, the teams listed, the teams of one left out). */
   audiences: '/api/console/users/audiences',
@@ -281,6 +286,21 @@ export function registerSupportRoutes(scope: FastifyInstance): void {
       }
       await audit(req, { action: 'user.password_reset', outcome: 'ok', actor, target: auditTarget, after: { link, staff: target.kind === 'staff' } });
       return reply.send({ ok: true, link });
+    },
+  );
+
+  scope.post(
+    SUPPORT_PATHS.learnerRole,
+    { ...write, preHandler: [requireSession, requireJsonSameOrigin, requireConsole('user.role_change')] },
+    async (req, reply): Promise<FastifyReply> => {
+      const actor = staffActor(viewerOrThrow(req))!;
+      const id = paramOf(req, 'userId');
+      if (!ID.test(id)) return consoleError(reply, 'not_found');
+      const result = await changeLearnerRole(getDb(), req, { userId: id, role: bodyOf(req).role, actor });
+      if (result.status === 404) return consoleError(reply, 'not_found');
+      if (result.status === 400) return consoleError(reply, 'invalid_body', result.error);
+      if (result.status === 409) return consoleError(reply, 'learner_role_refused', result.error);
+      return reply.send(result.body);
     },
   );
 

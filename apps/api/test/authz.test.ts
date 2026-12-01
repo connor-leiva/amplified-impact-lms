@@ -699,6 +699,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/users', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/users/:userId', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/users/:userId/password-reset', methods: 'POST', guard: 'session' },
+  // A learner's team role. Signed in, then user.role_change (Owner and Admin).
+  { path: '/api/console/users/:userId/role', methods: 'POST', guard: 'session' },
   { path: '/api/console/users/export', methods: 'POST', guard: 'session' },
   // R-5 Phase 7 (D-268): People's counts, and an access group's tab, its two writes and its export.
   { path: '/api/console/users/audiences', methods: 'GET, HEAD', guard: 'session' },
@@ -1298,6 +1300,13 @@ describe('Gate 7 · the authorization matrix @g7', () => {
               headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' },
               payload: {},
             }),
+          '/api/console/users/:userId/role': () =>
+            app.inject({
+              method: 'POST',
+              url: '/api/console/users/u_michael/role',
+              headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' },
+              payload: { role: 'Sales Agent' },
+            }),
           '/api/console/users/export': () =>
             app.inject({
               method: 'POST',
@@ -1645,7 +1654,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // Comp a team's two. 115 with R-5 Phase 7's six (D-268: People's counts, an access group's tab, its two writes and its
     // export, and Cohort › Submissions' intake). 117 with R-5 Phase 8's two (D-269: Revenue › Summary, and the sidebar's
     // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
-    expect(EXECUTED.unauthenticated).toBe(119);
+    // 120 with a learner's team role, changed by staff from the person page.
+    expect(EXECUTED.unauthenticated).toBe(120);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1679,7 +1689,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // group's tab, its two writes and its export, and Cohort › Submissions' intake), probed unauthenticated. And + 2 for
     // R-5 Phase 8's (D-269: Revenue › Summary and the sidebar's "N failed"), probed unauthenticated. And + 1 for R-5
     // Phase 9's Overview read (D-270), probed unauthenticated. And + 1 for the cohort observer addresses (D-271), probed
-    // unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1);
+    // unauthenticated. And + 1 for a learner's team role, probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1);
   });
 });
