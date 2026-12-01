@@ -2973,7 +2973,7 @@
   "mail": [
    "2026-11-25T19:00:00.000Z week0-open -> owner@example.test \"🎉 Welcome to the December Cohort: Week 0 Is Open\" 697fe4e517dacd8fba336f03367de43f2e80988bacaa3a9b8dd40c64a9ed069f",
    "2026-11-25T19:00:00.000Z week0-open -> twopay@example.test \"🎉 Welcome to the December Cohort: Week 0 Is Open\" f7efc77cde7dfed72d6644155e807ad75cc126d0985e9d78849c1fca8d87f3ad",
-   "2026-12-10T19:00:00.000Z cohort-welcome -> late@example.test \"🎉 Welcome to the Amplified AI Accelerator · December 2026 Cohort: You’re In\" 4c33060b7812cbb4b6ca315bd8b5bd4dabd449fb36265f5127051ede46e3cc22"
+   "2026-12-10T19:00:00.000Z cohort-welcome -> late@example.test \"🎉 Welcome to the Amplified AI Accelerator · December 2026 Cohort: You’re In\" 93b2f431dcba2563cd5d2d19780b16c6a7e2f0cde57048b4d22da0fcf50ac0c0"
   ]
  },
  "join": {
