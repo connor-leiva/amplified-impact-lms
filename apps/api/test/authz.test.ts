@@ -549,6 +549,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   // D-188: a course week's uploaded video, streamed for a viewer who may open its week.
   { path: '/api/files/course/uploads/:yyyy/:mm/:file', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/sessions/:id/join', methods: 'GET, HEAD', guard: 'session' },
+  // The learner calendar's Zoom URLs. Session-guarded, like join: the course payload still withholds them.
+  { path: '/api/sessions/calendar', methods: 'GET, HEAD', guard: 'session' },
   // § 7.7's harness. See the header: exempt because they do not exist outside `NODE_ENV=test`,
   // which `test/routes.test.ts` is what proves.
   { path: '/api/test/session', methods: 'POST', guard: 'test-only' },
@@ -1201,6 +1203,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/files/course/uploads/:yyyy/:mm/:file': () =>
             app.inject({ method: 'GET', url: '/api/files/course/uploads/2026/11/aaaaaaaa-0000-4000-8000-000000000001.mp4' }),
           '/api/sessions/:id/join': () => app.inject({ method: 'GET', url: '/api/sessions/dec26-s3/join' }),
+          '/api/sessions/calendar': () => app.inject({ method: 'GET', url: '/api/sessions/calendar' }),
           // The skill library (D-079): a list of what an account can open, and a presigned download.
           '/api/skills': () => app.inject({ method: 'GET', url: '/api/skills' }),
           '/api/skills/:id/download/:kind': () => app.inject({ method: 'GET', url: '/api/skills/team-pnl-review/download/claude' }),

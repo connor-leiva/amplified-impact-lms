@@ -133,7 +133,7 @@ function Part({ part }: { part: PartVM }) {
   if (part.kind === 'videos')
     return (
       <div className={c.part}>
-        {part.videos.map((v, i) => (
+        {part.videos.map((v) => (
           <VideoView key={videoIdOf(v)} block={v} />
         ))}
       </div>
