@@ -1,13 +1,14 @@
-// The cohort welcome: when it is due, its subject and cohort label, and Week 0's facts from the stored module. The
+// The cohort welcome: when it is due, its subject and cohort label, Week 0's facts from the stored module, and (D-275)
+// whether Week 0's Due is behind the owner, which picks the late-buyer copy. It never waits on a step's table. The
 // email's words are the template's (`apps/api/src/email/templates/cohort-welcome-html.test.ts`).
 import { describe, expect, it } from 'vitest';
 import {
   WELCOME_TEST_ADDRESS,
   accessOpensAt,
-  baselineTaskCount,
   cohortLabel,
   enrolledBeforeSwitch,
   week0DueAt,
+  week0DuePassed,
   welcomeDecision,
   welcomeSchedule,
   welcomeSendInstant,
@@ -37,7 +38,7 @@ const schedule = (over: Partial<WelcomeSchedule> = {}): WelcomeSchedule => ({
 
 /** Mon, Nov 30, 2026, 12:00 PM MT (1:00 PM CT): Week 0's Due, as the release plan sets it. */
 const WEEK0_DUE = Date.parse('2026-11-30T19:00:00Z');
-const WEEK0: WelcomeWeek0 = { dueAt: WEEK0_DUE, title: 'Foundations', steps: 8, baselineTasks: 6, tour: false };
+const WEEK0: WelcomeWeek0 = { dueAt: WEEK0_DUE, title: 'Foundations', steps: 8, tour: false };
 
 const session = (id: string, n: number, start: number, kind: string | null = null): WelcomeSession => ({ id, n, start, mins: 75, kind });
 
@@ -139,40 +140,59 @@ describe('the subject, the cohort label and the test list', () => {
 });
 
 describe('Week 0, from the Week 0 module', () => {
-  const baselineStep = (rows: number, chatgptRows = rows) => ({
-    ch: 'Start Your Time Baseline',
-    paths: {
-      claude: { blocks: [{ type: 'table' as const, head: ['#', 'Task'], rows: Array.from({ length: rows }, (_, i) => [String(i + 1), 'Task']) }] },
-      chatgpt: { blocks: [{ type: 'table' as const, head: ['#', 'Task'], rows: Array.from({ length: chatgptRows }, (_, i) => [String(i + 1), 'Task']) }] },
-    },
-  });
-
-  it('counts the rows of the baseline step’s table, and nothing else', () => {
-    expect(baselineTaskCount([{ ch: 'Watch the Orientation' }, baselineStep(6), { ch: 'Connect Your Data', paths: { claude: { blocks: [{ type: 'table', rows: [['a'], ['b']] }] } } }])).toBe(6);
-    expect(baselineTaskCount([baselineStep(7)])).toBe(7);
-  });
-
-  it('answers null, so the welcome waits, when there is no baseline table or its two paths disagree', () => {
-    expect(baselineTaskCount([{ ch: 'Start Your Time Baseline' }])).toBeNull();
-    expect(baselineTaskCount([baselineStep(6, 5)])).toBeNull();
-    expect(baselineTaskCount(null)).toBeNull();
-  });
-
-  const week0: WelcomeWeek = { week: 0, opens: null, status: 'published', dueAt: WEEK0_DUE, title: 'Foundations', steps: 8, baselineTasks: 6 };
+  const week0: WelcomeWeek = { week: 0, opens: null, status: 'published', dueAt: WEEK0_DUE, title: 'Foundations', steps: 8 };
 
   it('says whether the "How the LMS Works" tour is live, from the week (D-252)', () => {
     expect(welcomeWeek0([week0])).toMatchObject({ ok: true, week0: { tour: false } });
     expect(welcomeWeek0([{ ...week0, tour: true }])).toMatchObject({ ok: true, week0: { tour: true } });
   });
 
-  it('reads Week 0’s Due, title, steps and baseline, and waits on the builder while any is missing', () => {
+  it('reads Week 0’s Due, title and steps, and waits on the builder while any is missing', () => {
     expect(week0DueAt([week0])).toBe(WEEK0_DUE);
     expect(welcomeWeek0([week0])).toEqual({ ok: true, week0: WEEK0 });
     expect(welcomeWeek0([{ ...week0, dueAt: null }])).toEqual({ ok: false, reason: 'no-week0-due' });
     expect(week0DueAt([{ ...week0, dueAt: null }])).toBeNull();
-    expect(welcomeWeek0([{ ...week0, baselineTasks: null }])).toEqual({ ok: false, reason: 'no-baseline' });
     expect(welcomeWeek0([{ ...week0, title: ' ' }])).toEqual({ ok: false, reason: 'no-week0' });
+    expect(welcomeWeek0([{ ...week0, steps: 0 }])).toEqual({ ok: false, reason: 'no-week0' });
     expect(welcomeWeek0([{ ...week0, status: 'draft' }])).toEqual({ ok: false, reason: 'no-week0' });
     expect(welcomeWeek0([])).toEqual({ ok: false, reason: 'no-week0' });
+  });
+
+  // D-275: the welcome waited, every minute, on a baseline table the rebuilt Step 3 no longer has at its top level (its
+  // tasks are a check's subchecks, its table sits in an accordion). The email names no task count now, so nothing about
+  // the baseline step is read and nothing about it can hold the send.
+  it('does not wait on a baseline table: Week 0 with no task count is ready to send', () => {
+    const ready = welcomeWeek0([week0]);
+    expect(ready.ok).toBe(true);
+    expect(ready.ok && Object.keys(ready.week0).sort()).toEqual(['dueAt', 'steps', 'title', 'tour']);
+    // Whatever a stored module still carries about its baseline step is ignored, not a reason to wait.
+    expect(welcomeWeek0([{ ...week0, baselineTasks: null } as WelcomeWeek])).toEqual({ ok: true, week0: WEEK0 });
+  });
+});
+
+describe('the late-buyer copy: is Week 0’s Due behind the owner? (D-275)', () => {
+  const HOUR = 3_600_000;
+
+  it('is not, while the Due is still ahead at send: the copy names the due date', () => {
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: WEEK0_DUE - 1, enrolledAt: WEEK0_DUE - 2 * HOUR })).toBe(false);
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: WEEK0_DUE - 1 })).toBe(false);
+  });
+
+  it('is, for an owner who enrolled after the Due (Nov 30, about 7:00 PM MT)', () => {
+    const enrolled = Date.parse('2026-12-01T02:00:00Z');
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: enrolled, enrolledAt: enrolled })).toBe(true);
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: enrolled + HOUR, enrolledAt: enrolled })).toBe(true);
+  });
+
+  it('is, for an owner who enrolled before the Due (Nov 30, about 11:00 AM MT) whose welcome goes out after it', () => {
+    const enrolled = Date.parse('2026-11-30T18:00:00Z');
+    expect(enrolled).toBeLessThan(WEEK0_DUE);
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: Date.parse('2026-12-01T16:00:00Z'), enrolledAt: enrolled })).toBe(true);
+  });
+
+  it('is, from the Due’s own instant on, and a test send (no enrollment) reads the send time alone', () => {
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: WEEK0_DUE, enrolledAt: WEEK0_DUE - HOUR })).toBe(true);
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: WEEK0_DUE })).toBe(true);
+    expect(week0DuePassed({ dueAt: WEEK0_DUE, now: WEEK0_DUE + 1, enrolledAt: null })).toBe(true);
   });
 });

@@ -1,13 +1,14 @@
 // The cohort welcome job: one send, the switch, no backfill, the test allowlist, and the GHL tag. And THE
 // RULE: no one whose enrollment existed when the switch came on is ever mailed, whatever the cohort's send time
-// or live state; the flip records that switch-on time.
+// or live state; the flip records that switch-on time. D-275: the job never waits on Week 0's baseline table (the
+// rebuilt Step 3 has none at its top level), and an owner Week 0's Due is behind gets the late-buyer copy.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { WELCOME_SENT_TAG, WELCOME_TEST_ADDRESS } from '@ai/core';
 import { build } from '../src/app';
 import type { App } from '../src/app';
 import { settleEmails } from '../src/auth';
-import { accounts, auditLog, cohortEnrollments, cohorts, consoleFlags, emailLog, plans, sessions, teams, users } from '../src/db/schema';
+import { accounts, auditLog, cohortEnrollments, cohorts, consoleFlags, emailLog, modules, plans, sessions, teams, users } from '../src/db/schema';
 import { SKILL_EMAIL_LOGO_URL } from '../src/email/templates/branded-html';
 import { invalidateConsoleFlags } from '../src/console/flags';
 import { renderTemplate } from '../src/email/templates';
@@ -81,6 +82,17 @@ async function flag(on: boolean, at: number): Promise<void> {
 
 const enrollment = async (userId: string) =>
   (await (await database()).select().from(cohortEnrollments).where(eq(cohortEnrollments.userId, userId)))[0];
+
+/** The page's text, tags dropped. */
+const visible = (h: string) =>
+  h
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<\/?(?:span|a)\b[^>]*>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#847;|&zwnj;|&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ');
 
 beforeAll(() => {
   process.env.APP_URL = 'https://learn.amplifiedimpact.test';
@@ -190,16 +202,6 @@ describe('the welcome in the Week 0 Is Open email’s design, with everything fr
     const [mail] = outboxFor({ to: 'new@example.com', template: 'cohort-welcome' });
     return { html: mail?.html ?? '', text: mail?.text ?? '' };
   };
-  /** The page's text, tags dropped. */
-  const visible = (h: string) =>
-    h
-      .replace(/<style[\s\S]*?<\/style>/g, ' ')
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<\/?(?:span|a)\b[^>]*>/g, '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&#847;|&zwnj;|&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/\s+/g, ' ');
   const flagTour = async () =>
     (await database()).execute(sql`
       update modules set course = jsonb_set(course, '{media}', ${JSON.stringify([
@@ -231,19 +233,34 @@ describe('the welcome in the Week 0 Is Open email’s design, with everything fr
     expect(html).not.toMatch(/\bOperator\b/);
   });
 
-  it('says Week 0 is due Mon, Nov 30 at 12:00 PM MT / 1:00 PM CT, from Week 0’s Due, and the first live build from its session', async () => {
+  it('gives an owner who enrolled after Week 0’s Due (Mon, Nov 30) the late-buyer copy, and the first live build from its session (D-275)', async () => {
     const { html, text } = await welcomeOf();
     const v = visible(html);
-    expect(v).toContain('It’s due Mon, Nov 30, 2026 at 12:00 PM MT / 1:00 PM CT.');
-    expect(v).toContain('Our First Live Build Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT Finish Week 0 by Mon, Nov 30,');
-    expect(html).toContain('You’re in! Week 0 is open, and it’s due Mon, Nov 30 at 12:00 PM MT / 1:00 PM CT.&#847;');
+    expect(v).toContain('Start here Week 0 Is Open Week 0 gets you, your team and your AI ready, so you hit the ground running in Week 1. It’s already open, so start now and catch up before our first live build.');
+    expect(v).toContain('Our First Live Build Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT Get as far as you can on Week 0 before then, so you and your AI Implementer can build your first hire live with the cohort.');
+    expect(html).toContain('You’re in! Week 0 is already open. Start now so you’re ready for our first live build.&#847;');
     expect(text).toContain('Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT');
+    for (const out of [v, text]) {
+      expect(out).not.toMatch(/\bdue\b/i);
+      expect(out).not.toContain('Nov 30');
+    }
   });
 
-  it('counts six baseline tasks, the stored table’s rows, and never says seven', async () => {
-    const v = visible((await welcomeOf()).html);
-    expect(v).toContain('Time Your Six Tasks Start your time baseline: the six tasks we’ll measure against for the rest of the cohort.');
-    expect(v).not.toMatch(/\bseven\b/i);
+  it('names the due date, from Week 0’s Due, while it is still ahead at send', async () => {
+    await setWeek0Due(await database(), 'dec26', Date.parse('2026-12-12T19:00:00Z'));
+    const { html, text } = await welcomeOf();
+    const v = visible(html);
+    expect(v).toContain('It’s due Sat, Dec 12, 2026 at 12:00 PM MT / 1:00 PM CT.');
+    expect(v).toContain('Our First Live Build Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT Finish Week 0 by Sat, Dec 12,');
+    expect(html).toContain('You’re in! Week 0 is open, and it’s due Sat, Dec 12 at 12:00 PM MT / 1:00 PM CT.&#847;');
+    expect(text).not.toContain('already open, so start now');
+  });
+
+  it('names no task count: the baseline item is Connor’s (D-275)', async () => {
+    const { html, text } = await welcomeOf();
+    expect(visible(html)).toContain('Start Your Time Baseline Time the work you already do. We’ll measure against it for the rest of the cohort.');
+    expect(text).toContain('Start Your Time Baseline: Time the work you already do. We’ll measure against it for the rest of the cohort.');
+    expect(`${visible(html)}${text}`).not.toMatch(/\b(?:six|seven|\d+) tasks\b/i);
   });
 
   it('names Week 0 by the title the course page shows, with its step count, read from the stored module', async () => {
@@ -286,11 +303,25 @@ describe('the welcome in the Week 0 Is Open email’s design, with everything fr
     expect(html).toMatch(/First time signing in\? <a href="https:\/\/learn\.amplifiedimpact\.test\/set-password\?token=[^"]+"[^>]*>Set Your Password<\/a> first\. This link works once and expires in 72 hours\./);
   });
 
-  it('shows every clock MT first, with the same time in CT after it', async () => {
-    const text = visible((await welcomeOf()).html);
-    const mt = [...text.matchAll(/\d{1,2}:\d{2}(?: (?:AM|PM))?(?: to \d{1,2}:\d{2} (?:AM|PM))? MT/g)];
-    expect(mt.length).toBeGreaterThanOrEqual(3);
-    for (const m of mt) expect(text.slice((m.index ?? 0) + m[0].length), m[0]).toMatch(/^ \/ (?:[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d{2}/);
+  it('shows every clock MT first, with the same time in CT after it, in the late-buyer copy and the due-date copy', async () => {
+    const check = (text: string, atLeast: number) => {
+      const mt = [...text.matchAll(/\d{1,2}:\d{2}(?: (?:AM|PM))?(?: to \d{1,2}:\d{2} (?:AM|PM))? MT/g)];
+      expect(mt.length).toBeGreaterThanOrEqual(atLeast);
+      for (const m of mt) expect(text.slice((m.index ?? 0) + m[0].length), m[0]).toMatch(/^ \/ (?:[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d{2}/);
+    };
+    // Late: the first live build is the one clock.
+    check(visible((await welcomeOf()).html), 1);
+    // Due ahead: the preview, the card and the first live build.
+    resetOutbox();
+    const d = await database();
+    await d.delete(cohortEnrollments);
+    await d.delete(consoleFlags);
+    await d.delete(plans);
+    await d.delete(accounts);
+    await d.delete(teams).where(eq(teams.id, 't_u_new'));
+    await d.delete(users).where(eq(users.id, 'u_new'));
+    await setWeek0Due(d, 'dec26', Date.parse('2026-12-12T19:00:00Z'));
+    check(visible((await welcomeOf()).html), 3);
   });
 
   it('waits on the builder while Week 0 has no Due', async () => {
@@ -301,6 +332,92 @@ describe('the welcome in the Week 0 Is Open email’s design, with everything fr
     expect(out).toMatchObject({ sent: 0, waiting: 1 });
     expect(outboxFor({ template: 'cohort-welcome' })).toHaveLength(0);
     expect((await enrollment('u_new'))?.welcomeStatus ?? null).toBeNull();
+  });
+});
+
+// D-275. Since Week 0 Step 3 was rebuilt as a checklist, its seven tasks are a check's subchecks and its task table sits
+// in an accordion, so the step has no top-level table. The job used to read the baseline count off that table and log
+// "cohort welcome is waiting on the builder" (no-baseline) every minute, never sending and never writing an Email log
+// row. The email names no task count now, so nothing about the baseline step can hold the send.
+describe('the welcome never waits on Week 0’s baseline table (D-275)', () => {
+  /** Week 0 Step 3 as the live course has it: a check with seven subchecks, and the task table inside an accordion. */
+  async function step3AsChecklist(): Promise<void> {
+    const d = await database();
+    const [m] = await d.select({ checklist: modules.checklist }).from(modules).where(eq(modules.id, 'accelerator-week-0'));
+    const steps = m!.checklist as { ch?: string; paths?: Record<string, { blocks: { type: string }[] }> }[];
+    const at = steps.findIndex((x) => /baseline/i.test(x.ch ?? ''));
+    expect(at).toBeGreaterThanOrEqual(0);
+    const tasks = Array.from({ length: 7 }, (_, n) => ({ id: `s3-t${n + 1}`, label: `Task ${n + 1}` }));
+    const blocks = [
+      { type: 'check', id: 's3-seven', title: 'Time all seven tasks at least once', role: 'owner', subchecks: tasks },
+      { type: 'accordion', title: 'The Seven Tasks and the Hires That Take Them Over', body: [], table: { head: ['#', 'Task'], rows: tasks.map((t, n) => [String(n + 1), t.label]) } },
+    ];
+    steps[at] = { ...steps[at]!, paths: { claude: { blocks }, chatgpt: { blocks } } };
+    await d.update(modules).set({ checklist: steps as never }).where(eq(modules.id, 'accelerator-week-0'));
+    const [after] = await d.select({ checklist: modules.checklist }).from(modules).where(eq(modules.id, 'accelerator-week-0'));
+    const step3 = (after!.checklist as typeof steps)[at]!;
+    // No top-level table on either path: what the old count read as "no baseline".
+    expect(Object.values(step3.paths ?? {}).flatMap((p) => p.blocks).some((x) => x.type === 'table')).toBe(false);
+  }
+
+  const watching = () => {
+    const warned: string[] = [];
+    return { warned, log: { info() {}, warn(_o: unknown, msg: string) { warned.push(msg); }, error() {} } };
+  };
+
+  it('sends to an owner when Step 3 has no top-level table, and logs no wait', async () => {
+    await step3AsChecklist();
+    await flag(true, ENABLED);
+    await seedOwner('u_new', 'new@example.com', ENROLLED_LATE);
+    const { warned, log: spy } = watching();
+    const out = await sendDueWelcomes({ db: await database(), log: spy, now: NOW });
+    expect(out).toMatchObject({ sent: 1, waiting: 0, failed: 0 });
+    expect(warned).not.toContain('cohort welcome is waiting on the builder');
+    const [mail] = outboxFor({ to: 'new@example.com', template: 'cohort-welcome' });
+    expect(mail?.subject).toBe('🎉 Welcome to the December 2026 Cohort: You’re In');
+    expect(mail?.text).toContain('Start Your Time Baseline: Time the work you already do.');
+    expect(mail?.text).not.toMatch(/\bseven\b/i);
+    expect(mail?.html).toContain('src="https://learn.amplifiedimpact.io/brand/week0-confetti.gif"');
+    expect((await enrollment('u_new'))).toMatchObject({ welcomeStatus: 'sent', welcomeSentAt: NOW });
+  });
+
+  // The two owners who were waiting: one enrolled Nov 30 at about 11:00 AM MT, an hour before Week 0's Due; one bought
+  // at about 7:00 PM MT, after it. Both are mailed on the next tick, both in the late-buyer copy (the Due has passed at
+  // send). An owner the switch already skipped stays skipped: no backfill.
+  it('mails both waiting owners on the next tick, in the late-buyer copy, and leaves a pre-switch skip skipped', async () => {
+    const SWITCH_ON = Date.parse('2026-11-25T15:00:00Z');
+    const BEFORE_DUE = Date.parse('2026-11-30T18:00:00Z'); // Mon, Nov 30, 11:00 AM MT
+    const AFTER_DUE = Date.parse('2026-12-01T02:00:00Z'); // Mon, Nov 30, 7:00 PM MT
+    const TICK = Date.parse('2026-12-01T16:00:00Z');
+    process.env.FIXED_NOW = new Date(TICK).toISOString();
+    await step3AsChecklist();
+    await (await database()).update(sessions).set({ start: Date.parse('2026-12-02T19:00:00Z'), mins: 90 }).where(eq(sessions.id, 'dec26-s1'));
+    await flag(true, SWITCH_ON);
+    await seedOwner('u_pre', 'pre-switch@example.com', Date.parse('2026-11-24T15:00:00Z'));
+    await seedOwner('u_morning', 'enrolled-before-due@example.com', BEFORE_DUE);
+    await seedOwner('u_evening', 'bought-after-due@example.com', AFTER_DUE);
+
+    const out = await sendDueWelcomes({ db: await database(), log, now: TICK });
+    expect(out).toMatchObject({ sent: 2, skipped: 1, waiting: 0, failed: 0 });
+    for (const to of ['enrolled-before-due@example.com', 'bought-after-due@example.com']) {
+      const mail = outboxFor({ to, template: 'cohort-welcome' });
+      expect(mail, to).toHaveLength(1);
+      const v = visible(mail[0]!.html ?? '');
+      expect(v, to).toContain('It’s already open, so start now and catch up before our first live build.');
+      expect(v, to).toContain('Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT Get as far as you can on Week 0 before then');
+      expect(v, to).not.toMatch(/\bdue\b/i);
+      expect(mail[0]!.html, to).toContain('class="ai-gif"');
+    }
+    expect((await enrollment('u_pre'))).toMatchObject({ welcomeStatus: 'skipped', welcomeError: 'enrolled_before_switch' });
+    expect(outboxFor({ to: 'pre-switch@example.com', template: 'cohort-welcome' })).toHaveLength(0);
+    const sentLogs = await (await database()).select().from(emailLog).where(and(eq(emailLog.template, 'cohort-welcome'), eq(emailLog.status, 'skipped')));
+    expect(sentLogs.map((r) => r.to)).toEqual(['pre-switch@example.com']);
+
+    // And nothing more on the next tick: once each.
+    const again = await sendDueWelcomes({ db: await database(), log, now: TICK + 60_000 });
+    expect(again).toMatchObject({ sent: 0, skipped: 0, waiting: 0 });
+    expect(outboxFor({ template: 'cohort-welcome' })).toHaveLength(2);
+    expect((await enrollment('u_pre'))?.welcomeStatus).toBe('skipped');
   });
 });
 

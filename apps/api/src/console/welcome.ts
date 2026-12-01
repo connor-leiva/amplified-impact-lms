@@ -47,7 +47,7 @@ export function registerWelcomeTestRoute(scope: FastifyInstance, limits: { write
       const built = welcomeSchedule(cohort, weeks, sessionRows.map(sessionOf));
       if (!built.ok) return consoleError(reply, 'invalid_body', 'This cohort has no live build and office hours yet, so the welcome cannot be filled in.');
       const week0 = welcomeWeek0(weeks);
-      if (!week0.ok) return consoleError(reply, 'invalid_body', 'Week 0 has no due date or baseline table yet, so the welcome cannot be filled in.');
+      if (!week0.ok) return consoleError(reply, 'invalid_body', 'Week 0 has no due date yet, so the welcome cannot be filled in.');
       const [user] = await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.email, to)).limit(1);
       let setPasswordUrl: string | null = null;
       if (user) {
@@ -62,7 +62,8 @@ export function registerWelcomeTestRoute(scope: FastifyInstance, limits: { write
       const result = await send({
         template: 'cohort-welcome',
         to,
-        data: welcomeEmailData(built.schedule.cohortName, built.schedule, week0.week0, firstNameOf(user?.name ?? ''), setPasswordUrl),
+        // No enrollment: the copy follows Week 0's Due against the send time (D-275), as a buyer's welcome sent now would.
+        data: welcomeEmailData(built.schedule.cohortName, built.schedule, week0.week0, firstNameOf(user?.name ?? ''), setPasswordUrl, { now: clock.now() }),
       });
       await audit(req, {
         action: 'welcome.test_send',

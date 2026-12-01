@@ -6,11 +6,16 @@
 // WHO READS IT. A team owner who enrolls after the switch came on, so after launch: Week 0 is already open for them.
 // The send logic, the switch (off) and the audience are `jobs/welcome.ts`'s, unchanged.
 //
+// TWO VERSIONS OF THREE LINES (D-275). While Week 0's Due is still ahead at send, the preview line, the card's line and
+// the Live Build box's line name the due date, as before. Once it is behind the owner (`week0DuePassed`: they enrolled
+// after it, or the welcome goes out after it), Connor's late-buyer copy replaces those three lines: Week 0 is already
+// open, start now, and get as far as you can before the first live build. Everything else, design included, is shared.
+//
 // FROM DATA, NOT TYPED HERE. The cohort's name with its noun ("December 2026 Cohort", `cohortLabel`); Week 0's due time
 // (its Due) and the first live build's range, each from its instant, MT first and CT after it (`dueTimeMtCt`,
-// `sessionTimeMtCt`); Week 0's title and step count, and the number of baseline tasks (the stored table's rows); whether
-// the "How the LMS Works" tour is live (D-252: only then does the email mention it); and the set-password link's life,
-// from the token's own TTL. The support address is `SUPPORT_EMAIL`.
+// `sessionTimeMtCt`); Week 0's title and step count; whether the "How the LMS Works" tour is live (D-252: only then does
+// the email mention it); and the set-password link's life, from the token's own TTL. The support address is
+// `SUPPORT_EMAIL`. No task count: the baseline item names none (D-275), so the email never reads a step's table.
 
 import { cohortLabel, welcomeSubject } from '@ai/core';
 import { countWord } from '@ai/core/learner';
@@ -41,11 +46,12 @@ export interface CohortWelcomeInput {
   cohortName: string;
   /** The reader's first name, or '' for none. */
   firstName: string;
-  /** Week 0's Due, its title as the course page shows it, its step count, and the rows of its baseline table. */
+  /** Week 0's Due, its title as the course page shows it, and its step count. */
   week0DueAt: number;
   week0Title: string;
   week0Steps: number;
-  baselineTasks: number;
+  /** D-275: Week 0's Due is behind this owner (`week0DuePassed`), so the copy names no due date (the late-buyer copy). */
+  week0DuePassed: boolean;
   /** D-252: the "How the LMS Works" tour is flagged in Week 0's Media, so it opens on sign-in. */
   tour: boolean;
   /** The first live build's start, and its length in minutes (`welcomeSchedule`'s `session1At`, `session1Mins`). */
@@ -59,11 +65,11 @@ export interface CohortWelcomeInput {
 /** How long a set-password link lasts, in hours, from the token's own TTL. */
 const LINK_HOURS = Math.round(SET_PASSWORD_TTL_MS / 3_600_000);
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** The words, in one place. Title Case headings and labels, no em dashes, "MT / … CT" with every clock. */
 export const COHORT_WELCOME_COPY = {
   preheader: (due: string) => `You’re in! Week 0 is open, and it’s due ${due}.`,
+  /** D-275: the preview line once Week 0's Due is behind the owner. */
+  preheaderLate: 'You’re in! Week 0 is already open. Start now so you’re ready for our first live build.',
   eyebrow: (cohort: string) => `Amplified AI Accelerator · ${cohort}`,
   heading: (first: string) => (first ? `${first}, You’re In!` : 'You’re In!'),
   intro: (cohort: string) =>
@@ -72,6 +78,9 @@ export const COHORT_WELCOME_COPY = {
   cardLabel: 'Start here',
   cardTitle: 'Week 0 Is Open',
   cardLine: 'Week 0 gets you, your team and your AI ready, so you hit the ground running in Week 1. It’s due',
+  /** D-275: the card's line once Week 0's Due is behind the owner. */
+  cardLineLate:
+    'Week 0 gets you, your team and your AI ready, so you hit the ground running in Week 1. It’s already open, so start now and catch up before our first live build.',
   button: 'Start Week 0',
   findWeek0: 'Sign in, then click Week 0. If you still see the Skill Library, reload the page.',
   setPasswordLabel: 'Set Your Password',
@@ -90,13 +99,16 @@ export const COHORT_WELCOME_COPY = {
     title: 'Invite Your AI Implementer',
     line: 'Your AI Implementer is a person on your team, not software. Name them and send their invite.',
   },
-  baseline: (tasks: number) => ({
-    title: `Time Your ${cap(countWord(tasks))} Tasks`,
-    line: `Start your time baseline: the ${countWord(tasks)} tasks we’ll measure against for the rest of the cohort.`,
-  }),
+  /** D-275: Connor's approved item. No task count, so no layout of the baseline step changes it. */
+  baseline: {
+    title: 'Start Your Time Baseline',
+    line: 'Time the work you already do. We’ll measure against it for the rest of the cohort.',
+  },
   buildLabel: 'Mark your calendar',
   buildTitle: 'Our First Live Build',
   buildLine: (dueDay: string) => `Finish Week 0 by ${dueDay}, so you and your AI Implementer can build your first hire live with the cohort.`,
+  /** D-275: the Live Build box's line once Week 0's Due is behind the owner. */
+  buildLineLate: 'Get as far as you can on Week 0 before then, so you and your AI Implementer can build your first hire live with the cohort.',
   closing: 'Here’s to the journey ahead. We can’t wait to see what you build.',
   from: 'Connor and the Amplified Impact team',
   footerNote: (cohort: string) => `Amplified Impact, LLC. You’re getting this because you enrolled in the ${cohort}.`,
@@ -112,21 +124,28 @@ function listOf(input: CohortWelcomeInput): { n: string; title: string; line: st
     ...(input.tour ? [C.tour] : []),
     C.startWeek0(input.week0Title.trim(), input.week0Steps),
     C.invite,
-    C.baseline(input.baselineTasks),
+    C.baseline,
   ];
   return rows.map((r, i) => ({ n: String(i + 1).padStart(2, '0'), title: r.title, line: r.line }));
 }
 
-/** Everything that comes from data, worked out once for both outputs. */
+/**
+ * Everything that comes from data, worked out once for both outputs. The three lines that name Week 0's due date come in
+ * two versions (D-275): `late` is the late-buyer copy, with no date in it. `cardLine` is HTML (each due-time half kept on
+ * one line); `cardText` is the same words for the plain text.
+ */
 function partsOf(input: CohortWelcomeInput) {
   const cohort = cohortLabel(input.cohortName);
+  const late = input.week0DuePassed;
+  const dueLong = dueTimeMtCt(input.week0DueAt, { year: true });
   return {
     cohort,
     subject: welcomeSubject(input.cohortName),
     first: input.firstName.trim(),
-    dueShort: dueTimeMtCt(input.week0DueAt),
-    dueLong: dueTimeMtCt(input.week0DueAt, { year: true }),
-    dueDay: sessionTimeMtCtParts(input.week0DueAt).day,
+    preheader: late ? C.preheaderLate : C.preheader(dueTimeMtCt(input.week0DueAt)),
+    cardLine: late ? esc(C.cardLineLate) : `${C.cardLine} ${keepTimeHalves(dueLong)}.`,
+    cardText: late ? C.cardLineLate : `${C.cardLine} ${dueLong}.`,
+    buildLine: late ? C.buildLineLate : C.buildLine(sessionTimeMtCtParts(input.week0DueAt).day),
     build: sessionTimeMtCt(input.liveBuildAt, input.liveBuildMins),
     list: listOf(input),
   };
@@ -143,7 +162,7 @@ export function cohortWelcomeHtml(input: CohortWelcomeInput): string {
   return brandedEmailHtml({
     // The <title> is the subject without its emoji.
     title: esc(p.subject.replace(/^🎉\s*/, '')),
-    preheader: esc(C.preheader(p.dueShort)),
+    preheader: esc(p.preheader),
     eyebrow: esc(C.eyebrow(p.cohort)),
     heading: esc(C.heading(p.first)),
     mobileCss: [CONFETTI_MOBILE_CSS],
@@ -151,12 +170,12 @@ export function cohortWelcomeHtml(input: CohortWelcomeInput): string {
     underHeading: bandIntroRow(esc(C.intro(p.cohort))),
     footerNote: esc(C.footerNote(p.cohort)),
     rows: [
-      cardRow(C.cardLabel, C.cardTitle, `${C.cardLine} ${keepTimeHalves(p.dueLong)}.`),
+      cardRow(C.cardLabel, C.cardTitle, p.cardLine),
       buttonRow(C.button, startHref(input.appUrl)),
       fineRow(C.findWeek0),
       fineRow(password),
       launchListRows(C.listHeading, p.list.map((r) => ({ n: r.n, title: esc(r.title), line: esc(r.line) }))),
-      darkBoxRow(C.buildLabel, C.buildTitle, keepTimeHalves(p.build), esc(C.buildLine(p.dueDay))),
+      darkBoxRow(C.buildLabel, C.buildTitle, keepTimeHalves(p.build), esc(p.buildLine)),
       closingRow(C.closing, C.from),
     ].join('\n'),
   });
@@ -173,7 +192,7 @@ export function cohortWelcomeText(input: CohortWelcomeInput): string {
     '',
     C.cardLabel,
     C.cardTitle,
-    `${C.cardLine} ${p.dueLong}.`,
+    p.cardText,
     '',
     `${C.button}: ${startHref(input.appUrl)}`,
     '',
@@ -187,7 +206,7 @@ export function cohortWelcomeText(input: CohortWelcomeInput): string {
     C.buildLabel,
     C.buildTitle,
     p.build,
-    C.buildLine(p.dueDay),
+    p.buildLine,
     '',
     C.closing,
     C.from,

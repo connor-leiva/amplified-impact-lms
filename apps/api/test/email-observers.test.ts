@@ -159,7 +159,7 @@ describe('which templates an observer may get @observers', () => {
       week0DueAt: 1,
       week0Title: 'Foundations',
       week0Steps: 8,
-      baselineTasks: 6,
+      week0DuePassed: true,
       liveBuildAt: 2,
       liveBuildMins: 90,
       setPasswordUrl: `${APP}/set-password?token=tok-LIVE-SECRET`,
