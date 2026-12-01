@@ -192,6 +192,29 @@ describe('v3ScheduleDraws (C-13)', () => {
 });
 
 describe('the time on a session line (D-273)', () => {
+  it('every waiting session has Zoom, the join line and Add to calendar, including office hours and goal planning', () => {
+    const p = props(prelaunchState())!;
+    const rows = weekRowsOf(p);
+    const w1 = rows.find((r) => r.week === 1)!;
+    const office = w1.sessions[1]!;
+    expect(office.title).toBe('Map Your Spend Office Hours');
+    expect(office).toMatchObject({
+      where: 'Zoom',
+      joinNote: 'Join opens 15 minutes before.',
+      state: 'wait',
+    });
+    expect(office.calendar?.map((c) => c.label)).toEqual(['Calendar file (.ics)', 'Google Calendar', 'Outlook']);
+    expect(decodeURIComponent(office.calendar![1]!.href)).toContain('Week page: https://learn.amplifiedimpact.io/learn/week/1');
+    const w2 = rows.find((r) => r.week === 2)!;
+    const goal = w2.sessions.find((s) => s.title.includes('Goal-Planning'))!;
+    expect(goal.where).toBe('Zoom');
+    expect(goal.joinNote).toBe('Join opens 15 minutes before.');
+    expect(goal.calendar?.map((c) => c.label)).toEqual(['Calendar file (.ics)', 'Google Calendar', 'Outlook']);
+    const friday = w2.sessions.find((s) => s.title === 'Lead Source Review Office Hours')!;
+    expect(friday.where).toBe('Zoom');
+    expect(decodeURIComponent(friday.calendar![1]!.href)).toContain('/learn/week/2');
+  });
+
   it('office hours that are next carry their clock, as a live build does', () => {
     const st = prelaunchState();
     const after = Date.parse('2026-12-02T21:00:00Z'); // the first build just ended: the office hours are next

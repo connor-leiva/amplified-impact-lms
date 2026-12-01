@@ -60,8 +60,11 @@ export interface IcsEvent {
   title: string;
   start: number;
   end: number;
+  /** LOCATION. The learner calendar puts the Zoom join URL here. */
   url?: string;
   desc?: string;
+  /** A URL property, separate from LOCATION. Set when the event has a join URL. */
+  link?: string;
 }
 
 /**
@@ -87,6 +90,7 @@ export function ics(events: readonly IcsEvent[], stamp = 0): string {
       `DTEND:${f(e.end)}`,
       `SUMMARY:${e.title}`,
       `LOCATION:${e.url || ''}`,
+      ...(e.link ? [`URL:${e.link}`] : []),
       `DESCRIPTION:${e.desc || ''}`,
       'END:VEVENT',
     ),

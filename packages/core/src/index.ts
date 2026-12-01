@@ -13,6 +13,7 @@ export * from './sessions';
 export * from './curriculum-week';
 export * from './cards';
 export * from './files';
+export * from './session-calendar';
 export * from './tiers';
 export * from './seats';
 export * from './learner-role';

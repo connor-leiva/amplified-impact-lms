@@ -72,6 +72,14 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
   watchedRef.current = onWatched;
 
   const videoKey = videoIdOf(block);
+  const [seenVideo, setSeenVideo] = useState(videoKey);
+  if (seenVideo !== videoKey) {
+    setSeenVideo(videoKey);
+    setTime(0);
+    setPlayingGate(null);
+    setTranscriptText('');
+    setCopied(false);
+  }
   useLayoutEffect(() => {
     const el = video.current;
     if (!el || !src || (kind !== 'file' && kind !== 'hls')) return;
@@ -197,6 +205,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
 
   const videoEl = (
     <video
+      key={videoKey}
       ref={video}
       className={s.vplay}
       controls
@@ -214,7 +223,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
       {...(block.id ? { 'data-video-id': block.id } : {})}
       {...(poster ? { poster } : {})}
     >
-      {block.transcript ? <track kind="captions" srcLang="en" label="English" src={courseVideoUrl(block.transcript.upload)} {...(captionsOn ? { default: true } : {})} /> : null}
+      {block.transcript ? <track key={courseVideoUrl(block.transcript.upload)} kind="captions" srcLang="en" label="English" src={courseVideoUrl(block.transcript.upload)} {...(captionsOn ? { default: true } : {})} /> : null}
     </video>
   );
   // The frame stays mounted once there is a poster, so hiding the image does not remount the video.
@@ -224,7 +233,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
       {videoEl}
       {started ? null : (
         <>
-          <img className={s.vposter} src={poster} alt={title ?? STEP.video} />
+          <img key={poster} className={s.vposter} src={poster} alt={title ?? STEP.video} />
           <button type="button" className={s.vhit} aria-label={title ? `${STEP.play} ${title}` : STEP.play} onClick={play}>
             <span className={s.vgo} aria-hidden="true">
               <i>
@@ -272,7 +281,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
         </div>
       ) : null}
       {open && block.transcript ? (
-        <TranscriptPanel id={`step-transcript-${videoKey}`} src={courseVideoUrl(block.transcript.upload)} time={time} onSeek={seek} onClose={() => setOpen(false)} onText={setTranscriptText} />
+        <TranscriptPanel key={courseVideoUrl(block.transcript.upload)} id={`step-transcript-${videoKey}`} src={courseVideoUrl(block.transcript.upload)} time={time} onSeek={seek} onClose={() => setOpen(false)} onText={setTranscriptText} />
       ) : null}
       {title ? <figcaption className={s.me}>{title}</figcaption> : null}
     </figure>

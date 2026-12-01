@@ -2,7 +2,7 @@
 // view-models (IMPLEMENTATION-SPEC.md §7.1). Pure: the screen hands in the nav, the sidebar, the weeks, the
 // sessions and the clock, and draws what comes back. Every word here is the mockup's chrome; every title, time and
 // count comes from the course.
-import { fmt } from '@ai/core';
+import { fmt, sessionCalendarCopy } from '@ai/core';
 import { PLAN_NAMES } from '@ai/core/offer';
 import type { Learner } from '@ai/core';
 import { joinableSession, progressOnModule, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
@@ -81,7 +81,14 @@ export function shellWeek(r: WeekRow, me: Learner | null): ShellWeek {
 
 /** A session's calendar choices: the file, Google Calendar and Outlook (B-05). */
 export function calendarOf(s: CourseSession, onIcs: () => void): CalItem[] {
-  const links = calLinks({ title: s.title, start: s.start, end: sessionEndsAt(s) });
+  const copy = sessionCalendarCopy(s.zoom, s.week);
+  const links = calLinks({
+    title: s.title,
+    start: s.start,
+    end: sessionEndsAt(s),
+    details: copy.details,
+    ...(copy.location ? { location: copy.location } : {}),
+  });
   return [
     { icon: 'down', label: SHELL_LABELS.icsFile, href: '#', onClick: onIcs },
     { icon: 'cal', label: LABELS.googleCalendar, href: links.google },

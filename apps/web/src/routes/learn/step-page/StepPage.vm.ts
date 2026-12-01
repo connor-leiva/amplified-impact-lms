@@ -236,6 +236,7 @@ export function stepPageStep(vm: StepVM, layout: ChecklistLayoutVM | undefined, 
           ? { durationS: media.duration, sectionLength: watchLength(media.duration), clock: clock(Math.round(media.duration)) }
           : {}),
         playLabel: block.title?.trim() || V6_WORDS.play,
+        ariaLabel: block.title?.trim() || vm.title,
         ...(media.poster ? { poster: media.poster } : {}),
         ...(media.captions ? { captions: media.captions } : {}),
         chapters: (block.chapters ?? []).map((c) => ({ t: c.t, label: c.label })),

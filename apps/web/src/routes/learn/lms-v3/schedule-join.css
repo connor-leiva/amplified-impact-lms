@@ -1,0 +1,8 @@
+/* Session join and Add to calendar on the Schedule's week rows. The package stylesheet stays the mockup's.
+   A session with these controls sits above the week title's stretched link, so the click stays on the
+   session. The menu can leave the rounded list while it is open. */
+.sc-sess li.sc-join { position: relative; z-index: 1; }
+.sc-list:has(.sc-menu) { overflow: visible; }
+.sc-where,
+.sc-join-note { color: var(--sp-ink-2); font-size: 16px; }
+.sc-join .wk-btn { height: 44px; font-size: 16px; }

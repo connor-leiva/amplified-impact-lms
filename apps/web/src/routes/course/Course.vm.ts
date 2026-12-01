@@ -37,6 +37,11 @@ export interface CourseSession {
   live?: boolean;
   replay?: 'processing' | 'ready' | null;
   attended?: number | null;
+  /**
+   * The Zoom join URL, when `GET /api/sessions/calendar` has handed it over. `GET /api/course` never
+   * sends it. Empty or absent means the session has no URL stored, and the calendar leaves location blank.
+   */
+  zoom?: string;
 }
 
 export interface CoursePayload {

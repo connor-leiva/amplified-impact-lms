@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { videoIdOf } from '@ai/core';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/r2/Modal';
 import { useToaster } from '../../components/primitives/Toaster';
@@ -133,7 +134,7 @@ function Part({ part }: { part: PartVM }) {
     return (
       <div className={c.part}>
         {part.videos.map((v, i) => (
-          <VideoView key={i} block={v} />
+          <VideoView key={videoIdOf(v)} block={v} />
         ))}
       </div>
     );

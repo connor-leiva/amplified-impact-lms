@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
+import { videoIdOf } from '@ai/core';
 import { Icon } from '../../components/Icon';
 import { useMutate } from '../../data/hooks';
 import { Blocks, CalLinks, VideoView } from './parts';
@@ -580,7 +581,7 @@ export function ChecklistPlayer({
             {watchLen != null ? <small>{watchLength(watchLen)}</small> : null}
           </h2>
           {layout.videos.map((block, i) => (
-            <VideoView key={i} block={block} watch={watch} onDuration={i === 0 ? setWatchLen : undefined} />
+            <VideoView key={videoIdOf(block)} block={block} watch={watch} onDuration={i === 0 ? setWatchLen : undefined} />
           ))}
         </section>
       ) : null}

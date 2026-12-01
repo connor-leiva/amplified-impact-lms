@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { RollLabel } from '@brand/ai-motion';
 import type { GlossarySpan } from '@ai/core/glossary';
+import { videoIdOf } from '@ai/core';
 import type { PathBlock, VideoBlock } from '@ai/core/course-types';
 import { Marked, RichTextView } from '../Glossary';
 import { VideoView } from '../Video';
@@ -59,7 +60,7 @@ export function ProseBlocks({ blocks, marks, labels, watch }: { blocks: readonly
   blocks.forEach((b, i) => {
     if (b.type === 'video') {
       flush(i);
-      out.push(<div key={`v${i}`} className="xvideo"><VideoView block={b} watch={watch} /></div>);
+      out.push(<div key={videoIdOf(b)} className="xvideo"><VideoView block={b} watch={watch} /></div>);
       return;
     }
     if (!CONTENT.has(b.type)) return;

@@ -11,7 +11,7 @@
 
 import { ACCELERATOR_SUPPORT_EMAIL, COURSE_OPENS_AT, cohortOpensAt } from '@ai/core/accelerator';
 import { PLAN_NAMES } from '@ai/core/offer';
-import { cohortLine, fmt, mountainWhen } from '@ai/core';
+import { cohortLine, fmt, mountainWhen, sessionCalendarCopy } from '@ai/core';
 import type { AIEmployee, Db, IconName, IcsEvent, Learner, ResourceKind } from '@ai/core';
 import { isLockedWeek } from '@ai/core/course';
 import type { CourseKitItem, LearnerCourseWeek, LockedCourseWeek, OpenCourseWeek } from '@ai/core/course';
@@ -226,9 +226,22 @@ export function sessionRow(s: CourseSession): SessionRowVM {
   return { id: s.id, tile: dateTile(s.start), title: s.title, meta: s.kind === 'build' ? `${LABELS.week} ${s.week} · ${when}` : when };
 }
 
-/** A calendar event for each session, never with a join link (only the join route hands that out). */
+/**
+ * A calendar event for each session. Location and the description carry the Zoom join URL when the
+ * session has one, and a line to the session's week page. An empty URL is left empty.
+ */
 export const icsEvents = (sessions: readonly CourseSession[]): IcsEvent[] =>
-  sessions.map((s) => ({ id: s.id, title: s.title, start: s.start, end: sessionEndsAt(s) }));
+  sessions.map((s) => {
+    const copy = sessionCalendarCopy(s.zoom, s.week);
+    return {
+      id: s.id,
+      title: s.title,
+      start: s.start,
+      end: sessionEndsAt(s),
+      ...(copy.location ? { url: copy.location, link: copy.location } : {}),
+      desc: copy.details.replace(/\n/g, '\\n'),
+    };
+  });
 
 /** What a button that adds these sessions to a calendar says: one, both, or all. */
 export const addLabel = (n: number): string => (n === 1 ? LABELS.addToCalendar : n === 2 ? LABELS.addBoth : LABELS.addAll);

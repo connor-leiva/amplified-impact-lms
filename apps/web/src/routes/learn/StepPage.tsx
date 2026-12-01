@@ -68,6 +68,16 @@ export function StepPage({ step, labels, checks, onCheck, onStepDone, onProgress
   const [tick, setTick] = useState<VideoTick>({ t: 0, force: 'instant' });
   const [started, setStarted] = useState(false);
   const [buffering, setBuffering] = useState(false);
+  // A path switch is a different block. Drop the previous video's started frame so its poster and
+  // play state do not linger on the new one.
+  const videoId = step.video?.id ?? '';
+  const [seenVideo, setSeenVideo] = useState(videoId);
+  if (seenVideo !== videoId) {
+    setSeenVideo(videoId);
+    setStarted(false);
+    setBuffering(false);
+    setTick({ t: 0, force: 'instant' });
+  }
   const [spy, setSpy] = useState<string | null>(step.jumps[0]?.id ?? null);
   const innerVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoRef = outerVideoRef ?? innerVideoRef;
@@ -196,7 +206,7 @@ export function StepPage({ step, labels, checks, onCheck, onStepDone, onProgress
             <StepHeader step={step} done={n} total={items.length} labels={labels} />
             {step.lead}
             {video && (
-              <VideoPlayer video={video} labels={labels} videoRef={videoRef} tick={tick} started={started} buffering={buffering}
+              <VideoPlayer key={video.id} video={video} labels={labels} videoRef={videoRef} tick={tick} started={started} buffering={buffering}
                 onPlay={play} onSeek={seek} transcriptKey={`w${step.week}s${step.n}-transcript`} />
             )}
             {items.length > 0 ? (

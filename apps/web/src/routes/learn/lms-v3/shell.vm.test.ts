@@ -164,6 +164,13 @@ describe('shellNext (B-35, B-36)', () => {
     expect(n.calendar[0]!.href).toBe('#');
     expect(n.calendar[1]!.href).toMatch(/^https:\/\/calendar\.google\.com\//);
     expect(n.calendar[2]!.href).toMatch(/^https:\/\/outlook\.live\.com\//);
+    expect(decodeURIComponent(n.calendar[1]!.href)).toContain('Week page: https://learn.amplifiedimpact.io/learn/week/1');
+    expect(decodeURIComponent(n.calendar[2]!.href)).toContain('Week page: https://learn.amplifiedimpact.io/learn/week/1');
+    expect(n.calendar[1]!.href).not.toContain('location=');
+    const zoomed = shellNext([session({ zoom: 'https://zoom.us/j/555' })], START - 86_400_000, save)!;
+    expect(decodeURIComponent(zoomed.calendar[1]!.href)).toContain('https://zoom.us/j/555');
+    expect(zoomed.calendar[1]!.href).toContain(`location=${encodeURIComponent('https://zoom.us/j/555')}`);
+    expect(zoomed.calendar[2]!.href).toContain(`location=${encodeURIComponent('https://zoom.us/j/555')}`);
     n.calendar[0]!.onClick!();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }));
   });

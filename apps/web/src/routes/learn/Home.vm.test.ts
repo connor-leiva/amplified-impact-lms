@@ -198,7 +198,7 @@ describe('Home: Join, Go Live and the in-app announcement (D-183)', () => {
       action: { kind: 'calendar', label: 'Update Calendar', name: 'session-1.ics', toast: 'Calendar invite updated' },
     });
     if (vm.banner?.action?.kind !== 'calendar') throw new Error('no calendar action');
-    expect(vm.banner.action.ics).toEqual([{ id: 'dec26-s1', title: 'Map Your Spend Live Build', start: Date.parse('2026-12-03T19:00:00Z'), end: Date.parse('2026-12-03T20:30:00Z') }]);
+    expect(vm.banner.action.ics).toEqual([{ id: 'dec26-s1', title: 'Map Your Spend Live Build', start: Date.parse('2026-12-03T19:00:00Z'), end: Date.parse('2026-12-03T20:30:00Z'), desc: 'Week page: https://learn.amplifiedimpact.io/learn/week/1' }]);
   });
 
   it('after the cohort: “Your Cohort Wrapped”, office hours to calendar, Rewatch Any Session to the latest replay @parity:D-6 @parity:C-3', () => {

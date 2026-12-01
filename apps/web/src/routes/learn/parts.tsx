@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { IconName } from '@ai/core';
+import { videoIdOf, type IconName } from '@ai/core';
 import type { PathBlock } from '@ai/core/course-types';
 import type { GlossarySpan } from '@ai/core/glossary';
 import type { RichText } from '@ai/core/rich-text';
@@ -106,11 +106,19 @@ export function JoinStrip({ j, compact = false }: { j: JoinVM; compact?: boolean
 
 /**
  * D-183: beside a one-event .ics download, the current portal's other two ways in: Google Calendar and
- * Outlook, each in a new tab, from the same builders (`components/calendar-links.ts`). Never a join link.
+ * Outlook, each in a new tab, from the same builders (`components/calendar-links.ts`). Location and the
+ * description carry the session's Zoom URL when it has one, and the week page.
  */
 export function CalLinks({ event, className }: { event: IcsEvent | undefined; className?: string }) {
   if (!event) return null;
-  const links = calLinks({ title: event.title, start: event.start, end: event.end });
+  const details = (event.desc ?? event.url ?? '').replace(/\\n/g, '\n');
+  const links = calLinks({
+    title: event.title,
+    start: event.start,
+    end: event.end,
+    details,
+    ...(event.url ? { location: event.url } : {}),
+  });
   return (
     <>
       <a className={`${s.b} ${s.bq} ${className ?? ''}`} href={links.google} target="_blank" rel="noopener">
@@ -275,7 +283,7 @@ export function Blocks({ blocks, watch, marks }: { blocks: PathBlock[]; watch?: 
       {blocks.map((b, i) => {
         if (b.type === 'video')
           return (
-            <div key={i} className={s.blk}>
+            <div key={videoIdOf(b)} className={s.blk}>
               <VideoView block={b} watch={watch} />
             </div>
           );

@@ -73,9 +73,10 @@ describe('the v6 step page’s props (D-210)', () => {
     const { video: wantVideo, ...wantRest } = want as { video: Record<string, unknown> };
     const { video: gotVideo, ...gotRest } = got as { video: Record<string, unknown> };
     expect(gotRest).toEqual(wantRest);
-    const media = ['src', 'type', 'poster', 'captions', 'cues'];
+    const media = ['src', 'type', 'poster', 'captions', 'cues', 'ariaLabel'];
     const omit = (v: Record<string, unknown>) => Object.fromEntries(Object.entries(v).filter(([k]) => !media.includes(k)));
     expect(omit(gotVideo)).toEqual(omit(wantVideo));
+    expect(step.video?.ariaLabel).toBe(layout.videos[0]?.title);
     expect(step.forStep[0]?.copyText).toBe(MOCKUP_PROMPT);
   });
 
