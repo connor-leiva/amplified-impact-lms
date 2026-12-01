@@ -22,16 +22,19 @@
 //
 // WEEK 0 FROM DATA. Week 0's due date is the Week 0 module's Due (`modules.due_at`, the week
 // builder's "Due"), its name is the title the learner course page shows (`course.title`), and its
-// step count and the number of baseline tasks are read off its stored steps (`baselineTaskCount`).
-// While Week 0 has no Due, or its baseline table can't be read, the welcome waits on the builder
-// (`welcomeWeek0`) rather than name a day or a number of its own. Whether the "How the LMS Works" tour
-// is live is read the way the LMS reads it (`tourVideoOf`, D-252), so the email mentions the tour only
-// once staff have flagged it in Week 0's Media.
+// step count is read off its stored steps. While Week 0 has no Due the welcome waits on the builder
+// (`welcomeWeek0`) rather than name a day of its own. It never waits on a step's table: the email
+// names no task count (D-275), so how a builder lays out the baseline step can't hold it. Whether the
+// "How the LMS Works" tour is live is read the way the LMS reads it (`tourVideoOf`, D-252), so the
+// email mentions the tour only once staff have flagged it in Week 0's Media.
+//
+// LATE BUYERS (D-275). An owner who enrolls after Week 0's Due, or whose welcome goes out after it, is
+// not told a due date that has passed: the template says Week 0 is already open and to catch up
+// before the first live build (`week0DuePassed`). While the Due is still ahead at send, the copy names it.
 
 import { courseOpensAt } from './curriculum-week';
 import type { CurriculumWeekRef } from './curriculum-week';
 import { COURSE_DEFAULT_TIME, zonedInputs, zonedInstant } from './course-actions';
-import type { StepPaths } from './course-types';
 import type { Cohort } from './types';
 
 /** The Console flag. Off until a flip turns it on. */
@@ -58,30 +61,8 @@ export interface WelcomeWeek {
   title?: string | null;
   /** How many steps the week has (its checklist). */
   steps?: number | null;
-  /** The rows of the week's time-baseline table, when it has one (`baselineTaskCount`). */
-  baselineTasks?: number | null;
   /** D-252: the week's Media holds the flagged "How the LMS Works" tour (`tourVideoOf`). Only Week 0's can. */
   tour?: boolean;
-}
-
-/**
- * How many tasks a week's time baseline times: the rows of the table in its baseline step (the step whose title names a
- * baseline, Week 0's "Start Your Time Baseline"). Read off the stored steps, so a builder's edit is what the copy says.
- * Null when there is no such step or table, or when its Claude and ChatGPT tables disagree: the caller waits rather
- * than guess.
- */
-export function baselineTaskCount(checklist: readonly { ch?: string; paths?: StepPaths }[] | null | undefined): number | null {
-  if (!Array.isArray(checklist)) return null;
-  const counts = new Set<number>();
-  for (const step of checklist) {
-    if (typeof step?.ch !== 'string' || !/baseline/i.test(step.ch)) continue;
-    for (const path of [step.paths?.claude, step.paths?.chatgpt]) {
-      for (const block of path?.blocks ?? []) {
-        if (block && typeof block === 'object' && 'type' in block && block.type === 'table' && Array.isArray(block.rows)) counts.add(block.rows.length);
-      }
-    }
-  }
-  return counts.size === 1 ? [...counts][0]! : null;
 }
 
 /** The course's Week 0, as the learner course page has it: week 0, not a draft. */
@@ -100,23 +81,33 @@ export interface WelcomeWeek0 {
   dueAt: number;
   title: string;
   steps: number;
-  baselineTasks: number;
   /** The "How the LMS Works" tour is live: it opens on sign-in until seen, and is pinned on Week 0 (D-252). */
   tour: boolean;
 }
 
-export type WelcomeWeek0Result = { ok: true; week0: WelcomeWeek0 } | { ok: false; reason: 'no-week0' | 'no-week0-due' | 'no-baseline' };
+export type WelcomeWeek0Result = { ok: true; week0: WelcomeWeek0 } | { ok: false; reason: 'no-week0' | 'no-week0-due' };
 
-/** Week 0's due date, name, step count and baseline count, or why the welcome must wait on the builder. */
+/**
+ * Week 0's due date, name and step count, or why the welcome must wait on the builder. It never reads a step's table:
+ * the email names no task count, so no layout of the baseline step can hold the send (D-275).
+ */
 export function welcomeWeek0(modules: readonly WelcomeWeek[]): WelcomeWeek0Result {
   const w = week0Of(modules);
   const title = w?.title?.trim() ?? '';
   if (!w || !title || !w.steps) return { ok: false, reason: 'no-week0' };
   const dueAt = week0DueAt(modules);
   if (dueAt === null) return { ok: false, reason: 'no-week0-due' };
-  const baselineTasks = w.baselineTasks ?? null;
-  if (!baselineTasks) return { ok: false, reason: 'no-baseline' };
-  return { ok: true, week0: { dueAt, title, steps: w.steps, baselineTasks, tour: w.tour === true } };
+  return { ok: true, week0: { dueAt, title, steps: w.steps, tour: w.tour === true } };
+}
+
+/**
+ * D-275: whether Week 0's Due is behind this owner, so the welcome gets the late-buyer copy (no due date, catch up before
+ * the first live build). True when they enrolled after the Due, or when the welcome goes out at or after it. False only
+ * while the Due is still ahead at send. A send with no enrollment (the Console's test send) reads the send time alone.
+ */
+export function week0DuePassed(input: { dueAt: number; now: number; enrolledAt?: number | null }): boolean {
+  if (input.enrolledAt != null && input.enrolledAt > input.dueAt) return true;
+  return input.now >= input.dueAt;
 }
 
 export interface WelcomeSession {

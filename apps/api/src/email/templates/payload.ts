@@ -68,17 +68,18 @@ export interface BodyData {
   'learner-nudge': { firstName: string; appUrl?: string | null };
 
   /**
-   * The cohort welcome, in the Week 0 Is Open email's design: Week 0's Due, title, step count and baseline count, the
-   * first live build, as instants and numbers from data (the email shows each time in MT and CT); whether the "How the
-   * LMS Works" tour is live (D-252); the reader's first name; and, for an owner with no password and no Google account,
-   * a set-password link. The subject reads `cohortName`, and so does the copy.
+   * The cohort welcome, in the Week 0 Is Open email's design: Week 0's Due, title and step count, the first live build,
+   * as instants and numbers from data (the email shows each time in MT and CT); whether Week 0's Due is behind this
+   * owner (`week0DuePassed`, D-275: the late-buyer copy, which names no due date); whether the "How the LMS Works" tour
+   * is live (D-252); the reader's first name; and, for an owner with no password and no Google account, a set-password
+   * link. The subject reads `cohortName`, and so does the copy. No task count: the email names none (D-275).
    */
   'cohort-welcome': {
     firstName?: string;
     week0DueAt: number;
+    week0DuePassed: boolean;
     week0Title: string;
     week0Steps: number;
-    baselineTasks: number;
     tour?: boolean;
     liveBuildAt: number;
     liveBuildMins: number;

@@ -100,7 +100,7 @@ const SAMPLE: { [K in TemplateName]: EmailPayload<K> } = {
     week0DueAt: Date.parse('2026-11-30T19:00:00Z'),
     week0Title: 'Foundations',
     week0Steps: 8,
-    baselineTasks: 6,
+    week0DuePassed: false,
     tour: true,
     liveBuildAt: Date.parse('2026-12-02T19:00:00Z'),
     liveBuildMins: 90,

@@ -1,7 +1,9 @@
 // The cohort welcome in the Week 0 Is Open email's design (`cohort-welcome-html.ts`). Both outputs are snapshotted, and
 // the rules are asserted on their own: the Week 0 email's parts and confetti, every time from an instant (MT first, CT
-// after it; a July instant proves the zones are computed), Week 0's title and counts from data, the tour only when it is
-// live, the set-password link only when there is one, the sign-in line under the button, no em dash, no "Operator".
+// after it; a July instant proves the zones are computed), Week 0's title and step count from data, the tour only when
+// it is live, the set-password link only when there is one, the sign-in line under the button, no em dash, no
+// "Operator". D-275: no task count in either version, and the late-buyer copy (Week 0's Due behind the owner) names no
+// due date; the plain text says the same words as the HTML in every version.
 import { describe, expect, it } from 'vitest';
 import { SUPPORT_EMAIL } from '@ai/core/offer';
 import { SKILL_EMAIL_LOGO_URL, WEEK0_CONFETTI_URL } from './branded-html';
@@ -22,7 +24,7 @@ const input = (over: Partial<CohortWelcomeInput> = {}): CohortWelcomeInput => ({
   week0DueAt: DUE,
   week0Title: 'Foundations',
   week0Steps: 8,
-  baselineTasks: 6,
+  week0DuePassed: false,
   tour: true,
   liveBuildAt: BUILD,
   liveBuildMins: 90,
@@ -32,6 +34,10 @@ const input = (over: Partial<CohortWelcomeInput> = {}): CohortWelcomeInput => ({
 });
 const html = cohortWelcomeHtml(input());
 const text = cohortWelcomeText(input());
+/** D-275: the late-buyer copy, for an owner Week 0's Due is behind (they enrolled after it, or it passed before the send). */
+const late = (over: Partial<CohortWelcomeInput> = {}): CohortWelcomeInput => input({ week0DuePassed: true, ...over });
+const lateHtml = cohortWelcomeHtml(late());
+const lateText = cohortWelcomeText(late());
 
 /** The page's text, tags dropped, as a reader sees it. */
 const visible = (h: string): string =>
@@ -68,6 +74,133 @@ describe('the cohort welcome: snapshots', () => {
   it('renders the plain text with a set-password link and no tour yet', async () => {
     await expect(cohortWelcomeText(input({ tour: false, setPasswordUrl: LINK }))).toMatchFileSnapshot('./__snapshots__/cohort-welcome-link-no-tour.txt');
   });
+});
+
+// D-275: Connor's late-buyer copy, for an owner Week 0's Due is behind. Same design and parts; the preview line, the
+// card's line and the Live Build box's line name no due date, and the baseline item names no task count.
+describe('the cohort welcome: the late-buyer copy (D-275)', () => {
+  it('renders the HTML (tour live, no set-password link)', async () => {
+    await expect(lateHtml).toMatchFileSnapshot('./__snapshots__/cohort-welcome-late.html');
+  });
+  it('renders the plain text (tour live, no set-password link)', async () => {
+    await expect(lateText).toMatchFileSnapshot('./__snapshots__/cohort-welcome-late.txt');
+  });
+  it('renders the HTML and the plain text with a set-password link and no tour yet', async () => {
+    await expect(cohortWelcomeHtml(late({ tour: false, setPasswordUrl: LINK }))).toMatchFileSnapshot('./__snapshots__/cohort-welcome-late-link-no-tour.html');
+    await expect(cohortWelcomeText(late({ tour: false, setPasswordUrl: LINK }))).toMatchFileSnapshot('./__snapshots__/cohort-welcome-late-link-no-tour.txt');
+  });
+
+  it('says Connor’s approved words, in order, in the Week 0 email’s parts', () => {
+    const v = visible(lateHtml);
+    const order = [
+      'Amplified AI Accelerator · December 2026 Cohort',
+      'Dana, You’re In!',
+      'Welcome to the December 2026 Cohort. Your access to the Amplified AI Accelerator is live, Week 0 is already open, and we couldn’t be more excited to build with you.',
+      'Start here Week 0 Is Open Week 0 gets you, your team and your AI ready, so you hit the ground running in Week 1. It’s already open, so start now and catch up before our first live build.',
+      'Start Week 0',
+      'Sign in, then click Week 0. If you still see the Skill Library, reload the page.',
+      'Haven’t set a password yet? On the sign-in page, choose Email Me a Sign-In Link Instead and we’ll send you a secure link.',
+      'What to Do First',
+      '01 Watch How the LMS Works A quick tour of your new home for the Accelerator. It opens when you sign in, and it’s pinned at the top of Week 0. Watch it with your AI Implementer.',
+      '02 Start Week 0 · Foundations Foundations is the Week 0 course, and it has eight steps. A few belong to the owner and a few belong to your AI Implementer.',
+      '03 Invite Your AI Implementer Your AI Implementer is a person on your team, not software. Name them and send their invite.',
+      '04 Start Your Time Baseline Time the work you already do. We’ll measure against it for the rest of the cohort.',
+      'Mark your calendar Our First Live Build Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT Get as far as you can on Week 0 before then, so you and your AI Implementer can build your first hire live with the cohort.',
+      'Here’s to the journey ahead. We can’t wait to see what you build. Connor and the Amplified Impact team',
+      'Sign In',
+      `Questions? Write to ${SUPPORT_EMAIL}.`,
+      'Amplified Impact, LLC. You’re getting this because you enrolled in the December 2026 Cohort.',
+    ];
+    let at = -1;
+    for (const line of order) {
+      const i = v.indexOf(line, at + 1);
+      expect(i, line).toBeGreaterThan(at);
+      at = i;
+    }
+    expect(lateHtml).toContain(`<title>Welcome to the December 2026 Cohort: You’re In</title>`);
+    expect(lateHtml).toContain('<a href="https://learn.amplifiedimpact.io/learn/week/0" target="_blank"');
+  });
+
+  it('previews “Week 0 is already open”, not a due date', () => {
+    expect(lateHtml).toContain('You’re in! Week 0 is already open. Start now so you’re ready for our first live build.&#847;');
+    expect(COHORT_WELCOME_COPY.preheaderLate).toBe('You’re in! Week 0 is already open. Start now so you’re ready for our first live build.');
+  });
+
+  it('names no due date anywhere, and keeps the first live build’s time, MT first', () => {
+    for (const out of [visible(lateHtml), lateText]) {
+      expect(out).not.toMatch(/\bdue\b/i);
+      expect(out).not.toContain('Nov 30');
+      expect(out).not.toContain('Finish Week 0 by');
+      expect(out).toContain('Wed, Dec 2, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT');
+      expectMtCt(out);
+    }
+    expect(lateHtml).toContain('<span style="white-space:nowrap;">Wed, Dec 2, 12:00 to 1:30 PM MT</span> / <span style="white-space:nowrap;">1:00 to 2:30 PM CT</span>');
+  });
+
+  it('keeps the design: the Week 0 email’s shell, the wordmark and the confetti GIF, and only three lines differ', () => {
+    const shellOf = (h: string) => h.slice(h.indexOf('<meta charset'), h.indexOf('<title>')) + h.slice(h.indexOf('</title>'), h.indexOf('opacity:0;">'));
+    expect(shellOf(lateHtml)).toBe(shellOf(html));
+    expect([...lateHtml.matchAll(/<img\b[^>]*\ssrc="([^"]*)"/g)].map((m) => m[1])).toEqual([SKILL_EMAIL_LOGO_URL, WEEK0_CONFETTI_URL]);
+    expect(lateHtml).toContain('class="ai-gif"');
+    // Line for line, the two versions differ only where Week 0's due date was: the preview, the card's line, the box's line.
+    const a = html.split('\n');
+    const b = lateHtml.split('\n');
+    expect(b).toHaveLength(a.length);
+    const diff = a.flatMap((line, i) => (line === b[i] ? [] : [b[i]!]));
+    expect(diff).toHaveLength(3);
+    expect(diff[0]).toContain('Week 0 is already open. Start now so you’re ready for our first live build.');
+    expect(diff[1]).toContain('It’s already open, so start now and catch up before our first live build.');
+    expect(diff[2]).toContain('Get as far as you can on Week 0 before then');
+  });
+
+  it('numbers the list from the tour: without it the rest move up', () => {
+    const none = cohortWelcomeText(late({ tour: false }));
+    expect(none).not.toContain('How the LMS Works');
+    expect(none).toContain('01 Start Week 0 · Foundations');
+    expect(none).toContain('02 Invite Your AI Implementer');
+    expect(none).toContain('03 Start Your Time Baseline');
+    expect(lateText).toContain('01 Watch How the LMS Works');
+    expect(lateText).toContain('04 Start Your Time Baseline');
+  });
+
+  it('keeps the set-password line, or the sign-in line, exactly as the current copy has it', () => {
+    const linked = cohortWelcomeHtml(late({ setPasswordUrl: LINK }));
+    expect(linked).toContain(`First time signing in? <a href="${LINK}" style="color:#1f4d40; text-decoration:underline;">Set Your Password</a> first. This link works once and expires in 72 hours.`);
+    expect(linked).not.toContain('Haven’t set a password yet?');
+    expect(lateHtml).not.toContain('Set Your Password');
+    expect(visible(lateHtml)).toContain('Haven’t set a password yet? On the sign-in page, choose Email Me a Sign-In Link Instead and we’ll send you a secure link.');
+    expect(cohortWelcomeText(late({ setPasswordUrl: LINK }))).toContain(`First time signing in? Set Your Password first: ${LINK}\nThis link works once and expires in 72 hours.`);
+  });
+
+  it('reads the cohort, the name, the title, the steps and the live build from data, not a typed day', () => {
+    const jan = late({ cohortName: 'January 2027 Cohort', firstName: '', week0Title: 'Get Ready', week0Steps: 7, week0DueAt: Date.parse('2027-01-02T19:00:00Z'), liveBuildAt: Date.parse('2027-01-05T19:00:00Z') });
+    const t = cohortWelcomeText(jan);
+    expect(t.startsWith('You’re In!\n')).toBe(true);
+    expect(t).toContain('Amplified AI Accelerator · January 2027 Cohort');
+    expect(t).toContain('Start Week 0 · Get Ready: Get Ready is the Week 0 course, and it has seven steps.');
+    expect(t).toContain('Tue, Jan 5, 12:00 to 1:30 PM MT / 1:00 to 2:30 PM CT');
+    expect(`${t}${cohortWelcomeHtml(jan)}`).not.toMatch(/December|Dec 2|\beight\b/);
+  });
+});
+
+// The plain text is the HTML's words: every line of the text, its URLs aside, is in the HTML as a reader sees it, in
+// every version (current and late, tour on and off, set-password link or sign-in line).
+describe('the cohort welcome: the plain text says what the HTML says', () => {
+  /** Words only: URLs, the colon a text line puts after a title or before a URL, and sentence stops dropped. */
+  const words = (s: string): string => s.replace(/https?:\/\/\S+/g, ' ').replace(/[:.](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const duePassed of [false, true]) {
+    for (const tour of [true, false]) {
+      for (const setPasswordUrl of [null, LINK]) {
+        it(`${duePassed ? 'late' : 'current'} copy, tour ${tour ? 'on' : 'off'}, ${setPasswordUrl ? 'set-password link' : 'sign-in line'}`, () => {
+          const at = input({ week0DuePassed: duePassed, tour, setPasswordUrl });
+          const v = words(visible(cohortWelcomeHtml(at)));
+          const lines = cohortWelcomeText(at).split('\n').map(words).filter(Boolean);
+          expect(lines.length).toBeGreaterThan(20);
+          for (const line of lines) expect(v, line).toContain(line);
+        });
+      }
+    }
+  }
 });
 
 // R-5 Phase 4 (D-261, PLAN.md § 10.4): January's, beside December's, which stays as it is: its name, its Week 0 due
@@ -168,14 +301,23 @@ describe('the cohort welcome: from data, not typed', () => {
     expect(visible(cohortWelcomeHtml(input({ cohortName: 'December Cohort' })))).not.toContain('Cohort Cohort');
   });
 
-  it('counts the baseline tasks and Week 0’s steps from the stored course, in words', () => {
-    expect(text).toContain('Time Your Six Tasks: Start your time baseline: the six tasks we’ll measure against for the rest of the cohort.');
+  it('counts Week 0’s steps from the stored course, in words', () => {
     expect(text).toContain('Start Week 0 · Foundations: Foundations is the Week 0 course, and it has eight steps.');
-    const other = cohortWelcomeText(input({ baselineTasks: 5, week0Steps: 7, week0Title: 'Get Ready' }));
-    expect(other).toContain('Time Your Five Tasks: Start your time baseline: the five tasks');
+    const other = cohortWelcomeText(input({ week0Steps: 7, week0Title: 'Get Ready' }));
     expect(other).toContain('Start Week 0 · Get Ready: Get Ready is the Week 0 course, and it has seven steps.');
     expect(other).not.toContain('Foundations');
-    expect(`${html}${text}`).not.toMatch(/\bseven\b/i);
+  });
+
+  it('names no task count: the baseline item is Connor’s, the same in both versions (D-275)', () => {
+    const item = 'Start Your Time Baseline: Time the work you already do. We’ll measure against it for the rest of the cohort.';
+    for (const late of [false, true]) {
+      const t = cohortWelcomeText(input({ week0DuePassed: late }));
+      const h = cohortWelcomeHtml(input({ week0DuePassed: late }));
+      expect(t).toContain(`04 ${item}`);
+      expect(visible(h)).toContain(`04 ${item.replace(':', '')}`);
+      expect(`${t}${visible(h)}`).not.toMatch(/\b(?:one|two|three|four|five|six|seven|nine|ten|\d+) tasks\b/i);
+      expect(`${t}${h}`).not.toContain('Time Your');
+    }
   });
 
   it('mentions the How the LMS Works tour first, only when it is live (D-252)', () => {
@@ -184,7 +326,7 @@ describe('the cohort welcome: from data, not typed', () => {
     const none = cohortWelcomeText(input({ tour: false }));
     expect(none).not.toContain('How the LMS Works');
     expect(none).toContain('01 Start Week 0 · Foundations');
-    expect(none).toContain('03 Time Your Six Tasks');
+    expect(none).toContain('03 Start Your Time Baseline');
   });
 
   it('gives a set-password link only when there is one, with its life from the token’s TTL', () => {
@@ -198,7 +340,7 @@ describe('the cohort welcome: from data, not typed', () => {
 
 describe('the cohort welcome: copy rules', () => {
   it('has no em dash or en dash, never says Operator, and none of the banned lines', () => {
-    for (const out of [html, text, cohortWelcomeHtml(input({ tour: false, setPasswordUrl: LINK }))]) {
+    for (const out of [html, text, cohortWelcomeHtml(input({ tour: false, setPasswordUrl: LINK })), lateHtml, lateText, cohortWelcomeHtml(input({ week0DuePassed: true, tour: false, setPasswordUrl: LINK }))]) {
       expect(out).not.toMatch(/[–—]|&mdash;|&ndash;/);
       expect(out).not.toMatch(/\bOperator\b/);
       expect(out).not.toMatch(/industry standard/i);
@@ -208,7 +350,8 @@ describe('the cohort welcome: copy rules', () => {
   });
 
   it('heads in Title Case', () => {
-    for (const h of [COHORT_WELCOME_COPY.heading('Dana'), COHORT_WELCOME_COPY.cardTitle, COHORT_WELCOME_COPY.listHeading, COHORT_WELCOME_COPY.buildTitle, COHORT_WELCOME_COPY.button]) {
+    const C = COHORT_WELCOME_COPY;
+    for (const h of [C.heading('Dana'), C.cardTitle, C.listHeading, C.buildTitle, C.button, C.tour.title, C.startWeek0('Foundations', 8).title, C.invite.title, C.baseline.title]) {
       for (const word of h.replace(/[^A-Za-z0-9’ ]/g, ' ').split(/\s+/).filter(Boolean)) {
         if (['to', 'the', 'of', 'by', 'a'].includes(word)) continue;
         expect(word[0], `${h}: ${word}`).toBe(word[0]!.toUpperCase());

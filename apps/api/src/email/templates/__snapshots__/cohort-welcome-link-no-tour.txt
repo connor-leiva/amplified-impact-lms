@@ -18,7 +18,7 @@ This link works once and expires in 72 hours.
 What to Do First
 01 Start Week 0 · Foundations: Foundations is the Week 0 course, and it has eight steps. A few belong to the owner and a few belong to your AI Implementer.
 02 Invite Your AI Implementer: Your AI Implementer is a person on your team, not software. Name them and send their invite.
-03 Time Your Six Tasks: Start your time baseline: the six tasks we’ll measure against for the rest of the cohort.
+03 Start Your Time Baseline: Time the work you already do. We’ll measure against it for the rest of the cohort.
 
 Mark your calendar
 Our First Live Build

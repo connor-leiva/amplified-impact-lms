@@ -28,8 +28,10 @@
 // already reached (`week0_status = 'sent'`, or a lost claim) is skipped here (`welcome_error =
 // 'week0_sent'`), and a row it has claimed is not claimed here, so no owner gets both, in either order.
 //
-// WEEK 0 FROM DATA. The copy's Week 0 due date, name, step count and baseline count come from the
-// Week 0 module (`welcomeWeek0`). While Week 0 has no Due, the welcome waits on the builder.
+// WEEK 0 FROM DATA. The copy's Week 0 due date, name and step count come from the Week 0 module
+// (`welcomeWeek0`). While Week 0 has no Due, the welcome waits on the builder. It never waits on a
+// step's table (D-275): the email names no task count. An owner who enrolled after Week 0's Due, or
+// whose welcome goes out after it, gets the late-buyer copy (`week0DuePassed`), which names no due date.
 //
 // OBSERVERS (D-271). A cohort's first sent welcome is copied to each cohort observer, once (`cohortCopier`): with no
 // first name and NEVER the owner's set-password link, which becomes an inert placeholder. No token is minted for it.
@@ -200,7 +202,10 @@ export async function sendDueWelcomes(options: { db?: Database; log: BillingLog;
       await db.insert(authTokens).values({ tokenHash: hashToken(token), email: row.email, purpose: 'set_password', expiresAt: expiryFor('set_password', now) });
       setPasswordUrl = absolute(setPasswordPath(token));
     }
-    const data = welcomeEmailData(built.schedule.cohortName, built.schedule, week0.week0, firstNameOf(row.name), setPasswordUrl);
+    const data = welcomeEmailData(built.schedule.cohortName, built.schedule, week0.week0, firstNameOf(row.name), setPasswordUrl, {
+      now,
+      enrolledAt: num(row.enrolled_at),
+    });
     const result = await send({ template: 'cohort-welcome', to: row.email, data });
     if (result.ok) {
       await db

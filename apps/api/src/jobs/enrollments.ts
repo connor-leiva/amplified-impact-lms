@@ -5,16 +5,17 @@
 //     moved here unchanged.
 //   - `recordSwitchOn`: a flag row that is on without a switch-on time takes its last flip's time, once.
 //   - `readWeeks` / `weeksOf` / `sessionOf`: the course's weeks and sessions as `welcomeSchedule` and `welcomeWeek0`
-//     read them, Week 0's Due, title, step count, baseline count and whether its "How the LMS Works" tour is live.
+//     read them, Week 0's Due, title, step count and whether its "How the LMS Works" tour is live. No step's table is
+//     read: the welcome names no task count (D-275).
 //     R-5 Phase 4 (D-261, PLAN.md 2.10): one cohort's weeks, through its run (`cohortView`), so January's welcome and
 //     Week 0 Is Open read January's Week 0 due date and Week 1 sessions. A cohort with no stored run (December until
 //     Phase 3 writes its run) reads the modules exactly as before.
 
 import { and, eq, sql } from 'drizzle-orm';
-import { baselineTaskCount, cohortView } from '@ai/core';
+import { cohortView, week0DuePassed } from '@ai/core';
 import type { AIEmployee, Cohort, Session, WelcomeSchedule, WelcomeSession, WelcomeWeek, WelcomeWeek0 } from '@ai/core';
 import type { EmailPayload } from '../email/templates/payload';
-import type { MediaItem, StepPaths } from '@ai/core/course-types';
+import type { MediaItem } from '@ai/core/course-types';
 import { tourVideoOf } from '@ai/core/lms-tour';
 import type { Database } from '../db/client';
 import { cohortEnrollments, cohorts, consoleFlags, modules, sessions } from '../db/schema';
@@ -72,7 +73,7 @@ type CourseWords = {
 export function weeksOf(rows: readonly ModuleRow[]): WelcomeWeek[] {
   return rows.map((m) => {
     const course = m.course && typeof m.course === 'object' ? (m.course as CourseWords) : null;
-    const checklist = Array.isArray(m.checklist) ? (m.checklist as { ch?: string; paths?: StepPaths }[]) : null;
+    const checklist = Array.isArray(m.checklist) ? m.checklist : null;
     return {
       week: typeof course?.week === 'number' ? course.week : null,
       opens: m.opens,
@@ -82,7 +83,6 @@ export function weeksOf(rows: readonly ModuleRow[]): WelcomeWeek[] {
       dueAt: m.dueAt ?? null,
       title: typeof course?.title === 'string' ? course.title : null,
       steps: checklist ? checklist.length : null,
-      baselineTasks: baselineTaskCount(checklist),
       // D-252: the tour as the LMS finds it (Week 0's Media, flagged, uploaded, with a transcript).
       tour: typeof course?.week === 'number' && tourVideoOf({ weeks: [{ week: course.week, media: Array.isArray(course.media) ? course.media : [] }] }) !== null,
     };
@@ -133,6 +133,8 @@ export function sessionOf(s: { id: string; n: number; start: number; mins: numbe
 /**
  * The cohort welcome's payload, for the job and the Console test send alike: the cohort (the subject and the copy name
  * it), the first live build from the schedule, Week 0's facts, the reader's first name and any set-password link.
+ * `when` is the send time and the owner's enrollment (none for a test send): with Week 0's Due it picks the late-buyer
+ * copy (`week0DuePassed`, D-275).
  */
 export function welcomeEmailData(
   cohortName: string,
@@ -140,14 +142,15 @@ export function welcomeEmailData(
   week0: WelcomeWeek0,
   firstName: string,
   setPasswordUrl: string | null,
+  when: { now: number; enrolledAt?: number | null },
 ): EmailPayload<'cohort-welcome'> {
   return {
     cohortName,
     firstName,
     week0DueAt: week0.dueAt,
+    week0DuePassed: week0DuePassed({ dueAt: week0.dueAt, now: when.now, enrolledAt: when.enrolledAt }),
     week0Title: week0.title,
     week0Steps: week0.steps,
-    baselineTasks: week0.baselineTasks,
     tour: week0.tour,
     liveBuildAt: schedule.session1At,
     liveBuildMins: schedule.session1Mins,

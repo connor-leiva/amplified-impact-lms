@@ -299,7 +299,8 @@ export function elementFor(template: TemplateName, data: Record<string, unknown>
     }
 
     // The Week 0 Is Open email's design (the HTML string, as `week0-open` sends it). Every time is MT first and CT after
-    // it, from its instant; Week 0's title and counts are the stored course's.
+    // it, from its instant; Week 0's title and step count are the stored course's. `week0DuePassed` picks the late-buyer
+    // copy (D-275); anything but `true` keeps the copy that names the due date.
     case 'cohort-welcome': {
       const cohortName = str(template, data, 'cohortName');
       const setPasswordUrl = optStr(data, 'setPasswordUrl');
@@ -308,9 +309,9 @@ export function elementFor(template: TemplateName, data: Record<string, unknown>
         cohortName,
         firstName: optStr(data, 'firstName') ?? '',
         week0DueAt: num(template, data, 'week0DueAt'),
+        week0DuePassed: data.week0DuePassed === true,
         week0Title: str(template, data, 'week0Title'),
         week0Steps: num(template, data, 'week0Steps'),
-        baselineTasks: num(template, data, 'baselineTasks'),
         tour: data.tour === true,
         liveBuildAt: num(template, data, 'liveBuildAt'),
         liveBuildMins: num(template, data, 'liveBuildMins'),

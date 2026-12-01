@@ -5,7 +5,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { WEEK0_OPEN_FLAG, WELCOME_TEST_ADDRESS } from '@ai/core';
-import { SIX_TASK_BASELINE } from '@ai/core/seed/weeks-0-3-v2';
 import { build } from '../src/app';
 import type { App } from '../src/app';
 import { settleEmails } from '../src/auth';
@@ -118,13 +117,12 @@ afterAll(() => {
 });
 
 describe('Week 0 from the stored course', () => {
-  it('reads Week 0’s Due, title, steps and baseline count off the module, and the count matches the seeded table', async () => {
+  it('reads Week 0’s Due, title and steps off the module, and no step’s table (D-275: the welcome names no task count)', async () => {
     const week0 = (await readWeeks(await database(), 'dec26')).find((w) => w.week === 0)!;
     expect(week0.dueAt).toBe(Date.parse('2026-11-30T19:00:00Z'));
     expect(week0.title).toBe('Foundations');
     expect(week0.steps).toBe(8);
-    expect(week0.baselineTasks).toBe(SIX_TASK_BASELINE.length);
-    expect(SIX_TASK_BASELINE.length).toBe(6);
+    expect(week0).not.toHaveProperty('baselineTasks');
   });
 });
 

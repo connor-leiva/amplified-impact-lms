@@ -18,7 +18,7 @@ What to Do First
 01 Watch How the LMS Works: A quick tour of your new home for the Accelerator. It opens when you sign in, and it’s pinned at the top of Week 0. Watch it with your AI Implementer.
 02 Start Week 0 · Foundations: Foundations is the Week 0 course, and it has eight steps. A few belong to the owner and a few belong to your AI Implementer.
 03 Invite Your AI Implementer: Your AI Implementer is a person on your team, not software. Name them and send their invite.
-04 Time Your Six Tasks: Start your time baseline: the six tasks we’ll measure against for the rest of the cohort.
+04 Start Your Time Baseline: Time the work you already do. We’ll measure against it for the rest of the cohort.
 
 Mark your calendar
 Our First Live Build
