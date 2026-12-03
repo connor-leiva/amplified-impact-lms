@@ -89,6 +89,9 @@ export const sessions = pgTable('sessions', {
   kind: text('kind'), moduleId: text('module_id'), replayVisibility: text('replay_visibility'),
   // R-5 (D-254, migration 0043): the rhythm slot that laid the session out. Null on a session made or edited by hand.
   slot: text('slot'),
+  // Migration 0052: the replay's highlights from Attach Replay, a JSON array of strings, which the replay-ready email
+  // lists. Null on every session until staff add some.
+  replayHighlights: jsonb('replay_highlights').$type<string[]>(),
 }, (t) => [
   // `SessionType` and `ReplayVisibility` in `@ai/core` types.ts, typed out because drizzle-kit reads this file on its own.
   check('sessions_kind', sql`${t.kind} is null or ${t.kind} in ('live_build', 'office_hours', 'goal_planning', 'setup', 'other')`),

@@ -188,7 +188,7 @@ export const COLUMNS_OWNED: Record<TableName, readonly string[]> = {
   ],
   teams: ['id', 'name', 'ownerId', 'seats', 'seq'],
   cohorts: ['id', 'name', 'start', 'end', 'weeks', 'status', 'capacity', 'cadence', 'previewOpensAt', 'timezone', 'defaultOpenTime', 'course', 'welcomeSendsAt', 'run', 'shape', 'programId', 'archivedAt', 'includedUntil', 'wordsCheckedAt', 'overlapOkAt', 'words', 'hosts', 'founding', 'foundingClosesAt', 'lookupKeyFull', 'lookupKeyRollover', 'lookupKeyTwoPay', 'twoPay', 'linkFull', 'linkTwoPay', 'ghlValue', 'enrollmentClosedAt'],
-  sessions: ['id', 'cohortId', 'n', 'title', 'start', 'mins', 'zoom', 'live', 'attended', 'replay', 'views', 'movedFrom', 'replayUrl', 'kind', 'moduleId', 'replayVisibility', 'slot'],
+  sessions: ['id', 'cohortId', 'n', 'title', 'start', 'mins', 'zoom', 'live', 'attended', 'replay', 'views', 'movedFrom', 'replayUrl', 'kind', 'moduleId', 'replayVisibility', 'slot', 'replayHighlights'],
   modules: [
     'id',
     'name',
@@ -384,6 +384,7 @@ const sessionRow = (s: Session): Row => ({
   moduleId: col(s.moduleId),
   replayVisibility: col(s.replayVisibility),
   slot: col(s.slot),
+  replayHighlights: col(s.replayHighlights),
 });
 
 const moduleRow = (m: AIEmployee): Row => ({
@@ -728,7 +729,7 @@ export function fromRows(rows: Rows, roster?: CohortRoster): Db {
           replay: r.replay as Session['replay'],
           views: num(r.views),
         },
-        { movedFrom: r.movedFrom, replayUrl: r.replayUrl, kind: r.kind, moduleId: r.moduleId, replayVisibility: r.replayVisibility, slot: r.slot },
+        { movedFrom: r.movedFrom, replayUrl: r.replayUrl, kind: r.kind, moduleId: r.moduleId, replayVisibility: r.replayVisibility, slot: r.slot, replayHighlights: r.replayHighlights },
       ),
     ),
     modules: rows.modules.map((r) =>

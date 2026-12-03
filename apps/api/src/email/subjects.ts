@@ -8,7 +8,7 @@
 // retyped from memory:
 //
 //   - `staff-invite` contains U+2019 RIGHT SINGLE QUOTATION MARK ("You’ve"), not ASCII "'".
-//   - the three session subjects contain U+00B7 MIDDLE DOT with a space on each side
+//   - the two session reminder subjects contain U+00B7 MIDDLE DOT with a space on each side
 //     ("Session 3 · Speed to Lead"), not a hyphen, an en dash or a bullet.
 //
 // Both are invisible in a diff and both are the kind of thing an editor, a shell heredoc or a
@@ -91,7 +91,8 @@ export interface SubjectData {
   // D-250: `start` and `mins` give the reminder's time, in Mountain and Central (`sessionTimeMtCt`).
   'session-24h': { n: number; title: string; label?: string; start: number; mins?: number };
   'session-1h': { n: number; title: string; label?: string; start: number; mins?: number };
-  'replay-ready': { n: number; title: string };
+  // The branded replay-ready email's subject interpolates nothing; the session's `n` and `title` are body fields now.
+  'replay-ready': NoSubjectData;
   'build-reminder': { employee: string };
   'weekly-digest': NoSubjectData;
   'skill-purchase': { skillName: string; variant: 'new' | 'ready' };
@@ -105,11 +106,12 @@ export interface SubjectData {
 }
 
 /**
- * `Session {n} · {title}`, the fragment three subjects share verbatim.
+ * `Session {n} · {title}`, the fragment the two session reminder subjects share verbatim (the replay-ready
+ * subject had it too, until the branded replay-ready email gave it one line for every session).
  *
- * Factored out so U+00B7 appears exactly once in the implementation while the test still pins all
- * three full subjects as separate literals: one typo here fails three assertions, and no single
- * subject can quietly acquire a different separator from its siblings.
+ * Factored out so U+00B7 appears exactly once in the implementation while the test still pins both
+ * full subjects as separate literals: one typo here fails both assertions, and neither subject can
+ * quietly acquire a different separator from its sibling.
  */
 const sessionLine = (data: { n: number; title: string; label?: string }) => `${data.label ?? `Session ${data.n}`} · ${data.title}`;
 
@@ -133,7 +135,8 @@ export const SUBJECTS: { [K in TemplateName]: (data: SubjectData[K]) => string }
   // D-250: § 8.1's two, with the session's time after it, Mountain Time first and Central Time after it.
   'session-24h': (d) => `Tomorrow: ${sessionLine(d)} · ${sessionTimeMtCt(d.start, d.mins)}`,
   'session-1h': (d) => `Starting in 1 hour: ${sessionLine(d)} · ${sessionTimeMtCt(d.start, d.mins)}`,
-  'replay-ready': (d) => `Replay is up: ${sessionLine(d)}`,
+  // The branded replay-ready email (`replay-ready-html.ts`): one subject for every session, its copy in REPLAY_READY_COPY.
+  'replay-ready': () => '🎬 The Replay Is Ready',
   // § 8.1 interpolates the AI Employee's name, so this reads "Finish your Listing Prep Assistant".
   'build-reminder': (d) => `Finish your ${d.employee}`,
   'weekly-digest': () => 'Your team this week',

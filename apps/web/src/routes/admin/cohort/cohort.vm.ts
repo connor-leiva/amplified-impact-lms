@@ -424,6 +424,8 @@ export interface ScheduleRowVM {
   primary: { label: string; mutation: 'goLive' | 'endSession' | 'publishReplay' } | null;
   ended: boolean;
   replayUrl: string;
+  /** The replay's highlights as the Attach Replay dialog's box shows them, one per line ('' for none). */
+  replayHighlights: string;
   zoomUrl: string;
   moduleId: string | null;
 }
@@ -486,6 +488,7 @@ export function scheduleVM(db: Db, cohortId: string, now: number): ScheduleVM | 
       primary,
       ended: !s.live && now >= s.start + s.mins * 60_000,
       replayUrl: s.replayUrl ?? '',
+      replayHighlights: (s.replayHighlights ?? []).join('\n'),
       zoomUrl: s.zoom,
       moduleId: s.moduleId ?? null,
     };

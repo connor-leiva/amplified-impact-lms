@@ -52,7 +52,29 @@ export interface BodyData {
    */
   'session-24h': { start: number; mins?: number; firstName?: string; appUrl?: string | null };
   'session-1h': { start: number; mins?: number; firstName?: string; appUrl?: string | null };
-  'replay-ready': { employee: string; moduleId: string; appUrl?: string | null };
+  /**
+   * The branded replay-ready email (`replay-ready-html.ts`). `n`, `title` and `label` (an office hour's "Week 2") name the
+   * session; `employee` and `moduleId` its week module, for the card and the Watch Replay button; `week` the week for
+   * "Keep Going in Week {n}" (absent: `n`); `cohortName` the cohort, for the eyebrow and the footer; `highlights` staff's
+   * lines from Attach Replay (absent or empty: no Session Highlights). The four `officeHours*` fields are one office hour
+   * in the same week still ahead at send, all or none; `officeHoursToday` says it is on the send's own day.
+   */
+  'replay-ready': {
+    n: number;
+    title: string;
+    label?: string;
+    employee: string;
+    moduleId: string;
+    week?: number;
+    cohortName?: string;
+    firstName?: string;
+    highlights?: string[];
+    officeHoursTitle?: string;
+    officeHoursStart?: number;
+    officeHoursMins?: number;
+    officeHoursToday?: boolean;
+    appUrl?: string | null;
+  };
   'build-reminder': { moduleId: string; steps: number; total?: number; appUrl?: string | null };
   /** `before`: the day to review before. Absent: Thursday, the prototype's. The AI Accelerator's is its build day (D-110). */
   'weekly-digest': { appUrl?: string | null; before?: string | null };

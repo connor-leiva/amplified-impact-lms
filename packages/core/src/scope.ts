@@ -91,7 +91,8 @@ export function learnerReplayUrl(s: Pick<Session, 'replay' | 'replayUrl' | 'repl
  * rule above says that learner may watch it.
  */
 const redactSession = (session: Session, w: ReplayWeek = { access: false, open: false }): Session => {
-  const { replayUrl: _replay, ...s } = session;
+  // The replay's highlights are staff's words for the replay-ready email, which carries them; no learner screen reads them.
+  const { replayUrl: _replay, replayHighlights: _highlights, ...s } = session;
   const url = learnerReplayUrl(session, w);
   return { ...s, zoom: '', ...(url ? { replayUrl: url } : {}) };
 };

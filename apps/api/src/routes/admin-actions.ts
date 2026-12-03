@@ -109,7 +109,8 @@ export const ADMIN_ACTION_SCHEMAS: { [K in AdminActionName]: z.ZodType<AdminActi
   publishVaultFile: z.strictObject({ title: text(200), desc: text(1000), cat: text(100), type: text(100), tier, file: vaultFile }),
   replaceVaultFile: z.strictObject({ id, file: vaultFile }),
   addSession: z.strictObject({ cohortId: id, title: text(200), date: text(10), time: text(5), mins: z.union([z.number(), text(6)]), zoom: text(2048) }),
-  attachReplay: z.strictObject({ sessionId: id, url: text(4096) }),
+  // `highlights`: the dialog's Highlights box, one per line. Absent keeps the session's; `attachReplay` checks each line.
+  attachReplay: z.strictObject({ sessionId: id, url: text(4096), highlights: text(8000).optional() }),
   saveAnnouncementDraft: z.strictObject(announcement),
   updateAnnouncement: z.strictObject({ ...announcement, id, when: z.enum(['draft', 'now', 'later']) }),
   duplicateAnnouncement: z.strictObject({ id }),
