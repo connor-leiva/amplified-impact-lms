@@ -589,30 +589,56 @@ export function isReplayUrl(url: string): boolean {
   }
 }
 
+/** The most highlights one replay keeps, and the longest one: what the replay-ready email lists. */
+export const REPLAY_HIGHLIGHTS_MAX = 10;
+export const REPLAY_HIGHLIGHT_CHARS = 300;
+
+/**
+ * The Highlights box's text as the list it stores: one highlight per line, each trimmed, blank lines dropped. A line
+ * that starts with a bullet staff pasted ("- ", "• ", "* ") loses it, since the email draws its own.
+ */
+export function replayHighlightsOf(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/^[-•*]\s+/, '').trim())
+    .filter(Boolean);
+}
+
 /**
  * Attach replay: a past session's recording link. The session must have ended (not live, and past its
  * start plus its length). It records the link (`replayUrl`), and when the replay is not published yet
  * it publishes it exactly as Publish Replay does (`publishReplay`, unchanged: Replay "Ready", views
  * reset, the linked AI Employee's replay length if it had none). Publish Replay stays at its step; the
  * difference is the link. Learners' snapshots never carry the link (`scopeSnapshot`).
+ *
+ * `highlights` is the dialog's Highlights box, one per line (`replayHighlightsOf`), which the replay-ready email lists.
+ * Absent: the session's highlights stay as they are. Empty: they are cleared. The dialog opens with the link and the
+ * highlights already saved, so staff edit an attached replay's highlights the same way.
  */
-export function attachReplay(db: Db, a: Actor, args: { sessionId: string; url: string }, c: Ctx): AdminOutcome {
+export function attachReplay(db: Db, a: Actor, args: { sessionId: string; url: string; highlights?: string }, c: Ctx): AdminOutcome {
   requirePerm(db, a, 'cohorts');
   const sess = sessionOf(db, args.sessionId);
   const url = (args.url || '').trim();
   if (sess.live || sess.start + sess.mins * 60_000 > c.now) return { db, error: 'Attach a replay after the session ends.' };
   if (!isReplayUrl(url)) return { db, error: 'Enter the replay’s https:// link.' };
+  const highlights = args.highlights === undefined ? undefined : replayHighlightsOf(args.highlights);
+  if (highlights && highlights.length > REPLAY_HIGHLIGHTS_MAX) return { db, error: `Add up to ${REPLAY_HIGHLIGHTS_MAX} highlights.` };
+  if (highlights?.some((h) => h.length > REPLAY_HIGHLIGHT_CHARS)) return { db, error: `Keep each highlight to ${REPLAY_HIGHLIGHT_CHARS} characters.` };
   const published = sess.replay === 'ready' ? db : publishReplay(db, a, { sessionId: sess.id }, c).db;
   return {
     db: produce(published, (d) => {
-      d.sessions.find((x) => x.id === sess.id)!.replayUrl = url;
+      const row = d.sessions.find((x) => x.id === sess.id)!;
+      row.replayUrl = url;
+      if (highlights === undefined) return;
+      if (highlights.length) row.replayHighlights = highlights;
+      else delete row.replayHighlights;
     }),
     toast: { msg: `Session ${sess.n} replay attached`, tone: 'success' },
     audit: {
       action: 'session.replay_attach',
       target: { type: 'session', id: sess.id, label: `Session ${sess.n} · ${sess.title}` },
-      before: { replay: sess.replay, replayUrl: sess.replayUrl ?? null },
-      after: { replay: 'ready', replayUrl: url },
+      before: { replay: sess.replay, replayUrl: sess.replayUrl ?? null, ...(highlights ? { highlights: sess.replayHighlights ?? [] } : {}) },
+      after: { replay: 'ready', replayUrl: url, ...(highlights ? { highlights } : {}) },
     },
   };
 }

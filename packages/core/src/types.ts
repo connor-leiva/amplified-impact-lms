@@ -177,6 +177,11 @@ export interface Session {
    * of December's included, and dropped when staff edit it: a layout never moves or deletes a session without one.
    */
   slot?: string;
+  /**
+   * The replay's highlights, one line each, as staff typed them in Attach Replay. The replay-ready email lists them under
+   * Session Highlights. Optional and staff-only: learners' snapshots drop it, as they drop `replayUrl`.
+   */
+  replayHighlights?: string[];
 }
 export type ResourceKind = 'file' | 'prompt' | 'guide' | 'replay' | 'vault';
 export type ResourceVisibility = 'hidden_until_open' | 'open_in_preview' | 'published' | 'hidden';

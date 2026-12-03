@@ -48,7 +48,8 @@ import type { RenderedEmail, TemplateRenderer } from '../transport';
 import type { EmailPayload } from './payload';
 import { AnnouncementEmail } from './announcement';
 import { BuildReminderEmail } from './build-reminder';
-import { ReplayReadyEmail } from './replay-ready';
+import { replayReadyHtml, replayReadyText } from './replay-ready-html';
+import type { ReplayReadyInput } from './replay-ready-html';
 import { sessionReminderHtml, sessionReminderText } from './session-reminder-html';
 import type { SessionReminderInput } from './session-reminder-html';
 import { ResetPasswordEmail } from './reset-password';
@@ -112,6 +113,28 @@ function optCount(template: TemplateName, data: Record<string, unknown>, field: 
   return v;
 }
 
+/** An optional list of strings: absent or `null` is none; anything else must be strings, and blank ones are dropped. */
+function strList(template: TemplateName, data: Record<string, unknown>, field: string): string[] {
+  const v = data[field];
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw bad(template, field, 'must be a list of strings');
+  return (v as string[]).filter((x) => x.trim() !== '');
+}
+
+/**
+ * `replay-ready`'s office hour: all four `officeHours*` fields, or none. `officeHoursStart` decides; with it the title
+ * and the length are required, so a half-made box (a time with no name) throws rather than reaching an inbox.
+ */
+function officeHoursOf(template: TemplateName, data: Record<string, unknown>): ReplayReadyInput['officeHours'] {
+  if (data.officeHoursStart === undefined || data.officeHoursStart === null) return null;
+  return {
+    title: str(template, data, 'officeHoursTitle'),
+    start: num(template, data, 'officeHoursStart'),
+    mins: num(template, data, 'officeHoursMins'),
+    today: data.officeHoursToday === true,
+  };
+}
+
 // --- the registry ------------------------------------------------------------------------------
 
 /** What `elementFor` resolves to: the subject § 8.1 specifies, and the tree that renders it. */
@@ -119,7 +142,7 @@ export interface PreparedEmail {
   subject: string;
   element: ReactElement;
   /**
-   * Set only for skill-purchase, D-247's learner-invite and learner-nudge, the session reminders, week0-open and the cohort welcome. That note is Connor's HTML, which React Email would wrap and
+   * Set only for skill-purchase, D-247's learner-invite and learner-nudge, the session reminders, replay-ready, week0-open and the cohort welcome. That note is Connor's HTML, which React Email would wrap and
    * restyle, so `renderTemplate` sends this string instead of rendering `element`.
    */
   html?: string;
@@ -221,16 +244,24 @@ export function elementFor(template: TemplateName, data: Record<string, unknown>
       return { subject, element: <span />, html: sessionReminderHtml(template, input), text: sessionReminderText(template, input) };
     }
 
+    // The learner emails' branded design (the HTML string, as `cohort-welcome` sends it). The office hour's time is
+    // Mountain Time first and Central Time after it, from its instant; whether it is today is the job's to say.
     case 'replay-ready': {
-      const n = num(template, data, 'n');
-      const title = str(template, data, 'title');
-      const employee = str(template, data, 'employee');
-      const moduleId = str(template, data, 'moduleId');
-      const subject = SUBJECTS['replay-ready']({ n, title });
-      return {
-        subject,
-        element: <ReplayReadyEmail subject={subject} employee={employee} moduleId={moduleId} appUrl={appUrl} />,
+      const week = data.week === undefined || data.week === null ? undefined : num(template, data, 'week');
+      const input: ReplayReadyInput = {
+        n: num(template, data, 'n'),
+        title: str(template, data, 'title'),
+        employee: str(template, data, 'employee'),
+        moduleId: str(template, data, 'moduleId'),
+        firstName: optStr(data, 'firstName') ?? '',
+        highlights: strList(template, data, 'highlights'),
+        officeHours: officeHoursOf(template, data),
+        appUrl,
+        ...(optStr(data, 'label') ? { label: optStr(data, 'label')! } : {}),
+        ...(optStr(data, 'cohortName') ? { cohortName: optStr(data, 'cohortName')! } : {}),
+        ...(week !== undefined ? { week } : {}),
       };
+      return { subject: SUBJECTS['replay-ready']({}), element: <span />, html: replayReadyHtml(input), text: replayReadyText(input) };
     }
 
     case 'build-reminder': {

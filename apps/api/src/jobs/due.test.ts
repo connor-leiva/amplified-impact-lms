@@ -446,6 +446,128 @@ describe('§8.5 replay-ready and build-48h @g8', () => {
     const resumed = dueWork(republished, BUSY + HOUR, NO_KEYS).sends.filter((s) => s.job === 'replay-ready');
     expect(keys(resumed)).toEqual(EVERYONE.map((id) => `replay-ready:dec26-s2:${id}`));
   });
+
+  // --- the branded email's payload: what it carries, never who gets it or when --------------------
+
+  const replays = (d: Db, now = BUSY) => dueWork(d, now, NO_KEYS).sends.filter((s) => s.job === 'replay-ready');
+  /** The app's origin for these renders, passed in: the payload carries none, and this block sets no APP_URL. */
+  const ORIGIN = 'https://app.amplifiedimpact.test';
+  const rendered = (s: Send) => renderEmail('replay-ready', { ...dataOf(s, 'replay-ready'), appUrl: ORIGIN });
+  /** An office hour of December's, in the week `week` (its id says so, as the series does). */
+  const officeHour = (week: number, start: number, over: Partial<Db['sessions'][number]> = {}): Db['sessions'][number] => ({
+    id: `dec26-oh${week}`,
+    cohortId: 'dec26',
+    n: 100 + week,
+    title: `Week ${week} Office Hours`,
+    start,
+    mins: 60,
+    zoom: '',
+    live: false,
+    attended: null,
+    replay: null,
+    views: 0,
+    ...over,
+  });
+
+  it('carries the reader’s first name, the cohort, the week and the session for the branded email @g8', () => {
+    const run = replays(db);
+    const byUser = new Map(run.map((s) => [recipients([s])[0]!, dataOf(s, 'replay-ready')]));
+    for (const u of db.users.filter((x) => byUser.has(x.id))) {
+      expect(byUser.get(u.id)!.firstName).toBe(u.name.trim().split(/\s+/)[0]);
+    }
+    const first = dataOf(run[0]!, 'replay-ready');
+    expect(first).toMatchObject({ n: 2, title: 'Speed to Lead', employee: 'Sales AI Employee', moduleId: 'sales', week: 2, cohortName: 'December 2026' });
+    // A build has no label, no highlights until staff add some, and no office hour unless one is ahead this week.
+    expect(first).not.toHaveProperty('label');
+    expect(first).not.toHaveProperty('highlights');
+    expect(first).not.toHaveProperty('officeHoursStart');
+    // No origin either: the template makes its links absolute from APP_URL, as for every job.
+    expect(first).not.toHaveProperty('appUrl');
+  });
+
+  it('carries the highlights staff added in Attach Replay, blank ones dropped @g8', async () => {
+    const lit = variant((d) => {
+      d.sessions.find((s) => s.id === 'dec26-s2')!.replayHighlights = ['A text that goes out in under a minute.', '  ', 'Half the follow-up time.'];
+    });
+    const s = replays(lit)[0]!;
+    expect(dataOf(s, 'replay-ready').highlights).toEqual(['A text that goes out in under a minute.', 'Half the follow-up time.']);
+    const out = await rendered(s);
+    expect(out.html).toContain('Session Highlights');
+    expect(out.text).toContain('- Half the follow-up time.');
+  });
+
+  it('invites the reader to the week’s office hour still ahead, the soonest one, never another week’s or cohort’s @g8', async () => {
+    const tomorrow = at('2026-12-04', '13:00');
+    const later = at('2026-12-05', '13:00');
+    const withOh = variant((d) => {
+      d.sessions.push(officeHour(2, later, { id: 'dec26-oh2b' }));
+      d.sessions.push(officeHour(2, tomorrow));
+      // Week 3's office hour is not this replay's week.
+      d.sessions.push(officeHour(3, at('2026-12-04', '11:00')));
+      // Another cohort's office hour in the same week module is not this cohort's.
+      d.sessions.push(officeHour(2, at('2026-12-04', '10:00'), { id: 'jan27-oh', cohortId: 'jan27', kind: 'office_hours', moduleId: 'sales' }));
+    });
+    const s = replays(withOh)[0]!;
+    expect(dataOf(s, 'replay-ready')).toMatchObject({
+      officeHoursTitle: 'Week 2 Office Hours',
+      officeHoursStart: tomorrow,
+      officeHoursMins: 60,
+      officeHoursToday: false,
+    });
+    const out = await rendered(s);
+    expect(out.html).toContain('>03</td>');
+    expect(out.html).toContain('Come to Office Hours');
+    expect(out.html).toContain('<span style="white-space:nowrap;">Fri, Dec 4, 12:00 to 1:00 PM MT</span> / <span style="white-space:nowrap;">1:00 to 2:00 PM CT</span>');
+    expect(out.html).toContain(`href="${ORIGIN}/sessions"`);
+    expect(out.html).toContain('>View the Session</a>');
+    // Who gets it, and the keys, are exactly as without the office hour.
+    expect(keys(replays(withOh))).toEqual(keys(replays(db)));
+  });
+
+  it('says Today for an office hour later on the send’s day, and skips one already over @g8', () => {
+    // BUSY is Dec 3 at 3:00 PM CT, 2:00 PM MT. An office hour at 4:00 PM CT is still ahead, today.
+    const today = variant((d) => {
+      d.sessions.push(officeHour(2, at('2026-12-03', '16:00')));
+    });
+    expect(dataOf(replays(today)[0]!, 'replay-ready')).toMatchObject({ officeHoursStart: at('2026-12-03', '16:00'), officeHoursToday: true });
+
+    // One that ran this morning is over: no box, though it started "today".
+    const over = variant((d) => {
+      d.sessions.push(officeHour(2, at('2026-12-03', '09:00')));
+    });
+    expect(dataOf(replays(over)[0]!, 'replay-ready')).not.toHaveProperty('officeHoursStart');
+
+    // One under way at send still counts: it is today and not over.
+    const underway = variant((d) => {
+      d.sessions.push(officeHour(2, at('2026-12-03', '14:45')));
+    });
+    expect(dataOf(replays(underway)[0]!, 'replay-ready')).toMatchObject({ officeHoursToday: true });
+  });
+
+  it('names an office hour’s own replay by its week, and never invites to itself @g8', () => {
+    const ohReplay = variant((d) => {
+      d.sessions.push(officeHour(2, at('2026-12-03', '12:00'), { mins: 60, replay: 'ready' }));
+    });
+    const sends = dueWork(ohReplay, BUSY, NO_KEYS).sends.filter((s) => s.job === 'replay-ready' && scopeOf(s) === 'dec26-oh2');
+    expect(sends.length).toBeGreaterThan(0);
+    const data = dataOf(sends[0]!, 'replay-ready');
+    expect(data).toMatchObject({ n: 102, label: 'Week 2', week: 2 });
+    expect(data).not.toHaveProperty('officeHoursStart');
+  });
+
+  it('changes no window, switch or key: rm3 off still sends nothing @g8', () => {
+    const off = variant((d) => {
+      d.reminders.find((r) => r.id === 'rm3')!.on = false;
+      d.sessions.find((s) => s.id === 'dec26-s2')!.replayHighlights = ['A highlight.'];
+      d.sessions.push(officeHour(2, at('2026-12-04', '13:00')));
+    });
+    expect(replays(off)).toEqual([]);
+    // A day after the session ends the window has closed, highlights or not.
+    const late = variant((d) => {
+      d.sessions.find((s) => s.id === 'dec26-s2')!.replayHighlights = ['A highlight.'];
+    });
+    expect(replays(late, at('2026-12-04', '14:15'))).toEqual([]);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -704,6 +826,15 @@ describe('§8.5 payloads § 8.1 can render @g8', () => {
         expect(out.html).toContain(`>${data.title.replace(/&/g, '&amp;')}</div>`);
         continue;
       }
+      if (s.template === 'replay-ready') {
+        // The branded replay-ready email: its subject without the emoji is the <title>, and the session and its title
+        // are on the card, so a payload missing either would show here.
+        const data = s.data as { n: number; title: string; label?: string };
+        expect(out.html).toContain('<title>The Replay Is Ready</title>');
+        expect(out.html).toContain(`>${data.label ?? `Session ${data.n}`}</div>`);
+        expect(out.html).toContain(`>${data.title.replace(/&/g, '&amp;')}</div>`);
+        continue;
+      }
       // § 8.1's subject reaches the inbox AND the <title>, the preheader and the H1 — one string,
       // from `SUBJECTS`. If the payload were missing a subject field this would be `Session
       // undefined`, which is why the exact table value is checked rather than mere presence.
@@ -711,15 +842,18 @@ describe('§8.5 payloads § 8.1 can render @g8', () => {
     }
   });
 
-  it('builds a replay-ready its template accepts, with § 8.1’s copy @g8', async () => {
+  it('builds a replay-ready its template accepts, in the branded email’s copy @g8', async () => {
     const s = EVERY_SEND.find((x) => x.job === 'replay-ready')!;
     const out = await renderEmail('replay-ready', dataOf(s, 'replay-ready'));
-    expect(out.subject).toBe('Replay is up: Session 2 · Speed to Lead');
-    // The body and the button are made of the two fields this job used to omit. `a2` in the seed
-    // IS this notice, so the sentence is the product's own.
-    expect(out.html).toContain('The replay, chapters and transcript are on the Sales AI Employee page.');
-    expect(out.html).toContain('Watch Replay');
+    expect(out.subject).toBe('🎬 The Replay Is Ready');
+    // The card and the button are made of the two fields this job once omitted: the week module's name and its id.
+    expect(out.html).toContain('The replay is on the Sales AI Employee page.');
+    expect(out.html).toContain('>Watch Replay</a>');
     expect(out.html).toContain(`${APP}/employees/sales`);
+    // The reader's name, from the job, and the cohort with its noun.
+    expect(out.html).toContain(`${dataOf(s, 'replay-ready').firstName}, The Replay Is Ready`);
+    expect(out.html).toContain('Amplified AI Accelerator · December 2026 Cohort');
+    expect(out.text).toContain('Session 2 · Speed to Lead');
   });
 
   it('builds a build-reminder whose step count is the learner’s own @g8', async () => {
@@ -768,7 +902,7 @@ describe('§8.5 payloads § 8.1 can render @g8', () => {
     const s3 = { n: 3, title: 'The Living Database', start: S3.start, mins: S3.mins };
     expect(await subjectOf('session-24h')).toBe(SUBJECTS['session-24h'](s3));
     expect(await subjectOf('session-1h')).toBe(SUBJECTS['session-1h'](s3));
-    expect(await subjectOf('replay-ready')).toBe(SUBJECTS['replay-ready']({ n: 2, title: 'Speed to Lead' }));
+    expect(await subjectOf('replay-ready')).toBe(SUBJECTS['replay-ready']({}));
     expect(await subjectOf('build-48h')).toBe(SUBJECTS['build-reminder']({ employee: 'Marketing AI Employee' }));
     expect(await subjectOf('weekly-digest')).toBe(SUBJECTS['weekly-digest']({}));
     expect(await subjectOf('announcement')).toBe(SUBJECTS.announcement({ title: 'Weekly team progress digest' }));

@@ -35,7 +35,7 @@ const SAMPLE: { [K in TemplateName]: SubjectData[K] } = {
   announcement: { title: 'Session 4 moved' },
   'session-24h': { n: 3, title: 'The Living Database', start: S3_START, mins: 75 },
   'session-1h': { n: 3, title: 'The Living Database', start: S3_START, mins: 75 },
-  'replay-ready': { n: 2, title: 'Speed to Lead' },
+  'replay-ready': {},
   'build-reminder': { employee: 'Marketing AI Employee' },
   'weekly-digest': {},
   'set-password': {},
@@ -92,10 +92,12 @@ describe('email subjects @g8', () => {
     );
   });
 
-  it('builds the replay-ready subject exactly as § 8.1 gives it', () => {
-    expect(SUBJECTS['replay-ready']({ n: 2, title: 'Speed to Lead' })).toBe(
-      'Replay is up: Session 2 · Speed to Lead',
-    );
+  it('builds the branded replay-ready email’s subject, one line for every session', () => {
+    // The clapper board is U+1F3AC, and the rest is Title Case with no session in it: the card and the preview line
+    // name the session (`replay-ready-html.ts`).
+    expect(SUBJECTS['replay-ready']({})).toBe('🎬 The Replay Is Ready');
+    expect(SUBJECTS['replay-ready']({}).codePointAt(0)).toBe(0x1f3ac);
+    expect(SUBJECTS['replay-ready']({})).not.toMatch(/[–—]/);
   });
 
   it('builds the build-reminder subject exactly as § 8.1 gives it', () => {
@@ -123,7 +125,6 @@ describe('email subjects @g8', () => {
     const sessionSubjects = [
       SUBJECTS['session-24h'](SAMPLE['session-24h']),
       SUBJECTS['session-1h'](SAMPLE['session-1h']),
-      SUBJECTS['replay-ready'](SAMPLE['replay-ready']),
     ];
     for (const subject of sessionSubjects) {
       const at = subject.indexOf('·');

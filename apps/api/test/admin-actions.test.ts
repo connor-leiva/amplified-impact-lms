@@ -195,6 +195,27 @@ describe('Cohorts & Sessions › Add session and Attach replay @admin-actions', 
     expect((await act(app, 'st1', 'attachReplay', { sessionId: 'dec26-s5', url })).statusCode).toBe(422);
     expect((await act(app, 'st3', 'attachReplay', { sessionId: 'dec26-s1', url })).statusCode).toBe(403);
   });
+
+  it('stores a replay’s highlights (migration 0052), edits and clears them, and keeps them out of a learner’s snapshot', async () => {
+    const url = 'https://example.com/replays/session-1';
+    const highlights = async () => (await loadDb()).sessions.find((s) => s.id === 'dec26-s1')!.replayHighlights;
+    expect((await act(app, 'st1', 'attachReplay', { sessionId: 'dec26-s1', url, highlights: 'First moment\n\nSecond moment' })).statusCode).toBe(200);
+    expect(await highlights()).toEqual(['First moment', 'Second moment']);
+    expect((await auditRows())[0]).toMatchObject({ action: 'session.replay_attach', after: { replayUrl: url, highlights: ['First moment', 'Second moment'] } });
+    const snap = await app.inject({ method: 'GET', url: '/api/snapshot', headers: { cookie: await app.signInAs('u_jamie') } });
+    expect((snap.json() as { sessions: { id: string }[] }).sessions.find((s) => s.id === 'dec26-s1')).not.toHaveProperty('replayHighlights');
+
+    // Edited on the attached replay, then cleared: the column reads back as no highlights at all.
+    expect((await act(app, 'st1', 'attachReplay', { sessionId: 'dec26-s1', url, highlights: 'Only this one' })).statusCode).toBe(200);
+    expect(await highlights()).toEqual(['Only this one']);
+    expect((await act(app, 'st1', 'attachReplay', { sessionId: 'dec26-s1', url, highlights: '' })).statusCode).toBe(200);
+    expect(await highlights()).toBeUndefined();
+
+    const tooMany = Array.from({ length: 11 }, (_, i) => `H${i}`).join('\n');
+    const bad = await act(app, 'st1', 'attachReplay', { sessionId: 'dec26-s1', url, highlights: tooMany });
+    expect(bad.statusCode).toBe(422);
+    expect(JSON.parse(bad.body)).toEqual({ error: 'Add up to 10 highlights.' });
+  });
 });
 
 describe('Announcements: Save draft, Edit and Duplicate @admin-actions', () => {

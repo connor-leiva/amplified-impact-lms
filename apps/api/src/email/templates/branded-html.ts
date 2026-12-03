@@ -172,8 +172,12 @@ ${items
       </td>
     </tr>`;
 
-/** The dark box: a green mono label, a title, a green time line and a grey line. */
-export const darkBoxRow = (label: string, title: string, time: string, line: string): string => `    <tr>
+/**
+ * The dark box: a green mono label, a title, a green time line and a grey line. With `button` (the replay-ready email's
+ * office hours), a light button closes the box, so the dark box and its action read as one. `button.href` is escaped
+ * here. Absent: the box is exactly as before.
+ */
+export const darkBoxRow = (label: string, title: string, time: string, line: string, button?: { label: string; href: string }): string => `    <tr>
       <td class="ai-pad" style="padding:36px 40px 0 40px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate; background-color:#0a0d0c; border-radius:8px;">
           <tr>
@@ -181,9 +185,42 @@ export const darkBoxRow = (label: string, title: string, time: string, line: str
               <div style="font-family:'Geist Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace; font-size:12px; line-height:17px; letter-spacing:0.16em; text-transform:uppercase; color:#6fd3a5;">${label}</div>
               <div style="padding-top:14px; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:26px; line-height:1.12; font-weight:500; letter-spacing:-0.03em; color:#f5f5f2;">${title}</div>
               <div style="padding-top:6px; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:18px; line-height:1.4; font-weight:500; color:#6fd3a5;">${time}</div>
-              <div style="padding-top:12px; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:1.55; color:#a3aba7;">${line}</div>
+              <div style="padding-top:12px; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:1.55; color:#a3aba7;">${line}</div>${button ? `
+              <div style="padding-top:22px;">
+                <table role="presentation" class="ai-btn" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#f1f0eb" style="background-color:#f1f0eb; border-radius:6px;">
+                      <a href="${esc(button.href)}" target="_blank" style="display:inline-block; padding:13px 24px; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; line-height:20px; font-weight:500; color:#0a0d0c; text-decoration:none; border-radius:6px;">${button.label}</a>
+                    </td>
+                  </tr>
+                </table>
+              </div>` : ''}
             </td>
           </tr>
+        </table>
+      </td>
+    </tr>`;
+
+/**
+ * A bulleted list under a section heading (the replay-ready email's Session Highlights): the launch list's heading and
+ * rules, each row a green dot and a line. Each item is HTML already.
+ */
+export const highlightListRows = (heading: string, items: readonly string[]): string => `    <tr>
+      <td class="ai-pad" style="padding:44px 40px 0 40px; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:22px; line-height:1.2; font-weight:600; letter-spacing:-0.02em; color:#0a0d0c;">
+        ${heading}
+      </td>
+    </tr>
+    <tr>
+      <td class="ai-pad" style="padding:16px 40px 0 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #0a0d0c;">
+${items
+  .map(
+    (it) => `          <tr>
+            <td width="24" valign="top" style="width:24px; padding:14px 0 14px 0; border-bottom:1px solid #dad8d0; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:10px; line-height:24px; color:#1f4d40;">&#9679;</td>
+            <td valign="top" style="padding:14px 0 14px 0; border-bottom:1px solid #dad8d0; font-family:'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#0a0d0c;">${it}</td>
+          </tr>`,
+  )
+  .join('\n')}
         </table>
       </td>
     </tr>`;

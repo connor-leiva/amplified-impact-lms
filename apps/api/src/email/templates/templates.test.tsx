@@ -88,7 +88,7 @@ const SAMPLE: { [K in TemplateName]: EmailPayload<K> } = {
   },
   'session-24h': { n: 3, title: 'The Living Database', start: S3_START, mins: 75, firstName: 'Pat' },
   'session-1h': { n: 3, title: 'The Living Database', start: S3_START, mins: 75, firstName: 'Pat' },
-  'replay-ready': { n: 2, title: 'Speed to Lead', employee: 'Sales AI Employee', moduleId: 'sales' },
+  'replay-ready': { n: 2, title: 'Speed to Lead', employee: 'Sales AI Employee', moduleId: 'sales', week: 2, cohortName: 'December 2026', firstName: 'Pat' },
   'build-reminder': { employee: 'Marketing AI Employee', moduleId: 'marketing', steps: 3 },
   'weekly-digest': {},
   'skill-purchase': { skillName: 'Recruiting Prep', variant: 'new', sets: 'owner_ops', firstName: 'Pat', next: '/skill-library/recruiting-prep', token: 'tok_skill_1' },
@@ -111,8 +111,8 @@ const SAMPLE: { [K in TemplateName]: EmailPayload<K> } = {
 
 /** Connor's HTML documents (the $37 skill email's design, D-247): not § 8.1's React Email shell. */
 // D-250: the session reminders are the same document, as a note from Connor.
-// The Week 0 Is Open email, and the cohort welcome in its design, are the same document too.
-const BRANDED: readonly TemplateName[] = ['skill-purchase', 'learner-invite', 'learner-nudge', 'session-24h', 'session-1h', 'week0-open', 'cohort-welcome'];
+// The Week 0 Is Open email, and the cohort welcome in its design, are the same document too, and so is replay-ready.
+const BRANDED: readonly TemplateName[] = ['skill-purchase', 'learner-invite', 'learner-nudge', 'session-24h', 'session-1h', 'replay-ready', 'week0-open', 'cohort-welcome'];
 const branded = (name: TemplateName): boolean => BRANDED.includes(name);
 
 /** § 8.1's exact subject for each sample, from `SUBJECTS` — the table, not a retyped copy. */
@@ -123,7 +123,7 @@ const SUBJECT: { [K in TemplateName]: string } = {
   announcement: SUBJECTS.announcement({ title: 'Session 3 moved to Wed Dec 9 · 1:00 PM CT' }),
   'session-24h': SUBJECTS['session-24h']({ n: 3, title: 'The Living Database', start: S3_START, mins: 75 }),
   'session-1h': SUBJECTS['session-1h']({ n: 3, title: 'The Living Database', start: S3_START, mins: 75 }),
-  'replay-ready': SUBJECTS['replay-ready']({ n: 2, title: 'Speed to Lead' }),
+  'replay-ready': SUBJECTS['replay-ready']({}),
   'build-reminder': SUBJECTS['build-reminder']({ employee: 'Marketing AI Employee' }),
   'weekly-digest': SUBJECTS['weekly-digest']({}),
   'set-password': SUBJECTS['set-password']({}),
@@ -267,6 +267,18 @@ describe('email templates · § 8.1 subjects and CTAs @g8', () => {
       if (name === 'cohort-welcome') {
         expect(html).toContain('<title>Welcome to the December 2026 Cohort: You’re In</title>');
         expect(html).toContain('Pat, You’re In!');
+        expect(html).toContain(`>${CTA[name].label}</a>`);
+        expect(html).toContain(`href="${CTA[name].href}"`);
+        return;
+      }
+      // The replay-ready email is that document too: the subject without its emoji in the <title>, the reader's name in
+      // the heading, the session on the card, and the button to its AI Employee page.
+      if (name === 'replay-ready') {
+        expect(SUBJECT[name]).toBe('🎬 The Replay Is Ready');
+        expect(html).toContain('<title>The Replay Is Ready</title>');
+        expect(html).toContain('Pat, The Replay Is Ready');
+        expect(html).toContain('>Session 2</div>');
+        expect(html).toContain('>Speed to Lead</div>');
         expect(html).toContain(`>${CTA[name].label}</a>`);
         expect(html).toContain(`href="${CTA[name].href}"`);
         return;

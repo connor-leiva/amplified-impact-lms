@@ -10,7 +10,7 @@ import { Confirm, Modal } from '../../../components/r2/Modal';
 import { Status } from '../../../components/r2/Status';
 import { Table } from '../../../components/r2/Table';
 import type { Column } from '../../../components/r2/Table';
-import { Sel, k } from '../../../components/r2/kit';
+import { Sel, TextArea, k } from '../../../components/r2/kit';
 import { refusal, useAct, useDb, useMutate, useNow } from '../../../data/hooks';
 import { REPLAY_LABELS, SESSION_KIND_LABELS, mtInputs } from '../WeekBuilder.vm';
 import { filterRows, runRowsForForm, scheduleVM } from './cohort.vm';
@@ -66,7 +66,7 @@ export function Component() {
   const [form, setForm] = useState<SessionForm | null>(null);
   const [error, setError] = useState('');
   const [del, setDel] = useState<ScheduleRowVM | null>(null);
-  const [replay, setReplay] = useState<{ id: string; title: string; url: string; err: string } | null>(null);
+  const [replay, setReplay] = useState<{ id: string; title: string; url: string; highlights: string; err: string } | null>(null);
 
   const copy = useCallback(
     (url: string) => {
@@ -117,7 +117,7 @@ export function Component() {
   };
   const attach = async () => {
     if (!replay) return;
-    const out = await act('attachReplay', { sessionId: replay.id, url: replay.url });
+    const out = await act('attachReplay', { sessionId: replay.id, url: replay.url, highlights: replay.highlights });
     if (out.error) setReplay((x) => (x ? { ...x, err: out.error! } : x));
     else setReplay(null);
   };
@@ -130,7 +130,7 @@ export function Component() {
       label: 'Attach replay',
       disabled: !r.ended,
       title: r.ended ? undefined : 'Attach a replay after the session ends.',
-      onSelect: () => setReplay({ id: r.id, title: r.title, url: r.replayUrl, err: '' }),
+      onSelect: () => setReplay({ id: r.id, title: r.title, url: r.replayUrl, highlights: r.replayHighlights, err: '' }),
     },
     ...(r.primary
       ? [
@@ -404,6 +404,16 @@ export function Component() {
               onChange={(e) => {
                 const url = e.target.value;
                 setReplay((x) => (x ? { ...x, url, err: '' } : x));
+              }}
+            />
+          </Field>
+          <Field label="Highlights (one per line)">
+            <TextArea
+              rows={5}
+              value={replay.highlights}
+              onChange={(e) => {
+                const highlights = e.target.value;
+                setReplay((x) => (x ? { ...x, highlights, err: '' } : x));
               }}
             />
           </Field>

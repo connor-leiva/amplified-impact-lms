@@ -11,6 +11,7 @@ import {
   addSession,
   addStep,
   attachReplay,
+  replayHighlightsOf,
   copyName,
   duplicateAnnouncement,
   duplicateModule,
@@ -362,6 +363,46 @@ describe('Cohorts & Sessions › Attach replay (attachReplay)', () => {
     expect(isReplayUrl('https://[::1')).toBe(false);
     expect(() => attachReplay(db, EDITOR, { sessionId: 'dec26-s1', url: URL1 }, mkCtx())).toThrow(MutationError);
     expect(() => attachReplay(db, OWNER, { sessionId: 'nope', url: URL1 }, mkCtx())).toThrow('No session nope');
+  });
+
+  it('records the highlights, one per line, trimmed, blank lines and pasted bullets dropped, and audits them', () => {
+    const db = fresh();
+    const out = attachReplay(db, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: ' First big moment \n\n- Second one\r\n• Third one\n   ' }, mkCtx());
+    expect(out.error).toBeUndefined();
+    expect(out.db.sessions.find((s) => s.id === 'dec26-s1')!.replayHighlights).toEqual(['First big moment', 'Second one', 'Third one']);
+    expect(out.audit!.before).toEqual({ replay: 'ready', replayUrl: null, highlights: [] });
+    expect(out.audit!.after).toEqual({ replay: 'ready', replayUrl: URL1, highlights: ['First big moment', 'Second one', 'Third one'] });
+    expect(replayHighlightsOf('a\n * b \n')).toEqual(['a', 'b']);
+  });
+
+  it('edits an attached replay’s highlights: new ones replace them, an empty box clears them, none sent keeps them', () => {
+    const attached = attachReplay(fresh(), OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: 'One\nTwo' }, mkCtx()).db;
+    const edited = attachReplay(attached, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: 'Three' }, mkCtx());
+    expect(edited.db.sessions.find((s) => s.id === 'dec26-s1')!.replayHighlights).toEqual(['Three']);
+    expect(edited.audit!.before).toMatchObject({ highlights: ['One', 'Two'] });
+    // Editing republishes nothing: the replay was ready, so no activity line is added.
+    expect(edited.db.activity).toBe(attached.activity);
+
+    const kept = attachReplay(attached, OWNER, { sessionId: 'dec26-s1', url: URL1 }, mkCtx());
+    expect(kept.db.sessions.find((s) => s.id === 'dec26-s1')!.replayHighlights).toEqual(['One', 'Two']);
+    expect(kept.audit!.after).toEqual({ replay: 'ready', replayUrl: URL1 });
+
+    const cleared = attachReplay(attached, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: ' \n ' }, mkCtx());
+    expect(cleared.db.sessions.find((s) => s.id === 'dec26-s1')).not.toHaveProperty('replayHighlights');
+  });
+
+  it('refuses more than ten highlights, or one over 300 characters, and keeps highlights out of a learner’s snapshot', () => {
+    const db = fresh();
+    const eleven = Array.from({ length: 11 }, (_, i) => `Highlight ${i + 1}`).join('\n');
+    expect(attachReplay(db, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: eleven }, mkCtx()).error).toBe('Add up to 10 highlights.');
+    expect(attachReplay(db, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: 'x'.repeat(301) }, mkCtx()).error).toBe(
+      'Keep each highlight to 300 characters.',
+    );
+    expect(attachReplay(db, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: 'x'.repeat(300) }, mkCtx()).error).toBeUndefined();
+
+    const out = attachReplay(db, OWNER, { sessionId: 'dec26-s1', url: URL1, highlights: 'Staff words' }, mkCtx());
+    const mine = scopeSnapshot(out.db, { kind: 'learner', userId: 'u_jamie' });
+    expect(mine.sessions.find((s) => s.id === 'dec26-s1')).not.toHaveProperty('replayHighlights');
   });
 });
 

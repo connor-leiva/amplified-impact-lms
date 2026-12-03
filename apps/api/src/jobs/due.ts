@@ -75,6 +75,7 @@ import {
   sessionEnd,
   sessionKind,
   sessionState,
+  sessionWeek,
 } from '@ai/core';
 import type { AIEmployee, Announcement, Db, Learner, Session } from '@ai/core';
 import { isCourseWeek } from '@ai/core/accelerator';
@@ -362,6 +363,11 @@ function sessionReminders(db: Db, now: number, accelerator?: CourseAudience): Se
  * object') — a send that fails at render time for the WHOLE audience, not just for the one field.
  * Skipping leaves the key unwritten, so if the admin publishes the AI Employee while the window is
  * still open the next tick sends it properly.
+ *
+ * The email is the branded one (`email/templates/replay-ready-html.ts`), so the payload also carries the reader's first
+ * name, the cohort's name, the week for "Keep Going in Week {n}", staff's highlights from Attach Replay, and the office
+ * hour still ahead this week (`officeHoursAhead`), if any. None of those changes the window, the rm3 switch, the
+ * audience or the key.
  */
 function replayReady(db: Db, now: number, accelerator?: CourseAudience): Send[] {
   const out: Send[] = [];
@@ -371,19 +377,79 @@ function replayReady(db: Db, now: number, accelerator?: CourseAudience): Send[] 
     if (!isDue(now, end, end + GRACE)) continue;
     const m = moduleForSession(db, s);
     if (!m) continue;
+    // The branded email's words (`replay-ready-html.ts`), worked out once per session; only the first name is the
+    // reader's. Nothing here decides who gets it, when, or under which key: those are the lines above and below.
+    const co = db.cohorts.find((c) => c.id === s.cohortId);
+    // An office hour is named by its week ("Week 2"), as the reminders name it; a build carries no label.
+    const label = sessionLabel(s) === `Session ${s.n}` ? {} : { label: sessionLabel(s) };
+    const highlights = (s.replayHighlights ?? []).filter((h) => h.trim() !== '');
+    const oh = officeHoursAhead(db, s, m, now);
+    const shared = {
+      n: s.n,
+      title: s.title,
+      ...label,
+      // `employee` is the week module's full name ('Sales AI Employee'), which the card names; `moduleId` is the id
+      // the Watch Replay button links to. Both are required by the template.
+      employee: m.name,
+      moduleId: m.id,
+      week: replayWeek(s, m),
+      ...(co ? { cohortName: co.name } : {}),
+      ...(highlights.length ? { highlights } : {}),
+      ...(oh
+        ? { officeHoursTitle: oh.title, officeHoursStart: oh.start, officeHoursMins: oh.mins, officeHoursToday: mtDay(oh.start) === mtDay(now) }
+        : {}),
+    };
     for (const u of sessionAudience(db, s, now, accelerator)) {
       out.push({
         job: 'replay-ready',
         key: jobKey('replay-ready', s.id, u.id),
         template: 'replay-ready',
         to: u.email,
-        // `employee` is the full name ('Sales AI Employee'), which is what the body interpolates;
-        // `moduleId` is the id the CTA links to. Both are required by the template.
-        data: { n: s.n, title: s.title, employee: m.name, moduleId: m.id },
+        // `appUrl` is not set here, as for every job: the template makes its links absolute from `APP_URL` at render
+        // (`links.appBase`), so this function stays pure and reads no environment.
+        data: { ...shared, firstName: firstNameOf(u.name) },
       });
     }
   }
   return out;
+}
+
+/** The calendar day an instant falls on in Mountain Time, the program's copy zone: "today" in the replay email. */
+const MT_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' });
+const mtDay = (t: number): string => MT_DAY.format(new Date(t));
+
+/**
+ * The week a replay's "Keep Going in Week {n}" names. A course week module knows its own (`course.week`, else its id,
+ * `accelerator-week-2`); otherwise the session's week, as `sessionWeek` reads it (a December build's `n`, an office
+ * hour's id).
+ */
+function replayWeek(s: Session, m: AIEmployee): number {
+  if (!isCourseWeek(m.id)) return sessionWeek(s);
+  if (typeof m.course?.week === 'number') return m.course.week;
+  const fromId = /(\d+)$/.exec(m.id);
+  return fromId ? Number(fromId[1]) : sessionWeek(s);
+}
+
+/**
+ * The office hour the replay email invites a reader to: the cohort's own, in the same week as the replay (the same
+ * week module, `moduleForSession`, which is how an office hour belongs to its week), starting today or later in Mountain
+ * Time and not over yet at send. The soonest, or null. Never the replay's own session.
+ */
+function officeHoursAhead(db: Db, s: Session, m: AIEmployee, now: number): Session | null {
+  const today = mtDay(now);
+  return (
+    db.sessions
+      .filter(
+        (x) =>
+          x.id !== s.id &&
+          x.cohortId === s.cohortId &&
+          sessionKind(x) === 'office_hours' &&
+          moduleForSession(db, x)?.id === m.id &&
+          mtDay(x.start) >= today &&
+          sessionEnd(x) > now,
+      )
+      .sort((a, b) => a.start - b.start)[0] ?? null
+  );
 }
 
 /**
