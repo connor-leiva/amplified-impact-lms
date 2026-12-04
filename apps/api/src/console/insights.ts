@@ -119,8 +119,9 @@ async function lessonPlaysSince(db: Database): Promise<number | null> {
 }
 
 /**
- * When tracking started: the first learner event or active-time row (D-279, migration 0053), whoever's it was. Null
- * before either table holds a row. Both minimums are index reads (`learner_events_user_at` has `at` second, so this is
+ * When tracking started: the first learner event or active-time row (D-279, migration 0053), whoever's it was. This is
+ * the actual go-live, the day tracking first recorded data in production, never a fixed date (Connor, 2026-12-04); the
+ * prune keeps both first rows, so it never moves forward with retention. Null before either table holds a row. Both minimums are index reads (`learner_events_user_at` has `at` second, so this is
  * a scan of a small table early on; `learner_time`'s primary key carries the bucket).
  */
 export async function trackingStartedAt(db: Database): Promise<number | null> {
