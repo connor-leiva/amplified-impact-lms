@@ -1,14 +1,17 @@
 // What the Account page reads (D-178), beyond what the shell already hands it (the snapshot, the viewer
-// and the course): two reads that already exist, and no write.
+// and the course), and its one write (D-279):
 //
 //   GET /api/skills         the bought plans, the access groups and each skill's state (D-079, D-148)
 //   GET /api/auth/password  whether the viewer has a password, and when it was last set (D-132)
+//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-279); learners only
+//   PUT /api/me/sms         a save of those two, from the Profile card's form
 //
 // Each is null when it doesn't answer with JSON: signed out, the fixture build (no API), or a failure.
 // The page then draws what the snapshot alone supports.
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { AccountRead, BillingRead, BillingSkill, PasswordRead } from './Account.vm';
+import { SMS_OPTIN } from '@ai/core/sms-consent';
+import type { AccountRead, BillingRead, BillingSkill, PasswordRead, SmsRead } from './Account.vm';
 
 async function getJson(url: string): Promise<unknown> {
   try {
@@ -46,14 +49,47 @@ export function asPassword(body: unknown): PasswordRead | null {
   return { hasPassword: body.hasPassword, changedAt: typeof body.changedAt === 'number' ? body.changedAt : null };
 }
 
+/** `GET /api/me/sms`'s body, or null (no API, not a learner, a failure): the form is then not drawn. */
+export function asSms(body: unknown): SmsRead | null {
+  if (!isObj(body) || typeof body.consent !== 'boolean' || typeof body.version !== 'string') return null;
+  const num = (v: unknown) => (typeof v === 'number' ? v : null);
+  return { phone: typeof body.phone === 'string' ? body.phone : null, consent: body.consent, consentAt: num(body.consentAt), optedOutAt: num(body.optedOutAt), version: body.version };
+}
+
 export async function fetchAccount(): Promise<AccountRead> {
-  const [skills, password] = await Promise.all([getJson('/api/skills'), getJson('/api/auth/password')]);
-  return { billing: asBilling(skills), password: asPassword(password) };
+  const [skills, password, sms] = await Promise.all([getJson('/api/skills'), getJson('/api/auth/password'), getJson('/api/me/sms')]);
+  return { billing: asBilling(skills), password: asPassword(password), sms: asSms(sms) };
+}
+
+/** What a save answers: the record as it now stands, or why it was refused and against which field. */
+export type SmsSave = { kind: 'saved'; sms: SmsRead } | { kind: 'refused'; error: string; field: 'phone' | 'consent' | null };
+
+export const SMS_SAVE_FAILED = 'That did not save.';
+
+/** `PUT /api/me/sms`: the number as typed, the box, the version of the words shown, and this page's address. */
+export async function saveSms(input: { phone: string; consent: boolean }, sourceUrl: string): Promise<SmsSave> {
+  let res: Response;
+  try {
+    res = await fetch('/api/me/sms', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ phone: input.phone, consent: input.consent, version: SMS_OPTIN.version, sourceUrl }),
+    });
+  } catch {
+    return { kind: 'refused', error: SMS_SAVE_FAILED, field: null };
+  }
+  const json: unknown = await res.json().catch(() => null);
+  const sms = res.ok ? asSms(json) : null;
+  if (sms) return { kind: 'saved', sms };
+  const error = isObj(json) && typeof json.error === 'string' && json.error ? json.error : SMS_SAVE_FAILED;
+  const field = isObj(json) && (json.field === 'phone' || json.field === 'consent') ? json.field : null;
+  return { kind: 'refused', error, field };
 }
 
 export const ACCOUNT_KEY = ['learn', 'account'] as const;
 
-/** Both reads, once per visit to the page. */
+/** The three reads, once per visit to the page. */
 export function useAccount(): AccountRead {
   return useSuspenseQuery({ queryKey: ACCOUNT_KEY, queryFn: fetchAccount, staleTime: 30_000 }).data;
 }

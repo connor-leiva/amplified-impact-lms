@@ -9,6 +9,7 @@
 //   GET /api/snapshot       the viewer's own row (name, email, role), their team (its seats) and its roster
 //                           (who is still invited, and since when)
 //   GET /api/course         the course's sessions, for the cohort's live dates and what the plan includes
+//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-279), for the Profile card's one form
 //
 // No Stripe read and no Stripe write: amounts, receipts and the card stay in Stripe's billing portal,
 // which "Manage billing" opens (`GET /api/billing/portal`, the account owner's). A date about the plan is
@@ -20,6 +21,7 @@ import { fmt } from '@ai/core';
 import type { Db, Learner } from '@ai/core';
 import { dateYear, dayYear, monthYear } from '@ai/core/learner';
 import { BILLING_TZ, PLAN_KINDS, PLAN_NAMES } from '@ai/core/offer';
+import { SMS_FIELD, SMS_OPTIN, SMS_PHONE_MAX, formatSmsPhone } from '@ai/core/sms-consent';
 import type { PlanKind } from '@ai/core/offer';
 import type { CourseSession } from '../course/Course.vm';
 import type { CourseLoad } from './data';
@@ -44,6 +46,9 @@ export const ACCOUNT = {
   changePassword: 'Change password',
   included: 'What’s included',
   loading: 'Loading your account',
+  /** D-279: the SMS opt-in's one button, and what it says once the box is saved. */
+  save: 'Save',
+  saved: 'Saved.',
 } as const;
 
 export const BILLING_PORTAL = '/api/billing/portal';
@@ -75,10 +80,21 @@ export interface PasswordRead {
   changedAt: number | null;
 }
 
-/** Both reads; either is null when it didn't answer (signed out, the fixture build, a failure). */
+/** What it reads from `GET /api/me/sms` (D-279): the learner's own record, and the words' current version. */
+export interface SmsRead {
+  phone: string | null;
+  consent: boolean;
+  consentAt: number | null;
+  optedOutAt: number | null;
+  version: string;
+}
+
+/** The reads; each is null when it didn't answer (signed out, the fixture build, a failure, not a learner). */
 export interface AccountRead {
   billing: BillingRead | null;
   password: PasswordRead | null;
+  /** Absent in a read that predates D-279, which is the same as null: no form. */
+  sms?: SmsRead | null;
 }
 
 export interface PlanVM {
@@ -102,12 +118,25 @@ export interface SeatsVM {
   resend: { label: string; email: string } | null;
 }
 
+/**
+ * D-279: the optional mobile number and the separate SMS consent box, unchecked unless the learner is opted in
+ * now. The box's words are the campaign package's (`SMS_OPTIN.text`), drawn with its two addresses as links.
+ */
+export interface SmsVM {
+  phone: { label: string; value: string; max: number };
+  consent: { checked: boolean; parts: { text: string; href: string | null }[] };
+  save: string;
+  /** "You’re opted in to texts at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out." */
+  status: string | null;
+}
+
 export interface ProfileVM {
   heading: string;
   name: { label: string; value: string };
   email: { label: string; value: string; hint: string };
   role: { label: string; value: string; hint: string | null } | null;
   password: { label: string; changed: string | null; action: { label: string; href: string } } | null;
+  sms: SmsVM | null;
 }
 
 export interface AccountVM {
@@ -244,6 +273,39 @@ function seatsVM(db: Pick<Db, 'teams' | 'users'>, me: Learner | null): SeatsVM |
   };
 }
 
+/** The consent words as runs of text and links, the links being the addresses the words spell out. */
+export function consentParts(text: string = SMS_OPTIN.text, links: readonly string[] = SMS_OPTIN.links): { text: string; href: string | null }[] {
+  const parts: { text: string; href: string | null }[] = [];
+  let rest = text;
+  for (const href of links) {
+    const at = rest.indexOf(href);
+    if (at < 0) continue;
+    if (at > 0) parts.push({ text: rest.slice(0, at), href: null });
+    parts.push({ text: href, href });
+    rest = rest.slice(at + href.length);
+  }
+  if (rest) parts.push({ text: rest, href: null });
+  return parts;
+}
+
+/** What the learner's record says, in a line: opted in (where and since when), opted out (since when), or nothing. */
+export function smsStatus(sms: Pick<SmsRead, 'phone' | 'consent' | 'consentAt' | 'optedOutAt'>): string | null {
+  if (sms.consent && sms.phone && sms.consentAt !== null)
+    return `You’re opted in to texts at ${formatSmsPhone(sms.phone)} since ${dateYear(sms.consentAt)}. Reply STOP to any text to opt out.`;
+  if (!sms.consent && sms.optedOutAt !== null) return `You’re opted out of texts since ${dateYear(sms.optedOutAt)}.`;
+  return null;
+}
+
+export function smsVM(sms: SmsRead | null | undefined): SmsVM | null {
+  if (!sms) return null;
+  return {
+    phone: { label: SMS_FIELD.label, value: sms.phone ? formatSmsPhone(sms.phone) : '', max: SMS_PHONE_MAX },
+    consent: { checked: sms.consent, parts: consentParts() },
+    save: ACCOUNT.save,
+    status: smsStatus(sms),
+  };
+}
+
 function profileVM(read: AccountRead, db: Pick<Db, 'teams'>, me: Learner | null): ProfileVM {
   const team = me?.teamId ? db.teams.find((t) => t.id === me.teamId) : undefined;
   return {
@@ -265,6 +327,7 @@ function profileVM(read: AccountRead, db: Pick<Db, 'teams'>, me: Learner | null)
           action: { label: ACCOUNT.changePassword, href: PASSWORD_PAGE },
         }
       : null,
+    sms: smsVM(read.sms),
   };
 }
 

@@ -122,6 +122,17 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     columns: ['first_login_at', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'user_id'],
     gate: 9,
   },
+  // D-279: a learner's SMS opt-in (what is on record now) and every change to it, appended. Not `Db` records.
+  smsConsents: {
+    table: 'sms_consents',
+    columns: ['confirmation_sent_at', 'consent_at', 'consent_text', 'consent_text_version', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'opt_out_source', 'opted_out_at', 'phone', 'revision', 'sms_consent', 'source_form', 'source_url', 'terms_version', 'updated_at', 'user_id'],
+    gate: 9,
+  },
+  smsConsentEvents: {
+    table: 'sms_consent_events',
+    columns: ['at', 'consent_text', 'consent_text_version', 'id', 'kind', 'phone', 'source', 'source_url', 'terms_version', 'user_id'],
+    gate: 9,
+  },
   // D-148: access groups (the Utah Life team) and the addresses whose owners have followed a link
   // emailed to them. Not `Db` records, like `orders`.
   accessGroups: { table: 'access_groups', columns: ['created_at', 'email_domain', 'expires_at', 'id', 'name', 'plan'], gate: 9 },
@@ -419,6 +430,10 @@ const EPOCH_COLUMNS: [string, string][] = [
   // D-134: the sync's last try, on every row it copies, and a learner's first sign-in.
   ['ai101Waitlist', 'ghlLastAttemptAt'], ['orders', 'ghlLastAttemptAt'],
   ['ghlLogins', 'firstLoginAt'], ['ghlLogins', 'ghlSyncedAt'], ['ghlLogins', 'ghlNextAttemptAt'], ['ghlLogins', 'ghlLastAttemptAt'],
+  // D-279: a learner's SMS consent (when given, withdrawn, confirmed and last changed), its GHL copy, and its history.
+  ['smsConsents', 'consentAt'], ['smsConsents', 'optedOutAt'], ['smsConsents', 'confirmationSentAt'], ['smsConsents', 'updatedAt'],
+  ['smsConsents', 'ghlSyncedAt'], ['smsConsents', 'ghlNextAttemptAt'], ['smsConsents', 'ghlLastAttemptAt'],
+  ['smsConsentEvents', 'at'],
   ['stripeEvents', 'receivedAt'], ['stripeEvents', 'processedAt'],
   ['accounts', 'createdAt'], ['accounts', 'inviteSentAt'],
   ['cohortEnrollments', 'enrolledAt'], ['cohortEnrollments', 'welcomeSentAt'], ['cohortEnrollments', 'welcomeClaimedAt'],
@@ -527,6 +542,8 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   orders: { unit: 'epoch-ms', why: 'D-075: clock.now() as written by checkout and the webhook' },
   stripeEvents: { unit: 'epoch-ms', why: 'D-075: clock.now() as written by the webhook' },
   ghlLogins: { unit: 'epoch-ms', why: 'D-134: clock.now() as written by the GHL loop' },
+  smsConsents: { unit: 'epoch-ms', why: 'D-279: clock.now() as written by PUT /api/me/sms and the GHL loop' },
+  smsConsentEvents: { unit: 'epoch-ms', why: 'D-279: clock.now() as written by PUT /api/me/sms' },
   accounts: { unit: 'epoch-ms', why: 'D-078: created_at and invite_sent_at, compared with INVITES_FROM' },
   cohortEnrollments: { unit: 'epoch-ms', why: 'enrolled_at is the cohort plan’s created_at; welcome_sent_at and week0_sent_at are clock.now() when each email goes out' },
   plans: { unit: 'epoch-ms', why: 'D-079: paid_through is compared with skills.released_at by canOpenSkill' },
@@ -842,6 +859,8 @@ describe('unique indexes @g9', () => {
       { name: 'submissions_team_idx', unique: false, columns: ['team_id', 'module_id', 'kind', 'id'] },
       { name: 'submissions_module_idx', unique: false, columns: ['module_id', 'id'] },
     ],
+    // D-279: one learner's SMS consent history, in time order. What is on record now is its primary key.
+    smsConsentEvents: [{ name: 'sms_consent_events_user_idx', unique: false, columns: ['user_id', 'at'] }],
     // D-236: a week's seat cards, for staff. A team's own is its primary key.
     teamSeatCards: [{ name: 'team_seat_cards_module_idx', unique: false, columns: ['module_id'] }],
     // One open purchase per buyer and skill, one row per Checkout Session, and refunds found by payment intent.

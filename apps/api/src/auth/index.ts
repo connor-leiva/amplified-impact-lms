@@ -52,6 +52,7 @@ export {
   JSON_CONTENT_TYPE,
   decorateViewer,
   isJsonContentType,
+  isOwnOrigin,
   originIsAllowed,
   requireJsonSameOrigin,
   requireSameOrigin,

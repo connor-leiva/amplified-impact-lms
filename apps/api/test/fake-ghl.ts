@@ -7,12 +7,13 @@ import type { Fetch } from '../src/integrations/ghl';
  * A fake GHL that keeps state like the real one: contacts by email, each contact's tags as a union,
  * its custom fields, and one opportunity per contact. `fail` answers a step with a status instead.
  */
-export function fakeCrm(fail: Partial<Record<'upsert' | 'fields' | 'search' | 'create' | 'update', number>> = {}) {
+export function fakeCrm(fail: Partial<Record<'upsert' | 'tags' | 'fields' | 'search' | 'create' | 'update', number>> = {}) {
   const calls: { method: string; path: string; body: Record<string, unknown> | undefined }[] = [];
   const contacts = new Map<string, string>();
   const tags = new Map<string, Set<string>>();
   const fields = new Map<string, Record<string, unknown>>();
   const opps = new Map<string, Record<string, unknown>>();
+  const phones = new Map<string, unknown>();
   let n = 0;
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   const refuse = (step: keyof typeof fail) => (fail[step] ? json({ message: 'refused pat@example.com' }, fail[step]) : null);
@@ -25,13 +26,22 @@ export function fakeCrm(fail: Partial<Record<'upsert' | 'fields' | 'search' | 'c
       const r = refuse('upsert');
       if (r) return r;
       const email = String(body!.email);
+      if ('phone' in body!) phones.set(email, body!.phone);
       const isNew = !contacts.has(email);
       if (isNew) contacts.set(email, `c-${++n}`);
       const id = contacts.get(email)!;
       return json({ new: isNew, contact: { id, tags: [...(tags.get(id) ?? [])] } });
     }
     if (u.pathname.endsWith('/tags')) {
+      const r = refuse('tags');
+      if (r) return r;
       const id = u.pathname.split('/')[2]!;
+      // D-279: DELETE removes the listed tags, as HighLevel's Remove Tags does.
+      if (method === 'DELETE') {
+        const gone = new Set((body!.tags as string[]) ?? []);
+        tags.set(id, new Set([...(tags.get(id) ?? [])].filter((t) => !gone.has(t))));
+        return json({ tags: [...tags.get(id)!] });
+      }
       tags.set(id, new Set([...(tags.get(id) ?? []), ...((body!.tags as string[]) ?? [])]));
       return json({ tags: [...tags.get(id)!] }, 201);
     }
@@ -66,6 +76,6 @@ export function fakeCrm(fail: Partial<Record<'upsert' | 'fields' | 'search' | 'c
     return json({}, 404);
   }) as Fetch;
   const of = (email: string) => contacts.get(email)!;
-  return { fetch, calls, tagsOf: (email: string) => [...(tags.get(of(email)) ?? [])], fieldsOf: (email: string) => fields.get(of(email)) ?? {}, oppOf: (email: string) => opps.get(of(email)) };
+  return { fetch, calls, phoneOf: (email: string) => phones.get(email), tagsOf: (email: string) => [...(tags.get(of(email)) ?? [])], fieldsOf: (email: string) => fields.get(of(email)) ?? {}, oppOf: (email: string) => opps.get(of(email)) };
 }
 

@@ -118,6 +118,7 @@ import { registerCommunityRoutes } from './routes/community';
 import { registerSubmissionRoutes } from './routes/submissions';
 import { registerSeatCardRoutes } from './routes/seat-card';
 import { registerPersonalizeRoute } from './routes/personalize';
+import { registerSmsConsentRoutes } from './routes/sms-consent';
 import { registerStackRoute } from './routes/stack';
 import type { OfferPages } from './routes/offer';
 import { keyMode, readOfferConfig } from './billing/config';
@@ -709,6 +710,8 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerIntakeRoute(app);
     registerStackRoute(app);
     registerPersonalizeRoute(app);
+    // D-279: the learner's SMS opt-in on /learn/account. Signed in, then the learner's own record.
+    registerSmsConsentRoutes(app);
     // D-231: the cohort Community. Signed in, then a learner whose plan has the course, or staff.
     registerCommunityRoutes(app);
     // D-230: Turn in. Signed in, then a team's owner and operator; staff who may view learners for the list.

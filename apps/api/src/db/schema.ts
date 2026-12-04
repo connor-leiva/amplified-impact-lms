@@ -437,6 +437,47 @@ export const ghlLogins = pgTable('ghl_logins', {
   ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'),
 });
 
+// A learner's SMS opt-in (D-279): the optional mobile number and the unchecked consent box on /learn/account
+// (`@ai/core/sms-consent`). One row per learner, what is on record now. `sms_consent` with its proof: when
+// (`consent_at`), the exact words (`consent_text`) and their version, the Terms/Privacy version, and the form
+// and page it was given on. An opt-out clears `sms_consent` and records `opted_out_at`; the last consent's
+// proof stays, since it covers any text sent before. `phone` is E.164 and is kept with or without consent,
+// but reaches GoHighLevel only with it (jobs/ghl-sms.ts). `confirmation_sent_at` is for the opt-in
+// confirmation text, which a later change sends; nothing writes it yet. `revision` goes up with every change
+// GoHighLevel must hear about, so a sync that read an older one never marks a newer one done. The GHL
+// columns are the same queue as `ghl_logins`.
+export const smsConsents = pgTable('sms_consents', {
+  userId: text('user_id').primaryKey(),
+  phone: text('phone'), smsConsent: boolean('sms_consent').notNull().default(false),
+  consentAt: ts('consent_at'), consentText: text('consent_text'), consentTextVersion: text('consent_text_version'),
+  termsVersion: text('terms_version'), sourceForm: text('source_form'), sourceUrl: text('source_url'),
+  optedOutAt: ts('opted_out_at'), optOutSource: text('opt_out_source'), confirmationSentAt: ts('confirmation_sent_at'),
+  updatedAt: ts('updated_at').notNull(), revision: integer('revision').notNull().default(0),
+  ghlContactId: text('ghl_contact_id'), ghlSyncedAt: ts('ghl_synced_at'),
+  ghlAttempts: integer('ghl_attempts').notNull().default(0), ghlNextAttemptAt: ts('ghl_next_attempt_at'), ghlError: text('ghl_error'),
+  ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'),
+}, (t) => [
+  // As on the waitlist and orders: a "yes" with no evidence behind it is refused.
+  check(
+    'sms_consents_proof',
+    sql`not ${t.smsConsent} or (${t.phone} is not null and ${t.consentAt} is not null and ${t.consentText} is not null and ${t.consentTextVersion} is not null and ${t.sourceForm} is not null and ${t.sourceUrl} is not null)`,
+  ),
+  // E.164 as `normalizeSmsPhone` writes it: a plus and 8 to 15 digits.
+  check('sms_consents_phone_e164', sql`${t.phone} is null or ${t.phone} ~ '^[+][0-9]{8,15}$'`),
+]);
+
+// Every change to `sms_consents`, appended and never updated (D-279): an opt-in with the words agreed to, an
+// opt-out, or a number changed. The row above says what is on record now; this says what was, and when.
+export const smsConsentEvents = pgTable('sms_consent_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(), userId: text('user_id').notNull(),
+  kind: text('kind').notNull(), at: ts('at').notNull(), phone: text('phone'),
+  consentText: text('consent_text'), consentTextVersion: text('consent_text_version'), termsVersion: text('terms_version'),
+  source: text('source').notNull(), sourceUrl: text('source_url'),
+}, (t) => [
+  index('sms_consent_events_user_idx').on(t.userId, t.at),
+  check('sms_consent_events_kind', sql`${t.kind} in ('opt_in', 'opt_out', 'phone')`),
+]);
+
 export const stripeEvents = pgTable('stripe_events', {
   id: text('id').primaryKey(), type: text('type').notNull(),
   receivedAt: ts('received_at').notNull(), processedAt: ts('processed_at'), error: text('error'),

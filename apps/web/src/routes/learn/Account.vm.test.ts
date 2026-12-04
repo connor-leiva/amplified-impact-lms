@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setViewerZone } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import type { CourseLoad } from './data';
-import { ACCOUNT, accountVM, buildsLine, leadPlan, liveRange, officeHoursLine, skillsLine } from './Account.vm';
+import { ACCOUNT, accountVM, buildsLine, consentParts, leadPlan, liveRange, officeHoursLine, skillsLine, smsStatus, smsVM } from './Account.vm';
+import { SMS_OPTIN_TEXT } from '@ai/core/sms-consent';
 import type { AccountRead } from './Account.vm';
 import { accountRead, accountState, skills } from './test/account-fixture';
 import { LEARNER_ID, prelaunchState } from './test/fixture';
@@ -54,6 +55,8 @@ describe('the Account page (D-178)', () => {
       email: { label: 'Email', value: 'dana@example.com', hint: 'You sign in with this.' },
       role: { label: 'Role', value: 'Team owner', hint: 'Your AI Implementer gets the second seat.' },
       password: { label: 'Password', changed: 'Last changed Nov 12, 2026', action: { label: 'Change password', href: '/account' } },
+      // D-279: no SMS read, no form.
+      sms: null,
     });
   });
 
@@ -131,5 +134,34 @@ describe('the pieces', () => {
     expect(liveRange([])).toBeNull();
     expect(skillsLine(skills('locked'))).toBeNull();
     expect(skillsLine([{ sets: 'both', state: 'upcoming' }])).toBe('All 1 skill');
+  });
+});
+
+describe('the SMS opt-in (D-279)', () => {
+  const DEC4 = Date.parse('2026-12-04T17:00:00Z');
+
+  it('unchecked and empty with nothing on record; the words verbatim, their two addresses as links', () => {
+    const vm = smsVM({ phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' })!;
+    expect(vm.phone).toEqual({ label: 'Mobile number (optional)', value: '', max: 24 });
+    expect(vm.consent.checked).toBe(false);
+    expect(vm.consent.parts.map((p) => p.text).join('')).toBe(SMS_OPTIN_TEXT);
+    expect(vm.consent.parts.filter((p) => p.href).map((p) => p.href)).toEqual(['https://www.amplifiedimpact.io/terms', 'https://www.amplifiedimpact.io/privacy']);
+    expect(vm.save).toBe('Save');
+    expect(vm.status).toBeNull();
+    expect(smsVM(null)).toBeNull();
+    expect(smsVM(undefined)).toBeNull();
+  });
+
+  it('says where and since when for an opt-in, and since when for an opt-out', () => {
+    expect(smsStatus({ phone: '+18015550134', consent: true, consentAt: DEC4, optedOutAt: null })).toBe(
+      'You’re opted in to texts at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out.',
+    );
+    expect(smsStatus({ phone: '+18015550134', consent: false, consentAt: DEC4, optedOutAt: DEC4 + 86_400_000 })).toBe('You’re opted out of texts since Dec 5, 2026.');
+    expect(smsStatus({ phone: '+18015550134', consent: false, consentAt: null, optedOutAt: null })).toBeNull();
+    expect(smsVM({ phone: '+18015550134', consent: true, consentAt: DEC4, optedOutAt: null, version: 'sms-optin-v1' })).toMatchObject({ phone: { value: '(801) 555-0134' }, consent: { checked: true } });
+  });
+
+  it('consentParts keeps text with no links whole', () => {
+    expect(consentParts('No links here.', ['https://x.example'])).toEqual([{ text: 'No links here.', href: null }]);
   });
 });
