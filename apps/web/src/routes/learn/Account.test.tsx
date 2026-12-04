@@ -1,14 +1,16 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SMS_OPTIN_TEXT } from '@ai/core/sms-consent';
 import { setViewerZone } from '@ai/core';
 import type { Db } from '@ai/core';
 import type { Viewer } from '../../data/repository';
-import type { AccountRead } from './Account.vm';
+import type { AccountRead, SmsRead } from './Account.vm';
 import type { CourseLoad } from './data';
 import type * as DataModule from './data';
 import type * as AccountDataModule from './accountData';
-import { asBilling, asPassword, fetchAccount } from './accountData';
+import { asBilling, asPassword, asSms, fetchAccount } from './accountData';
 import { learnerRoutes } from './routes';
 import { accountRead, accountState } from './test/account-fixture';
 import type { LearnState } from './test/fixture';
@@ -57,7 +59,11 @@ function at(path: string) {
   const router = createMemoryRouter([...learnerRoutes(true), { path: '/', element: <p>the portal</p> }, { path: '/account', element: <p>the password page</p> }], {
     initialEntries: [path],
   });
-  render(<RouterProvider router={router} />);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   return router;
 }
 
@@ -89,7 +95,7 @@ describe('the Account page (D-178)', () => {
     // No money, receipts or card: those stay in Stripe's portal, behind Manage billing.
     expect(screen.queryByText(/\$/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Receipts' })).toBeNull();
-    // No time-zone picker and no Save: nothing on the profile is written here.
+    // No time-zone picker, and with no SMS read (D-285) no Save: nothing else on the profile is written here.
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
   });
@@ -157,6 +163,108 @@ describe('the Account page (D-178)', () => {
   });
 });
 
+// D-285: the SMS opt-in below the profile's fields, drawn only when `GET /api/me/sms` answers (a learner).
+const NO_SMS: SmsRead = { phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' };
+const OPTED_IN: SmsRead = { phone: '+18015550134', consent: true, consentAt: Date.parse('2026-12-04T17:00:00Z'), optedOutAt: null, version: 'sms-optin-v1' };
+const withSms = (sms: SmsRead): AccountRead => ({ ...accountRead(), sms });
+const smsForm = () => document.querySelector<HTMLElement>('form[data-sms-optin]')!;
+const smsCalls = (m: ReturnType<typeof vi.fn>) => m.mock.calls.filter((c) => String((c as unknown[])[0]) === '/api/me/sms') as unknown as [string, RequestInit][];
+
+describe('the SMS opt-in (D-285)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('an optional number and exactly one box, unchecked by default, with Connor’s words and both links', async () => {
+    use(accountState(), withSms(NO_SMS));
+    at('/learn/account');
+    const phone = await screen.findByLabelText('Mobile number (optional)');
+    expect(phone).toHaveValue('');
+    expect(phone).not.toHaveAttribute('readonly');
+    expect(phone).not.toBeRequired();
+    expect(phone).toHaveAttribute('type', 'tel');
+    // One box on the form and on the page: never a second consent to tick.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    const box = screen.getByRole('checkbox');
+    expect(box).not.toBeChecked();
+    expect(box).not.toBeRequired();
+    expect(box).toHaveAccessibleName(SMS_OPTIN_TEXT);
+    const links = within(smsForm()).getAllByRole('link');
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy'],
+      ['Terms', 'https://www.amplifiedimpact.io/terms'],
+    ]);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    // The rest of the profile still reads only.
+    expect(screen.getByLabelText('Full name')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
+  });
+
+  it('the box counts only with a number: checked with none is refused against the field, and nothing is sent', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    use(accountState(), withSms(NO_SMS));
+    at('/learn/account');
+    fireEvent.click(await screen.findByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const phone = screen.getByLabelText('Mobile number (optional)');
+    expect(phone).toHaveAccessibleDescription('Add your mobile number to get texts.');
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(phone, { target: { value: '555-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(phone).toHaveAccessibleDescription('Enter a valid mobile number.');
+    expect(fetchMock.mock.calls.filter((c) => String((c as unknown[])[0]).includes('/api/me/sms'))).toEqual([]);
+  });
+
+  it('opting in sends the number, the box, the words’ version and this page, then says so', async () => {
+    const fetchMock = vi.fn(async (url: string) => (url === '/api/me/sms' ? new Response(JSON.stringify(OPTED_IN)) : new Response('{}', { status: 404 })));
+    vi.stubGlobal('fetch', fetchMock);
+    use(accountState(), withSms(NO_SMS));
+    at('/learn/account');
+    fireEvent.change(await screen.findByLabelText('Mobile number (optional)'), { target: { value: '801-555-0134' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(within(smsForm()).getByRole('status')).toHaveTextContent('Saved. You’re opted in to texts at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out.'),
+    );
+    expect(smsCalls(fetchMock)).toHaveLength(1);
+    const [, init] = smsCalls(fetchMock)[0]!;
+    expect(init).toMatchObject({ method: 'PUT', credentials: 'include' });
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '801-555-0134', consent: true, version: 'sms-optin-v1', sourceUrl: window.location.href });
+    expect(screen.getByLabelText('Mobile number (optional)')).toHaveValue('(801) 555-0134');
+    expect(screen.getByRole('checkbox')).toBeChecked();
+  });
+
+  it('opted in: the box is checked and the line says since when; unchecking and saving opts out', async () => {
+    const out: SmsRead = { ...OPTED_IN, consent: false, optedOutAt: Date.parse('2026-12-05T17:00:00Z') };
+    const fetchMock = vi.fn(async (url: string) => (url === '/api/me/sms' ? new Response(JSON.stringify(out)) : new Response('{}', { status: 404 })));
+    vi.stubGlobal('fetch', fetchMock);
+    use(accountState(), withSms(OPTED_IN));
+    at('/learn/account');
+    expect(await screen.findByRole('checkbox')).toBeChecked();
+    expect(within(smsForm()).getByRole('status')).toHaveTextContent('You’re opted in to texts at (801) 555-0134 since Dec 4, 2026.');
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. You’re opted out of texts since Dec 5, 2026.')).toBeInTheDocument();
+    expect(JSON.parse(String(smsCalls(fetchMock)[0]![1].body))).toMatchObject({ consent: false });
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('a refusal from the server is said, and the box keeps what the learner chose', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/me/sms' ? new Response(JSON.stringify({ error: 'This page is out of date. Reload it and try again.', field: 'consent' }), { status: 422 }) : new Response('{}', { status: 404 }),
+      ),
+    );
+    use(accountState(), withSms(NO_SMS));
+    at('/learn/account');
+    fireEvent.change(await screen.findByLabelText('Mobile number (optional)'), { target: { value: '8015550134' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(smsForm()).getByRole('alert')).toHaveTextContent('This page is out of date. Reload it and try again.'));
+    expect(screen.getByRole('checkbox')).toBeChecked();
+  });
+});
+
 describe('the reads (D-178)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -171,20 +279,22 @@ describe('the reads (D-178)', () => {
     expect(asPassword({ hasPassword: true, changedAt: 7 })).toEqual({ hasPassword: true, changedAt: 7 });
     expect(asPassword({ hasPassword: false })).toEqual({ hasPassword: false, changedAt: null });
     expect(asPassword({})).toBeNull();
+    expect(asSms({ phone: '+18015550134', consent: true, consentAt: 5, optedOutAt: null, version: 'sms-optin-v1', extra: 1 })).toEqual({ phone: '+18015550134', consent: true, consentAt: 5, optedOutAt: null, version: 'sms-optin-v1' });
+    expect(asSms({ error: 'Texts are for learners.' })).toBeNull();
   });
 
-  it('reads /api/skills and /api/auth/password with the session, and nothing else', async () => {
+  it('reads /api/skills, /api/auth/password and /api/me/sms with the session, and nothing else', async () => {
     const fetchMock = vi.fn(async (url: string) =>
       url === '/api/skills' ? new Response(JSON.stringify({ skills: [], plans: [] })) : new Response('{"error":"no"}', { status: 401 }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    expect(await fetchAccount()).toEqual({ billing: { plans: [], accessGroups: [], skills: [] }, password: null });
-    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(['/api/auth/password', '/api/skills']);
+    expect(await fetchAccount()).toEqual({ billing: { plans: [], accessGroups: [], skills: [] }, password: null, sms: null });
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(['/api/auth/password', '/api/me/sms', '/api/skills']);
     for (const call of fetchMock.mock.calls) expect((call as unknown[])[1]).toMatchObject({ credentials: 'include' });
   });
 
   it('no API (the fixture build): neither read answers', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<!doctype html>', { status: 200 })));
-    expect(await fetchAccount()).toEqual({ billing: null, password: null });
+    expect(await fetchAccount()).toEqual({ billing: null, password: null, sms: null });
   });
 });

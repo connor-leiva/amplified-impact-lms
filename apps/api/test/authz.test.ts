@@ -660,6 +660,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/stack', methods: 'GET, HEAD, PUT', guard: 'session' },
   // D-199: intake conditions and the operator's count. Signed in, then the owner and the operator.
   { path: '/api/personalize', methods: 'GET, HEAD, POST', guard: 'session' },
+  // D-285: the learner's own SMS opt-in on /learn/account. Signed in, then learners only (`test/sms-consent.test.ts`).
+  { path: '/api/me/sms', methods: 'GET, HEAD, PUT', guard: 'session' },
   // D-231: the cohort Community. Signed in, then a learner whose plan has the course, or staff
   // (`test/community.test.ts`).
   { path: '/api/community', methods: 'GET, HEAD, POST', guard: 'session' },
@@ -1271,6 +1273,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/console/workspaces/:teamId/stack': () => app.inject({ method: 'GET', url: '/api/console/workspaces/northline/stack' }),
           '/api/stack': () => app.inject({ method: 'GET', url: '/api/stack' }),
           '/api/personalize': () => app.inject({ method: 'GET', url: '/api/personalize' }),
+          '/api/me/sms': () => app.inject({ method: 'GET', url: '/api/me/sms' }),
           // D-231: the Community's five, each write with a valid body, so the guard is what answers.
           '/api/community': () => app.inject({ method: 'GET', url: '/api/community' }),
           '/api/community/:id': () => app.inject({ method: 'GET', url: '/api/community/1' }),
@@ -1677,8 +1680,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
     // 120 with a learner's team role, changed by staff from the person page.
     // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
-    // watch writes (D-279).
-    expect(EXECUTED.unauthenticated).toBe(129);
+    // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285).
+    expect(EXECUTED.unauthenticated).toBe(130);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1716,7 +1719,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // calendar's Zoom URLs, probed unauthenticated. And + 2 for Cohort › Insights' two reads (D-278), probed unauthenticated. And + 2 for the pulse and watch
     // writes (D-279), probed unauthenticated. And + 1 for Never Clicked's read (D-280), probed unauthenticated. And + 1 for
     // the merged watch rows' read (D-281), probed unauthenticated. And + 1 for Time's read (D-282), probed unauthenticated.
-    // And + 1 for the learner timeline's read (D-283), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1);
+    // And + 1 for the learner timeline's read (D-283), probed unauthenticated. And + 1 for the learner's SMS opt-in
+    // (D-285), probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1);
   });
 });

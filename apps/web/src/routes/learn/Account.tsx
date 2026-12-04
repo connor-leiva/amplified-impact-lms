@@ -2,18 +2,27 @@
 // and its seats, the profile, and what the plan includes. Markup only: every string and date is computed in
 // Account.vm.ts, from reads that already exist (accountData.ts) and what the shell hands every screen.
 //
-// No new write. "Manage billing" opens Stripe's billing portal through the existing route (the account
-// owner's); "Change password" goes to the existing password page (/account, D-132); "Resend invite" is
-// Team Hub's own (the same confirmation, the same words). Amounts, receipts and the card stay in Stripe's
-// portal, and nothing here edits the profile, so its fields are read only and there is no Save.
+// "Manage billing" opens Stripe's billing portal through the existing route (the account owner's); "Change
+// password" goes to the existing password page (/account, D-132); "Resend invite" is Team Hub's own (the
+// same confirmation, the same words). Amounts, receipts and the card stay in Stripe's portal. The name,
+// email and role read only.
+//
+// D-285: the one write. Below the profile's fields, an optional mobile number and one SMS consent box,
+// unchecked unless the learner is opted in now, with Connor's words ("Privacy Policy" and "Terms" linked), and
+// a Save. Nothing else on the page, or in the app, depends on it. A save goes to `PUT /api/me/sms`; the box
+// counts only with a number (`smsConsentChange` in @ai/core/sms-consent, run here first and on the server).
 
+import { Fragment, useId, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { SMS_OPTIN, formatSmsPhone, smsConsentChange } from '@ai/core/sms-consent';
 import { learnerOf } from '@ai/core/learner';
 import { Icon } from '../../components/Icon';
 import { useToaster } from '../../components/primitives/Toaster';
-import { useAccount } from './accountData';
-import { accountVM } from './Account.vm';
-import type { AccountVM, ProfileVM, SeatsVM } from './Account.vm';
+import { ACCOUNT_KEY, saveSms, useAccount } from './accountData';
+import { ACCOUNT, accountVM, smsStatus } from './Account.vm';
+import type { AccountRead, AccountVM, ProfileVM, SeatsVM, SmsVM } from './Account.vm';
 import { useLearn } from './data';
 import { Tile } from './parts';
 import s from './Learn.module.css';
@@ -66,6 +75,108 @@ function Field({ id, label, value, hint, type, autoComplete }: { id: string; lab
   );
 }
 
+/** D-285: the number, the consent box and Save. The box is the learner's to check; nothing checks it for them. */
+function SmsForm({ vm }: { vm: SmsVM }) {
+  const qc = useQueryClient();
+  const uid = useId();
+  const [phone, setPhone] = useState(vm.phone.value);
+  const [consent, setConsent] = useState(vm.consent.checked);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ text: string; field: 'phone' | 'consent' | null } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const phoneErr = error?.field === 'phone' ? `${uid}-phone-err` : undefined;
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setSaved(null);
+    // The same rule as the server's, first, so a missing or mistyped number is said without a round trip.
+    const check = smsConsentChange(null, { phone, consent, version: SMS_OPTIN.version }, { now: 0, sourceUrl: '', termsVersion: null });
+    if (check.kind === 'invalid') {
+      setError({ text: check.error, field: check.field });
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const r = await saveSms({ phone, consent }, window.location.href);
+    setBusy(false);
+    if (r.kind === 'refused') {
+      setError({ text: r.error, field: r.field });
+      return;
+    }
+    qc.setQueryData<AccountRead>(ACCOUNT_KEY, (old) => (old ? { ...old, sms: r.sms } : old));
+    setPhone(r.sms.phone ? formatSmsPhone(r.sms.phone) : '');
+    setConsent(r.sms.consent);
+    setSaved([ACCOUNT.saved, smsStatus(r.sms)].filter(Boolean).join(' '));
+  }
+
+  return (
+    <form className={a.sms} onSubmit={submit} noValidate data-sms-optin="">
+      <div className={a.frm}>
+        <div className={a.lab}>
+          <label htmlFor={`${uid}-phone`}>{vm.phone.label}</label>
+          <input
+            id={`${uid}-phone`}
+            className={a.in}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={vm.phone.max}
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (error?.field === 'phone') setError(null);
+            }}
+            aria-invalid={phoneErr ? true : undefined}
+            aria-describedby={phoneErr}
+          />
+          {phoneErr ? (
+            <span className={a.err} id={phoneErr}>
+              {error!.text}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <div className={a.opt}>
+        <input
+          id={`${uid}-consent`}
+          className={a.box}
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => {
+            setConsent(e.target.checked);
+            if (error?.field === 'phone') setError(null);
+          }}
+        />
+        <label htmlFor={`${uid}-consent`} className={a.optText}>
+          {vm.consent.parts.map((p, i) =>
+            p.href ? (
+              <a key={i} className={a.optLink} href={p.href} target="_blank" rel="noreferrer">
+                {p.text}
+              </a>
+            ) : (
+              <Fragment key={i}>{p.text}</Fragment>
+            ),
+          )}
+        </label>
+      </div>
+      <div className={a.act}>
+        <button type="submit" className={`${s.b} ${s.bp}`} disabled={busy} aria-busy={busy || undefined}>
+          {vm.save}
+        </button>
+        <p className={`${s.me} ${a.stat}`} role="status">
+          {saved ?? vm.status ?? ''}
+        </p>
+      </div>
+      {error && error.field !== 'phone' ? (
+        <p className={a.err} role="alert">
+          {error.text}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 function Profile({ vm }: { vm: ProfileVM }) {
   return (
     <section className={s.cd} aria-labelledby="lv-pr-t">
@@ -80,6 +191,7 @@ function Profile({ vm }: { vm: ProfileVM }) {
           <Field id="lv-email" label={vm.email.label} value={vm.email.value} hint={vm.email.hint} type="email" autoComplete="email" />
           {vm.role ? <Field id="lv-role" label={vm.role.label} value={vm.role.value} hint={vm.role.hint} /> : null}
         </div>
+        {vm.sms ? <SmsForm vm={vm.sms} /> : null}
       </div>
       {vm.password ? (
         <div className={s.li}>

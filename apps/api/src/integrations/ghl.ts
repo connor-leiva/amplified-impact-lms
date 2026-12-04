@@ -256,7 +256,7 @@ function kindForStatus(status: number): GhlFailureKind {
 export type CallResult = { ok: true; body: unknown } | { ok: false; kind: GhlFailureKind; status?: number };
 
 /** One v2 call. Exported for the location scripts (`ghl-location.ts`); the sync goes through the functions above. */
-export async function call(path: string, body: unknown, options: SyncOptions, method: 'POST' | 'PUT' | 'GET' = 'POST'): Promise<CallResult> {
+export async function call(path: string, body: unknown, options: SyncOptions, method: 'POST' | 'PUT' | 'GET' | 'DELETE' = 'POST'): Promise<CallResult> {
   const doFetch = options.fetch ?? fetch;
   let res: Response;
   try {
@@ -475,6 +475,42 @@ export async function syncWelcomeContact(contact: LoginContact, options: SyncOpt
 export async function syncLoginContact(contact: LoginContact, options: SyncOptions): Promise<GhlResult> {
   const upsertBody: Record<string, unknown> = { locationId: options.config.locationId, email: contact.email, ...nameParts(contact.name) };
   return upsertAndTag(upsertBody, [LMS_LOGGED_IN_TAG], options);
+}
+
+// --- D-285: a learner's SMS opt-in from /learn/account ----------------------------------------------------
+
+/** The learner as the SMS queue reads them: their account's address and name, and what is on record now. */
+export interface SmsContact {
+  email: string;
+  name: string | null;
+  /** E.164, or null. Sent only when `smsConsent` is true, as everywhere else here (D-034). */
+  phone: string | null;
+  smsConsent: boolean;
+}
+
+/**
+ * An opt-in: the contact's number in the upsert, then `sms-consent` added (the union, as every tag here).
+ * An opt-out: the contact found by its address (the upsert carries no number and no tags, so it changes
+ * neither), then `sms-consent` removed if it has it, so no SMS workflow filtering on the tag reaches them.
+ * Nothing here starts, edits or publishes a workflow, and the number it last sent stays on the contact:
+ * clearing it could blank a number the contact gave somewhere else.
+ */
+export async function syncSmsContact(contact: SmsContact, options: SyncOptions): Promise<GhlResult> {
+  const base: Record<string, unknown> = { locationId: options.config.locationId, email: contact.email, ...nameParts(contact.name) };
+  if (isTextable(contact)) return upsertAndTag({ ...base, phone: contact.phone }, [SMS_CONSENT_TAG], options);
+
+  const upserted = await call('/contacts/upsert', base, options);
+  if (!upserted.ok) return { ok: false, kind: upserted.kind, step: 'upsert', ...statusOf(upserted) };
+  const body = asRecord(upserted.body);
+  const record = asRecord(body?.contact) ?? body;
+  const contactId = typeof record?.id === 'string' && record.id !== '' ? record.id : null;
+  if (!contactId) return { ok: false, kind: 'malformed', step: 'upsert' };
+  const created = body?.new === true;
+  if (asTags(record?.tags).includes(SMS_CONSENT_TAG)) {
+    const removed = await call(`/contacts/${encodeURIComponent(contactId)}/tags`, { tags: [SMS_CONSENT_TAG] }, options, 'DELETE');
+    if (!removed.ok) return { ok: false, kind: removed.kind, step: 'tags', ...statusOf(removed) };
+  }
+  return { ok: true, contactId, created, tagsDropped: [] };
 }
 
 /** "Pat Q. Buyer" as GHL's first and last name. Nothing at all for no name: an empty one would blank it. */

@@ -233,6 +233,20 @@ export function originIsAllowed(req: FastifyRequest): boolean {
   return allowedOrigins(req).includes(normalized);
 }
 
+/**
+ * Whether a URL's origin is one of this app's own, by the same rule as the Origin check above. D-285: the SMS
+ * opt-in stores the page it was given on, and only a page of this app's.
+ */
+export function isOwnOrigin(req: FastifyRequest, url: string): boolean {
+  let normalized: string;
+  try {
+    normalized = new URL(url).origin;
+  } catch {
+    return false;
+  }
+  return allowedOrigins(req).includes(normalized);
+}
+
 /** Sends the 403 and returns true when the Origin is not ours, so both preHandlers share one copy. */
 function rejectedForOrigin(req: FastifyRequest, reply: FastifyReply): boolean {
   if (originIsAllowed(req)) return false;

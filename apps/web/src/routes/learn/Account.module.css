@@ -95,3 +95,70 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* D-285: the SMS opt-in below the profile's fields: the number, the consent box with its words, and Save. Not in
+   the mockup; built from the rules above (`.frm`, `.lab`, `.in`) and the frame's tokens. */
+.sms {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--r2-for);
+  cursor: pointer;
+}
+.optText {
+  font-size: var(--r2-t);
+  line-height: 1.5;
+  color: var(--r2-ink);
+  cursor: pointer;
+}
+.optLink {
+  color: var(--r2-for);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.stat {
+  margin: 0;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.stat:empty {
+  display: none;
+}
+.err {
+  font-weight: 400;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-bad);
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .opt {
+    gap: 12px;
+  }
+  .box {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+  }
+  .act > button {
+    width: 100%;
+  }
+}
