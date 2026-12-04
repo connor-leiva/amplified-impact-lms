@@ -9,8 +9,7 @@
 //
 // Both: signed in, JSON from this origin, 16 KB at most, rate limited per session (6 and 12 a minute). Learners only:
 // staff get 204 from pulse and 403 from watch, and write nothing. During a masquerade both answer 204 and write nothing
-// (and `masqueradeWriteBlock` lets them through only with the MASQUERADE_QUIET_WRITES change; without it the block
-// answers first). `audit_log` is never written here.
+// (`masqueradeWriteBlock` lets them through: MASQUERADE_QUIET_WRITES, approved by Connor). `audit_log` is never written here.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'drizzle-orm';
