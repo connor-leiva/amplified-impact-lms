@@ -30,6 +30,8 @@ import {
   bucketOrigin,
   singleByteRange,
   PUT_EXPIRES_IN,
+  VIDEO_PUT_EXPIRES_IN,
+  putExpiresInFor,
   StorageConfigError,
   StorageKeyError,
   checkUpload,
@@ -452,6 +454,16 @@ describe('§ 8.2 presign bounds are structural, not positional @g8', () => {
     expect(q(url, 'X-Amz-Expires')).toBe(String(PUT_EXPIRES_IN));
   });
 
+  // D-277: a 2 GB video can't go up in 600 s on an ordinary connection; its PUT gets 3 hours, and only a video's does.
+  it('gives a video PUT 3 hours, enough for 2 GB at about 1.5 Mbit/s, still clamped', async () => {
+    expect(VIDEO_PUT_EXPIRES_IN).toBe(10_800);
+    expect((MAX_VIDEO_UPLOAD_BYTES * 8) / VIDEO_PUT_EXPIRES_IN).toBeLessThan(1_500_000);
+    const url = await presignPut('uploads/2026/12/abcd1234-ef56.mp4', 'video/mp4', aDay);
+    expect(q(url, 'X-Amz-Expires')).toBe(String(VIDEO_PUT_EXPIRES_IN));
+    expect(q(await presignPut('uploads/2026/12/abcd1234-ef56.mp4', 'video/mp4', asking(45)), 'X-Amz-Expires')).toBe('45');
+    for (const type of ALLOWED_UPLOAD_TYPES.filter((t) => t !== 'video/mp4')) expect(putExpiresInFor(type), type).toBe(PUT_EXPIRES_IN);
+  });
+
   it('honours a SHORTER expiry, because nothing about the bound argues for longer URLs', async () => {
     const url = await presignGet('resources/r2', 'x.pdf', asking(30));
     expect(q(url, 'X-Amz-Expires')).toBe('30');
@@ -697,16 +709,16 @@ describe('§ 8.2 upload guard @g8', () => {
     ]);
   });
 
-  // D-188: video/mp4, .xlsx and .csv; 500 MB for video only.
-  it('caps video/mp4 at 500 decimal MB, and only video', () => {
-    expect(MAX_VIDEO_UPLOAD_BYTES).toBe(500_000_000);
+  // D-188: video/mp4, .xlsx and .csv; D-277: 2 GB for video only.
+  it('caps video/mp4 at 2 decimal GB, and only video', () => {
+    expect(MAX_VIDEO_UPLOAD_BYTES).toBe(2_000_000_000);
     const at = checkUpload({ contentType: 'video/mp4', size: MAX_VIDEO_UPLOAD_BYTES });
     expect(at.ok).toBe(true);
     const over = checkUpload({ contentType: 'video/mp4', size: MAX_VIDEO_UPLOAD_BYTES + 1 });
     expect(over.ok).toBe(false);
     if (!over.ok) {
       expect(over.status).toBe(422);
-      expect(over.error).toContain('500 MB');
+      expect(over.error).toContain('2 GB');
     }
     // Every other type keeps 25 MB: one byte over is refused, however far under the video cap.
     for (const type of ALLOWED_UPLOAD_TYPES.filter((t) => t !== 'video/mp4')) {
@@ -716,7 +728,9 @@ describe('§ 8.2 upload guard @g8', () => {
       if (!big.ok) expect(big.error, type).toContain('25 MB');
     }
     // Over every cap: refused before the type is read.
-    expect(checkUpload({ contentType: 'video/mp4', size: 2_000_000_000 }).ok).toBe(false);
+    const past = checkUpload({ contentType: 'text/csv', size: 2_000_000_001 });
+    expect(past.ok).toBe(false);
+    if (!past.ok) expect(past.error).toContain('(2 GB) for video/mp4');
   });
 
   it('accepts a spreadsheet and a CSV by their exact types', () => {

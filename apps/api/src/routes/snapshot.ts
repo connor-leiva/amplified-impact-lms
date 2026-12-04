@@ -49,7 +49,7 @@ import { getDb } from '../db/client';
 import { loadDb } from '../db/io';
 import { clock } from '../lib/clock';
 import { accessGroupViews, cohortRoster } from '../lib/cohort-roster';
-import { viewerAccessFor, viewerCohortId } from '../lib/course-access';
+import { learnerAccess } from '../lib/course-access';
 
 export function registerSnapshotRoute(app: FastifyInstance): void {
   app.get('/api/snapshot', { preHandler: requireSession }, async (req): Promise<Db> => {
@@ -59,9 +59,8 @@ export function registerSnapshotRoute(app: FastifyInstance): void {
     const roster = await cohortRoster(db);
     const all = await loadDb(db, { roster });
     if (actor.kind !== 'learner') return scopeSnapshot({ ...all, roster, groups: await accessGroupViews(db, roster, now) }, actor);
-    // D-175: the course opens to a learner on its own dates (the preview, each week's opening).
-    const cohortId = await viewerCohortId(db, actor.userId);
-    const access = { ...(await viewerAccessFor(db, actor.userId, now)), cohortId, rostered: (roster[cohortId]?.learners ?? []).includes(actor.userId) };
-    return scopeSnapshot(all, actor, access);
+    // D-175: the course opens to a learner on its own dates (the preview, each week's opening). `learnerAccess` is
+    // shared with the course files route (D-277), which streams a session replay by the same answer.
+    return scopeSnapshot(all, actor, await learnerAccess(db, actor.userId, now, roster));
   });
 }

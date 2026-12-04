@@ -6,7 +6,7 @@ import { setViewerZone } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import { weekRows } from '../learn.vm';
 import { weekVM } from '../Week.vm';
-import { LEARNER_ID, PRELAUNCH_NOW, learnState } from '../test/fixture';
+import { LEARNER_ID, PRELAUNCH_NOW, asShell, learnState, sessionIn } from '../test/fixture';
 import type { LearnState } from '../test/fixture';
 import { kitGroups, lockedWeekProps, skillGateOf, stepsTitle, v3LockedDraws, v3WeekDraws, weekProps } from './week.vm';
 import { buyerSkills } from '../test/library-fixture';
@@ -352,6 +352,34 @@ describe('D-234: a live week on the week page', () => {
     expect(during.sessions?.[0]?.state).toBe('live');
     const after = week1(Date.parse('2026-12-02T22:00:00Z'));
     expect(['processing', 'replay', 'ended']).toContain(after.sessions?.[0]?.state);
+  });
+  it('D-277: Watch replay opens the replay drawer on this week’s page, for a manifest, a file, an upload or a page', () => {
+    const DEC5 = Date.parse('2026-12-05T17:00:00Z');
+    const week1At = (url: string | undefined) => {
+      const st = asShell(learnState(DEC5, false, { 0: ['c1'] }, 15, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'ready', ...(url ? { replayUrl: url } : {}) })));
+      const me = learnerOf(st.db, LEARNER_ID);
+      const rows = weekRows(st.payload, st.db, me);
+      const r = rows.find((x) => x.week === 1)!;
+      return { r, props: weekProps({ p: st.payload, rows, r, me, checks: me?.checks ?? [], build: null, fileUrl: () => null, download: () => undefined, onViewPrompt: () => undefined, now: DEC5 }) };
+    };
+    for (const url of [
+      'https://stream.example.com/r/week1.m3u8',
+      'https://cdn.example.com/r/week1.mp4',
+      'https://lms.amplifiedimpact.io/api/files/course/uploads/2026/12/0f4c2a1e-1111-4222-8333-444455556666.mp4',
+      'https://us02web.zoom.us/rec/share/week-one-build',
+    ]) {
+      const { r, props } = week1At(url);
+      expect(props.sessions?.[0], url).toMatchObject({ state: 'replay', replayHref: '/learn/week/1?replay=dec26-s1' });
+      // A session's replay is not the week's Media: an uploaded recording never stops v3 drawing the week.
+      expect(v3WeekDraws(r), url).toBe(true);
+    }
+    // No link the learner can open: Replay processing, and no address (never the week's own page).
+    const none = week1At(undefined).props.sessions?.[0];
+    expect(none?.state).toBe('processing');
+    expect(none).not.toHaveProperty('replayHref');
+    // The office hour after it has no replay: Session ended, no address.
+    expect(week1At('https://cdn.example.com/r/week1.mp4').props.sessions?.[1]).toMatchObject({ state: 'ended' });
+    expect(week1At('https://cdn.example.com/r/week1.mp4').props.sessions?.[1]).not.toHaveProperty('replayHref');
   });
   it('a self-paced week (Week 0) has no sessions and keeps "Self-paced"', () => {
     const st = learnState(Date.parse('2026-11-20T21:18:00Z'), false, { 0: ['c1'] });

@@ -12,8 +12,11 @@
 /** § 8.2's cap for every type but video: 25 decimal MB (storage.ts says why decimal). */
 export const MAX_FILE_BYTES = 25 * 1000 * 1000;
 
-/** D-188: an mp4's cap, video only. */
-export const MAX_VIDEO_BYTES = 500 * 1000 * 1000;
+/**
+ * D-188: an mp4's cap, video only. D-277: 2 decimal GB (was 500 MB), so a whole live session's recording can be
+ * uploaded as its replay. Every other type keeps `MAX_FILE_BYTES`.
+ */
+export const MAX_VIDEO_BYTES = 2 * 1000 * 1000 * 1000;
 
 export const VIDEO_MP4 = 'video/mp4';
 
@@ -63,6 +66,36 @@ export const uploadAccept = (videoOnly = false): string =>
 export const UPLOAD_KEY = /^uploads\/\d{4}\/\d{2}\/[A-Za-z0-9][A-Za-z0-9-]{7,63}\.[a-z0-9]{2,8}$/;
 
 export const isUploadKey = (key: unknown): key is string => typeof key === 'string' && UPLOAD_KEY.test(key);
+
+/** D-188: where an uploaded course file is served, same-origin: `/api/files/course/<key>`. */
+export const COURSE_FILE_PATH = '/api/files/course/';
+
+/**
+ * D-277: the upload key a session's replay link names, when the link is an uploaded mp4 served by the course files route
+ * (`/api/files/course/uploads/<YYYY>/<MM>/<token>.mp4`), else null. Attach Replay's Upload video fills the link with
+ * this app's own address for the file, so the link may be absolute (any http or https host: the object is in this
+ * deployment's private bucket whatever host it was typed with, a custom domain or Railway's) or root-relative. The API
+ * reads it to know which session's replay a key is (`GET /api/files/course/<key>`), the learner portal to play it from
+ * this origin. Pure.
+ */
+export function courseUploadKeyOf(url: string | null | undefined): string | null {
+  if (typeof url !== 'string' || !url.trim() || url.length > 2048) return null;
+  let u: URL;
+  try {
+    u = new URL(url.trim(), 'https://same-origin.invalid');
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if (!u.pathname.startsWith(COURSE_FILE_PATH)) return null;
+  let key: string;
+  try {
+    key = u.pathname.slice(COURSE_FILE_PATH.length).split('/').map(decodeURIComponent).join('/');
+  } catch {
+    return null;
+  }
+  return isUploadKey(key) && extensionOf(key) === 'mp4' ? key : null;
+}
 
 /**
  * A file's size as the Vault's Size column shows it, in the seed's own style ("12 KB", "1.1 MB"):

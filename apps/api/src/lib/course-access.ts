@@ -20,7 +20,7 @@ import { courseEntry, courseUpcoming, liveCoursePlan } from '@ai/core/release';
 import type { CourseEntry } from '@ai/core/release';
 import { week0Roster } from '@ai/core/week0-open';
 import type { Week0Roster } from '@ai/core/week0-open';
-import type { Cohort, ViewerAccess } from '@ai/core';
+import type { Cohort, CohortRoster, ViewerAccess } from '@ai/core';
 import type { Database } from '../db/client';
 import { accounts, cohorts, plans, sessions, users } from '../db/schema';
 
@@ -216,4 +216,15 @@ export async function courseUpcomingFor(db: Reader, userId: string, now: number)
 export async function viewerAccessFor(db: Reader, userId: string, now: number): Promise<ViewerAccess> {
   const entry = await courseEntryFor(db, userId, now);
   return { accelerator: entry.open, at: now, preview: entry.preview, ...(entry.early ? { early: true } : {}) };
+}
+
+/**
+ * Everything `GET /api/snapshot` hands `scopeSnapshot` for a learner: the course access above, their cohort by the one
+ * rule (`viewerCohortId`), and whether they count in it (`roster`, when the caller loaded it; it decides only which
+ * cohort announcements reach them). D-277: the course files route scopes a session replay with the same answer, so the
+ * replay a learner may stream is exactly the one their snapshot carries a link for (`learnerReplayUrl`).
+ */
+export async function learnerAccess(db: Reader, userId: string, now: number, roster?: CohortRoster): Promise<ViewerAccess> {
+  const cohortId = await viewerCohortId(db, userId);
+  return { ...(await viewerAccessFor(db, userId, now)), cohortId, rostered: (roster?.[cohortId]?.learners ?? []).includes(userId) };
 }

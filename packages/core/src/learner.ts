@@ -163,12 +163,19 @@ export interface LiveState {
   replay?: Session['replay'];
   /** How many attended live, once End Session records it. */
   attended?: number | null;
+  /**
+   * The recording staff attached to the session (D-172's Attach replay), only when the learner's snapshot carries it:
+   * the server's scope (`learnerReplayUrl`) keeps it there only once the replay is published and visible to that
+   * learner. `GET /api/course` never sends it. Absent otherwise, never an empty string.
+   */
+  replayUrl?: string;
 }
 
 /**
  * The course's sessions with the state the Console sets, read off the learner's snapshot by id: Go Live
  * (`live`), the start and length End Session leaves (it moves the start back so the session reads as
- * ended), its attendance, and the replay (`processing`, or `ready` once published). Only a snapshot session the course
+ * ended), its attendance, the replay (`processing`, or `ready` once published) and the replay's link when the snapshot
+ * carries it (published and visible to this learner: `learnerReplayUrl`). Only a snapshot session the course
  * itself would list counts: one whose week module is a course week, the rule `courseSessions` uses. The
  * snapshot refetches on every change the server announces, so a Console press reaches an open page
  * without a reload, as it does in the current portal. A session the snapshot doesn't carry keeps the
@@ -182,7 +189,11 @@ export function withLiveState<S extends Pick<CourseSessionRow, 'id' | 'start' | 
   }
   return sessions.map((s) => {
     const x = own.get(s.id);
-    return x ? { ...s, start: x.start, mins: x.mins, live: x.live, replay: x.replay, attended: x.attended } : s;
+    if (!x) return s;
+    const merged: S & LiveState = { ...s, start: x.start, mins: x.mins, live: x.live, replay: x.replay, attended: x.attended };
+    // The replay's link only where the snapshot has it (scoped per learner on the server), never a blank one.
+    if (typeof x.replayUrl === 'string' && x.replayUrl.trim()) merged.replayUrl = x.replayUrl;
+    return merged;
   });
 }
 

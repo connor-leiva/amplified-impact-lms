@@ -114,6 +114,18 @@ export const GET_EXPIRES_IN = 300;
 export const PUT_EXPIRES_IN = 600;
 
 /**
+ * D-277: a `video/mp4` PUT's window, 3 hours, because a video may now be 2 GB (a whole session's recording for its
+ * replay). 600 s would need 27 Mbit/s sustained upstream to finish 2 GB; 3 hours needs about 1.5 Mbit/s, which a
+ * slow office or hotel connection still has. S3 checks a presigned URL's expiry when the request arrives, so this is
+ * how long staff have to START the upload; one that started in time runs to the end. Every other type keeps
+ * `PUT_EXPIRES_IN`. A leaked video URL can still only write that one fresh key, with that one content type.
+ */
+export const VIDEO_PUT_EXPIRES_IN = 3 * 60 * 60;
+
+/** The bound on a PUT's expiry for a content type: `VIDEO_PUT_EXPIRES_IN` for an mp4, else `PUT_EXPIRES_IN`. */
+export const putExpiresInFor = (contentType: string): number => (contentType.trim() === 'video/mp4' ? VIDEO_PUT_EXPIRES_IN : PUT_EXPIRES_IN);
+
+/**
  * § 8.2's cap: "It caps `size` at 25 MB". 25 × 1000², the DECIMAL megabyte, and the choice matters.
  *
  * The spec does not say which megabyte it means and the reference has no byte formatter to infer
@@ -136,7 +148,7 @@ export const PUT_EXPIRES_IN = 600;
 export const MAX_UPLOAD_BYTES = MAX_FILE_BYTES;
 
 /**
- * D-188: an mp4's cap, 500 decimal MB, and video only. Every other type keeps `MAX_UPLOAD_BYTES`. The
+ * D-188: an mp4's cap, and video only. D-277: 2 decimal GB (was 500 MB). Every other type keeps `MAX_UPLOAD_BYTES`. The
  * caps live in `@ai/core/uploads` (`UPLOAD_POLICY`), so the Vault and the Week Builder say the same.
  */
 export const MAX_VIDEO_UPLOAD_BYTES = MAX_VIDEO_BYTES;
@@ -706,9 +718,9 @@ export function checkUpload({ contentType, size, name }: UploadRequest): UploadC
   if (!Number.isInteger(size)) return refuse(`"size" must be a whole number of bytes, got ${size}`);
   if (size <= 0) return refuse(`"size" must be at least 1 byte, got ${size}`);
   // The largest cap of all (a video's) first, so a size no type allows is refused before the type is
-  // read; then the type's own cap below, once the type is known (D-188: 500 MB for video only).
+  // read; then the type's own cap below, once the type is known (D-188, D-277: 2 GB for video only).
   if (size > MAX_VIDEO_UPLOAD_BYTES) {
-    return refuse(`"size" is ${size} bytes; the limit is ${MAX_UPLOAD_BYTES} bytes (25 MB), or ${MAX_VIDEO_UPLOAD_BYTES} bytes (500 MB) for video/mp4`);
+    return refuse(`"size" is ${size} bytes; the limit is ${MAX_UPLOAD_BYTES} bytes (25 MB), or ${MAX_VIDEO_UPLOAD_BYTES} bytes (${MAX_VIDEO_UPLOAD_BYTES / 1_000_000_000} GB) for video/mp4`);
   }
 
   if (typeof contentType !== 'string') {
@@ -728,7 +740,8 @@ export function checkUpload({ contentType, size, name }: UploadRequest): UploadC
 
   const cap = UPLOAD_POLICY[allowed].max;
   if (size > cap) {
-    return refuse(`"size" is ${size} bytes; the limit is ${cap} bytes (${cap / 1_000_000} MB)${allowed === 'video/mp4' ? '' : ` for ${allowed}`}`);
+    const label = cap >= 1_000_000_000 ? `${cap / 1_000_000_000} GB` : `${cap / 1_000_000} MB`;
+    return refuse(`"size" is ${size} bytes; the limit is ${cap} bytes (${label})${allowed === 'video/mp4' ? '' : ` for ${allowed}`}`);
   }
 
   // D-188: the declared type and the file's extension must agree, when the name is sent.
@@ -841,8 +854,8 @@ export async function presignGet(
 }
 
 /**
- * § 8.2's upload URL: a presigned PUT, good for `PUT_EXPIRES_IN` seconds, that accepts exactly one
- * content type.
+ * § 8.2's upload URL: a presigned PUT, good for `PUT_EXPIRES_IN` seconds (D-277: `VIDEO_PUT_EXPIRES_IN` for a
+ * `video/mp4`), that accepts exactly one content type.
  *
  * `contentType` must be a value `checkUpload` returned — decision 3 and decision 4 together are
  * why: the type is signed as a header, so this value and the one the browser sends have to be the
@@ -864,7 +877,8 @@ export async function presignPut(
     }),
     {
       signingDate: options.signingDate,
-      expiresIn: boundedExpiresIn(PUT_EXPIRES_IN, options),
+      // D-277: a video's window is longer (`putExpiresInFor`), still bounded the same way.
+      expiresIn: boundedExpiresIn(putExpiresInFor(contentType), options),
       // Decision 3. Without this the content type is dropped from the URL entirely and the
       // allow-list stops meaning anything. Measured: remove this line and the presign for
       // `application/pdf` and the presign for `application/zip` on the same key become the same

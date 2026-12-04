@@ -14,8 +14,8 @@ describe('a file, checked as the API checks it (D-188)', () => {
     expect(checkFile({ name: 'guide.pdf', size: 10 }, true)).toEqual({ ok: false, error: UPLOAD_COPY.notVideo });
     expect(checkFile({ name: 'guide.pdf', size: 25_000_001 })).toEqual({ ok: false, error: UPLOAD_COPY.tooBig });
     expect(checkFile({ name: 'guide.pdf', size: 25_000_000 }).ok).toBe(true);
-    expect(checkFile({ name: 'w.mp4', size: 500_000_001 })).toEqual({ ok: false, error: UPLOAD_COPY.videoTooBig });
-    expect(checkFile({ name: 'w.mp4', size: 500_000_000 }).ok).toBe(true);
+    expect(checkFile({ name: 'w.mp4', size: 2_000_000_001 })).toEqual({ ok: false, error: UPLOAD_COPY.videoTooBig });
+    expect(checkFile({ name: 'w.mp4', size: 2_000_000_000 }).ok).toBe(true);
     expect(checkFile({ name: 'empty.csv', size: 0 }).ok).toBe(false);
   });
   it('says how far an upload has got, in whole percent', () => {

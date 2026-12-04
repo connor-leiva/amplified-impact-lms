@@ -11,6 +11,8 @@
 
 import { isVideoUpload } from '@ai/core/course-types';
 import type { VideoBlock } from '@ai/core/course-types';
+import { courseUploadKeyOf } from '@ai/core/uploads';
+import { courseVideoRoute } from '../../data/upload';
 
 export type ReplaySource = { kind: 'hls'; src: string } | { kind: 'file'; src: string } | { kind: 'link'; href: string } | null;
 
@@ -51,4 +53,16 @@ export function replaySource(playbackUrl: string | null | undefined, sessionUrl:
 export function videoBlockSource(block: VideoBlock, uploadUrl: (key: string) => string): ReplaySource {
   if (isVideoUpload(block.source)) return { kind: 'file', src: uploadUrl(block.source.upload) };
   return classifyReplayUrl(block.source.url);
+}
+
+/**
+ * D-277: what a session's replay link plays in the replay drawer. A recording uploaded through Attach Replay
+ * (`/api/files/course/uploads/….mp4`, stored as this site's absolute address) is a file at its same-origin route,
+ * relative, so it plays from the page's own origin whatever host wrote the link (the CSP's `media-src 'self'`).
+ * Anything else is classified as `classifyReplayUrl` does: a manifest or a file plays, any other page is a link.
+ */
+export function sessionReplaySource(url: string | null | undefined): ReplaySource {
+  const key = courseUploadKeyOf(url);
+  if (key) return { kind: 'file', src: courseVideoRoute(key) };
+  return classifyReplayUrl(url);
 }

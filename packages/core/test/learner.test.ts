@@ -238,6 +238,25 @@ describe('the join window, the live state and the replay (D-183)', () => {
     expect(sessionPhase(s, s.start + 60_000)).toBe('live');
   });
 
+  it('copies the replay’s link only when the snapshot session has one (published and visible to this learner)', () => {
+    const s = build2();
+    const oh = courseSessions(base).find((x) => x.id === 'dec26-oh2')!;
+    const URL = 'https://app.example.test/api/files/course/uploads/2026/12/aaaaaaaa-0000-4000-8000-000000000001.mp4';
+    const snap: Db = {
+      ...base,
+      sessions: base.sessions.map((x) =>
+        x.id === s.id ? { ...x, replay: 'ready' as const, replayUrl: URL } : x.id === oh.id ? { ...x, replay: 'ready' as const, replayUrl: '  ' } : x,
+      ),
+    };
+    const merged = withLiveState(courseSessions(base), snap);
+    expect(merged.find((x) => x.id === s.id)?.replayUrl).toBe(URL);
+    // A blank link (and a session with none at all) carries no `replayUrl` key, not an empty one.
+    expect('replayUrl' in merged.find((x) => x.id === oh.id)!).toBe(false);
+    expect(merged.filter((x) => x.id !== s.id).every((x) => !('replayUrl' in x))).toBe(true);
+    // The course's own rows never carry one, so a session the snapshot lacks has none either.
+    expect(withLiveState(courseSessions(base), { ...base, sessions: [] }).some((x) => 'replayUrl' in x)).toBe(false);
+  });
+
   it('reads the snapshot only for a session the course itself lists (its week module is a course week)', () => {
     const course = courseSessions(base);
     const other = { ...base, sessions: base.sessions.map((x) => ({ ...x, live: true })), modules: base.modules.filter((m) => !m.id.startsWith('accelerator-week-')) };

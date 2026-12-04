@@ -27,6 +27,7 @@ import { NO_TAP } from './tap';
 import type { FormApi } from './FormDrawer';
 import { FORM_ID, formDef, formInitial, formItem, formRow, intakeStepOf } from './form.vm';
 import { LockedWeekPage } from './LockedWeekPage';
+import { useReplayDrawer } from './ReplayDrawer';
 import type { FormAnswers } from './types';
 import { WeekPage } from './WeekPage';
 import { lockedWeekProps, weekLabels, weekProps } from './week.vm';
@@ -66,6 +67,8 @@ export function V3Week({
   const skillsLoad = useSkills();
   const skills = skillsLoad.kind === 'ready' ? skillsLoad.payload : null;
   const [prompt, setPrompt] = useState(false);
+  // D-277: Watch replay, and `?replay=<sessionId>`, open the session's replay in a drawer on this page.
+  const replay = useReplayDrawer(p.sessions, now);
   const [params, setParams] = useSearchParams();
   // B-15: `?form=intake` opens the drawer (the old intake page's address lands here).
   const asked = params.get('form') === FORM_ID;
@@ -131,6 +134,7 @@ export function V3Week({
             document.body,
           )
         : null}
+      {replay}
     </>
   );
 }
@@ -221,6 +225,8 @@ export function V3Locked({
   vm: LockedWeekVM;
   now: number;
 }) {
+  // D-277: `?replay=<sessionId>` opens a replay a locked week's learner may already watch (one staff set Published).
+  const replay = useReplayDrawer(p.sessions, now);
   const events = vm.sessions?.add?.ics ?? [];
   // B-05: the mockup's button is a plain link to the week's calendar file. A click saves it under its name, as today's
   // Add to calendar does; the address is the same file, for a link opened another way.
@@ -243,5 +249,10 @@ export function V3Locked({
     return () => document.removeEventListener('click', onClick, true);
   }, [key, now]);
   const week = lockedWeekProps(vm, r, p.sessions, rows, now, href || '#');
-  return week ? <LockedWeekPage key={r.week} week={week} now={() => now} /> : null;
+  return week ? (
+    <>
+      <LockedWeekPage key={r.week} week={week} now={() => now} />
+      {replay}
+    </>
+  ) : null;
 }
