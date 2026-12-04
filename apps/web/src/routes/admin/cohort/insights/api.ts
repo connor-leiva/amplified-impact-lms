@@ -1,0 +1,21 @@
+import type { InsightsModel, PeopleFilter, VideoDrawerFilter } from '@ai/core';
+
+// D-278: what Cohort › Insights hands each of its views.
+
+/** What a drawer shows: a learner (at a step), a video's learners, or a day's sign-ins and lesson plays. */
+export type DrawerItem =
+  | { k: 'learner'; id: string; at?: string }
+  | { k: 'video'; key: string; st: VideoDrawerFilter }
+  | { k: 'usage'; day: string };
+
+export interface InsApi {
+  m: InsightsModel;
+  phone: boolean;
+  /** The data is loading, or failed to. */
+  load: boolean;
+  err: boolean;
+  retry: () => void;
+  open: (d: DrawerItem) => void;
+  /** People, filtered (a tile, a % Done, a team's count). */
+  toPeople: (pf: PeopleFilter | null, extra?: { q?: string; team?: string }) => void;
+}

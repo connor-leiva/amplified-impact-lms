@@ -1,0 +1,133 @@
+// Learner Insights, PR 1 (D-278, SPEC-learner-insights.md § 9.3), against a real Postgres: Cohort › Insights' two
+// reads. The guard (`users.read` and `viewLearners`), whose rows leave the server (the cohort's roster and its test
+// learners, nobody else), the usage counts by program day, the range, and that a read writes nothing.
+// Who may call each route is also pinned in `console-authz.test.ts`'s matrix.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { and, eq, sql } from 'drizzle-orm';
+import { seedForDatabase } from '@ai/core';
+import type { InsightsSummary, InsightsUsage } from '@ai/core';
+import { build } from '../src/app';
+import type { App } from '../src/app';
+import { accounts, auditLog, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
+import { settleObserved } from '../src/lib/observe';
+import { resetInsightsCache } from '../src/console/insights';
+import { resetDatabase, testDatabase } from './helpers';
+
+const NOW = Date.parse('2026-12-07T16:42:00Z'); // 9:42 AM MT, Monday Dec 7
+const TEST_EMAIL = 'accelerator-test@amplifiedimpact.io';
+
+let app: App;
+
+beforeAll(async () => {
+  await testDatabase();
+});
+
+beforeEach(async () => {
+  process.env.FIXED_NOW = new Date(NOW).toISOString();
+  resetInsightsCache();
+  await resetDatabase(seedForDatabase('live'));
+  const db = await testDatabase();
+  // The one test learner (house rule 3), in December.
+  await db.insert(users).values({ id: 'u_acctest', email: TEST_EMAIL, name: 'Accelerator Test', kind: 'learner', tier: 'agent', role: 'Agent', cohortId: 'dec26', status: 'active', isTest: true });
+  // Northline on December's cohort plan, so its people are December's by the roster rule (D-267).
+  await db.insert(accounts).values({ id: 'a_north', teamId: 'northline', ownerUserId: 'u_alex', ownerEmail: 'alex@northlinerealty.com', name: 'Northline Realty Team', createdAt: NOW - 30 * 86_400_000 });
+  await db.insert(orders).values({ id: 'o_north', plan: 'cohort', option: 'full', origin: 'payment_link', status: 'paid', name: 'Alex Morgan', email: 'alex@northlinerealty.com', paymentsMade: 1, paidAt: NOW - 30 * 86_400_000, amountTotal: 750000, accountId: 'a_north', createdAt: NOW - 30 * 86_400_000 });
+  await db.insert(plans).values({ id: 'p_north', accountId: 'a_north', kind: 'cohort', option: 'full', seats: 7, cohortId: 'dec26', status: 'active', startsAt: NOW - 7 * 86_400_000, orderId: 'o_north', createdAt: NOW - 30 * 86_400_000 });
+  app = await build({ logger: false });
+});
+afterEach(async () => {
+  await settleObserved();
+  await app?.close();
+});
+afterAll(() => {
+  delete process.env.FIXED_NOW;
+});
+
+const db = () => testDatabase();
+const get = async (url: string, as = 'st1') => app.inject({ method: 'GET', url, headers: { cookie: await app.signInAs(as) } });
+const auditCount = async () => Number(((await (await db()).execute(sql`select count(*)::int as n from audit_log`)) as unknown as { n: number }[])[0]!.n);
+
+async function use(rows: { userId: string; day: string; kind: string; count: number }[]): Promise<void> {
+  await (await db()).insert(usageDaily).values(rows.map((r) => ({ ...r, teamId: null })));
+}
+
+describe('Cohort › Insights reads (D-278) @console', () => {
+  it('counts each learner’s sign-ins, joins, lesson plays and guide opens by program day', async () => {
+    await use([
+      { userId: 'u_priya', day: '2026-12-07', kind: 'sign_in', count: 2 },
+      { userId: 'u_priya', day: '2026-12-07', kind: 'session_join', count: 1 },
+      { userId: 'u_priya', day: '2026-12-06', kind: 'lesson_play', count: 3 },
+      { userId: 'u_alex', day: '2026-12-05', kind: 'sign_in', count: 1 },
+    ]);
+    await (await db()).insert(skillOpensDaily).values([
+      { userId: 'u_priya', day: '2026-12-07', skillId: 'listing-launch', count: 2 },
+      { userId: 'u_priya', day: '2026-12-07', skillId: 'first-reply', count: 1 },
+    ]);
+    const res = await get('/api/console/insights/dec26/usage?range=7d');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toContain('no-store');
+    const body = res.json() as InsightsUsage;
+    expect(body.cohortId).toBe('dec26');
+    expect(body.to).toBe('2026-12-07');
+    expect(body.from).toBe('2026-12-01');
+    expect(body.rows).toEqual([
+      { userId: 'u_alex', day: '2026-12-05', signIns: 1, joins: 0, guideOpens: 0, lessonPlays: 0 },
+      { userId: 'u_priya', day: '2026-12-06', signIns: 0, joins: 0, guideOpens: 0, lessonPlays: 3 },
+      { userId: 'u_priya', day: '2026-12-07', signIns: 2, joins: 1, guideOpens: 3, lessonPlays: 0 },
+    ]);
+  });
+
+  it('sends the cohort’s learners and its test learner, and nobody else', async () => {
+    await (await db()).insert(users).values({ id: 'u_other', email: 'other@example.com', name: 'Other Cohort', kind: 'learner', tier: 'agent', role: 'Agent', cohortId: 'feb27', status: 'active' });
+    await use([
+      { userId: 'u_acctest', day: '2026-12-07', kind: 'sign_in', count: 1 },
+      { userId: 'u_rosa', day: '2026-12-07', kind: 'sign_in', count: 1 },
+      { userId: 'u_other', day: '2026-12-07', kind: 'sign_in', count: 1 },
+      { userId: 'st1', day: '2026-12-07', kind: 'sign_in', count: 1 },
+    ]);
+    const body = (await get('/api/console/insights/dec26/usage')).json() as InsightsUsage;
+    // Rosa has no live cohort plan, so she is no cohort's learner yet; staff and February's learner never are.
+    expect(body.rows.map((r) => r.userId)).toEqual(['u_acctest']);
+  });
+
+  it('defaults to the whole cohort and refuses a range it does not know', async () => {
+    const whole = (await get('/api/console/insights/dec26/usage')).json() as InsightsUsage;
+    expect(whole.from).toBe('2026-12-01');
+    const bad = await get('/api/console/insights/dec26/usage?range=year');
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('answers 404 for a cohort that does not exist', async () => {
+    expect((await get('/api/console/insights/nope/usage')).statusCode).toBe(404);
+    expect((await get('/api/console/insights/nope/summary')).statusCode).toBe(404);
+  });
+
+  it('dates lesson plays from the first one recorded, and tracking as not started before the event log', async () => {
+    const before = (await get('/api/console/insights/dec26/summary')).json() as InsightsSummary;
+    expect(before).toEqual({ cohortId: 'dec26', trackingStartedAt: null, lessonPlaysSince: null });
+    resetInsightsCache();
+    await use([{ userId: 'u_priya', day: '2026-12-06', kind: 'lesson_play', count: 1 }]);
+    const after = (await get('/api/console/insights/dec26/summary')).json() as InsightsSummary;
+    expect(after.lessonPlaysSince).toBe(Date.parse('2026-12-06T06:00:00Z'));
+  });
+
+  it('refuses staff without viewLearners, with one audit row, and Instructors without users.read', async () => {
+    const db0 = await db();
+    await db0.update(permissions).set({ allowed: false }).where(and(eq(permissions.role, 'Support'), eq(permissions.perm, 'viewLearners')));
+    const n = await auditCount();
+    const res = await get('/api/console/insights/dec26/usage', 'st4');
+    expect(res.statusCode).toBe(403);
+    const rows = await db0.select().from(auditLog).where(eq(auditLog.action, 'console.access_denied'));
+    expect(await auditCount()).toBe(n + 1);
+    expect(rows.at(-1)!.actorUserId).toBe('st4');
+    expect((await get('/api/console/insights/dec26/usage', 'st2')).statusCode).toBe(403);
+    expect((await get('/api/console/insights/dec26/usage', 'u_alex')).statusCode).toBe(403);
+  });
+
+  it('writes nothing when it reads', async () => {
+    const n = await auditCount();
+    await get('/api/console/insights/dec26/usage');
+    await get('/api/console/insights/dec26/summary');
+    expect(await auditCount()).toBe(n);
+  });
+});
