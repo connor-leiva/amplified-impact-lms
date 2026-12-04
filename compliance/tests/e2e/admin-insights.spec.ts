@@ -116,4 +116,15 @@ test.describe('Cohort › Insights behaves as the spec says (D-278) @console', (
     await expectAccessible(page);
     await expect(main.getByText(/Counts start .* MT \/ .* CT\. Downloads and join clicks are counted on the server, the rest in the browser\./)).toBeVisible();
   });
+
+  test('a video’s drawer shows each learner’s visits, added up across visits (D-281)', async ({ page }) => {
+    await open(page);
+    await page.locator('main [title="Opens who started it"]').first().click();
+    const drawer = page.locator('[data-drawer="open"]');
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('columnheader', { name: 'Visits' })).toBeVisible();
+    const visits = drawer.getByRole('cell').locator('[data-number]').filter({ hasText: /^[1-3]$/ });
+    expect(await visits.count()).toBeGreaterThan(0);
+    await expectAccessible(page);
+  });
 });

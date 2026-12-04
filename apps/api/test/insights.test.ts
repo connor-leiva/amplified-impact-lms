@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedForDatabase } from '@ai/core';
-import type { InsightsClicks, InsightsSummary, InsightsUsage } from '@ai/core';
+import type { InsightsClicks, InsightsSummary, InsightsUsage, InsightsVideos } from '@ai/core';
 import { build } from '../src/app';
 import type { App } from '../src/app';
 import { accounts, auditLog, learnerEvents, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
@@ -172,5 +172,29 @@ describe('Never Clicked’s read (D-280) @console', () => {
     await get('/api/console/insights/dec26/clicks');
     expect(await auditCount()).toBe(n);
     expect((await app.inject({ method: 'GET', url: '/api/console/insights/dec26/clicks' })).statusCode).toBe(401);
+  });
+});
+
+describe('Videos’ visits read (D-281) @console', () => {
+  const watch = async (spans: [number, number][], visit: string) =>
+    app.inject({ method: 'POST', url: '/api/learn/watch', headers: { cookie: await app.signInAs('u_acctest'), 'content-type': 'application/json', origin: 'http://localhost' }, payload: { moduleId: 'marketing', videoId: 'w0-intro', durationS: 600, spans, visit } });
+
+  it('adds up the test learner’s two visits, each half the video, to the whole video in two visits', async () => {
+    expect((await watch([[0, 300]], 'visit-1')).json()).toEqual({ pct: 50, completed: false });
+    expect((await watch([[300, 600]], 'visit-2')).json()).toEqual({ pct: 100, completed: true });
+    await settleObserved();
+    const body = (await get('/api/console/insights/dec26/videos')).json() as InsightsVideos;
+    expect(body).toEqual({
+      cohortId: 'dec26',
+      rows: [{ userId: 'u_acctest', moduleId: 'marketing', videoId: 'w0-intro', watchedS: 600, durationS: 600, visits: 2, lastAt: NOW, completedAt: NOW }],
+    });
+  });
+
+  it('answers 404 for an unknown cohort, an empty list for a cohort with no watching, 401 signed out, and writes nothing', async () => {
+    expect((await get('/api/console/insights/nope/videos')).statusCode).toBe(404);
+    const n = await auditCount();
+    expect(((await get('/api/console/insights/dec26/videos')).json() as InsightsVideos).rows).toEqual([]);
+    expect(await auditCount()).toBe(n);
+    expect((await app.inject({ method: 'GET', url: '/api/console/insights/dec26/videos' })).statusCode).toBe(401);
   });
 });

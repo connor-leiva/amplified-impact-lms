@@ -29,7 +29,7 @@ import {
   videoWhere,
   videosVM,
 } from '../src';
-import type { AIEmployee, Db, InsightsClickRow, InsightsData, Learner, Step } from '../src';
+import type { AIEmployee, Db, InsightsClickRow, InsightsData, InsightsWatchRow, Learner, Step } from '../src';
 import { acceleratorModuleId } from '../src/accelerator';
 
 const T = (s: string): number => Date.parse(`${s}-07:00`);
@@ -394,5 +394,32 @@ describe('Never Clicked and Opened (D-280, spec §§ 12.3, 12.6)', () => {
     // Done and Partial still win over Opened.
     const both = m(withClicks([], [{ userId: 'u_alex', step: `${W0}:s1` }]));
     expect(both.state('u_alex', `${W0}:s1`)).toBe('done');
+  });
+});
+
+describe('watching added up across visits (D-281, spec § 5.4)', () => {
+  const W0 = acceleratorModuleId(0);
+  const watchData = (rows: InsightsWatchRow[]): InsightsData => ({ ...data(), videos: { cohortId: 'dec26', rows } });
+  const w = (userId: string, videoId: string, watchedS: number, o: Partial<InsightsWatchRow> = {}): InsightsWatchRow => ({ userId, moduleId: W0, videoId, watchedS, durationS: 600, visits: 2, lastAt: NOW - DAY, completedAt: null, ...o });
+  const key = (m: ReturnType<typeof model>, videoId: string) => m.videos.find((v) => v.videoId === videoId)!.key;
+
+  it('shows the larger of the longest single visit and every visit added up, with the visits', () => {
+    // Alex's longest visit of v2c was 40 percent; two visits add up to 100 percent.
+    const m = model({ data: watchData([w('u_alex', 'v2c', 600, { completedAt: NOW - DAY })]) });
+    expect(m.rec('u_alex', key(m, 'v2c'))).toMatchObject({ pct: 100, visits: 2, status: 'Finished' });
+    // v1: 95 percent in one visit, a smaller union: the single visit wins.
+    const m2 = model({ data: watchData([w('u_alex', 'v1', 300)]) });
+    expect(m2.rec('u_alex', key(m2, 'v1'))).toMatchObject({ pct: 95, status: 'Finished' });
+  });
+
+  it('reads visits as 0 for a learner with no watch row once the rows are read, and as unknown before', () => {
+    const m = model({ data: watchData([]) });
+    expect(m.rec('u_casey', key(m, 'v1'))!.visits).toBe(0);
+    expect(model().rec('u_casey', key(model(), 'v1'))!.visits).toBeNull();
+  });
+
+  it('never counts the test learner’s rows unless the switch is on, and tolerates a video with no length', () => {
+    const m = model({ data: watchData([w('u_test', 'v1', 600), w('u_alex', 'v2c', 10, { durationS: 0 })]) });
+    expect(m.rec('u_alex', key(m, 'v2c'))!.pct).toBe(40);
   });
 });

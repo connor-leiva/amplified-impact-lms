@@ -8647,3 +8647,19 @@ No migration, env var, Railway variable, Stripe, billing data, role, tier, permi
 - **Not changed.** Billing, Stripe, users, roles, tiers, `/agreement`, `audit_log`, migrations, `compliance/goldens/`, tolerances, masks and `december.test.ts`.
 
 **Blast radius.** Learners' browsers send one small JSON request a minute while they use the course, in http mode only. Cohort › Insights gains Never Clicked and the Opened state. No learner-visible change.
+
+## D-281 · Learner Insights, PR 4: watching adds up across visits
+
+**Date:** 2026-12-04
+**Number:** D-280 is Learner Insights PR 3, the branch this one stacks on. The next free heading is D-281.
+**Asked for by:** Connor Leiva (repository owner): `handoff/learner-insights/SPEC-learner-insights.md` § 14, PR 4 (§ 5.4, the span-merge fix). Stacked on PR 3 (`insights/pr3-client-events-clicks`), as he asked.
+
+- **The problem.** A learner who watched half a video on Monday and the other half on Tuesday stayed at 50 percent: each visit measured only itself, and the checklist's auto-check (90 percent) never fired.
+- **The fix, in the browser** (`apps/web/src/routes/learn/watch-sync.ts`). The players (`Video.tsx`, the step page's player in `StepPageRoute.tsx`) keep measuring as before; each save now also hands over this visit's watched spans, the video's length and a visit id. `saveWatched` posts them to PR 2's `POST /api/learn/watch`, which unions them with every earlier visit's, then calls the existing `saveVideoProgress` with max(this visit, the union). It saves again only when that rose by a point or more, or on a forced save (pause, hidden tab, page hide, unmount; a forced save goes at once with what is known, since the page may be closing). The server's percent is rounded, so 89.6 reads 90: `serverFraction` takes it half a point down and reads Finished only when the server says `completed`. Core's `saveVideoProgress` and its auto-check at 90 percent are unchanged; they now see the union. An unmount now forces a last save when the visit watched anything.
+- **Only where events are recorded.** The sync runs behind the same gate as PR 3's queue (`trackingOn`: a learner, http mode, no preview, no masquerade). Anywhere else, and whenever the request fails, the save is exactly what it was before.
+- **The read.** `GET /api/console/insights/:cohortId/videos`: the cohort's `video_watch` rows (watched seconds, length, visits, last watched, finished). Same guard, roster rule and 30-second cache as the other reads; nothing written. Added to the authz and Console matrices.
+- **The model.** Core's insights model takes the larger of the single-visit percent, the union and Finished, shows visits once the rows are read (0 for a learner with none, unknown before), and dates last watched from either. The video drawer gains a Visits column, a `data-number` button, only once the rows are read.
+- **Tests.** Core: two visits of 60 and 35 percent fire the auto-check once, on the union's 95 percent, and not before; the model's max rule, visits and Finished through the union. Web: `saveWatched` (not recording saves as before and posts nothing; the larger share; a point's rise; a forced save at once; a failed request falls back) and `serverFraction`. API: the test learner's two halves read back as the whole video in two visits; 404, empty, 401 and no writes.
+- **Not changed.** Billing, Stripe, users, roles, tiers, `/agreement`, `audit_log`, migrations, `compliance/goldens/`, tolerances, masks and `december.test.ts`.
+
+**Blast radius.** Learners in http mode send one small request per player save (every 10 seconds while playing, and on pause or leave), to the route PR 2 added. A video watched across visits now checks its item. Cohort › Insights' videos show visits.

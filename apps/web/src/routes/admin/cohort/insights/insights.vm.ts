@@ -6,7 +6,7 @@
 // date's place (D-278, open question 1).
 
 import { addDays, adminStamp, dayList, programDay, rangeDays } from '@ai/core';
-import type { Db, InsightsClickRow, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
+import type { Db, InsightsWatchRow, InsightsClickRow, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
 import { fixtureOpened } from '../../../../data/fixture-opened';
 import { INSIGHTS_RANGES, INSIGHTS_VIEWS, INSIGHT_TARGETS, insightsLearners, insightsModel, isInsightsRange, isInsightsView } from '@ai/core';
 
@@ -157,7 +157,17 @@ export function fixtureInsights(db: Db, cohortId: string, now: number): Insights
   // D-280: clicks for the fixture, the same every run: each learner who has signed in clicks some of the things worth
   // clicking, on their last day. Tracking starts a week before now.
   const started = now - 7 * 86_400_000;
-  const things = insightsModel({ db, cohortId, now, range: 'cohort', showTest: true, data: null }).things;
+  const base = insightsModel({ db, cohortId, now, range: 'cohort', showTest: true, data: null });
+  const things = base.things;
+  // D-281: the merged watch rows, from each learner's saved progress: one to three visits each, the same every run.
+  const watch: InsightsWatchRow[] = [];
+  for (const u of insightsLearners(db, cohortId, true))
+    for (const vp of u.videoProgress ?? []) {
+      const v = base.videos.find((x) => x.moduleId === vp.moduleId && x.videoId === vp.videoId);
+      if (!v?.durationS || vp.maxPct <= 0) continue;
+      const visits = 1 + Math.floor(hash(u.id, vp.videoId.length + 110) * 3);
+      watch.push({ userId: u.id, moduleId: vp.moduleId, videoId: vp.videoId, watchedS: Math.round(vp.maxPct * v.durationS), durationS: v.durationS, visits, lastAt: vp.updatedAt, completedAt: null });
+    }
   const clicks: InsightsClickRow[] = [];
   for (const u of insightsLearners(db, cohortId, true)) {
     if (!u.last || u.last < started) continue;
@@ -174,5 +184,6 @@ export function fixtureInsights(db: Db, cohortId: string, now: number): Insights
     summary: { cohortId, trackingStartedAt: started, lessonPlaysSince: null },
     usage: { cohortId, from, to: span.to, rows },
     clicks: { cohortId, rows: clicks, opened: [...fixtureOpened()] },
+    videos: { cohortId, rows: watch },
   };
 }

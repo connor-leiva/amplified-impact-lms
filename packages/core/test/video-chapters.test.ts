@@ -1,6 +1,7 @@
 // D-191: chapter lines, caption cues, which chapter is playing, and the 90% rule.
 import { describe, expect, it } from 'vitest';
 import { seed } from '../src';
+import { spansSeconds, unionSpans } from '../src/video';
 import * as M from '../src/mutations';
 import type { Ctx } from '../src/mutations';
 import { WATCHED_TOAST } from '../src/mutations';
@@ -166,6 +167,25 @@ describe('saveVideoProgress (D-191)', () => {
     const out = M.saveVideoProgress(cleared, jamie, { moduleId: 'sales', videoId: 'w0-02', maxPct: 0.95, lastPositionS: 10 }, ctx());
     expect(out.toast?.msg).toBe(WATCHED_TOAST);
     expect(out.db.users.find((u) => u.id === 'u_jamie')!.checks![0]).toMatchObject({ checked: true, auto: true });
+  });
+
+  it('checks the item when the union of two visits first crosses 90%, not on either visit alone (D-281)', () => {
+    const jamie = { kind: 'learner' as const, userId: 'u_jamie' };
+    let db = world();
+    // Visit 1 watches 0 to 60 percent, visit 2 watches 60 to 95 percent of a 600 second video.
+    const day1 = unionSpans([], [[0, 360]]);
+    const day2 = unionSpans(day1, [[360, 570]]);
+    // Before the fix the save was the longest single visit: 0.6, then 0.35. Neither crosses.
+    let out = M.saveVideoProgress(db, jamie, { moduleId: 'sales', videoId: 'w0-02', maxPct: spansSeconds(day1) / 600, lastPositionS: 360 }, ctx());
+    db = out.db;
+    out = M.saveVideoProgress(db, jamie, { moduleId: 'sales', videoId: 'w0-02', maxPct: 0.35, lastPositionS: 570 }, ctx());
+    expect(out.toast).toBeUndefined();
+    db = out.db;
+    // With it the save is the union: 0.95, and the auto-check fires once.
+    out = M.saveVideoProgress(db, jamie, { moduleId: 'sales', videoId: 'w0-02', maxPct: spansSeconds(day2) / 600, lastPositionS: 570 }, ctx());
+    expect(spansSeconds(day2) / 600).toBeCloseTo(0.95);
+    expect(out.toast).toEqual({ msg: WATCHED_TOAST, tone: 'success' });
+    expect(out.db.users.find((u) => u.id === 'u_jamie')!.checks![0]).toMatchObject({ itemId: 's2-watch', checked: true, auto: true });
   });
 
   it('refuses staff', () => {
