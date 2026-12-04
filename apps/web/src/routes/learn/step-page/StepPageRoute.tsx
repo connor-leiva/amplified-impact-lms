@@ -38,6 +38,7 @@ import { ProseBlocks } from './Blocks';
 import { Callout } from './Checklist';
 import type { SpCue } from './types';
 import { track } from '../../../shell/learner/useLearnerEvents';
+import { newVisit, saveWatched } from '../watch-sync';
 
 /** As VideoView: a jump longer than this between two samples is a seek, not watching. */
 const GAP_S = 1.25;
@@ -142,7 +143,8 @@ function LiveStepPage({ vm, kit, title, local, turnIn, seatCard, intakeFiles, re
   const save = useMemo<VideoWatch['onSave']>(() => {
     if (local) return local.watch;
     if (!writes) return undefined;
-    return (p) => void mutate('saveVideoProgress', { moduleId: vm.mark.moduleId, videoId: p.videoId, maxPct: p.maxPct, lastPositionS: p.lastPositionS });
+    // D-281: through the watch sync, so the saved share is the union of every visit (`watch-sync.ts`).
+    return (p) => saveWatched(vm.mark.moduleId, p, (maxPct, lastPositionS) => void mutate('saveVideoProgress', { moduleId: vm.mark.moduleId, videoId: p.videoId, maxPct, lastPositionS }));
   }, [local, writes, mutate, vm.mark.moduleId]);
   const saveRef = useRef(save);
   saveRef.current = save;
@@ -156,6 +158,7 @@ function LiveStepPage({ vm, kit, title, local, turnIn, seatCard, intakeFiles, re
     let playing = false;
     let resumed = false;
     const id = videoKey;
+    const visit = newVisit();
     const sample = () => {
       const t = el.currentTime;
       if (playing && Number.isFinite(t) && t > last && t - last <= GAP_S) spans = mergeSpans(spans, { start: last, end: t });
@@ -169,7 +172,7 @@ function LiveStepPage({ vm, kit, title, local, turnIn, seatCard, intakeFiles, re
       const t = Date.now();
       if (!force && t - lastSave < 10_000) return;
       lastSave = t;
-      out({ videoId: id, maxPct: watchedFraction(spans, dur), lastPositionS: Number.isFinite(el.currentTime) ? el.currentTime : 0 });
+      out({ videoId: id, maxPct: watchedFraction(spans, dur), lastPositionS: Number.isFinite(el.currentTime) ? el.currentTime : 0, spans, durationS: dur, visit, force });
     };
     const onPlay = () => {
       playing = true;
@@ -214,6 +217,8 @@ function LiveStepPage({ vm, kit, title, local, turnIn, seatCard, intakeFiles, re
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      // D-281: leaving the video saves what this visit watched (only when it watched something).
+      if (spans.length) send(true);
       engine.destroy();
       el.removeEventListener('play', onPlay);
       el.removeEventListener('pause', onPause);

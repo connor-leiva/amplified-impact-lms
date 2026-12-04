@@ -147,12 +147,33 @@ export interface InsightsClicks {
   opened: { userId: string; step: string }[];
 }
 
+/** D-281: one learner's watching of one video, added up across visits (`video_watch`). */
+export interface InsightsWatchRow {
+  userId: string;
+  moduleId: string;
+  videoId: string;
+  watchedS: number;
+  durationS: number;
+  visits: number;
+  /** Epoch ms. */
+  lastAt: number;
+  completedAt: number | null;
+}
+
+/** `GET /api/console/insights/:cohortId/videos` (D-281). */
+export interface InsightsVideos {
+  cohortId: string;
+  rows: InsightsWatchRow[];
+}
+
 /** Everything the six views read, beside the snapshot. */
 export interface InsightsData {
   summary: InsightsSummary;
   usage: InsightsUsage;
   /** D-280: absent before the click log is read (and in a build without it). */
   clicks?: InsightsClicks;
+  /** D-281: the merged watch rows; absent before they are read. */
+  videos?: InsightsVideos;
 }
 
 // ================================================================================================
@@ -369,6 +390,9 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
   });
   const learnerById = new Map(learners.map((l) => [l.id, l]));
 
+  // D-281: the merged watch rows, the counted learners' only.
+  const watchLoaded = data?.videos != null;
+  const watchOf = new Map((data?.videos?.rows ?? []).filter((r) => byId.has(r.userId)).map((r) => [`${r.userId}\n${r.moduleId}\n${r.videoId}`, r] as const));
   const recCache = new Map<string, InsVideoRec | null>();
   const rec = (learnerId: string, videoKey: string): InsVideoRec | null => {
     const k = `${learnerId}\n${videoKey}`;
@@ -379,13 +403,18 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
     let out: InsVideoRec | null = null;
     if (v && l && u && (v.path === null || v.path === l.path)) {
       const row = (u.videoProgress ?? []).find((x) => x.moduleId === v.moduleId && x.videoId === v.videoId);
-      const pct = row ? Math.round(Math.min(1, Math.max(0, row.maxPct)) * 100) : 0;
+      // D-281: the larger of the longest single visit and every visit added up (spec § 5.4, item 6).
+      const w = watchOf.get(`${learnerId}\n${v.moduleId}\n${v.videoId}`) ?? null;
+      const single = row ? Math.min(1, Math.max(0, row.maxPct)) : 0;
+      const union = w && w.durationS > 0 ? Math.min(1, w.watchedS / w.durationS) : 0;
+      const frac = Math.max(single, union, w?.completedAt != null ? VIDEO_FINISHED : 0);
+      const pct = Math.round(frac * 100);
       out = {
         pct,
-        lastAt: row?.updatedAt ?? 0,
+        lastAt: Math.max(row?.updatedAt ?? 0, w?.lastAt ?? 0),
         far: row && row.lastPositionS > 0 ? Math.round(row.lastPositionS) : null,
-        visits: null,
-        status: pct >= VIDEO_FINISHED * 100 ? 'Finished' : pct > 0 ? 'Partial' : 'Not Started',
+        visits: watchLoaded ? (w?.visits ?? 0) : null,
+        status: frac >= VIDEO_FINISHED ? 'Finished' : pct > 0 ? 'Partial' : 'Not Started',
       };
     }
     recCache.set(k, out);

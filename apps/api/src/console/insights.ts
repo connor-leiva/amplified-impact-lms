@@ -5,6 +5,7 @@
 //   GET /api/console/insights/:cohortId/usage     `?range=7d|30d|cohort` (default: cohort) → each learner's usage by day
 //   GET /api/console/insights/:cohortId/clicks    D-280: each learner's clicks per event and target (first, last), and the
 //                                                 steps each has opened (page views), for Never Clicked and Steps' Opened
+//   GET /api/console/insights/:cohortId/videos    D-281: each learner's watching added up across visits (`video_watch`)
 //
 // WHO MAY READ. The pair `GET /api/console/users` reads (`users.read`), and the staff permission `viewLearners`, so the
 // people who see Learners see Insights. No new Console capability and no new role. A staff member without `viewLearners`
@@ -19,7 +20,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { and, eq, sql } from 'drizzle-orm';
 import { addDays, isInsightsRange, programDay, programDayStart, rangeDays } from '@ai/core';
-import type { InsightsClicks, InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow, LearnerEventName } from '@ai/core';
+import type { InsightsClicks, InsightsVideos, InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow, LearnerEventName } from '@ai/core';
 import { requireSession, viewerOrThrow } from '../auth';
 import { getDb } from '../db/client';
 import type { Database } from '../db/client';
@@ -34,6 +35,7 @@ export const INSIGHTS_PATHS = {
   insightsSummary: '/api/console/insights/:cohortId/summary',
   insightsUsage: '/api/console/insights/:cohortId/usage',
   insightsClicks: '/api/console/insights/:cohortId/clicks',
+  insightsVideos: '/api/console/insights/:cohortId/videos',
 } as const;
 
 const COHORT_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -183,6 +185,21 @@ export async function insightsClicks(db: Database, cohortId: string): Promise<In
   };
 }
 
+/** D-281: the cohort's learners' merged watch rows (one statement, on the primary key's leading `user_id`). */
+export async function insightsVideos(db: Database, cohortId: string): Promise<InsightsVideos> {
+  const ids = await insightsUserIds(db, cohortId);
+  if (!ids.length) return { cohortId, rows: [] };
+  const rows = (await db.execute(sql`
+    select user_id, module_id, video_id, watched_s, duration_s, visits, last_at, completed_at from video_watch
+    where user_id in ${idList(ids)}
+    order by user_id, module_id, video_id
+  `)) as unknown as { user_id: string; module_id: string; video_id: string; watched_s: number; duration_s: number; visits: number; last_at: string | number; completed_at: string | number | null }[];
+  return {
+    cohortId,
+    rows: rows.map((r) => ({ userId: r.user_id, moduleId: r.module_id, videoId: r.video_id, watchedS: num(r.watched_s), durationS: num(r.duration_s), visits: num(r.visits), lastAt: Number(r.last_at), completedAt: r.completed_at == null ? null : Number(r.completed_at) })),
+  };
+}
+
 export function registerInsightsRoutes(scope: FastifyInstance): void {
   const read = { config: limit(CONSOLE_RATE.read), preHandler: [requireSession, requireConsole('users.read')] };
   const cohortParam = (req: FastifyRequest): string => String((req.params as Record<string, unknown>).cohortId ?? '');
@@ -215,5 +232,14 @@ export function registerInsightsRoutes(scope: FastifyInstance): void {
     if (!co) return consoleError(reply, 'not_found');
     const now = clock.now();
     return reply.send(await cached(`clicks:${co.id}`, now, () => insightsClicks(db, co.id)));
+  });
+
+  scope.get(INSIGHTS_PATHS.insightsVideos, read, async (req, reply): Promise<FastifyReply> => {
+    if (!(await requireViewLearners(req, reply))) return reply;
+    const db = getDb();
+    const co = await cohortOf(db, cohortParam(req));
+    if (!co) return consoleError(reply, 'not_found');
+    const now = clock.now();
+    return reply.send(await cached(`videos:${co.id}`, now, () => insightsVideos(db, co.id)));
   });
 }

@@ -105,6 +105,9 @@ const sendPulse: PulseSender = (body) => {
 /** The tab's one queue. */
 export const learnerEvents = new EventQueue(sendPulse);
 
+/** Whether this tab records anything now (the shell's gate). D-281: the watch sync asks the same. */
+export const trackingOn = (): boolean => learnerEvents.enabled;
+
 /**
  * Records one learner action (spec § 6). A one-line call at the control; a no-op unless the shell opened the gate, so it
  * is safe anywhere, the fixture build and staff views included.

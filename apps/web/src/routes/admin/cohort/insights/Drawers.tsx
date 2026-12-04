@@ -105,6 +105,8 @@ function VideoDrawer({ m, v, st0, backBtn, push, close }: { m: InsightsModel; v:
       ),
     },
     { key: 'far', label: 'Furthest Point', width: '104px', hidePhone: true, value: (x) => x.rec.far ?? 0, cell: (x) => <span className={k.tn}>{x.rec.far ? clockOf(x.rec.far) : 'None'}</span> },
+    // D-281: visits, once the merged watch rows are read.
+    ...(rows.some((x) => x.rec.visits !== null) ? [{ key: 'vis', label: 'Visits', width: '56px', value: (x: VideoDrawerRowVM) => x.rec.visits ?? 0, cell: (x: VideoDrawerRowVM) => <NumLk v={x.rec.visits ?? 0} on={toL(x)} /> }] : []),
     { key: 'last', label: 'Last Watched', width: '140px', hidePhone: true, value: (x) => x.rec.lastAt, cell: (x) => <LastStamp v={stampOr(x.rec.lastAt)} /> },
     { key: 'st', label: 'Status', width: '104px', value: (x) => x.rec.pct, cell: (x) => <Pill tone={statusTone(x.rec.status)}>{x.rec.status}</Pill> },
   ];

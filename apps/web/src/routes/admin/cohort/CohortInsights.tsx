@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { NO_PEOPLE_FILTERS, adminStamp, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core';
-import type { InsightsClicks, InsightsData, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
+import type { InsightsClicks, InsightsData, InsightsVideos, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
 import { Page } from '../../../components/r2/Page';
 import { PageHead, Sel, Stamp, Stat, Tabs, k } from '../../../components/r2/kit';
 import { useDb, useNow } from '../../../data/hooks';
@@ -38,8 +38,8 @@ async function readInsights(cohortId: string): Promise<InsightsData> {
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as T;
   };
-  const [summary, usage, clicks] = await Promise.all([get<InsightsData['summary']>('summary'), get<InsightsData['usage']>('usage?range=cohort'), get<InsightsClicks>('clicks')]);
-  return { summary, usage, clicks };
+  const [summary, usage, clicks, videos] = await Promise.all([get<InsightsData['summary']>('summary'), get<InsightsData['usage']>('usage?range=cohort'), get<InsightsClicks>('clicks'), get<InsightsVideos>('videos')]);
+  return { summary, usage, clicks, videos };
 }
 
 export function Component() {

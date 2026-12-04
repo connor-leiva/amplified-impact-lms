@@ -89,7 +89,8 @@ type RouteName =
   | 'groupExport'
   | 'insightsSummary'
   | 'insightsUsage'
-  | 'insightsClicks';
+  | 'insightsClicks'
+  | 'insightsVideos';
 
 // PR 4 (D-163): Billing, read-only, every route `billing.read`.
 // R-5 Phase 8 (D-269): Revenue › Summary and the sidebar's "N failed", billing.read too (no new capability).
@@ -225,6 +226,7 @@ const ROUTES: Record<RouteName, Route> = {
   insightsSummary: { path: CONSOLE_PATHS.insightsSummary, url: '/api/console/insights/dec26/summary', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsSummary}` },
   insightsUsage: { path: CONSOLE_PATHS.insightsUsage, url: '/api/console/insights/dec26/usage?range=7d', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsUsage}` },
   insightsClicks: { path: CONSOLE_PATHS.insightsClicks, url: '/api/console/insights/dec26/clicks', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsClicks}` },
+  insightsVideos: { path: CONSOLE_PATHS.insightsVideos, url: '/api/console/insights/dec26/videos', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsVideos}` },
   usage: { path: CONSOLE_PATHS.usage, url: `${CONSOLE_PATHS.usage}?from=2026-11-24&to=2026-12-07`, method: 'GET', route: `GET ${CONSOLE_PATHS.usage}` },
   // PR 8 (D-167). INC-0001 (below) is open: acknowledged first, then resolved, then noted.
   incidents: { path: CONSOLE_PATHS.incidents, url: `${CONSOLE_PATHS.incidents}?status=open`, method: 'GET', route: `GET ${CONSOLE_PATHS.incidents}` },
@@ -401,7 +403,7 @@ const MQ = (start: number, extend: number, sessions: number) => ({ masqueradeSta
 // Support, D3: Support sees the email log); the export is export (Owner, Admin).
 const EU = (read: number, exp: number) => ({ emailLog: read, emailLogOne: read, emailLogExport: exp, usage: read });
 /** D-278: Cohort › Insights is read by who reads Users (users.read) and holds viewLearners. */
-const INS = (v: number) => ({ insightsSummary: v, insightsUsage: v, insightsClicks: v });
+const INS = (v: number) => ({ insightsSummary: v, insightsUsage: v, insightsClicks: v, insightsVideos: v });
 // PR 9 (D-168): every infrastructure route is ops.read (Owner, Admin; Support none, D3), Check now is
 // integrations.probe (Owner, Admin), and the flip of the sensitive `masquerade_enabled` is
 // flags.write_sensitive: the Owner alone (D8). An Admin's flip is refused, and audited, at that second step.
