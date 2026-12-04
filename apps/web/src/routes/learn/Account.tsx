@@ -7,9 +7,9 @@
 // same confirmation, the same words). Amounts, receipts and the card stay in Stripe's portal. The name,
 // email and role read only.
 //
-// D-279: the one write. Below the profile's fields, an optional mobile number and a separate SMS consent box,
-// unchecked unless the learner is opted in now, with the campaign package's words and its two links, and a
-// Save. Nothing else on the page, or in the app, depends on it. A save goes to `PUT /api/me/sms`; the box
+// D-279: the one write. Below the profile's fields, an optional mobile number and one SMS consent box,
+// unchecked unless the learner is opted in now, with Connor's words ("Privacy Policy" and "Terms" linked), and
+// a Save. Nothing else on the page, or in the app, depends on it. A save goes to `PUT /api/me/sms`; the box
 // counts only with a number (`smsConsentChange` in @ai/core/sms-consent, run here first and on the server).
 
 import { Fragment, useId, useState } from 'react';
@@ -152,10 +152,7 @@ function SmsForm({ vm }: { vm: SmsVM }) {
           {vm.consent.parts.map((p, i) =>
             p.href ? (
               <a key={i} className={a.optLink} href={p.href} target="_blank" rel="noreferrer">
-                {/* A break point after the domain, so a phone wraps the address at its slash, not mid-word. */}
-                {p.text.slice(0, p.text.lastIndexOf('/') + 1)}
-                <wbr />
-                {p.text.slice(p.text.lastIndexOf('/') + 1)}
+                {p.text}
               </a>
             ) : (
               <Fragment key={i}>{p.text}</Fragment>

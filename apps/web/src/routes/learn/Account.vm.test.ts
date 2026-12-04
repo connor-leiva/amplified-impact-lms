@@ -140,12 +140,16 @@ describe('the pieces', () => {
 describe('the SMS opt-in (D-279)', () => {
   const DEC4 = Date.parse('2026-12-04T17:00:00Z');
 
-  it('unchecked and empty with nothing on record; the words verbatim, their two addresses as links', () => {
+  it('unchecked and empty with nothing on record; the words verbatim, "Privacy Policy" and "Terms" as links', () => {
     const vm = smsVM({ phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' })!;
     expect(vm.phone).toEqual({ label: 'Mobile number (optional)', value: '', max: 24 });
     expect(vm.consent.checked).toBe(false);
     expect(vm.consent.parts.map((p) => p.text).join('')).toBe(SMS_OPTIN_TEXT);
-    expect(vm.consent.parts.filter((p) => p.href).map((p) => p.href)).toEqual(['https://www.amplifiedimpact.io/terms', 'https://www.amplifiedimpact.io/privacy']);
+    expect(vm.consent.parts.filter((p) => p.href)).toEqual([
+      { text: 'Privacy Policy', href: 'https://www.amplifiedimpact.io/privacy' },
+      { text: 'Terms', href: 'https://www.amplifiedimpact.io/terms' },
+    ]);
+    expect(vm.consent.parts.at(-1)).toEqual({ text: '.', href: null });
     expect(vm.save).toBe('Save');
     expect(vm.status).toBeNull();
     expect(smsVM(null)).toBeNull();
@@ -162,6 +166,6 @@ describe('the SMS opt-in (D-279)', () => {
   });
 
   it('consentParts keeps text with no links whole', () => {
-    expect(consentParts('No links here.', ['https://x.example'])).toEqual([{ text: 'No links here.', href: null }]);
+    expect(consentParts('No links here.', [{ text: 'Terms', href: 'https://x.example' }])).toEqual([{ text: 'No links here.', href: null }]);
   });
 });

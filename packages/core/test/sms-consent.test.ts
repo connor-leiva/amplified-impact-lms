@@ -1,11 +1,12 @@
-// D-279: the learner's SMS opt-in. The words are the campaign package's, verbatim; a save is decided here
-// for the API and the form alike.
+// D-279: the learner's SMS opt-in. The words are Connor's, verbatim (the scope change that put offers in the
+// campaign); a save is decided here for the API and the form alike.
 import { describe, expect, it } from 'vitest';
 import { NO_SMS_CONSENT, SMS_FIELD, SMS_OPTIN, formatSmsPhone, normalizeSmsPhone, smsConsentChange } from '../src/sms-consent';
 import type { SmsConsentState } from '../src/sms-consent';
 
-const PACKAGE_TEXT =
-  'I agree to receive recurring SMS program messages from Amplified Impact about my enrollment, including live-session reminders, replay links, digests, and lesson nudges. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe. Reply HELP for help. View our Terms of Service (https://www.amplifiedimpact.io/terms) and Privacy Policy (https://www.amplifiedimpact.io/privacy). Consent is optional and is not required to purchase or use the program.';
+/** Connor's wording, typed out: the oracle `SMS_OPTIN.text` is held to. */
+const CONNOR_TEXT =
+  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
 
 const T0 = Date.parse('2026-12-04T17:00:00Z');
 const T1 = Date.parse('2026-12-05T17:00:00Z');
@@ -13,10 +14,22 @@ const ctx = (now = T0) => ({ now, sourceUrl: 'https://learn.amplifiedimpact.io/l
 const optIn = (phone = '801-555-0134') => ({ phone, consent: true, version: SMS_OPTIN.version });
 
 describe('the consent words (D-279)', () => {
-  it('are the package’s Section 5 text, word for word, with both links', () => {
-    expect(SMS_OPTIN.text).toBe(PACKAGE_TEXT);
-    for (const link of SMS_OPTIN.links) expect(SMS_OPTIN.text).toContain(`(${link})`);
+  it('are Connor’s wording, word for word, with "Privacy Policy" and "Terms" linked to the www pages', () => {
+    expect(SMS_OPTIN.text).toBe(CONNOR_TEXT);
+    expect(SMS_OPTIN.links).toEqual([
+      { text: 'Privacy Policy', href: 'https://www.amplifiedimpact.io/privacy' },
+      { text: 'Terms', href: 'https://www.amplifiedimpact.io/terms' },
+    ]);
+    // Each linked phrase appears once, in this order, so the form links the right words.
+    let from = 0;
+    for (const { text } of SMS_OPTIN.links) {
+      expect(SMS_OPTIN.text.split(text)).toHaveLength(2);
+      const at = SMS_OPTIN.text.indexOf(text, from);
+      expect(at).toBeGreaterThanOrEqual(from);
+      from = at + text.length;
+    }
     expect(SMS_OPTIN.text).not.toMatch(/—/);
+    expect(SMS_OPTIN.version).toBe('sms-optin-v1');
   });
 });
 
@@ -50,7 +63,7 @@ describe('smsConsentChange', () => {
         phone: '+18015550134',
         consent: true,
         consentAt: T0,
-        consentText: PACKAGE_TEXT,
+        consentText: CONNOR_TEXT,
         consentTextVersion: 'sms-optin-v1',
         termsVersion: '2026-12-04',
         sourceForm: 'learn-account-profile',

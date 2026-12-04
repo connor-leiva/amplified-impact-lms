@@ -126,7 +126,6 @@
   color: var(--r2-for);
   text-decoration: underline;
   text-underline-offset: 2px;
-  overflow-wrap: anywhere;
 }
 .act {
   display: flex;

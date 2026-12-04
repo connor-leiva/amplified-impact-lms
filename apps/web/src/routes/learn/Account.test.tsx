@@ -173,7 +173,7 @@ const smsCalls = (m: ReturnType<typeof vi.fn>) => m.mock.calls.filter((c) => Str
 describe('the SMS opt-in (D-279)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('an optional number and a separate box, unchecked by default, with the package’s words and both links', async () => {
+  it('an optional number and exactly one box, unchecked by default, with Connor’s words and both links', async () => {
     use(accountState(), withSms(NO_SMS));
     at('/learn/account');
     const phone = await screen.findByLabelText('Mobile number (optional)');
@@ -181,11 +181,17 @@ describe('the SMS opt-in (D-279)', () => {
     expect(phone).not.toHaveAttribute('readonly');
     expect(phone).not.toBeRequired();
     expect(phone).toHaveAttribute('type', 'tel');
+    // One box on the form and on the page: never a second consent to tick.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     const box = screen.getByRole('checkbox');
     expect(box).not.toBeChecked();
+    expect(box).not.toBeRequired();
     expect(box).toHaveAccessibleName(SMS_OPTIN_TEXT);
-    expect(screen.getByRole('link', { name: 'https://www.amplifiedimpact.io/terms' })).toHaveAttribute('href', 'https://www.amplifiedimpact.io/terms');
-    expect(screen.getByRole('link', { name: 'https://www.amplifiedimpact.io/privacy' })).toHaveAttribute('href', 'https://www.amplifiedimpact.io/privacy');
+    const links = within(smsForm()).getAllByRole('link');
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy'],
+      ['Terms', 'https://www.amplifiedimpact.io/terms'],
+    ]);
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     // The rest of the profile still reads only.
     expect(screen.getByLabelText('Full name')).toHaveAttribute('readonly');

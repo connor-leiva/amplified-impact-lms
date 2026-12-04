@@ -1,6 +1,6 @@
-// A learner's SMS opt-in (D-279): the optional mobile number and the separate, unchecked consent box on
-// /learn/account, for the "Amplified Impact Updates" text program (session reminders, replay links,
-// digests and lesson nudges; Terms Section 19 and Privacy Section 6).
+// A learner's SMS opt-in (D-279): the optional mobile number and the one consent box, unchecked by default, on
+// /learn/account, for the "Amplified Impact Updates" text program (session reminders, replay links, updates,
+// and occasional offers and promotions; Terms Section 19 and Privacy Section 6).
 //
 // ONE COPY OF THE WORDS. The web form shows `SMS_OPTIN.text` and the API stores the same constant as the
 // consent's proof, so the language on record is the language on screen by construction. The form sends
@@ -8,28 +8,37 @@
 // never stored under words the learner did not see.
 //
 // PURE. No clock, no fetch, no database: `smsConsentChange` decides what a save does, and the API and the
-// form both run it. The rules, from the campaign package's Section 5:
+// form both run it. The rules, from the campaign package's Section 5 and Connor's scope change (Dec 4, 2026):
 //
-//   - Consent is optional. It is never required to buy, enroll or use the program, and nothing else on
-//     the page depends on it.
+//   - One box. Consent is optional. It is never required to sign up, buy, enroll or use the program, and
+//     nothing else on the page depends on it.
 //   - The box counts only with a number: checked with no number is refused against the phone field.
 //   - Consent is recorded only when the box is actively checked and saved: the time, the words, their
 //     version, the Terms/Privacy version, the form and the page.
 //   - Unchecking it (or clearing the number) opts out: consent is cleared and the time is recorded.
 //     The last consent's proof stays on the row, since it covers any text sent before the opt-out.
 
-/** The checkbox's words, verbatim from the campaign package (Section 5). */
+/**
+ * The checkbox's words, verbatim: Connor's wording from the scope change that put marketing and offers in the
+ * campaign (Dec 4, 2026). "Privacy Policy" and "Terms" are links (`SMS_OPTIN.links`); the rest is plain text.
+ */
 export const SMS_OPTIN_TEXT =
-  'I agree to receive recurring SMS program messages from Amplified Impact about my enrollment, including live-session reminders, replay links, digests, and lesson nudges. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe. Reply HELP for help. View our Terms of Service (https://www.amplifiedimpact.io/terms) and Privacy Policy (https://www.amplifiedimpact.io/privacy). Consent is optional and is not required to purchase or use the program.';
+  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
 
 export const SMS_OPTIN = {
-  /** Bumped whenever `text` changes in any way, so each stored consent names the words it agreed to. */
+  /**
+   * Bumped whenever `text` changes in any way, so each stored consent names the words it agreed to. v1 is the
+   * first wording that ships (the text above); the package's wording in this PR's first draft never shipped.
+   */
   version: 'sms-optin-v1',
   text: SMS_OPTIN_TEXT,
   /** The form the box lives on: the learner's Account page, its Profile card. */
   form: 'learn-account-profile',
-  /** The two links inside `text`, which the form draws as links. */
-  links: ['https://www.amplifiedimpact.io/terms', 'https://www.amplifiedimpact.io/privacy'],
+  /** The words inside `text` the form draws as links, in the order they appear, and where each goes. */
+  links: [
+    { text: 'Privacy Policy', href: 'https://www.amplifiedimpact.io/privacy' },
+    { text: 'Terms', href: 'https://www.amplifiedimpact.io/terms' },
+  ],
 } as const;
 
 /** The field's words, the same as the /ai101 form's phone field and its two errors. */

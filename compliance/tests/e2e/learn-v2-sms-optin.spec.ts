@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { APP_BASE } from '../../lib/prepare';
 import { expectAccessible } from '../../lib/a11y';
-// The course as the API sends it, built from the deployed seed, and the consent words. `compliance/` can't
+// The course as the API sends it, built from the deployed seed, and the consent words (Connor's, D-279). `compliance/` can't
 // resolve `@ai/core`, so these are relative; the seed's own imports are relative too.
 import { courseFor, courseSessions } from '../../../packages/core/src/course';
 import { COHORT_ONE_LIVE_UNTIL } from '../../../packages/core/src/offer';
@@ -16,8 +16,8 @@ import { planReleaseV1 } from '../../../packages/core/seed/release-plan-v1';
  * D-279: the learner's SMS opt-in on /learn/account, in the fixture build (the learner v2 flag on), with
  * `GET /api/me/sms` and `PUT /api/me/sms` answered as the API would for a learner with nothing on record.
  *
- *   form       an optional number and a separate consent box, unchecked, with the campaign package's words
- *              in full and both links; accessible; nothing scrolls sideways; phone-sized touch targets.
+ *   form       an optional number and exactly one consent box, unchecked, with Connor's words in full and
+ *              "Privacy Policy" and "Terms" linked; accessible; nothing scrolls sideways; phone-sized targets.
  *   opt-in     a number and a checked box, saved: what is sent, and the confirmation the learner sees.
  *
  * `SMS_OPTIN_SHOTS=1` also writes the screenshots the Twilio campaign review asks for (the blank form and
@@ -91,19 +91,24 @@ for (const [label, width] of [
   ['mobile', 390],
 ] as const) {
   test.describe(`learner portal v2, SMS opt-in (D-279) at ${width} @g9`, () => {
-    test(`the form: optional number, unchecked box, the full words and both links (${label})`, async ({ browser }) => {
+    test(`the form: optional number, one unchecked box, the full words and both links (${label})`, async ({ browser }) => {
       const { page } = await open(browser, width);
       const phone = page.getByLabel('Mobile number (optional)');
       await expect(phone).toBeVisible();
       await expect(phone).toHaveValue('');
       await expect(phone).not.toHaveAttribute('required', /.*/);
+      // Exactly one box on the page, the consent's own, unchecked and never required.
+      await expect(page.getByRole('checkbox')).toHaveCount(1);
       const box = page.getByRole('checkbox', { name: SMS_OPTIN_TEXT });
       await expect(box).not.toBeChecked();
-      const words = page.locator('form[data-sms-optin] label').filter({ hasText: 'I agree to receive recurring SMS program messages' });
+      await expect(box).not.toHaveAttribute('required', /.*/);
+      const words = page.locator('form[data-sms-optin] label').filter({ hasText: 'Yes, text me session reminders' });
       await expect(words).toHaveText(SMS_OPTIN_TEXT);
       await expect(words).toBeVisible();
-      await expect(page.getByRole('link', { name: 'https://www.amplifiedimpact.io/terms' })).toHaveAttribute('href', 'https://www.amplifiedimpact.io/terms');
-      await expect(page.getByRole('link', { name: 'https://www.amplifiedimpact.io/privacy' })).toHaveAttribute('href', 'https://www.amplifiedimpact.io/privacy');
+      const form = page.locator('form[data-sms-optin]');
+      await expect(form.getByRole('link', { name: 'Privacy Policy', exact: true })).toHaveAttribute('href', 'https://www.amplifiedimpact.io/privacy');
+      await expect(form.getByRole('link', { name: 'Terms', exact: true })).toHaveAttribute('href', 'https://www.amplifiedimpact.io/terms');
+      await expect(form.getByRole('link')).toHaveCount(2);
       await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
       await expectAccessible(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
