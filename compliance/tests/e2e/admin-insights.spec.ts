@@ -117,6 +117,27 @@ test.describe('Cohort › Insights behaves as the spec says (D-278) @console', (
     await expect(main.getByText(/Counts start .* MT \/ .* CT\. Downloads and join clicks are counted on the server, the rest in the browser\./)).toBeVisible();
   });
 
+  test('Time shows where the time goes, and its figures open who spent it (D-282)', async ({ page }) => {
+    await open(page, 'view=time');
+    const main = page.locator('main');
+    await expect(main.getByText('Active Minutes By Day', { exact: true })).toBeVisible();
+    for (const head of ['Step', 'Learners', 'Median Time', 'Total Time', 'Never Opened', 'Surface']) await expect(main.getByRole('columnheader', { name: head }).first()).toBeVisible();
+    await expect(main.getByText('of which watching').first()).toBeVisible();
+    await expect(main.getByText('Time counts only while the page is open, in focus and in use. Idle time after 90 seconds is not counted.')).toBeVisible();
+    // A step's Total Time opens the learners behind it, with their active time.
+    await main.getByRole('table', { name: 'Time Per Step' }).locator('[data-number]').nth(2).click();
+    const drawer = page.locator('[data-drawer="open"]');
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('columnheader', { name: 'Active Time' })).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press('Escape');
+    // A step's Learners opens People, filtered to who spent time on it, with the Time columns.
+    await main.getByRole('table', { name: 'Time Per Step' }).locator('[title="Opens People: who spent time on it"]').first().click();
+    await expect(page).toHaveURL(/view=people/);
+    await expect(main.getByRole('button', { name: /^Remove the filter Time On Week \d+, Step \d+$/ })).toBeVisible();
+    await expect(main.getByRole('columnheader', { name: 'Time In Range' })).toBeVisible();
+  });
+
   test('a video’s drawer shows each learner’s visits, added up across visits (D-281)', async ({ page }) => {
     await open(page);
     await page.locator('main [title="Opens who started it"]').first().click();

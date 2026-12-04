@@ -1,19 +1,19 @@
 import clsx from 'clsx';
-import { peopleFilterLabel, peopleVM, stampOr } from '@ai/core';
+import { minutesLabel, peopleFilterLabel, peopleVM, stampOr } from '@ai/core';
 import type { PeopleFilters, PeopleRowVM } from '@ai/core';
 import { Icon } from '../../../../components/Icon';
 import { Table } from '../../../../components/r2/Table';
 import type { Column } from '../../../../components/r2/Table';
-import { ErrorState, Find, Sel, k } from '../../../../components/r2/kit';
+import { ErrorState, Find, Sel, Stamp, k } from '../../../../components/r2/kit';
 import { errorCopy } from '../../../console/console.vm';
 import p from '../../people/People.module.css';
 import type { InsApi } from './api';
-import { INS_COPY as C } from './insights.vm';
+import { INS_COPY as C, whenOr } from './insights.vm';
 import { Footnote, InsEmpty, LastStamp, LearnerTwo, NoMatch, NumLk } from './parts';
 import s from './Insights.module.css';
 
-// D-278, spec § 12.5: People. Who is engaged, who is quiet? Quietest first. Time In Range and Time Total come with the
-// heartbeat (PR 5) and Clicked with the click log (PR 6); until then the columns that have data are drawn.
+// D-278, spec § 12.5: People. Who is engaged, who is quiet? Quietest first. Time In Range and Time Total come from the
+// heartbeat (D-282) and Clicked with PR 6; until then the columns that have data are drawn.
 
 export function PeopleView({ api, f, setF }: { api: InsApi; f: PeopleFilters; setF: (f: PeopleFilters) => void }) {
   const { m, open, load, err, retry } = api;
@@ -38,6 +38,8 @@ export function PeopleView({ api, f, setF }: { api: InsApi; f: PeopleFilters; se
   const cols: Column<PeopleRowVM>[] = [
     { key: 'n', label: 'Learner', width: 'minmax(200px,1.6fr)', value: (r) => r.learner.name, cell: (r) => <LearnerTwo l={r.learner} /> },
     { key: 'last', label: 'Last Active', width: '140px', value: (r) => r.learner.lastActive, cell: (r) => <LastStamp v={stampOr(r.learner.lastActive)} /> },
+    { key: 'tin', label: 'Time In Range', width: '104px', value: (r) => r.minIn, cell: (r) => <NumLk v={minutesLabel(r.minIn)} on={L(r)} /> },
+    { key: 'ttot', label: 'Time Total', width: '92px', hideLap: true, hidePhone: true, value: (r) => r.minTotal, cell: (r) => <NumLk v={minutesLabel(r.minTotal)} on={L(r)} /> },
     { key: 'v', label: 'Videos', width: '124px', value: (r) => r.facts.videosFinished, cell: (r) => <NumLk v={`${r.facts.videosFinished} of ${r.facts.videosTotal} finished`} on={L(r)} /> },
     { key: 'd', label: 'Steps Done', width: '92px', value: (r) => r.facts.stepsDone, cell: (r) => <NumLk v={`${r.facts.stepsDone} of ${r.facts.stepsTotal}`} on={L(r)} /> },
   ];
@@ -71,7 +73,9 @@ export function PeopleView({ api, f, setF }: { api: InsApi; f: PeopleFilters; se
         </div>
       </div>
       {body}
-      <Footnote>{C.people.note}</Footnote>
+      <Footnote>
+        <Stamp v={C.people.note(whenOr(m.trackingStartedAt))} />
+      </Footnote>
     </div>
   );
 }

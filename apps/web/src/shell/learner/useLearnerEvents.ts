@@ -2,11 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { CLIENT_QUEUE_MAX, FLUSH_MS, PAGE_VIEW_DEDUPE_MS, PULSE_LIMITS, pageViewOf } from '@ai/core';
 import { weekModuleId } from '@ai/core/cohort-learner';
-import type { ClientEventName, Db } from '@ai/core';
+import type { ClientEventName, Db, TimeItem, TimeKey } from '@ai/core';
 import { isFixture } from '../../data/boot';
 import { useMasquerade } from '../../data/masquerade';
 import type { Viewer } from '../../data/repository';
 import { writesThrough } from './useLearnerPrefs';
+import { useActivePulse } from './useActivePulse';
 
 // D-280 (Learner Insights, PR 3; spec §§ 6, 7, 8): what the learner's browser records, and the one gate on it.
 //
@@ -33,7 +34,8 @@ export interface QueuedEvent {
   data?: Record<string, unknown>;
 }
 
-export type PulseSender = (body: { events: QueuedEvent[] }) => void;
+/** One request's body: the queued events and, since D-282, the heartbeat's time items. Either may be absent. */
+export type PulseSender = (body: { events?: QueuedEvent[]; time?: TimeItem[] }) => void;
 
 /**
  * The queue, apart from React and the network so its rules are testable: at most 50 items, the oldest dropped first;
@@ -44,7 +46,10 @@ export class EventQueue {
   private views = new Map<string, number>();
   /** The page the learner is on, from the last `page_view`: an action without its own module, step or route takes these. */
   private page: Pick<QueuedEvent, 'm' | 's' | 'route'> = {};
+  private lastSent = Number.NEGATIVE_INFINITY;
   enabled = false;
+  /** D-282: the heartbeat's time items, taken at each flush so one request carries both (spec § 7). */
+  collect: (() => TimeItem[]) | null = null;
 
   constructor(
     private readonly send: PulseSender,
@@ -73,14 +78,25 @@ export class EventQueue {
     return true;
   }
 
+  /** Sends what is queued now: the tab is being hidden or closed. */
   flush(): void {
-    if (!this.items.length) return;
+    const time = this.collect?.() ?? [];
+    if (!this.items.length && !time.length) return;
     const events = this.items.splice(0, PULSE_LIMITS.events);
+    this.lastSent = this.now();
     try {
-      this.send({ events });
+      this.send({ ...(events.length ? { events } : {}), ...(time.length ? { time } : {}) });
     } catch {
       // Analytics never breaks the page (spec § 10).
     }
+  }
+
+  /**
+   * D-282: sends unless something went in the last minute, so an open tab sends at most one pulse a minute (spec § 10)
+   * besides the one when it is hidden or closed. The minute's timer and a page change after 10 seconds both ask this.
+   */
+  flushDue(): void {
+    if (this.now() - this.lastSent >= FLUSH_MS - 1_000) this.flush();
   }
 
   /** Closing the gate drops what is queued: nothing recorded before a masquerade starts is sent during it. */
@@ -150,7 +166,7 @@ export function useLearnerEvents(viewer: Viewer, db: Db, cohortId: string | null
     const onHide = () => {
       if (document.visibilityState === 'hidden') flush();
     };
-    const timer = window.setInterval(flush, FLUSH_MS);
+    const timer = window.setInterval(() => learnerEvents.flushDue(), FLUSH_MS);
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', flush);
     return () => {
@@ -163,6 +179,10 @@ export function useLearnerEvents(viewer: Viewer, db: Db, cohortId: string | null
 
   const page = useMemo(() => pageViewOf(pathname), [pathname]);
   const ids = useMemo(() => (page ? pageIdsOf(db, cohortId, page.week, page.step) : {}), [db, cohortId, page]);
+  // D-282: the heartbeat counts active seconds against this page (spec § 7). After the effect above, so its cleanup's
+  // flush still takes the time counted.
+  const key = useMemo((): TimeKey => ({ surface: page?.surface ?? 'other', ...ids }), [page, ids]);
+  useActivePulse(on, key);
   useEffect(() => {
     if (!on || !page) return;
     learnerEvents.push({ name: 'page_view', route: page.route, ...ids });

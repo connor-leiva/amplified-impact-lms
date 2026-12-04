@@ -29,8 +29,9 @@ import {
   videoWhere,
   videosVM,
 } from '../src';
-import type { AIEmployee, Db, InsightsClickRow, InsightsData, InsightsWatchRow, Learner, Step } from '../src';
+import type { AIEmployee, Db, InsightsClickRow, InsightsData, InsightsTimeRow, InsightsWatchRow, Learner, Step } from '../src';
 import { acceleratorModuleId } from '../src/accelerator';
+import { NO_TIME_FILTERS, timeDrawerVM, timeVM } from '../src/cohort-insights-time';
 
 const T = (s: string): number => Date.parse(`${s}-07:00`);
 const NOW = T('2026-12-08T16:00:00');
@@ -421,5 +422,92 @@ describe('watching added up across visits (D-281, spec § 5.4)', () => {
   it('never counts the test learner’s rows unless the switch is on, and tolerates a video with no length', () => {
     const m = model({ data: watchData([w('u_test', 'v1', 600), w('u_alex', 'v2c', 10, { durationS: 0 })]) });
     expect(m.rec('u_alex', key(m, 'v2c'))!.pct).toBe(40);
+  });
+});
+
+describe('Time (D-282, spec § 12.4)', () => {
+  const W0 = acceleratorModuleId(0);
+  const tr = (userId: string, day: string, seconds: number, o: Partial<InsightsTimeRow> = {}): InsightsTimeRow => ({ userId, day, moduleId: W0, stepId: 's1', surface: 'step', seconds, watching: 0, last: Date.parse(`${day}T18:00:00Z`), ...o });
+  const withTime = (rows: InsightsTimeRow[], started: number | null = T('2026-12-04T09:00:00')): InsightsData => ({ ...data(), summary: { cohortId: 'dec26', trackingStartedAt: started, lessonPlaysSince: null }, time: { cohortId: 'dec26', rows } });
+  const rows = [
+    tr('u_alex', '2026-12-07', 600, { watching: 240 }),
+    tr('u_alex', '2026-12-08', 300),
+    tr('u_casey', '2026-12-07', 120, { stepId: 's2' }),
+    tr('u_jordan', '2026-12-06', 1200),
+    tr('u_jordan', '2026-12-06', 180, { moduleId: '', stepId: '', surface: 'schedule' }),
+    tr('u_jordan', '2026-11-20', 3000),
+    tr('u_test', '2026-12-07', 9999),
+  ];
+  const m = () => model({ data: withTime(rows) });
+
+  it('sums each step’s minutes per learner: learners, median, total, longest and who never opened it, most time first', () => {
+    const vm = timeVM(m(), NO_TIME_FILTERS);
+    expect(vm.steps.map((r) => [r.step.key, r.n, r.med, r.tot, r.max])).toEqual([
+      [`${W0}:s1`, 2, 17.5, 35, 20],
+      [`${W0}:s2`, 1, 2, 2, 2],
+      [`${W0}:s3`, 0, 0, 0, 0],
+    ]);
+    // Step 3: Alex has it done, Casey and Jordan never opened it (Jordan's time is on Step 1).
+    expect(vm.steps[2]!.never).toBe(2);
+  });
+
+  it('draws the bars from the day tracking started, and says so when the range starts before it', () => {
+    const vm = timeVM(m(), NO_TIME_FILTERS);
+    expect(vm.untrackedBefore).toBe('2026-12-04');
+    expect(vm.days.map((d) => [d.day, d.min])).toEqual([
+      ['2026-12-04', 0],
+      ['2026-12-05', 0],
+      ['2026-12-06', 23],
+      ['2026-12-07', 12],
+      ['2026-12-08', 5],
+    ]);
+  });
+
+  it('shows each surface with its learners, median, total and the share with a video playing', () => {
+    const vm = timeVM(m(), NO_TIME_FILTERS);
+    expect(vm.surfaces.map((r) => r.surface)).toEqual(['Step', 'Schedule', 'Week Page', 'Kit', 'Vault', 'Skills', 'Community', 'Replay', 'Team', 'Account', 'Other']);
+    expect(vm.surfaces[0]).toMatchObject({ n: 3, tot: 37, watch: 4 });
+    expect(vm.surfaces[1]).toMatchObject({ n: 1, tot: 3 });
+  });
+
+  it('filters by week and surface; a surface other than Step has no step rows', () => {
+    expect(timeVM(m(), { week: null, surface: 'Schedule' }).steps).toEqual([]);
+    expect(timeVM(m(), { week: 1, surface: null })).toMatchObject({ empty: true, none: false });
+  });
+
+  it('says before tracking when nothing was ever recorded, and an empty range apart from that', () => {
+    expect(timeVM(model({ data: withTime([], null) }), NO_TIME_FILTERS)).toMatchObject({ none: true, empty: true, untrackedBefore: null });
+    expect(timeVM(model({ data: withTime([tr('u_alex', '2026-11-20', 60)]) }), NO_TIME_FILTERS)).toMatchObject({ none: false, empty: true });
+  });
+
+  it('opens the learners behind a bar, a step and a surface, most minutes first', () => {
+    expect(timeDrawerVM(m(), { what: 'day', day: '2026-12-07', week: null, surface: null }).map((x) => [x.learner.id, x.min, x.watch])).toEqual([
+      ['u_alex', 10, 4],
+      ['u_casey', 2, 0],
+    ]);
+    expect(timeDrawerVM(m(), { what: 'step', step: `${W0}:s1`, week: null }).map((x) => [x.learner.id, x.min])).toEqual([
+      ['u_jordan', 20],
+      ['u_alex', 15],
+    ]);
+    expect(timeDrawerVM(m(), { what: 'surface', surface: 'Schedule', week: null }).map((x) => x.learner.id)).toEqual(['u_jordan']);
+  });
+
+  it('feeds the Time Per Learner tile, People’s Time columns, their filters and Partial', () => {
+    const mm = m();
+    expect(insightsTiles(mm).timeMedian).toBe(15);
+    const people = peopleVM(mm, NO_PEOPLE_FILTERS).rows;
+    expect(people.find((r) => r.learner.id === 'u_jordan')).toMatchObject({ minIn: 23, minTotal: 73 });
+    expect(peopleVM(mm, { ...NO_PEOPLE_FILTERS, pf: { k: 'timeon', step: `${W0}:s2` } }).rows.map((r) => r.learner.id)).toEqual(['u_casey']);
+    expect(peopleVM(mm, { ...NO_PEOPLE_FILTERS, pf: { k: 'surface', surface: 'Schedule' } }).rows.map((r) => r.learner.id)).toEqual(['u_jordan']);
+    // Jordan did nothing on Step 1 but spend time there: Partial. Without the time it was Not Started.
+    expect(mm.state('u_jordan', `${W0}:s1`)).toBe('partial');
+    expect(model().state('u_jordan', `${W0}:s1`)).toBe('none');
+    // Time moves Last Active.
+    expect(mm.learners.find((l) => l.id === 'u_jordan')!.lastActive).toBe(Date.parse('2026-12-06T18:00:00Z'));
+  });
+
+  it('never counts the test learner unless the switch is on', () => {
+    expect(m().time.some((r) => r.userId === 'u_test')).toBe(false);
+    expect(model({ data: withTime(rows), showTest: true }).seconds('u_test', true)).toBe(9999);
   });
 });

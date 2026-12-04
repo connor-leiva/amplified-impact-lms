@@ -19,8 +19,8 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { and, eq, sql } from 'drizzle-orm';
-import { addDays, isInsightsRange, programDay, programDayStart, rangeDays } from '@ai/core';
-import type { InsightsClicks, InsightsVideos, InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow, LearnerEventName } from '@ai/core';
+import { BUCKET_MS, addDays, isInsightsRange, programDay, programDayStart, rangeDays } from '@ai/core';
+import type { InsightsClicks, InsightsTime, InsightsVideos, InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow, LearnerEventName, LearnerSurface } from '@ai/core';
 import { requireSession, viewerOrThrow } from '../auth';
 import { getDb } from '../db/client';
 import type { Database } from '../db/client';
@@ -36,6 +36,7 @@ export const INSIGHTS_PATHS = {
   insightsUsage: '/api/console/insights/:cohortId/usage',
   insightsClicks: '/api/console/insights/:cohortId/clicks',
   insightsVideos: '/api/console/insights/:cohortId/videos',
+  insightsTime: '/api/console/insights/:cohortId/time',
 } as const;
 
 const COHORT_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -200,6 +201,30 @@ export async function insightsVideos(db: Database, cohortId: string): Promise<In
   };
 }
 
+/**
+ * D-282: the cohort's learners' active time over the range, summed per learner, program day (America/Chicago, as
+ * `usage_daily`), step and surface (one statement, on the primary key's leading `user_id` and `bucket`).
+ */
+export async function insightsTime(db: Database, cohort: { id: string; start: number }, range: InsightsRange, now: number): Promise<InsightsTime> {
+  const span = rangeDays(range, now, cohort.start);
+  const from = span.from < addDays(span.to, -(MAX_DAYS - 1)) ? addDays(span.to, -(MAX_DAYS - 1)) : span.from;
+  const ids = await insightsUserIds(db, cohort.id);
+  if (!ids.length) return { cohortId: cohort.id, rows: [] };
+  const rows = (await db.execute(sql`
+    select user_id, to_char(to_timestamp(bucket / 1000.0) at time zone 'America/Chicago', 'YYYY-MM-DD') as day,
+      module_id, step_id, surface, sum(seconds)::int as seconds, sum(watching)::int as watching, max(bucket) as last
+    from learner_time
+    where user_id in ${idList(ids)} and bucket >= ${programDayStart(from)} and bucket < ${programDayStart(addDays(span.to, 1))}
+    group by 1, 2, 3, 4, 5
+  `)) as unknown as { user_id: string; day: string; module_id: string; step_id: string; surface: string; seconds: number; watching: number; last: string | number }[];
+  return {
+    cohortId: cohort.id,
+    rows: rows
+      .map((r) => ({ userId: r.user_id, day: r.day, moduleId: r.module_id, stepId: r.step_id, surface: r.surface as LearnerSurface, seconds: num(r.seconds), watching: num(r.watching), last: Number(r.last) + BUCKET_MS }))
+      .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : a.surface < b.surface ? -1 : a.surface > b.surface ? 1 : a.moduleId + a.stepId < b.moduleId + b.stepId ? -1 : 1)),
+  };
+}
+
 export function registerInsightsRoutes(scope: FastifyInstance): void {
   const read = { config: limit(CONSOLE_RATE.read), preHandler: [requireSession, requireConsole('users.read')] };
   const cohortParam = (req: FastifyRequest): string => String((req.params as Record<string, unknown>).cohortId ?? '');
@@ -241,5 +266,17 @@ export function registerInsightsRoutes(scope: FastifyInstance): void {
     if (!co) return consoleError(reply, 'not_found');
     const now = clock.now();
     return reply.send(await cached(`videos:${co.id}`, now, () => insightsVideos(db, co.id)));
+  });
+
+  scope.get(INSIGHTS_PATHS.insightsTime, read, async (req, reply): Promise<FastifyReply> => {
+    if (!(await requireViewLearners(req, reply))) return reply;
+    const raw = (req.query as Record<string, unknown> | undefined)?.range;
+    if (raw !== undefined && !isInsightsRange(raw)) return consoleError(reply, 'invalid_query', 'That range isn’t valid.');
+    const range: InsightsRange = raw ?? 'cohort';
+    const db = getDb();
+    const co = await cohortOf(db, cohortParam(req));
+    if (!co) return consoleError(reply, 'not_found');
+    const now = clock.now();
+    return reply.send(await cached(`time:${co.id}:${range}:${programDay(now)}`, now, () => insightsTime(db, co, range, now)));
   });
 }

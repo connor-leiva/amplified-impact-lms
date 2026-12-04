@@ -1,8 +1,10 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { STEP_STATE_LABEL, clickDrawer, clockOf, dayShort, learnerFacts, learnerVideos, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
+import { STEP_STATE_LABEL, clickDrawer, clockOf, dayShort, learnerFacts, learnerVideos, minutesLabel, rangeLabel, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
 import type { InsLearner, InsVideo, InsVideoRec, InsightsModel, VideoDrawerFilter, VideoDrawerRowVM } from '@ai/core';
+import { timeDrawerVM } from '@ai/core/cohort-insights-time';
+import type { TimeDrawerOf, TimeDrawerRowVM } from '@ai/core/cohort-insights-time';
 import { Button, ButtonLink } from '../../../../components/r2/Button';
 import { Drawer } from '../../../../components/r2/Drawer';
 import { Table } from '../../../../components/r2/Table';
@@ -33,8 +35,18 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
   const prev = stack.length > 1 ? stack[stack.length - 2]! : null;
   const who = (id: string) => m.learners.find((l) => l.id === id) ?? null;
   const video = (key: string) => m.videos.find((v) => v.key === key) ?? null;
+  const stepOf = (key: string) => m.weeks.flatMap((w) => w.steps).find((x) => x.key === key) ?? null;
+  const timeTitle = (o: TimeDrawerOf): string => (o.what === 'day' ? dayShort(o.day) : o.what === 'step' ? (stepOf(o.step)?.title ?? '') : o.surface);
   const titleOf = (d: DrawerItem): string =>
-    d.k === 'learner' ? (who(d.id)?.name ?? '') : d.k === 'video' ? (video(d.key)?.title ?? '') : d.k === 'thing' ? (m.things.find((t) => t.id === d.id)?.label ?? '') : dayShort(d.day);
+    d.k === 'learner'
+      ? (who(d.id)?.name ?? '')
+      : d.k === 'video'
+        ? (video(d.key)?.title ?? '')
+        : d.k === 'thing'
+          ? (m.things.find((t) => t.id === d.id)?.label ?? '')
+          : d.k === 'time'
+            ? timeTitle(d.of)
+            : dayShort(d.day);
   const backBtn = prev ? (
     <Button kind="quiet" icon="r2Back" className={k.back} onClick={back}>
       {titleOf(prev)}
@@ -75,6 +87,24 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
       <Drawer title={dayShort(top.day)} description={C.usage.dayDesc} width={720} onClose={close}>
         {backBtn}
         {rows.length ? <Table label={dayShort(top.day)} cols={cols} rows={rows} rowKey={(x) => x.learner.id} onRow={(x) => toL(x.learner)()} empty={{ icon: 'r2Search', title: C.drawer.noOne }} /> : <InsEmpty icon="r2Search" title={C.drawer.noOne} />}
+      </Drawer>
+    );
+  }
+
+  if (top.k === 'time') {
+    const o = top.of;
+    const rows = timeDrawerVM(m, o);
+    const step = o.what === 'step' ? stepOf(o.step) : null;
+    const desc = o.what === 'day' ? C.time.dayDesc : o.what === 'step' ? `${step ? stepLabel(step) : ''} · ${rangeLabel(m.range)}` : `Surface · ${rangeLabel(m.range)}`;
+    const cols: Column<TimeDrawerRowVM>[] = [
+      { key: 'n', label: 'Learner', width: 'minmax(170px,1.6fr)', value: (x) => x.learner.name, cell: (x) => <LearnerTwo l={x.learner} /> },
+      { key: 'min', label: 'Active Time', width: '104px', value: (x) => x.min, cell: (x) => <NumLk v={minutesLabel(x.min)} on={toL(x.learner)} /> },
+      { key: 'watch', label: 'Of Which Watching', width: '136px', hidePhone: true, value: (x) => x.watch, cell: (x) => (x.watch ? <NumLk v={minutesLabel(x.watch)} on={toL(x.learner)} /> : 'None') },
+    ];
+    return (
+      <Drawer title={timeTitle(o)} description={desc} width={720} onClose={close}>
+        {backBtn}
+        {rows.length ? <Table label={timeTitle(o)} cols={cols} rows={rows} rowKey={(x) => x.learner.id} onRow={(x) => toL(x.learner)()} empty={{ icon: 'r2Search', title: C.drawer.noOne }} /> : <InsEmpty icon="r2Search" title={C.drawer.noOne} />}
       </Drawer>
     );
   }

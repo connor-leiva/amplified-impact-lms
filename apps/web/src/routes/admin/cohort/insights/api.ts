@@ -1,4 +1,5 @@
 import type { InsightsModel, PeopleFilter, VideoDrawerFilter } from '@ai/core';
+import type { TimeDrawerOf } from '@ai/core/cohort-insights-time';
 
 // D-278: what Cohort › Insights hands each of its views.
 
@@ -8,7 +9,9 @@ export type DrawerItem =
   | { k: 'video'; key: string; st: VideoDrawerFilter }
   | { k: 'usage'; day: string }
   /** D-280: a thing worth clicking, with who clicked it, who never did, or both. */
-  | { k: 'thing'; id: string; st: 'All' | 'Clicked' | 'Never' };
+  | { k: 'thing'; id: string; st: 'All' | 'Clicked' | 'Never' }
+  /** D-282: the learners behind a time figure: a day's bar, a step's or a surface's. */
+  | { k: 'time'; of: TimeDrawerOf };
 
 export interface InsApi {
   m: InsightsModel;

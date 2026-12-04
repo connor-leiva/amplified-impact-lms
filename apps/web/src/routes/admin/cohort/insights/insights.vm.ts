@@ -5,8 +5,8 @@
 // a string names the day tracking started and none has (no event log before PR 2), it says "tracking starts" in the
 // date's place (D-278, open question 1).
 
-import { addDays, adminStamp, dayList, programDay, rangeDays } from '@ai/core';
-import type { Db, InsightsWatchRow, InsightsClickRow, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
+import { addDays, adminStamp, dayLabel, dayList, programDay, rangeDays } from '@ai/core';
+import type { Db, InsightsTimeRow, InsightsWatchRow, InsightsClickRow, LearnerSurface, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
 import { fixtureOpened } from '../../../../data/fixture-opened';
 import { INSIGHTS_RANGES, INSIGHTS_VIEWS, INSIGHT_TARGETS, insightsLearners, insightsModel, isInsightsRange, isInsightsView } from '@ai/core';
 
@@ -50,7 +50,16 @@ export const INS_COPY = {
   },
   time: {
     empty: (when: string) => `Time starts showing once learners use the LMS after ${when}.`,
+    noneInRange: 'No active time in this range.',
     note: 'Time counts only while the page is open, in focus and in use. Idle time after 90 seconds is not counted.',
+    allSurfaces: 'All Surfaces',
+    chart: 'Active Minutes By Day',
+    chartSub: (before: string | null) => `Program days, Central time${before ? `. Days before ${dayLabel(before)} were not tracked.` : ''}`,
+    activeMinutes: 'Active Minutes',
+    perStep: 'Time Per Step',
+    bySurface: 'By Surface',
+    watching: 'of which watching',
+    dayDesc: 'Active minutes, a program day in Central time',
   },
   people: {
     find: 'Find a learner',
@@ -58,7 +67,7 @@ export const INS_COPY = {
     quiet: 'Quiet',
     attention: 'Needs Attention',
     empty: 'No learners in this cohort yet.',
-    note: 'Quiet: no activity in 7 days. Needs Attention: watched under 25 percent of the open weeks\' videos, on average.',
+    note: (when: string) => `Quiet: no activity in 7 days. Needs Attention: watched under 25 percent of the open weeks' videos, on average. Time Total counts from ${when}.`,
   },
   clicks: {
     allKinds: 'All Kinds',
@@ -180,10 +189,49 @@ export function fixtureInsights(db: Db, cohortId: string, now: number): Insights
       clicks.push({ userId: u.id, name: def.events[def.each === 'kit' ? 1 : 0]!, moduleId: byModule ? key : null, target: byModule || def.each === 'once' ? null : key, first: at, last: at });
     });
   }
+  // D-282: active time for the fixture, the same every run: each learner active since tracking started spends some
+  // minutes on a few open steps, the week page and the schedule on some days, with some of the step time watching. Step
+  // time goes only on steps already Done or Partial, so the heatmap draws the mockup's states (time is Partial, D-282).
+  const time: InsightsTimeRow[] = [];
+  const OTHER: readonly [LearnerSurface, number][] = [
+    ['week', 12],
+    ['schedule', 4],
+    ['vault', 3],
+    ['replay', 20],
+    ['skills', 6],
+  ];
+  for (const u of insightsLearners(db, cohortId, true)) {
+    if (!u.last || u.last < started) continue;
+    const steps = base.openSteps.filter((x) => base.state(u.id, x.key) === 'done' || base.state(u.id, x.key) === 'partial');
+    for (const day of dayList(programDay(started), programDay(u.last))) {
+      const d = Number(day.slice(8));
+      if (day !== programDay(u.last) && hash(u.id, d + 130) > 0.5) continue;
+      const last = Math.min(u.last, now);
+      for (let j = 0; steps.length && j < 1 + Math.floor(hash(u.id, d + 140) * 3); j++) {
+        const st = steps[Math.floor(hash(u.id, d * 7 + j + 150) * steps.length)]!;
+        const seconds = 60 * (4 + Math.round(hash(u.id, d * 7 + j + 160) * 36));
+        time.push({ userId: u.id, day, moduleId: st.moduleId, stepId: st.stepId, surface: 'step', seconds, watching: Math.round(seconds * hash(u.id, d + j + 170) * 0.6), last });
+      }
+      OTHER.forEach(([surface, max], j) => {
+        const h = hash(u.id, d * 11 + j + 180);
+        if (h > 0.55) return;
+        const seconds = 60 * (1 + Math.round(h * max));
+        time.push({ userId: u.id, day, moduleId: '', stepId: '', surface, seconds, watching: surface === 'replay' ? Math.round(seconds * 0.8) : 0, last });
+      });
+    }
+  }
+  // One row per learner, day and key, as the API sums them.
+  const byKey = new Map<string, InsightsTimeRow>();
+  for (const r of time) {
+    const k = `${r.userId}\n${r.day}\n${r.moduleId}\n${r.stepId}\n${r.surface}`;
+    const prev = byKey.get(k);
+    byKey.set(k, prev ? { ...prev, seconds: prev.seconds + r.seconds, watching: prev.watching + r.watching } : r);
+  }
   return {
     summary: { cohortId, trackingStartedAt: started, lessonPlaysSince: null },
     usage: { cohortId, from, to: span.to, rows },
     clicks: { cohortId, rows: clicks, opened: [...fixtureOpened()] },
     videos: { cohortId, rows: watch },
+    time: { cohortId, rows: [...byKey.values()] },
   };
 }
