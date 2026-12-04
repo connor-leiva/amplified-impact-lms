@@ -141,12 +141,11 @@ export const MASQUERADE_ALLOWLIST: readonly { method: 'POST'; path: string }[] =
 ];
 
 /**
- * D-279 (Learner Insights, spec §§ 8, 16), NEEDS CONNOR'S OK: the two Learner Insights writes a masquerading browser may
+ * D-279 (Learner Insights, spec §§ 8, 16), approved by Connor (2026-12-04): the two Learner Insights writes a masquerading browser may
  * reach, so a stale tab's heartbeat is answered 204 by its handler, which writes nothing during a masquerade, instead of
  * the write block's 403 and one blocked-attempt `audit_log` row a minute. They are allowed, not added to the three: the
- * handlers themselves are what keep a masquerade from writing (`req.masquerade`). Dropping this list leaves the
- * client-only gate (`useLearnerPrefs`' predicate) as the only defence, which is acceptable but lets a stale client add
- * blocked-attempt rows.
+ * handlers themselves are what keep a masquerade from writing (`req.masquerade`), and the client-only gate
+ * (`useLearnerPrefs`' predicate) still keeps a masquerading tab from sending them at all.
  */
 export const MASQUERADE_QUIET_WRITES: readonly { method: 'POST'; path: string }[] = [
   { method: 'POST', path: '/api/learn/pulse' },
