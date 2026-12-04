@@ -17,6 +17,9 @@ import { rosterLearners } from './cohort-roster';
 import { adminStamp } from './console-view';
 import { addDays, dayLabel, dayList, programDay, programDayStart } from './console-usage';
 import { isCheck } from './checklist';
+import { INSIGHT_TARGETS, fillTarget } from './learner-events';
+import type { InsightKind, InsightTarget, LearnerEventName } from './learner-events';
+import { moduleForSession } from './sessions';
 import { VIDEO_FINISHED, videoIdOf } from './video';
 import type { CheckBlock, PathBlock, VideoBlock } from './course-types';
 import type { AIEmployee, Db, Learner, Step } from './types';
@@ -123,10 +126,33 @@ export interface InsightsUsage {
   rows: InsightsUsageRow[];
 }
 
+/**
+ * D-280: one learner's clicks on one thing, from `learner_events`: an event name and what it named, with the first and
+ * last time. Page views are not here; `opened` carries them.
+ */
+export interface InsightsClickRow {
+  userId: string;
+  name: LearnerEventName;
+  moduleId: string | null;
+  target: string | null;
+  first: number;
+  last: number;
+}
+
+/** `GET /api/console/insights/:cohortId/clicks` (D-280). */
+export interface InsightsClicks {
+  cohortId: string;
+  rows: InsightsClickRow[];
+  /** The steps each learner has opened (a `page_view` with a module and a step), as `moduleId:stepId`. */
+  opened: { userId: string; step: string }[];
+}
+
 /** Everything the six views read, beside the snapshot. */
 export interface InsightsData {
   summary: InsightsSummary;
   usage: InsightsUsage;
+  /** D-280: absent before the click log is read (and in a build without it). */
+  clicks?: InsightsClicks;
 }
 
 // ================================================================================================
@@ -213,8 +239,24 @@ export interface InsightsModel {
   usage: InsightsUsageRow[];
   trackingStartedAt: number | null;
   lessonPlaysSince: number | null;
-  /** Whether Opened is drawn: only once page views are recorded (PR 3). */
+  /** Whether Opened is drawn: once page views are recorded (D-280). */
   opened: boolean;
+  /** D-280: the learners' clicks (counted learners only), and the things worth clicking in the open weeks. */
+  clicks: InsightsClickRow[];
+  things: ClickThing[];
+}
+
+/** One thing worth clicking, as Never Clicked lists it (spec § 12.6). */
+export interface ClickThing {
+  /** The registry id, then what it names: `kit:r_12`, `calendar:s_3`, `transcript:m_week1`. */
+  id: string;
+  label: string;
+  kind: InsightKind;
+  where: string;
+  /** The week, or null for a thing on no week. */
+  w: number | null;
+  /** Whether a click names this thing. */
+  match: (r: InsightsClickRow) => boolean;
 }
 
 export interface InsightsModelInput {
@@ -350,6 +392,13 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
     return out;
   };
 
+  // D-280: the click log, the learners' only, and the steps they have opened. Opened is drawn once it is read.
+  const clicksData = data?.clicks ?? null;
+  const opened = clicksData !== null;
+  const clicks = (clicksData?.rows ?? []).filter((r) => byId.has(r.userId));
+  const openedSteps = new Set((clicksData?.opened ?? []).filter((o) => byId.has(o.userId)).map((o) => `${o.userId}\n${o.step}`));
+  const things = clickThings(db, weeks, cohortId);
+
   const state = (learnerId: string, stepKey: string): StepState => {
     const hit = stepByKey.get(stepKey);
     if (!hit) return 'none';
@@ -364,6 +413,7 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
     if (ids.length && ids.every((id) => marks.some((m) => m.itemId === id))) return 'done';
     if (marks.length) return 'partial';
     if (st.videos.some((vk) => (rec(learnerId, vk)?.pct ?? 0) > 0)) return 'partial';
+    if (opened && openedSteps.has(`${learnerId}\n${stepKey}`)) return 'opened';
     return 'none';
   };
 
@@ -382,7 +432,9 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
     usage,
     trackingStartedAt: data?.summary.trackingStartedAt ?? null,
     lessonPlaysSince: data?.summary.lessonPlaysSince ?? null,
-    opened: false,
+    opened,
+    clicks,
+    things,
   };
 }
 
@@ -845,4 +897,108 @@ export function usageDayVM(m: InsightsModel, day: string): { learner: InsLearner
     })
     .filter((x) => x.signIns || x.lessonPlays)
     .sort((a, b) => b.signIns - a.signIns || b.lessonPlays - a.lessonPlays || a.learner.name.localeCompare(b.learner.name));
+}
+
+// ================================================================================================
+// Never Clicked (spec § 12.6, D-280)
+// ================================================================================================
+
+/** The registry, expanded for the cohort: only what sits in an open week, or on no week. */
+export function clickThings(db: Db, weeks: readonly InsWeek[], cohortId: string): ClickThing[] {
+  const open = weeks.filter((w) => w.open);
+  const weekOfModule = new Map(open.map((w) => [w.moduleId, w]));
+  const has = (t: InsightTarget, r: InsightsClickRow) => t.events.includes(r.name);
+  const out: ClickThing[] = [];
+  const add = (t: InsightTarget, key: string, w: number | null, title: string, match: (r: InsightsClickRow) => boolean) =>
+    out.push({ id: `${t.id}:${key}`, label: fillTarget(t.label, { n: w, title }), kind: t.kind, where: fillTarget(t.where, { n: w, title }), w, match: (r) => has(t, r) && match(r) });
+  const resources = db.resources.filter((r) => r.status === 'published');
+  const sessions = db.sessions
+    .filter((x) => x.cohortId === cohortId)
+    .map((x) => ({ x, w: weekOfModule.get(moduleForSession(db, x)?.id ?? '') ?? null }))
+    .filter((y): y is { x: (typeof db.sessions)[number]; w: InsWeek } => y.w !== null)
+    .sort((a, b) => a.x.start - b.x.start);
+  for (const t of INSIGHT_TARGETS) {
+    if (t.each === 'once') add(t, 'all', null, '', () => true);
+    else if (t.each === 'transcript') {
+      for (const w of open) {
+        const m = db.modules.find((x) => x.id === w.moduleId);
+        const i = (m?.checklist ?? []).findIndex((st) => (['claude', 'chatgpt'] as const).some((p) => blocksOf(st, p).some((b) => isVideo(b) && !b.tour && !!b.transcript)));
+        if (i >= 0) add(t, w.moduleId, w.n, stepLabel({ w: w.n, s: i + 1 }), (r) => r.moduleId === w.moduleId);
+      }
+    } else if (t.each === 'files') {
+      for (const w of open) if (db.modules.find((x) => x.id === w.moduleId)?.files.length) add(t, w.moduleId, w.n, '', (r) => r.moduleId === w.moduleId);
+    } else if (t.each === 'kit') {
+      for (const w of open)
+        for (const res of resources.filter((r) => r.module === w.moduleId))
+          add(t, res.id, w.n, res.title, (r) => (r.name === 'download_vault' ? r.target === res.id : r.target === res.title && (r.moduleId === null || r.moduleId === w.moduleId)));
+    } else if (t.each === 'vault') {
+      for (const res of resources.filter((r) => !r.module)) add(t, res.id, null, res.title, (r) => r.target === res.id);
+    } else if (t.each === 'session') {
+      for (const { x, w } of sessions) add(t, x.id, w.n, x.title, (r) => r.target === x.id || r.target === null);
+    } else if (t.each === 'replay') {
+      for (const { x, w } of sessions) if (x.replay === 'ready') add(t, x.id, w.n, x.title, (r) => r.target === x.id);
+    }
+  }
+  return out;
+}
+
+export interface ClicksFilters {
+  kind: InsightKind | null;
+  week: number | null;
+}
+export const NO_CLICKS_FILTERS: ClicksFilters = { kind: null, week: null };
+
+export interface ClickRowVM {
+  thing: ClickThing;
+  /** The counted learners who clicked it, and who never did. */
+  clickedBy: InsLearner[];
+  never: InsLearner[];
+  n: number;
+  /** Epoch ms; 0 for never. */
+  first: number;
+  last: number;
+}
+
+export interface ClicksVM {
+  /** Anyone has clicked anything (else the before-tracking empty state). */
+  any: boolean;
+  rows: ClickRowVM[];
+  /** The open weeks, for the Week filter. */
+  weeks: number[];
+}
+
+/** One thing's row: who clicked it, who never did, and when. */
+export function clickRow(m: InsightsModel, thing: ClickThing): ClickRowVM {
+  const hits = m.clicks.filter(thing.match);
+  const who = new Set(hits.map((r) => r.userId));
+  return {
+    thing,
+    clickedBy: m.learners.filter((l) => who.has(l.id)),
+    never: m.learners.filter((l) => !who.has(l.id)),
+    n: m.learners.length,
+    first: hits.length ? Math.min(...hits.map((r) => r.first)) : 0,
+    last: hits.length ? Math.max(...hits.map((r) => r.last)) : 0,
+  };
+}
+
+/** Never Clicked: the registry's rows, least used first (spec § 12.6). */
+export function clicksVM(m: InsightsModel, f: ClicksFilters): ClicksVM {
+  const rows = m.things
+    .filter((t) => (f.kind === null || t.kind === f.kind) && (f.week === null || t.w === f.week))
+    .map((t) => clickRow(m, t))
+    .sort((a, b) => a.clickedBy.length - b.clickedBy.length);
+  return { any: m.clicks.length > 0, rows, weeks: m.weeks.filter((w) => w.open).map((w) => w.n) };
+}
+
+/** A thing's drawer: the counted learners with Clicked or Never, the most recently active first. */
+export function clickDrawer(m: InsightsModel, thingId: string, st: 'All' | 'Clicked' | 'Never'): { thing: ClickThing; rows: { learner: InsLearner; clicked: boolean }[] } | null {
+  const thing = m.things.find((t) => t.id === thingId);
+  if (!thing) return null;
+  const r = clickRow(m, thing);
+  const by = new Set(r.clickedBy.map((l) => l.id));
+  const rows = m.learners
+    .map((learner) => ({ learner, clicked: by.has(learner.id) }))
+    .filter((x) => st === 'All' || (st === 'Clicked') === x.clicked)
+    .sort((a, b) => b.learner.lastActive - a.learner.lastActive);
+  return { thing, rows };
 }

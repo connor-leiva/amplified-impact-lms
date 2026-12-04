@@ -6,8 +6,9 @@
 // date's place (D-278, open question 1).
 
 import { addDays, adminStamp, dayList, programDay, rangeDays } from '@ai/core';
-import type { Db, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
-import { INSIGHTS_RANGES, INSIGHTS_VIEWS, insightsLearners, isInsightsRange, isInsightsView } from '@ai/core';
+import type { Db, InsightsClickRow, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
+import { fixtureOpened } from '../../../../data/fixture-opened';
+import { INSIGHTS_RANGES, INSIGHTS_VIEWS, INSIGHT_TARGETS, insightsLearners, insightsModel, isInsightsRange, isInsightsView } from '@ai/core';
 
 export const INS_COPY = {
   trackingStarted: 'Tracking started:',
@@ -60,6 +61,7 @@ export const INS_COPY = {
     note: 'Quiet: no activity in 7 days. Needs Attention: watched under 25 percent of the open weeks\' videos, on average.',
   },
   clicks: {
+    allKinds: 'All Kinds',
     empty: (when: string) => `Clicks show here once learners use the course after ${when}.`,
     note: (when: string) => `Counts start ${when}. Downloads and join clicks are counted on the server, the rest in the browser. Only things in open weeks are listed.`,
   },
@@ -152,8 +154,25 @@ export function fixtureInsights(db: Db, cohortId: string, now: number): Insights
       rows.push({ userId: u.id, day, signIns: 1 + (h > 0.8 ? 1 : 0), joins: 0, guideOpens: h > 0.5 ? Math.round(h * 3) : 0, lessonPlays: 0 });
     }
   }
+  // D-280: clicks for the fixture, the same every run: each learner who has signed in clicks some of the things worth
+  // clicking, on their last day. Tracking starts a week before now.
+  const started = now - 7 * 86_400_000;
+  const things = insightsModel({ db, cohortId, now, range: 'cohort', showTest: true, data: null }).things;
+  const clicks: InsightsClickRow[] = [];
+  for (const u of insightsLearners(db, cohortId, true)) {
+    if (!u.last || u.last < started) continue;
+    things.forEach((t, j) => {
+      if (hash(u.id, j + 70) > 0.55) return;
+      const [reg, key = ''] = t.id.split(':');
+      const def = INSIGHT_TARGETS.find((x) => x.id === reg)!;
+      const byModule = def.each === 'transcript' || def.each === 'files';
+      const at = Math.max(started, u.last! - Math.round(hash(u.id, j + 90) * 3_600_000));
+      clicks.push({ userId: u.id, name: def.events[def.each === 'kit' ? 1 : 0]!, moduleId: byModule ? key : null, target: byModule || def.each === 'once' ? null : key, first: at, last: at });
+    });
+  }
   return {
-    summary: { cohortId, trackingStartedAt: null, lessonPlaysSince: null },
+    summary: { cohortId, trackingStartedAt: started, lessonPlaysSince: null },
     usage: { cohortId, from, to: span.to, rows },
+    clicks: { cohortId, rows: clicks, opened: [...fixtureOpened()] },
   };
 }

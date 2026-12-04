@@ -96,5 +96,24 @@ test.describe('Cohort › Insights behaves as the spec says (D-278) @console', (
     await expect(main.getByRole('button', { name: 'Quinn Harlow (made up), Week 0, Step 1: Not Started' })).toBeVisible();
     await expect(main.getByRole('button', { name: 'Emery Vance (made up), Week 0, Step 2: Partial' })).toBeVisible();
     await expect(main.getByRole('img', { name: 'Riley Chen (made up), Week 3, Step 1: Locked' })).toBeVisible();
+    // D-280: Opened, once page views are recorded (the mockup's "O" cells).
+    await expect(main.getByRole('button', { name: 'Emery Vance (made up), Week 0, Step 3: Opened' })).toBeVisible();
+  });
+
+  test('Never Clicked lists the registry least used first, and its numbers open who did and who never did (D-280)', async ({ page }) => {
+    await open(page, 'view=clicks');
+    const main = page.locator('main');
+    for (const head of ['Thing', 'Kind', 'Clicked By', 'Never Clicked']) await expect(main.getByRole('columnheader', { name: head })).toBeVisible();
+    await expect(main.getByText('LMS Tour', { exact: true })).toBeVisible();
+    const by = main.locator('[title="Opens who clicked it"]');
+    const counts = (await by.allInnerTexts()).map((t) => Number(t.split(' of ')[0]));
+    expect(counts.length).toBeGreaterThan(0);
+    expect(counts).toEqual([...counts].sort((a, b) => a - b));
+    await main.locator('[title="Opens who never clicked it"]').first().click();
+    const drawer = page.locator('[data-drawer="open"]');
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Never', pressed: true })).toBeVisible();
+    await expectAccessible(page);
+    await expect(main.getByText(/Counts start .* MT \/ .* CT\. Downloads and join clicks are counted on the server, the rest in the browser\./)).toBeVisible();
   });
 });

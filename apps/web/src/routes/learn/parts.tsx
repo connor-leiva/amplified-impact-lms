@@ -17,6 +17,7 @@ import type { JoinVM, KitRowVM, Seg, SessionRowVM, Tone } from './learn.vm';
 import { Marked, RichTextView } from './Glossary';
 import { STEP } from './Step.vm';
 import s from './Learn.module.css';
+import { track } from '../../shell/learner/useLearnerEvents';
 
 // The pieces the learner portal v2's pages share (D-177). Markup only: every string is the caller's
 // view-model's.
@@ -121,10 +122,10 @@ export function CalLinks({ event, className }: { event: IcsEvent | undefined; cl
   });
   return (
     <>
-      <a className={`${s.b} ${s.bq} ${className ?? ''}`} href={links.google} target="_blank" rel="noopener">
+      <a className={`${s.b} ${s.bq} ${className ?? ''}`} href={links.google} target="_blank" rel="noopener" onClick={() => track('calendar_add', { target: event.id, data: { how: 'google' } })}>
         {LABELS.googleCalendar}
       </a>
-      <a className={`${s.b} ${s.bq} ${className ?? ''}`} href={links.outlook} target="_blank" rel="noopener">
+      <a className={`${s.b} ${s.bq} ${className ?? ''}`} href={links.outlook} target="_blank" rel="noopener" onClick={() => track('calendar_add', { target: event.id, data: { how: 'outlook' } })}>
         {LABELS.outlook}
       </a>
     </>

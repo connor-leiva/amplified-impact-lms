@@ -21,6 +21,7 @@ import type { MotionStyle } from '@brand/ai-motion';
 import { Icon } from '../../../components/Icon';
 import { HlsEngine } from '../../../components/replay/HlsEngine';
 import { SPEEDS } from '../../../components/replay/engine';
+import { track } from '../../../shell/learner/useLearnerEvents';
 import type { Speed, VideoEngine } from '../../../components/replay/engine';
 import { SAVE_EVERY, loadPos, savePos } from '../../../components/replay/position';
 import type { CourseSession } from '../../course/Course.vm';
@@ -104,7 +105,13 @@ export function SessionPlayer({ sessionId, title, source, active }: { sessionId:
     });
     const offEnded = e.onEnded(() => setPlaying(false));
     const offDur = e.onDuration((d) => setDur(d));
-    const onPlay = () => setPlaying(true);
+    // D-280: one replay_play each time the drawer opens and the replay starts.
+    let tracked = false;
+    const onPlay = () => {
+      setPlaying(true);
+      if (!tracked) track('replay_play', { target: sessionId });
+      tracked = true;
+    };
     const onPause = () => setPlaying(false);
     media.addEventListener('play', onPlay);
     media.addEventListener('pause', onPause);

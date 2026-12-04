@@ -2,11 +2,13 @@ import type { InsightsModel, PeopleFilter, VideoDrawerFilter } from '@ai/core';
 
 // D-278: what Cohort › Insights hands each of its views.
 
-/** What a drawer shows: a learner (at a step), a video's learners, or a day's sign-ins and lesson plays. */
+/** What a drawer shows: a learner (at a step), a video's learners, a day's sign-ins and lesson plays, or a thing's clicks. */
 export type DrawerItem =
   | { k: 'learner'; id: string; at?: string }
   | { k: 'video'; key: string; st: VideoDrawerFilter }
-  | { k: 'usage'; day: string };
+  | { k: 'usage'; day: string }
+  /** D-280: a thing worth clicking, with who clicked it, who never did, or both. */
+  | { k: 'thing'; id: string; st: 'All' | 'Clicked' | 'Never' };
 
 export interface InsApi {
   m: InsightsModel;

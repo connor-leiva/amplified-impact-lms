@@ -5,10 +5,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedForDatabase } from '@ai/core';
-import type { InsightsSummary, InsightsUsage } from '@ai/core';
+import type { InsightsClicks, InsightsSummary, InsightsUsage } from '@ai/core';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { accounts, auditLog, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
+import { accounts, auditLog, learnerEvents, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
 import { settleObserved } from '../src/lib/observe';
 import { resetInsightsCache } from '../src/console/insights';
 import { resetDatabase, testDatabase } from './helpers';
@@ -129,5 +129,48 @@ describe('Cohort › Insights reads (D-278) @console', () => {
     await get('/api/console/insights/dec26/usage');
     await get('/api/console/insights/dec26/summary');
     expect(await auditCount()).toBe(n);
+  });
+});
+
+describe('Never Clicked’s read (D-280) @console', () => {
+  const pulse = async (as: string, events: object[]) =>
+    app.inject({ method: 'POST', url: '/api/learn/pulse', headers: { cookie: await app.signInAs(as), 'content-type': 'application/json', origin: 'http://localhost' }, payload: { events } });
+
+  it('shows the test learner’s transcript click, and the step they opened, from the learner’s own pulse', async () => {
+    const res = await pulse('u_acctest', [
+      { name: 'page_view', route: '/learn/week/:week/step/:step', m: 'marketing', s: 'm1' },
+      { name: 'transcript_open', route: '/learn/week/:week/step/:step', m: 'marketing', s: 'm1', target: 'intro-video' },
+    ]);
+    expect(res.statusCode).toBe(204);
+    await settleObserved();
+    const body = (await get('/api/console/insights/dec26/clicks')).json() as InsightsClicks;
+    expect(body.cohortId).toBe('dec26');
+    expect(body.rows).toEqual([{ userId: 'u_acctest', name: 'transcript_open', moduleId: 'marketing', target: 'intro-video', first: NOW, last: NOW }]);
+    expect(body.opened).toEqual([{ userId: 'u_acctest', step: 'marketing:m1' }]);
+  });
+
+  it('groups each learner’s clicks by event and target, first and last, and sends nobody outside the cohort', async () => {
+    const d = await db();
+    const row = (userId: string, name: string, target: string | null, at: number) => ({ at, day: '2026-12-07', userId, teamId: null, cohortId: 'dec26', name, moduleId: null, stepId: null, target, route: null, data: null });
+    await d.insert(learnerEvents).values([
+      row('u_priya', 'calendar_add', 's1', NOW - 5000),
+      row('u_priya', 'calendar_add', 's1', NOW - 1000),
+      row('u_priya', 'tour_open', null, NOW - 3000),
+      row('st1', 'tour_open', null, NOW - 3000),
+      row('u_nobody', 'tour_open', null, NOW - 3000),
+    ]);
+    const body = (await get('/api/console/insights/dec26/clicks')).json() as InsightsClicks;
+    expect(body.rows).toEqual([
+      { userId: 'u_priya', name: 'calendar_add', moduleId: null, target: 's1', first: NOW - 5000, last: NOW - 1000 },
+      { userId: 'u_priya', name: 'tour_open', moduleId: null, target: null, first: NOW - 3000, last: NOW - 3000 },
+    ]);
+  });
+
+  it('answers 404 for an unknown cohort, refuses without viewLearners, and writes nothing', async () => {
+    expect((await get('/api/console/insights/nope/clicks')).statusCode).toBe(404);
+    const n = await auditCount();
+    await get('/api/console/insights/dec26/clicks');
+    expect(await auditCount()).toBe(n);
+    expect((await app.inject({ method: 'GET', url: '/api/console/insights/dec26/clicks' })).statusCode).toBe(401);
   });
 });

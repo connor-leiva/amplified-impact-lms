@@ -4,13 +4,14 @@
 //
 // Every learner is made up and marked "(made up)", as the mockup marks them; their teams are the mockup's two sample
 // teams. The one test learner is Accelerator Test. What each did is the mockup's: each open week's steps (D done, P
-// partial, O opened, - nothing) and the watched percent of the videos on their path. Opened reads as nothing until page
-// views are recorded (PR 3), and the mockup's made-up time and clicks wait for PR 5 and PR 6.
+// partial, O opened, - nothing) and the watched percent of the videos on their path. Opened is the page views the click
+// log would hold (D-280, `fixture-opened.ts`); the mockup's made-up time and clicks wait for PR 5 and PR 6.
 
 import type { AIEmployee, ChecklistMark, Db, Learner, LearnerRole, Step, VideoProgress } from '@ai/core';
 
 type PathBlock = NonNullable<NonNullable<Step['paths']>['claude']>['blocks'][number];
 import { P6_W0_STEPS, P6_WK_STEPS } from './parity-r2';
+import { setFixtureOpened } from './fixture-opened';
 
 const COHORT = 'dec26';
 /** Mon, Nov 23, 2026, 12:00 AM MT: the mockup's day 0. */
@@ -104,6 +105,10 @@ export function insightsDb(db: Db, courseWeeks: readonly AIEmployee[]): void {
     { id: 'ins_northline', name: 'Northline Realty', ownerId: 'u_2001', seats: 7 },
     { id: 'ins_sample', name: 'Sample Team', ownerId: 'u_2002', seats: 7 },
   ];
+  // D-280: each "O" cell is a step the learner opened and did nothing else on.
+  setFixtureOpened(
+    PEOPLE.flatMap((p) => WEEKS.slice(0, 3).flatMap(([moduleId, n, , count]) => Array.from({ length: count }, (_, s) => s + 1).filter((s) => p.st[n]?.[s - 1] === 'O').map((s) => ({ userId: p.id, step: `${moduleId}:c${s}` })))),
+  );
   const users = PEOPLE.map((p, i): Learner => {
     const last = p.days.length ? at(p.days[p.days.length - 1]!, startOf(p, i, p.days[p.days.length - 1]!)) : null;
     const progress: Learner['progress'] = {};

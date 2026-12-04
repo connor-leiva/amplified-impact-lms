@@ -2,11 +2,14 @@
 // (Week 0 open, Week 1 locked), three learners, a test learner, and the usage rows the API would hand in.
 import { describe, expect, it } from 'vitest';
 import {
+  NO_CLICKS_FILTERS,
   NO_PEOPLE_FILTERS,
   NO_STEPS_FILTERS,
   NO_USAGE_FILTERS,
   NO_VIDEO_FILTERS,
   blankModule,
+  clickDrawer,
+  clicksVM,
   clockOf,
   dayLong,
   dayShort,
@@ -26,7 +29,7 @@ import {
   videoWhere,
   videosVM,
 } from '../src';
-import type { AIEmployee, Db, InsightsData, Learner, Step } from '../src';
+import type { AIEmployee, Db, InsightsClickRow, InsightsData, Learner, Step } from '../src';
 import { acceleratorModuleId } from '../src/accelerator';
 
 const T = (s: string): number => Date.parse(`${s}-07:00`);
@@ -302,5 +305,94 @@ describe('the words', () => {
     expect(clockOf(605)).toBe('10:05');
     expect(dayShort('2026-12-08')).toBe('Tue, Dec 8');
     expect(dayLong('2026-12-08')).toBe('Tuesday, December 8');
+  });
+});
+
+describe('Never Clicked and Opened (D-280, spec §§ 12.3, 12.6)', () => {
+  const W0 = acceleratorModuleId(0);
+  const W1 = acceleratorModuleId(1);
+  const clicksDb = (): Db => {
+    const db = cohort();
+    // A transcript on Week 0, Step 2; one on locked Week 1 is never listed.
+    const t = { upload: 'u/t.vtt' };
+    db.modules[0]!.checklist[1] = step('s2', 'Get Your AI Ready', [{ ...video('v2c', 'Get Your AI Ready'), transcript: t }]);
+    db.modules[1]!.checklist[0] = step('s1', 'Map Your Spend', [{ ...video('v3', 'Walkthrough'), transcript: t }]);
+    db.modules[0]!.files = [{ name: 'brain.json', type: 'JSON', size: '1 KB', desc: '', steps: [] }];
+    const res = (id: string, title: string, module?: string) => ({ id, title, desc: '', cat: '', type: 'PDF', tier: 'agent' as const, size: '', dl: 0, updated: 0, exec: false, status: 'published' as const, ...(module ? { module } : {}) });
+    db.resources = [res('r_kit', 'Ready Check', W0), res('r_late', 'Rubric', W1), res('r_vault', 'Prompt Library'), { ...res('r_hidden', 'Hidden'), status: 'hidden' }];
+    db.sessions = [
+      { id: 's_w0', cohortId: 'dec26', n: 1, title: 'Foundations Live Build', start: NOW - DAY, mins: 60, zoom: '', live: false, attended: null, replay: 'ready', views: 0, moduleId: W0 },
+      { id: 's_w1', cohortId: 'dec26', n: 2, title: 'Money Live Build', start: NOW + 3 * DAY, mins: 60, zoom: '', live: false, attended: null, replay: null, views: 0, moduleId: W1 },
+    ] as Db['sessions'];
+    return db;
+  };
+  const click = (userId: string, name: string, o: { moduleId?: string; target?: string; at?: number } = {}) => ({ userId, name, moduleId: o.moduleId ?? null, target: o.target ?? null, first: o.at ?? NOW - DAY, last: o.at ?? NOW - DAY }) as InsightsClickRow;
+  const withClicks = (rows: ReturnType<typeof click>[], opened: { userId: string; step: string }[] = []): InsightsData => ({ ...data(), clicks: { cohortId: 'dec26', rows, opened } });
+  const m = (d: InsightsData | null = withClicks([]), showTest = false) => insightsModel({ db: clicksDb(), cohortId: 'dec26', now: NOW, range: '7d', showTest, data: d });
+
+  it('lists the registry for the open weeks and things on no week, nothing from a locked week or a hidden resource', () => {
+    expect(m().things.map((t) => [t.id, t.label, t.kind, t.where])).toEqual([
+      [`transcript:${W0}`, 'Transcript', 'Transcript', 'Week 0, Step 2'],
+      ['path:all', 'Path Toggle', 'Path Toggle', 'Every Step Page'],
+      ['kit:r_kit', 'Ready Check', 'Kit', 'Week 0, Kit'],
+      [`files:${W0}`, 'Week 0 Files', 'Download', 'Week 0, Week Page'],
+      ['vault:r_vault', 'Prompt Library', 'Download', 'Resource Vault'],
+      ['calendar:s_w0', 'Foundations Live Build', 'Calendar', 'Week 0, Schedule'],
+      ['replay:s_w0', 'Foundations Live Build', 'Replay', 'Week 0, Schedule'],
+      ['skills:all', 'Skill Guides', 'Skill Guide', 'Skills Page'],
+      ['tour:all', 'LMS Tour', 'Tour', 'First Sign-In'],
+    ]);
+  });
+
+  it('counts who clicked each thing, least used first, with the first and last click', () => {
+    const vm = clicksVM(
+      m(withClicks([
+        click('u_alex', 'transcript_open', { moduleId: W0, target: 'v2c', at: NOW - 2 * DAY }),
+        click('u_casey', 'transcript_copy', { moduleId: W0, target: 'v2c', at: NOW - DAY }),
+        click('u_alex', 'transcript_open', { moduleId: W1, target: 'v3' }),
+        click('u_alex', 'tour_open'),
+        click('u_alex', 'calendar_add', { target: 's_w0' }),
+        click('u_casey', 'calendar_add'),
+        click('u_jordan', 'kit_action', { moduleId: W0, target: 'Ready Check' }),
+        click('u_alex', 'download_vault', { target: 'r_kit' }),
+        click('u_test', 'download_vault', { target: 'r_vault' }),
+      ])),
+      NO_CLICKS_FILTERS,
+    );
+    const row = (id: string) => vm.rows.find((r) => r.thing.id === id)!;
+    expect(vm.any).toBe(true);
+    expect(row(`transcript:${W0}`)).toMatchObject({ n: 3, first: NOW - 2 * DAY, last: NOW - DAY });
+    expect(row(`transcript:${W0}`).clickedBy.map((l) => l.id)).toEqual(['u_alex', 'u_casey']);
+    expect(row(`transcript:${W0}`).never.map((l) => l.id)).toEqual(['u_jordan']);
+    // An Add All (no session) counts for every session.
+    expect(row('calendar:s_w0').clickedBy.map((l) => l.id)).toEqual(['u_alex', 'u_casey']);
+    // A Kit item: its click in the browser by title, or its download on the server by id.
+    expect(row('kit:r_kit').clickedBy.map((l) => l.id)).toEqual(['u_alex', 'u_jordan']);
+    // The test learner is not counted unless the switch is on.
+    expect(row('vault:r_vault').clickedBy).toEqual([]);
+    expect(vm.rows.map((r) => r.clickedBy.length)).toEqual([...vm.rows.map((r) => r.clickedBy.length)].sort((a, b) => a - b));
+    expect(vm.weeks).toEqual([0]);
+  });
+
+  it('filters by Kind and Week, and opens a thing’s drawer with Clicked and Never', () => {
+    const mm = m(withClicks([click('u_alex', 'tour_open')]));
+    expect(clicksVM(mm, { kind: 'Tour', week: null }).rows.map((r) => r.thing.id)).toEqual(['tour:all']);
+    expect(clicksVM(mm, { kind: null, week: 0 }).rows.every((r) => r.thing.w === 0)).toBe(true);
+    expect(clickDrawer(mm, 'tour:all', 'Clicked')!.rows.map((x) => x.learner.id)).toEqual(['u_alex']);
+    expect(clickDrawer(mm, 'tour:all', 'Never')!.rows.map((x) => [x.learner.id, x.clicked])).toEqual([['u_casey', false], ['u_jordan', false]]);
+    expect(clickDrawer(mm, 'nope', 'All')).toBeNull();
+  });
+
+  it('has nothing to show before the click log, and shows Opened only once it is read', () => {
+    expect(clicksVM(m(withClicks([])), NO_CLICKS_FILTERS).any).toBe(false);
+    const before = m(data());
+    expect(before.opened).toBe(false);
+    expect(before.state('u_jordan', `${W0}:s1`)).toBe('none');
+    const after = m(withClicks([], [{ userId: 'u_jordan', step: `${W0}:s1` }]));
+    expect(after.opened).toBe(true);
+    expect(after.state('u_jordan', `${W0}:s1`)).toBe('opened');
+    // Done and Partial still win over Opened.
+    const both = m(withClicks([], [{ userId: 'u_alex', step: `${W0}:s1` }]));
+    expect(both.state('u_alex', `${W0}:s1`)).toBe('done');
   });
 });

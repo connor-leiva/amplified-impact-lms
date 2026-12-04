@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUCKET_MS, CLIENT_EVENT_NAMES, LEARNER_EVENT_NAMES, PULSE_LIMITS, timeBucketOf, isRouteTemplate, minuteAllowance, validateEvent, validatePulse } from '../src/learner-events';
+import { BUCKET_MS, CLIENT_EVENT_NAMES, LEARNER_EVENT_NAMES, PULSE_LIMITS, timeBucketOf, isRouteTemplate, minuteAllowance, pageViewOf, validateEvent, validatePulse } from '../src/learner-events';
 
 // D-279 (Learner Insights, spec §§ 6, 7, 9.1): what the server keeps of a browser's pulse.
 
@@ -89,5 +89,19 @@ describe('minuteAllowance', () => {
     expect(minuteAllowance([], now)).toBe(150);
     expect(minuteAllowance([[now - 30_000, 120]], now)).toBe(30);
     expect(minuteAllowance([[now - 61_000, 120], [now - 1_000, 100]], now)).toBe(50);
+  });
+});
+
+describe('pageViewOf (D-280)', () => {
+  it('names each learner page by its route template, never the raw path', () => {
+    expect(pageViewOf('/learn')).toEqual({ route: '/learn', surface: 'home', week: null, step: null });
+    expect(pageViewOf('/learn/week/2/step/3')).toEqual({ route: '/learn/week/:week/step/:step', surface: 'step', week: 2, step: 3 });
+    expect(pageViewOf('/learn/week/0')).toMatchObject({ route: '/learn/week/:week', surface: 'week', week: 0 });
+    expect(pageViewOf('/learn/week/0/intake')).toMatchObject({ surface: 'intake', week: 0 });
+    expect(pageViewOf('/learn/skills/listing-launch')).toMatchObject({ route: '/learn/skills/:slug', surface: 'skill' });
+    expect(pageViewOf('/learn/employees/marketing')).toMatchObject({ route: '/learn/employees/:id', surface: 'hire' });
+    expect(pageViewOf('/learn/somewhere/else')).toMatchObject({ route: '/learn/*', surface: 'other' });
+    expect(pageViewOf('/admin')).toBeNull();
+    for (const p of ['/learn', '/learn/week/1/step/2', '/learn/community/abc']) expect(isRouteTemplate(pageViewOf(p)!.route)).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { STEP_STATE_LABEL, clockOf, dayShort, learnerFacts, learnerVideos, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
+import { STEP_STATE_LABEL, clickDrawer, clockOf, dayShort, learnerFacts, learnerVideos, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
 import type { InsLearner, InsVideo, InsVideoRec, InsightsModel, VideoDrawerFilter, VideoDrawerRowVM } from '@ai/core';
 import { Button, ButtonLink } from '../../../../components/r2/Button';
 import { Drawer } from '../../../../components/r2/Drawer';
@@ -33,7 +33,8 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
   const prev = stack.length > 1 ? stack[stack.length - 2]! : null;
   const who = (id: string) => m.learners.find((l) => l.id === id) ?? null;
   const video = (key: string) => m.videos.find((v) => v.key === key) ?? null;
-  const titleOf = (d: DrawerItem): string => (d.k === 'learner' ? (who(d.id)?.name ?? '') : d.k === 'video' ? (video(d.key)?.title ?? '') : dayShort(d.day));
+  const titleOf = (d: DrawerItem): string =>
+    d.k === 'learner' ? (who(d.id)?.name ?? '') : d.k === 'video' ? (video(d.key)?.title ?? '') : d.k === 'thing' ? (m.things.find((t) => t.id === d.id)?.label ?? '') : dayShort(d.day);
   const backBtn = prev ? (
     <Button kind="quiet" icon="r2Back" className={k.back} onClick={back}>
       {titleOf(prev)}
@@ -77,6 +78,8 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
       </Drawer>
     );
   }
+
+  if (top.k === 'thing') return <ThingDrawer key={top.id} m={m} id={top.id} st0={top.st} backBtn={backBtn} push={push} close={close} />;
 
   const v = video(top.key);
   if (!v) return null;
@@ -122,6 +125,42 @@ function VideoDrawer({ m, v, st0, backBtn, push, close }: { m: InsightsModel; v:
       />
       {rows.length ? (
         <Table label={v.title} cols={cols} rows={rows} rowKey={(x) => x.learner.id} onRow={(x) => toL(x)()} empty={{ icon: 'r2Search', title: C.drawer.noOne }} />
+      ) : (
+        <InsEmpty icon="r2Search" title={st !== 'All' ? C.noMatch : C.drawer.noOne} clear={st !== 'All' ? () => setSt('All') : undefined} />
+      )}
+    </Drawer>
+  );
+}
+
+type ThingFilter = 'All' | 'Clicked' | 'Never';
+
+/** D-280, spec § 12.6: a thing's learners, with Clicked or Never, the most recently active first. */
+function ThingDrawer({ m, id, st0, backBtn, push, close }: { m: InsightsModel; id: string; st0: ThingFilter; backBtn: ReactNode; push: (d: DrawerItem) => void; close: () => void }) {
+  const [st, setSt] = useState<ThingFilter>(st0);
+  const vm = clickDrawer(m, id, st);
+  if (!vm) return null;
+  type Row = (typeof vm.rows)[number];
+  const toL = (x: Row) => () => push({ k: 'learner', id: x.learner.id });
+  const cols: Column<Row>[] = [
+    { key: 'n', label: 'Learner', width: 'minmax(170px,1.6fr)', value: (x) => x.learner.name, cell: (x) => <LearnerTwo l={x.learner} /> },
+    { key: 'last', label: 'Last Active', width: '150px', value: (x) => x.learner.lastActive, cell: (x) => <LastStamp v={stampOr(x.learner.lastActive)} /> },
+    { key: 'st', label: 'Status', width: '96px', value: (x) => (x.clicked ? 1 : 0), cell: (x) => (x.clicked ? <Pill tone="ok">Clicked</Pill> : <Pill tone="neutral">Never</Pill>) },
+  ];
+  return (
+    <Drawer title={vm.thing.label} description={`${vm.thing.where} · ${vm.thing.kind}`} width={720} onClose={close}>
+      {backBtn}
+      <Seg
+        label="Status"
+        value={st}
+        onChange={setSt}
+        options={[
+          ['All', 'All'],
+          ['Clicked', 'Clicked'],
+          ['Never', 'Never'],
+        ]}
+      />
+      {vm.rows.length ? (
+        <Table label={vm.thing.label} cols={cols} rows={vm.rows} rowKey={(x) => x.learner.id} onRow={(x) => toL(x)()} empty={{ icon: 'r2Search', title: C.drawer.noOne }} />
       ) : (
         <InsEmpty icon="r2Search" title={st !== 'All' ? C.noMatch : C.drawer.noOne} clear={st !== 'All' ? () => setSt('All') : undefined} />
       )}

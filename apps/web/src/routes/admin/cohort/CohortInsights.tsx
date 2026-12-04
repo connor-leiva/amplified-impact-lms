@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { NO_PEOPLE_FILTERS, adminStamp, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core';
-import type { InsightsData, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
+import type { InsightsClicks, InsightsData, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
 import { Page } from '../../../components/r2/Page';
 import { PageHead, Sel, Stamp, Stat, Tabs, k } from '../../../components/r2/kit';
 import { useDb, useNow } from '../../../data/hooks';
@@ -13,7 +13,8 @@ import { INS_COPY as C, RANGE_OPTS, VIEW_TABS, fixtureInsights, readAddress, wri
 import type { InsightsAddress } from './insights/insights.vm';
 import { PeopleView } from './insights/PeopleView';
 import { StepsView } from './insights/StepsView';
-import { ClicksView, TimeView } from './insights/StubViews';
+import { ClicksView } from './insights/ClicksView';
+import { TimeView } from './insights/StubViews';
 import { UsageView } from './insights/UsageView';
 import { VideosView } from './insights/VideosView';
 import s from './insights/Insights.module.css';
@@ -23,8 +24,9 @@ import s from './insights/Insights.module.css';
 // (`?view=`), a Range (`?range=`) and a Show Test Accounts switch, and a drawer from any learner row or number.
 //
 // Videos, Steps and People read staff's snapshot (progress, checks, video progress); Usage reads
-// `GET /api/console/insights/:cohortId/usage` once for the whole cohort, and the Range narrows it here. Time and Never
-// Clicked draw their before-tracking states until PR 5 and PR 3 bring their data. Nothing here writes.
+// `GET /api/console/insights/:cohortId/usage` once for the whole cohort, and the Range narrows it here. Never Clicked and
+// Steps' Opened read `.../clicks` (D-280). Time draws its before-tracking state until PR 5 brings its data. Nothing here
+// writes.
 
 const FIXTURE = import.meta.env.VITE_DATA_SOURCE === 'fixture';
 
@@ -36,8 +38,8 @@ async function readInsights(cohortId: string): Promise<InsightsData> {
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as T;
   };
-  const [summary, usage] = await Promise.all([get<InsightsData['summary']>('summary'), get<InsightsData['usage']>('usage?range=cohort')]);
-  return { summary, usage };
+  const [summary, usage, clicks] = await Promise.all([get<InsightsData['summary']>('summary'), get<InsightsData['usage']>('usage?range=cohort'), get<InsightsClicks>('clicks')]);
+  return { summary, usage, clicks };
 }
 
 export function Component() {
@@ -120,7 +122,7 @@ export function Component() {
         {addr.view === 'steps' ? <StepsView api={api} rows={addr.rows} setRows={(rows) => go({ rows })} /> : null}
         {addr.view === 'time' ? <TimeView api={api} /> : null}
         {addr.view === 'people' ? <PeopleView api={api} f={people} setF={setPeople} /> : null}
-        {addr.view === 'clicks' ? <ClicksView api={api} /> : null}
+        {addr.view === 'clicks' ? <ClicksView api={usageApi} /> : null}
         {addr.view === 'usage' ? <UsageView api={usageApi} /> : null}
       </div>
       {stack.length ? (
