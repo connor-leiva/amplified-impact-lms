@@ -1,0 +1,82 @@
+--- a/handoff/admin-mockup/build_admin.py
++++ b/handoff/admin-mockup/build_admin.py
+@@ -10,7 +10,7 @@
+ form=json.load(open('/home/claude/wk/pkg/src/forms/week-0-intake.json',encoding='utf-8'))['intake']
+ sections=[{'title':x['title'],'questions':[{k:q[k] for k in ('id','label','kind','required','options') if k in q} for q in x['questions']]} for x in form['sections']]
+ north=json.load(open('/home/claude/wk/pkg/src/forms/week-0-intake.samples.json',encoding='utf-8'))['submitted']['answers']
+-new=open('new-screens.jsx',encoding='utf-8').read()+open('community-screens.jsx',encoding='utf-8').read()+open('ia-screens.jsx',encoding='utf-8').read()+open('p3-model.jsx',encoding='utf-8').read()+open('p3-cohort.jsx',encoding='utf-8').read()+open('p3-areas.jsx',encoding='utf-8').read()
++new=open('new-screens.jsx',encoding='utf-8').read()+open('community-screens.jsx',encoding='utf-8').read()+open('ia-screens.jsx',encoding='utf-8').read()+open('p3-model.jsx',encoding='utf-8').read()+open('p3-cohort.jsx',encoding='utf-8').read()+open('p3-areas.jsx',encoding='utf-8').read()+open('insights-screens.jsx',encoding='utf-8').read()
+ cm=json.load(open('/home/claude/wk/pkg/src/data/community.samples.json',encoding='utf-8'))
+ data="const INTAKE_FORM = "+json.dumps({'sections':sections},ensure_ascii=False)+";\nconst NORTHLINE = "+json.dumps(north,ensure_ascii=False)+";\nconst CM_DATA = "+json.dumps({k:cm[k] for k in ("people","spaces","threads")},ensure_ascii=False)+";\n"
+ # logos as imports esbuild inlines: the academy app lockup (the rail shows the same file through a 26px window, its
+@@ -358,6 +358,70 @@
+ .ngl{padding:8px 20px;font-size:var(--m);line-height:var(--ml);font-weight:500;color:var(--f3);background:var(--hov)}.ph .ngl{padding:8px 16px}
+ .lk.uin{font-weight:400;color:var(--f2)}.uir{margin:0;width:100%;border:1px solid var(--line);padding:8px 12px}
+ """
++# ---- Dec 3 (Phase 10): Cohort › Insights, a tab between Submissions and Community (SPEC-learner-insights.md § 12).
++# Its screens are insights-screens.jsx; the Screen list jumps to each view; "State: no results" shows a filter that matches nothing ----
++rep("['submissions', 'Submissions'], ['community', 'Community'],", "['submissions', 'Submissions'], ['insights', 'Insights'], ['community', 'Community'],")
++rep("forms: ['cohort', 'submissions'], community:", "forms: ['cohort', 'submissions'], insights: ['cohort', 'insights'], community:")
++rep("tab === 'submissions' ? <CohortSubs /> :", "tab === 'submissions' ? <CohortSubs /> : tab === 'insights' ? <CohortInsights /> :")
++rep('<option value="forms">Cohort › Submissions</option>', '<option value="forms">Cohort › Submissions</option><option value="insights">Cohort › Insights</option>')
++rep('<optgroup label="NEW: the four pages">', '<optgroup label="NEW: Cohort, Insights"><option value="n:ins-videos">Videos</option><option value="n:ins-videos-learner">Videos, By Learner</option><option value="n:ins-steps">Steps</option><option value="n:ins-steps-teams">Steps, Teams</option><option value="n:ins-time">Time</option><option value="n:ins-people">People</option><option value="n:ins-clicks">Never Clicked</option><option value="n:ins-usage">Usage</option><option value="n:ins-timeline">Learner Timeline</option></optgroup><optgroup label="NEW: the four pages">')
++rep("const NEW = { 'n:week': ['week', '1'],", "const NEW = { ...Object.fromEntries(['videos', 'videos-learner', 'steps', 'steps-teams', 'time', 'people', 'clicks', 'usage', 'timeline'].map(v => ['n:ins-' + v, ['insights', null, v]])), 'n:week': ['week', '1'],")
++rep('<option value="error">State: error</option></select>', '<option value="error">State: error</option><option value="nomatch">State: no results</option></select>')
++css_add += r"""/* ---- Phase 10 (Dec 3, 2026): Cohort › Insights. Every colour is one of this mockup's tokens ---- */
++/* a number that opens its list: the kit's link, with a quiet underline so it reads as one */
++.nl{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;font-weight:500;color:var(--ink)}
++.ins4 .stat .fig{font-size:22px;line-height:30px}
++.tsw{align-items:center;white-space:nowrap}.tsw input{margin:0}
++/* the R2 Stamp: in a narrow column the MT moment over its zones */
++.tz2{display:block}.tz2>span{display:block;overflow:hidden;text-overflow:ellipsis}
++/* the step heatmap: learners (or teams) down, steps across under their week. The first column and the head stay put */
++.hmw{overflow:auto;max-height:560px;scrollbar-width:thin;border-radius:12px 12px 0 0}
++.hm{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--m);line-height:var(--ml)}
++.hm col.c0{width:224px}.hm col.cs{width:30px}.ph .hm col.c0{width:150px}.ph .hm col.cs{width:42px}
++.hm th,.hm td{padding:0;background:var(--sf);font-weight:400}
++.hm thead th{position:sticky;z-index:2;color:var(--f3)}
++.hm .hr1 th{top:0;height:36px;border-bottom:1px solid var(--line)}.hm .hr2 th{top:36px;height:24px}.hm .hr3 th{top:60px;height:28px;border-bottom:1px solid var(--line)}
++.ph .hm .hr2 th{top:36px;height:30px}.ph .hm .hr3 th{top:66px;height:36px}
++.hm .hn{position:sticky;left:0;z-index:1;text-align:left;padding:6px 14px 6px 20px;border-right:1px solid var(--line);overflow:hidden}
++.ph .hm .hn{padding:6px 10px 6px 16px}
++.hm thead .hn{z-index:3}
++.hm .hw{text-align:left;padding:0 8px;font-weight:500;color:var(--f2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.hm .hs,.hm .hp{text-align:center}.hm .hp .nl{font-weight:400}
++.hm .wb{border-left:1px solid var(--line)}
++.hm td{text-align:center;vertical-align:middle;height:40px;border-top:1px solid var(--line)}.hm tbody th{border-top:1px solid var(--line)}
++.ph .hm td{height:52px}
++.hm tbody tr:hover th,.hm tbody tr:hover td{background:var(--hov)}
++.hc{width:22px;height:22px;margin:0 auto;border-radius:6px;border:1px solid transparent;display:flex;align-items:center;justify-content:center;padding:0;flex:none;color:var(--f3);background:var(--sf)}
++.ph .hm .hc{width:32px;height:32px}
++button.hc{cursor:pointer}button.hc:hover{box-shadow:0 0 0 2px var(--line2)}
++.hc.done{background:var(--okb);color:var(--ok)}.hc.part{background:var(--infob);color:var(--info)}.hc.open{background:var(--sub);color:var(--f2)}
++.hc.none{border-color:var(--line2)}.hc.lock{background:var(--hov);border-color:var(--line2);border-style:dashed}.hc.dim{opacity:.2}
++.hg{display:block;flex:none}.hg.part{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
++.hg.open{width:6px;height:6px;border-radius:50%;background:currentColor}.hg.none{width:8px;height:2px;border-radius:1px;background:currentColor}
++.hlg{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);font-size:var(--m);line-height:var(--ml);color:var(--f2)}.ph .hlg{padding:12px 16px}
++.hlg .hc{margin:0;width:18px;height:18px}
++.note .hc{margin:0}
++/* bars by program day: thin, rounded at the data end, a button per day */
++.cbs{display:flex;align-items:flex-end;gap:8px;height:176px;padding-top:24px;border-bottom:1px solid var(--line)}.ph .cbs{gap:4px;height:150px}
++.cbg{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 2px;border:0;background:none;border-radius:6px 6px 0 0;cursor:pointer;color:inherit}
++.cbg:hover{background:var(--hov)}
++.cbc{flex:1 1 0;max-width:40px;height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
++.cbr{display:block;border-radius:4px 4px 0 0;min-height:2px}
++.cbv{font-size:var(--m);line-height:var(--ml);color:var(--f2);text-align:center;white-space:nowrap;margin-bottom:4px}
++.cbt{display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;line-height:16px;padding:6px 8px;border-radius:6px;white-space:nowrap;z-index:5;pointer-events:none}
++.cbg:hover .cbt,.cbg:focus-visible .cbt{display:block}
++.cbx{display:flex;gap:8px;padding-top:6px}.ph .cbx{gap:4px}
++.cbx>span{flex:1 1 0;min-width:0;text-align:center;font-size:var(--m);line-height:var(--ml);color:var(--f3);white-space:nowrap}
++/* the R2 drawer, from the mockup's modal parts: a panel from the right, its body scrolls */
++.scrim.dws{justify-content:flex-end;align-items:stretch;padding:0}
++.dwp{display:flex;flex-direction:column;max-width:100%;height:100%;max-height:100%;border-radius:0;border-width:0 0 0 1px;overflow:hidden}
++.dwp>.mh{padding:16px 20px 14px;border-bottom:1px solid var(--line);align-items:center;gap:10px}
++.dwb{flex:1;min-height:0;overflow:auto;padding:16px 20px 28px;gap:14px}.dwb>*{flex-shrink:0}
++.ph .dwp{width:100%!important}.ph .dwp>.mh,.ph .dwb{padding-left:16px;padding-right:16px}
++/* a learner's timeline, by program day */
++.tld{display:flex;flex-direction:column;gap:10px}.tlh{font-size:calc(var(--t) - 1px);font-weight:600}
++.tl.hit{background:var(--tint);border-radius:0 8px 8px 0;padding-top:4px;padding-right:8px}.tl.hit:before{background:var(--for);border-color:var(--for)}
++"""
+ i=s.index('const CSS'); j=s.index('`',i); k=s.index('`;',j+1)
+ s=s[:k]+css_add+s[k:]
+ open('AdminMock.jsx','w',encoding='utf-8').write(s)

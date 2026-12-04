@@ -186,6 +186,12 @@ export function mergeSpans(spans: readonly WatchedSpan[], next: WatchedSpan): Wa
   return out;
 }
 
+/**
+ * D-278: a video is Finished at 90 percent watched. The same threshold the checklist's video auto-check is written with
+ * (`auto.at` 0.9, `watchThreshold`), and the LMS tour's (`LMS_TOUR_WATCHED`). Insights reads it from here, never a second 0.9.
+ */
+export const VIDEO_FINISHED = 0.9;
+
 export const spanSeconds = (spans: readonly WatchedSpan[]): number => spans.reduce((n, s) => n + Math.max(0, s.end - s.start), 0);
 
 /** The share of `duration` the spans cover, from 0 to 1. A seek that was not played adds nothing. */

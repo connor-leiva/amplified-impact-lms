@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { insightsModel, insightsTiles, stepsVM, videosVM, NO_STEPS_FILTERS, NO_VIDEO_FILTERS } from '@ai/core';
+import { parityDb } from '../../../../data/parity-r2-db';
+import { BEFORE_TRACKING, INS_COPY, fixtureInsights, readAddress, whenOr, writeAddress } from './insights.vm';
+
+// D-278: Cohort › Insights' address, words and fixture, and the mockup's figures on the mockup's own made-up roster.
+
+const NOW = Date.parse('2026-12-10T16:30:00Z');
+
+describe('Cohort › Insights view model (D-278)', () => {
+  it('reads and writes its address, defaults left out', () => {
+    expect(readAddress(new URLSearchParams(''))).toEqual({ view: 'videos', range: '7d', by: 'video', rows: 'learners' });
+    expect(readAddress(new URLSearchParams('view=nope&range=year'))).toMatchObject({ view: 'videos', range: '7d' });
+    const a = readAddress(new URLSearchParams('view=steps&rows=teams&range=cohort'));
+    expect(a).toEqual({ view: 'steps', range: 'cohort', by: 'video', rows: 'teams' });
+    expect(writeAddress(a)).toEqual({ view: 'steps', range: 'cohort', rows: 'teams' });
+    expect(writeAddress({ ...a, view: 'videos', by: 'learner', range: '7d' })).toEqual({ by: 'learner' });
+  });
+
+  it('says "tracking starts" where no date exists yet, and the MT / CT stamp once one does', () => {
+    expect(whenOr(null)).toBe(BEFORE_TRACKING);
+    expect(INS_COPY.time.empty(whenOr(null))).toBe('Time starts showing once learners use the LMS after tracking starts.');
+    expect(whenOr(Date.parse('2026-12-01T16:00:00Z'))).toBe('Dec 1, 9:00 AM MT / 10:00 AM CT');
+  });
+
+  it('draws the mockup’s figures on its made-up roster (the parity fixture)', () => {
+    const db = parityDb('/admin/cohort/dec26/insights');
+    const data = fixtureInsights(db, 'dec26', NOW);
+    const m = insightsModel({ db, cohortId: 'dec26', now: NOW, range: '7d', showTest: false, data });
+    expect(m.learners).toHaveLength(9);
+    expect(m.learners.every((l) => l.name.endsWith('(made up)'))).toBe(true);
+    const t = insightsTiles(m);
+    expect([t.active, t.n, t.videoAvg, t.quiet]).toEqual([6, 9, 42, 3]);
+    expect(stepsVM(m, { ...NO_STEPS_FILTERS, mode: 'learners' }).columns.slice(0, 8).map((c) => c.pctDone)).toEqual([89, 78, 67, 67, 67, 56, 44, 33]);
+    expect(videosVM(m, NO_VIDEO_FILTERS).byVideo[0]).toMatchObject({ video: { title: 'Reading the Rubric' }, started: 4, finished: 2, n: 9, notStarted: 5 });
+    // The test learner is left out unless the switch is on.
+    const withTest = insightsModel({ db, cohortId: 'dec26', now: NOW, range: '7d', showTest: true, data });
+    expect(withTest.learners.map((l) => l.name)).toContain('Accelerator Test');
+  });
+
+  it('makes up fixture usage with no lesson plays, as usage_daily holds none before PR 2', () => {
+    const db = parityDb('/admin/cohort/dec26/insights');
+    const d = fixtureInsights(db, 'dec26', NOW);
+    expect(d.summary).toEqual({ cohortId: 'dec26', trackingStartedAt: null, lessonPlaysSince: null });
+    expect(d.usage.rows.length).toBeGreaterThan(0);
+    expect(d.usage.rows.every((r) => r.lessonPlays === 0)).toBe(true);
+  });
+});

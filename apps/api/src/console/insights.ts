@@ -1,0 +1,175 @@
+// Learner Insights (D-278, SPEC-learner-insights.md § 9.3): Cohort › Insights' reads. Registered by
+// `registerConsoleRoutes` inside its scope, so its `private, no-store` hook covers every answer here.
+//
+//   GET /api/console/insights/:cohortId/summary   the tiles' dates: when tracking started, when lesson plays are counted from
+//   GET /api/console/insights/:cohortId/usage     `?range=7d|30d|cohort` (default: cohort) → each learner's usage by day
+//
+// WHO MAY READ. The pair `GET /api/console/users` reads (`users.read`), and the staff permission `viewLearners`, so the
+// people who see Learners see Insights. No new Console capability and no new role. A staff member without `viewLearners`
+// is refused as any Console refusal is (403 `console_forbidden`, one audit row).
+//
+// WHOSE ROWS. The cohort's learners by the one rule (`cohortRoster`, D-267) and the cohort's test learners (`users.is_test`),
+// whom the screen leaves out unless Show Test Accounts is on. Nobody else's row leaves the server.
+//
+// READ-ONLY. Nothing here writes, `audit_log` included (a refusal's row is the guard's, as on every Console route). The
+// answers are cached for 30 seconds per cohort and view (spec § 9.3).
+
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { and, eq, sql } from 'drizzle-orm';
+import { addDays, isInsightsRange, programDay, programDayStart, rangeDays } from '@ai/core';
+import type { InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow } from '@ai/core';
+import { requireSession, viewerOrThrow } from '../auth';
+import { getDb } from '../db/client';
+import type { Database } from '../db/client';
+import { cohorts, permissions, users } from '../db/schema';
+import { clock } from '../lib/clock';
+import { cohortRoster } from '../lib/cohort-roster';
+import { audit } from './audit';
+import { consoleError, requireConsole, staffActor } from './guard';
+import { CONSOLE_RATE, limit } from './routes';
+
+export const INSIGHTS_PATHS = {
+  insightsSummary: '/api/console/insights/:cohortId/summary',
+  insightsUsage: '/api/console/insights/:cohortId/usage',
+} as const;
+
+const COHORT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const CACHE_MS = 30_000;
+/** Whole Cohort reads at most this many days, as the Usage screen does (`USAGE_MAX_DAYS`). */
+const MAX_DAYS = 400;
+
+const cache = new Map<string, { at: number; value: unknown }>();
+/** Tests start from nothing. */
+export const resetInsightsCache = (): void => cache.clear();
+
+async function cached<T>(key: string, now: number, read: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && now - hit.at < CACHE_MS && now >= hit.at) return hit.value as T;
+  const value = await read();
+  cache.set(key, { at: now, value });
+  if (cache.size > 200) cache.delete(cache.keys().next().value as string);
+  return value;
+}
+
+/** `viewLearners`, the staff permission Learners reads. The Owner always holds it (`can`). */
+async function viewsLearners(db: Database, role: string | null): Promise<boolean> {
+  if (role === 'Owner') return true;
+  if (!role) return false;
+  const [row] = await db
+    .select({ allowed: permissions.allowed })
+    .from(permissions)
+    .where(and(eq(permissions.role, role), eq(permissions.perm, 'viewLearners')))
+    .limit(1);
+  return row?.allowed === true;
+}
+
+/** The rest of the guard: `viewLearners`, refused and audited as `requireConsole` refuses. */
+async function requireViewLearners(req: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+  const viewer = viewerOrThrow(req);
+  const staff = staffActor(viewer);
+  if (staff && (await viewsLearners(getDb(), staff.role))) return true;
+  if (staff)
+    await audit(req, {
+      action: 'console.access_denied',
+      outcome: 'denied',
+      actor: staff,
+      target: { type: 'route', id: `${req.method} ${req.routeOptions.url ?? req.url.split('?')[0]}` },
+      after: { capability: 'viewLearners' },
+    });
+  consoleError(reply, 'console_forbidden');
+  return false;
+}
+
+/** The cohort, or null for an id that names none. */
+async function cohortOf(db: Database, cohortId: string): Promise<{ id: string; start: number } | null> {
+  if (!COHORT_ID.test(cohortId)) return null;
+  const [row] = await db.select({ id: cohorts.id, start: cohorts.start }).from(cohorts).where(eq(cohorts.id, cohortId)).limit(1);
+  return row ? { id: row.id, start: Number(row.start) } : null;
+}
+
+/** The cohort's learners by the one rule, and its test learners. */
+export async function insightsUserIds(db: Database, cohortId: string): Promise<string[]> {
+  const roster = await cohortRoster(db);
+  const tests = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.kind, 'learner'), eq(users.isTest, true), eq(users.cohortId, cohortId)));
+  return [...new Set([...(roster[cohortId]?.learners ?? []), ...tests.map((u) => u.id)])].sort();
+}
+
+const idList = (ids: readonly string[]) => sql`(${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`;
+const num = (v: unknown): number => Number(v ?? 0);
+
+/** The first day `usage_daily` holds a lesson play, as an instant (its program day's start); null before any. */
+async function lessonPlaysSince(db: Database): Promise<number | null> {
+  const [row] = (await db.execute(sql`select min(day) as day from usage_daily where kind = 'lesson_play'`)) as unknown as { day: string | null }[];
+  return row?.day ? programDayStart(row.day) : null;
+}
+
+/** When tracking started: the first learner event or active-time row. None of either before the event log ships. */
+export async function trackingStartedAt(_db: Database): Promise<number | null> {
+  return null;
+}
+
+export async function insightsSummary(db: Database, cohortId: string): Promise<InsightsSummary> {
+  return { cohortId, trackingStartedAt: await trackingStartedAt(db), lessonPlaysSince: await lessonPlaysSince(db) };
+}
+
+/** Each of the cohort's learners' usage by program day, over the range. */
+export async function insightsUsage(db: Database, cohort: { id: string; start: number }, range: InsightsRange, now: number): Promise<InsightsUsage> {
+  const span = rangeDays(range, now, cohort.start);
+  const from = span.from < addDays(span.to, -(MAX_DAYS - 1)) ? addDays(span.to, -(MAX_DAYS - 1)) : span.from;
+  const to = span.to;
+  const ids = await insightsUserIds(db, cohort.id);
+  if (!ids.length) return { cohortId: cohort.id, from, to, rows: [] };
+  const [use, opens] = await Promise.all([
+    db.execute(sql`select user_id, day, kind, sum(count)::int as n from usage_daily where day between ${from} and ${to} and user_id in ${idList(ids)} group by user_id, day, kind`) as unknown as Promise<{ user_id: string; day: string; kind: string; n: number }[]>,
+    db.execute(sql`select user_id, day, sum(count)::int as n from skill_opens_daily where day between ${from} and ${to} and user_id in ${idList(ids)} group by user_id, day`) as unknown as Promise<{ user_id: string; day: string; n: number }[]>,
+  ]);
+  const rows = new Map<string, InsightsUsageRow>();
+  const row = (userId: string, day: string): InsightsUsageRow => {
+    const k = `${userId}\n${day}`;
+    let r = rows.get(k);
+    if (!r) rows.set(k, (r = { userId, day, signIns: 0, joins: 0, guideOpens: 0, lessonPlays: 0 }));
+    return r;
+  };
+  for (const u of use) {
+    const r = row(u.user_id, u.day);
+    if (u.kind === 'sign_in') r.signIns += num(u.n);
+    else if (u.kind === 'session_join') r.joins += num(u.n);
+    else if (u.kind === 'lesson_play') r.lessonPlays += num(u.n);
+  }
+  for (const o of opens) row(o.user_id, o.day).guideOpens += num(o.n);
+  return {
+    cohortId: cohort.id,
+    from,
+    to,
+    rows: [...rows.values()].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0)),
+  };
+}
+
+export function registerInsightsRoutes(scope: FastifyInstance): void {
+  const read = { config: limit(CONSOLE_RATE.read), preHandler: [requireSession, requireConsole('users.read')] };
+  const cohortParam = (req: FastifyRequest): string => String((req.params as Record<string, unknown>).cohortId ?? '');
+
+  scope.get(INSIGHTS_PATHS.insightsSummary, read, async (req, reply): Promise<FastifyReply> => {
+    if (!(await requireViewLearners(req, reply))) return reply;
+    const db = getDb();
+    const co = await cohortOf(db, cohortParam(req));
+    if (!co) return consoleError(reply, 'not_found');
+    const now = clock.now();
+    return reply.send(await cached(`summary:${co.id}`, now, () => insightsSummary(db, co.id)));
+  });
+
+  scope.get(INSIGHTS_PATHS.insightsUsage, read, async (req, reply): Promise<FastifyReply> => {
+    if (!(await requireViewLearners(req, reply))) return reply;
+    const raw = (req.query as Record<string, unknown> | undefined)?.range;
+    if (raw !== undefined && !isInsightsRange(raw)) return consoleError(reply, 'invalid_query', 'That range isn’t valid.');
+    const range: InsightsRange = raw ?? 'cohort';
+    const db = getDb();
+    const co = await cohortOf(db, cohortParam(req));
+    if (!co) return consoleError(reply, 'not_found');
+    const now = clock.now();
+    return reply.send(await cached(`usage:${co.id}:${range}:${programDay(now)}`, now, () => insightsUsage(db, co, range, now)));
+  });
+}

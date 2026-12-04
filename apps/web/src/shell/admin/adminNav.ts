@@ -134,6 +134,9 @@ export const AREAS: Readonly<Record<AreaId, AreaDef>> = {
       { id: 'schedule', label: 'Schedule', was: 'cohorts' },
       { id: 'people', label: 'People', was: 'learners' },
       { id: 'submissions', label: 'Submissions', was: 'curriculum' },
+      // D-278 (Learner Insights): between Submissions and Community. Who sees Learners' people (`users.read`, People ›
+      // Everyone's row) sees it; the server also asks `viewLearners`.
+      { id: 'insights', label: 'Insights', was: 'users', cap: 'users.read' },
       { id: 'community', label: 'Community', was: 'community', cap: 'console.view' },
       { id: 'announcements', label: 'Announcements', was: 'announce' },
       { id: 'settings', label: 'Settings', was: 'cohorts' },

@@ -1,0 +1,442 @@
+/* D-278 (Learner Insights): Cohort › Insights, as the mockup draws it (handoff/admin-mockup/build_admin.py, Phase 10:
+   `.nl`, `.ins4`, `.tsw`, `.hmw`, `.hm`, `.hc`, `.hg`, `.hlg`, `.cbs`, `.cbg`, `.cbc`, `.cbr`, `.cbv`, `.cbt`, `.cbx`, `.lg`).
+   Every colour is a token; spacing and radii are the mockup's px. */
+
+/* the head: the tracking note at the left, Range and Show Test Accounts at the right */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* a number that opens its list: the kit's link, with a quiet underline so it reads as one */
+.nl {
+  text-decoration: underline;
+  text-decoration-color: var(--r2-line2);
+  text-underline-offset: 3px;
+  font-weight: 500;
+  color: var(--r2-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the four tiles: four across, two on a laptop, one on a phone; the figure is the mockup's 22px */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 1199px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .tiles {
+    gap: 12px;
+  }
+}
+.tiles [data-number] {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+/* Show Test Accounts: a switch, its words beside it */
+.tsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: calc(var(--r2-t) - 1px);
+}
+.tsw input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--r2-for);
+}
+.tsw input:focus-visible {
+  outline: 2px solid var(--r2-for);
+  outline-offset: 2px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filters > :last-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  white-space: nowrap;
+}
+.pbar > span:first-child {
+  flex: 1;
+}
+
+/* the step heatmap: learners (or teams) down, steps across under their week. The first column and the head stay put */
+.hmw {
+  overflow: auto;
+  max-height: 560px;
+  scrollbar-width: thin;
+  border-radius: 12px 12px 0 0;
+}
+.hm {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+}
+.c0 {
+  width: 224px;
+}
+.cs {
+  width: 30px;
+}
+.ph .c0 {
+  width: 150px;
+}
+.ph .cs {
+  width: 42px;
+}
+.hm th,
+.hm td {
+  padding: 0;
+  background: var(--r2-sf);
+  font-weight: 400;
+}
+.hm thead th {
+  position: sticky;
+  z-index: 2;
+  color: var(--r2-f3);
+}
+.hr1 th {
+  top: 0;
+  height: 36px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.hr2 th {
+  top: 36px;
+  height: 24px;
+}
+.hr3 th {
+  top: 60px;
+  height: 28px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.ph .hr2 th {
+  top: 36px;
+  height: 30px;
+}
+.ph .hr3 th {
+  top: 66px;
+  height: 36px;
+}
+.hm .hn {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  padding: 6px 14px 6px 20px;
+  border-right: 1px solid var(--r2-line);
+  overflow: hidden;
+}
+.ph .hm .hn {
+  padding: 6px 10px 6px 16px;
+}
+.hm thead .hn {
+  z-index: 3;
+}
+.hw {
+  text-align: left;
+  padding: 0 8px !important;
+  font-weight: 500 !important;
+  color: var(--r2-f2) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hs,
+.hp {
+  text-align: center;
+}
+.hp .nl {
+  font-weight: 400;
+}
+.wb {
+  border-left: 1px solid var(--r2-line);
+}
+.hm td {
+  text-align: center;
+  vertical-align: middle;
+  height: 40px;
+  border-top: 1px solid var(--r2-line);
+}
+.hm tbody th {
+  border-top: 1px solid var(--r2-line);
+}
+.ph .hm td {
+  height: 52px;
+}
+.hm tbody tr:hover th,
+.hm tbody tr:hover td {
+  background: var(--r2-hov);
+}
+.blk {
+  display: block;
+}
+
+/* a heatmap cell: a glyph and a word in its name, never colour alone */
+.hc {
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex: none;
+  color: var(--r2-f3);
+  background: var(--r2-sf);
+}
+.ph .hm .hc {
+  width: 32px;
+  height: 32px;
+}
+button.hc {
+  cursor: pointer;
+}
+button.hc:hover {
+  box-shadow: 0 0 0 2px var(--r2-line2);
+}
+button.hc:focus-visible {
+  outline: 2px solid var(--r2-for);
+  outline-offset: 2px;
+}
+.hc.done {
+  background: var(--r2-okb);
+  color: var(--r2-ok);
+}
+.hc.part {
+  background: var(--r2-infob);
+  color: var(--r2-info);
+}
+.hc.open {
+  background: var(--r2-sub);
+  color: var(--r2-f2);
+}
+.hc.none {
+  border-color: var(--r2-line2);
+}
+.hc.lock {
+  background: var(--r2-hov);
+  border-color: var(--r2-line2);
+  border-style: dashed;
+}
+.hc.dim {
+  opacity: 0.2;
+}
+.hg {
+  display: block;
+  flex: none;
+}
+.hg.part {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.hg.open {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.hg.none {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.hlg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  padding: 12px 20px;
+  border-top: 1px solid var(--r2-line);
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f2);
+}
+.ph .hlg {
+  padding: 12px 16px;
+}
+.hlg .hc {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+}
+.lgi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.note .hc {
+  margin: 0;
+}
+
+/* bars by program day: thin, rounded at the data end, a button per day */
+.cbs {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 176px;
+  padding-top: 24px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.ph .cbs {
+  gap: 4px;
+  height: 150px;
+}
+.cbg {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.cbg:hover {
+  background: var(--r2-hov);
+}
+.cbg:focus-visible {
+  outline: 2px solid var(--r2-for);
+  outline-offset: 2px;
+}
+.cbc {
+  flex: 1 1 0;
+  max-width: 40px;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.cbr {
+  display: block;
+  border-radius: 4px 4px 0 0;
+  min-height: 2px;
+}
+.cbv {
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f2);
+  text-align: center;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+.cbt {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--r2-ink);
+  color: var(--r2-bg);
+  font-size: var(--r2-fs-12);
+  line-height: var(--r2-lh-16);
+  padding: 6px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 5;
+  pointer-events: none;
+}
+.cbg:hover .cbt,
+.cbg:focus-visible .cbt {
+  display: block;
+}
+.cbx {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+}
+.ph .cbx {
+  gap: 4px;
+}
+.cbx > span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f3);
+  white-space: nowrap;
+}
+.for {
+  background: var(--r2-for);
+}
+.info {
+  background: var(--r2-info);
+}
+.lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f2);
+}
+.lg i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: block;
+}
+.legend {
+  display: flex;
+  gap: 14px;
+}
+.cardBody {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ph .cardBody {
+  padding: 14px 16px;
+}
