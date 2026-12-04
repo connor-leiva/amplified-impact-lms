@@ -66,6 +66,10 @@ nothing, `audit_log` included (a refusal's row is the guard's).
 `learner_events` by day, `learner_time` by bucket and `video_watch` by last watched. A person's rows have no separate
 delete; they age out with retention.
 
+The first `learner_events` row and the first `learner_time` bucket are never pruned. "Tracking started" is the earliest of
+the two: the actual go-live, the day tracking first recorded data in production, never a fixed date (Connor, D-279), and
+keeping those rows means it never moves forward with retention.
+
 ## How To Add An Event
 
 1. Add the name to `LEARNER_EVENT_NAMES`, and to `CLIENT_EVENT_NAMES` if the browser sends it. The database checks only
