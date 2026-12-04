@@ -61,6 +61,8 @@ export * from './uploads';
 export * from './video';
 // D-278: Learner Insights, Cohort › Insights.
 export * from './cohort-insights';
+export * from './learner-events';
+export * from './module-access';
 export * from './lms-tour';
 export * from './module-version';
 export * from './learner-email';

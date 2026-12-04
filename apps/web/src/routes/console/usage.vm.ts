@@ -7,7 +7,7 @@
 // under it. Before anything has been counted at all, the tiles and chart give way to "Usage starts
 // counting on {date}". Production shows real numbers only; the mockup's figures are the fixture's.
 
-import { USAGE_RANGES, dayLabel, dayLabelLong, isPlanKind, lastDays, niceCeiling, planLine, seatUtilization, storageCapLabel, storageLabel } from '@ai/core';
+import { USAGE_RANGES, adminStamp, dayLabel, dayLabelLong, isPlanKind, lastDays, niceCeiling, planLine, seatUtilization, storageCapLabel, storageLabel } from '@ai/core';
 import type { UsageQuery, UsageReport } from '@ai/core';
 import { PLAN_OPTIONS, NONE, seatsOf } from './workspaces.vm';
 import type { Option, Seats } from './workspaces.vm';
@@ -33,6 +33,8 @@ export const USAGE_COPY = {
   empty: 'No usage in this range',
   unavailable: 'Unavailable',
   startsOn: (day: string) => `Usage starts counting on ${dayLabelLong(day)}`,
+  /** D-279 (Learner Insights, spec § 5.3): the line under the tiles once a lesson play has been counted. */
+  lessonPlaysFrom: (when: string) => `Lesson plays are counted from ${when}.`,
   bucket: (bytes: number) => `of ${storageCapLabel(bytes)} bucket`,
   /** A workspace's Usage tab: the last 7 days. */
   tab: { signIns: 'Sign-ins, 7d', lessonPlays: 'Lesson plays, 7d', guideViews: 'Guide views, 7d', storage: 'Storage' },
@@ -104,6 +106,8 @@ export interface UsageVM {
   chartLabel: string;
   rows: UsageRowVM[];
   workspaces: Option[];
+  /** D-279: "Lesson plays are counted from {MT / CT}.", or null before the first is counted. */
+  lessonNote: string | null;
 }
 
 function stateOf(r: UsageReport): UsageState {
@@ -156,6 +160,7 @@ export function usageVM(r: UsageReport): UsageVM {
       };
     }),
     workspaces: [{ value: '', label: USAGE_COPY.allWorkspaces }, ...r.options.map((o) => ({ value: o.teamId, label: o.name }))],
+    lessonNote: r.lessonPlaysSince ? USAGE_COPY.lessonPlaysFrom(adminStamp(r.lessonPlaysSince)) : null,
   };
 }
 

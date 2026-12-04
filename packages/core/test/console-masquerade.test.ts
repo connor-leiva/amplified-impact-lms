@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONSOLE_ERRORS,
   MASQUERADE_ALLOWLIST,
+  MASQUERADE_QUIET_WRITES,
   MASQUERADE_DURATION_MS,
   MASQUERADE_ENABLED_DEFAULT,
   MASQUERADE_END_REASONS,
@@ -109,6 +110,16 @@ describe('what a masquerading request may do (D1, D2) @console', () => {
     ]);
     for (const a of MASQUERADE_ALLOWLIST) expect(masqueradeVerdict(a.method, a.path), a.path).toBe('allow');
     expect(masqueradeVerdict('post', '/api/auth/sign-out')).toBe('allow');
+  });
+
+  it('lets the two Learner Insights writes through, quietly, and nothing else (D-279)', () => {
+    expect(MASQUERADE_QUIET_WRITES).toEqual([
+      { method: 'POST', path: '/api/learn/pulse' },
+      { method: 'POST', path: '/api/learn/watch' },
+    ]);
+    for (const a of MASQUERADE_QUIET_WRITES) expect(masqueradeVerdict(a.method, a.path), a.path).toBe('allow');
+    expect(masqueradeVerdict('PATCH', '/api/learn/pulse')).toBe('block');
+    expect(masqueradeVerdict('POST', '/api/learn/other')).toBe('block');
   });
 
   it('refuses every other write, wherever it goes', () => {

@@ -253,3 +253,57 @@ export function autoTargets(steps: readonly Step[], videoId: string): AutoTarget
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------------------------
+// D-279 (Learner Insights, spec § 5.4): watched spans kept across visits. A visit's spans are posted as whole-second
+// pairs `[startS, endS]`; the server unions them with what it holds, so watching half today and half tomorrow adds up.
+// ------------------------------------------------------------------------------------------------
+
+/** A watched span as stored in `video_watch.spans`: whole seconds, start before end. */
+export type SpanPair = readonly [number, number];
+
+/** The most intervals one learner's record of one video keeps (`capSpans`). */
+export const MAX_SPANS = 120;
+
+/** Spans closer than this many seconds are one span when two visits are unioned. */
+export const UNION_GAP_S = 1;
+
+/**
+ * The union of two span lists: sorted, merged where they overlap or sit within `gapS` of each other. Pairs that are not
+ * finite, or not start before end, are dropped. Idempotent: `unionSpans(x, x)` is `unionSpans(x, [])`.
+ */
+export function unionSpans(a: readonly SpanPair[], b: readonly SpanPair[], gapS = UNION_GAP_S): [number, number][] {
+  const ok = [...a, ...b].filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[1] > p[0] && p[0] >= 0);
+  const spans: WatchedSpan[] = ok.map(([start, end]) => ({ start, end })).sort((x, y) => x.start - y.start || x.end - y.end);
+  const out: WatchedSpan[] = [];
+  for (const s of spans) {
+    const last = out[out.length - 1];
+    if (last && s.start <= last.end + gapS) last.end = Math.max(last.end, s.end);
+    else out.push({ ...s });
+  }
+  // `mergeSpans`' rule (sort, then join what touches), with the join widened by `gapS` across visits.
+  return out.map((s) => [s.start, s.end]);
+}
+
+/** The seconds a span list covers. */
+export const spansSeconds = (spans: readonly SpanPair[]): number => spans.reduce((n, [s, e]) => n + Math.max(0, e - s), 0);
+
+/**
+ * At most `max` intervals. When over, the two neighbours with the smallest gap between them are joined first, so no
+ * watched second is ever lost (a joined gap counts as watched, the smallest error the cap can make).
+ */
+export function capSpans(spans: readonly SpanPair[], max = MAX_SPANS): [number, number][] {
+  const out = spans.map(([s, e]) => [s, e] as [number, number]);
+  while (out.length > Math.max(1, max)) {
+    let at = 0;
+    for (let i = 1; i < out.length - 1; i++) if (out[i + 1]![0] - out[i]![1] < out[at + 1]![0] - out[at]![1]) at = i;
+    out.splice(at, 2, [out[at]![0], Math.max(out[at]![1], out[at + 1]![1])]);
+  }
+  return out;
+}
+
+/** Whole percent of `durationS` the spans cover, 0 to 100. A video with no duration reads 0. */
+export function watchedPct(spans: readonly SpanPair[], durationS: number): number {
+  if (!(durationS > 0)) return 0;
+  return Math.min(100, Math.round((spansSeconds(spans) / durationS) * 100));
+}

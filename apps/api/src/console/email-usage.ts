@@ -283,11 +283,14 @@ export async function usageReport(db: Database, q: UsageQuery, now: number, read
   const end = programDayStart(addDays(q.to, 1));
   const userScope: SQL | null = q.teamId !== undefined ? sql`user_id in (select id from users where team_id = ${q.teamId})` : q.planKind !== undefined ? sql`user_id in (select id from users where team_id in ${idList(scoped.map((t) => t.id))})` : null;
 
-  const [byKind, active, perDay, byTeam, first, sent, storage] = await Promise.all([
+  const [byKind, active, perDay, byTeam, byTeamPlays, firstPlay, first, sent, storage] = await Promise.all([
     db.execute(sql`select kind, sum(count)::int as n from usage_daily where ${where} group by kind`) as unknown as Promise<{ kind: string; n: number }[]>,
     db.execute(sql`select count(distinct user_id)::int as n from usage_daily where ${where}`) as unknown as Promise<{ n: number }[]>,
     db.execute(sql`select day, sum(count)::int as n from usage_daily where ${where} and kind = 'sign_in' group by day`) as unknown as Promise<{ day: string; n: number }[]>,
     db.execute(sql`select team_id, sum(count)::int as n from usage_daily where ${inRange} and kind = 'sign_in' and team_id is not null group by team_id`) as unknown as Promise<{ team_id: string; n: number }[]>,
+    // D-279: lesson plays by workspace, and when the first was counted (`learner_events`' first `video_play`).
+    db.execute(sql`select team_id, sum(count)::int as n from usage_daily where ${inRange} and kind = 'lesson_play' and team_id is not null group by team_id`) as unknown as Promise<{ team_id: string; n: number }[]>,
+    db.execute(sql`select min(at) as at from learner_events where name = 'video_play'`) as unknown as Promise<{ at: string | number | null }[]>,
     db.execute(sql`select min(day) as day from usage_daily`) as unknown as Promise<{ day: string | null }[]>,
     // D-271: a cohort observer's copy is not a learner's email, so it is never counted here.
     db.execute(sql`select count(*)::int as n from email_log where status = 'sent' and observer_copy = false and at >= ${start} and at < ${end}${userScope ? sql` and ${userScope}` : sql``}`) as unknown as Promise<{ n: number }[]>,
@@ -297,6 +300,8 @@ export async function usageReport(db: Database, q: UsageQuery, now: number, read
   const kindTotal = (k: string) => num(byKind.find((r) => r.kind === k)?.n);
   const daily = new Map(perDay.map((r) => [r.day, num(r.n)]));
   const teamSignIns = new Map(byTeam.map((r) => [r.team_id, num(r.n)]));
+  const teamPlays = new Map(byTeamPlays.map((r) => [r.team_id, num(r.n)]));
+  const playsSince = firstPlay[0]?.at == null ? null : Number(firstPlay[0].at);
   const firstDay = first[0]?.day ?? null;
   const workspaces: UsageWorkspaceRow[] = scoped.map((t) => ({
     teamId: t.id,
@@ -305,7 +310,8 @@ export async function usageReport(db: Database, q: UsageQuery, now: number, read
     seatCap: num(t.seats),
     seatsUsed: num(t.used),
     signIns: teamSignIns.get(t.id) ?? 0,
-    lessonPlays: null,
+    // D-279: counted once per video visit by `POST /api/learn/watch` (spec § 5.3); the days before it honestly read 0.
+    lessonPlays: teamPlays.get(t.id) ?? 0,
   }));
 
   return {
@@ -313,10 +319,11 @@ export async function usageReport(db: Database, q: UsageQuery, now: number, read
     to: q.to,
     countingSince: firstDay ?? programDay(now),
     hasData: firstDay !== null,
+    lessonPlaysSince: playsSince,
     totals: {
       signIns: kindTotal('sign_in'),
-      // No request counts a lesson play yet (D-166): unavailable, never estimated.
-      lessonPlays: null,
+      // D-279: counted once per video visit since Learner Insights (spec § 5.3). Before that nothing counted one.
+      lessonPlays: kindTotal('lesson_play'),
       guideViews: kindTotal('guide_view'),
       sessionJoins: kindTotal('session_join'),
       activeUsers: num(active[0]?.n),

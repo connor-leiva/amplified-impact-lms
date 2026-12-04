@@ -635,7 +635,8 @@ export function startScheduler(options: StartOptions = {}): Scheduler {
     // D-166: the email log's 180 days and usage's 400 (D6), the same way: its own try/catch, outside the lock.
     try {
       const pruned = await pruneEmailAndUsage(runOptions.db ?? getDb(), clock.now());
-      if (pruned.emails + pruned.usage + pruned.events > 0) log.info(pruned, 'email log, Resend events and usage pruned');
+      const insights = pruned.insights.events + pruned.insights.time + pruned.insights.watch; // D-279
+      if (pruned.emails + pruned.usage + pruned.events + insights > 0) log.info(pruned, 'email log, Resend events, usage and Learner Insights pruned');
     } catch (err) {
       log.error({ err }, 'email log and usage prune failed; the next tick retries');
     }
