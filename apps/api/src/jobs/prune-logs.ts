@@ -7,8 +7,10 @@
 // D-279 (Learner Insights, spec § 10): `learner_events` by day, `learner_time` by bucket and `video_watch` by its last
 // watch, all after the same 400 days as usage. Each delete is bounded by an index (`learner_events_day`, the time
 // table's cohort-bucket index scan, and the watch table's scan of its own small rows). `audit_log` is never touched.
+// The go-live is kept: the first learner event and the first active-time bucket are never pruned, so "Tracking started"
+// stays the day tracking first recorded data in production and never moves forward with retention (D-279).
 
-import { lt } from 'drizzle-orm';
+import { and, lt, sql } from 'drizzle-orm';
 import { DAY_MS, EMAIL_LOG_RETENTION_DAYS, USAGE_RETENTION_DAYS, addDays, programDay } from '@ai/core';
 import type { Database } from '../db/client';
 import { emailLog, learnerEvents, learnerTime, resendEvents, usageDaily, videoWatch } from '../db/schema';
@@ -25,8 +27,8 @@ export async function pruneEmailAndUsage(
     const firstKept = addDays(programDay(now), -USAGE_RETENTION_DAYS);
     const usage = await tx.delete(usageDaily).where(lt(usageDaily.day, firstKept)).returning({ day: usageDaily.day });
     const insightCutoff = now - USAGE_RETENTION_DAYS * DAY_MS;
-    const le = await tx.delete(learnerEvents).where(lt(learnerEvents.day, firstKept)).returning({ id: learnerEvents.id });
-    const lt_ = await tx.delete(learnerTime).where(lt(learnerTime.bucket, insightCutoff)).returning({ b: learnerTime.bucket });
+    const le = await tx.delete(learnerEvents).where(and(lt(learnerEvents.day, firstKept), sql`${learnerEvents.id} <> (select id from learner_events order by at, id limit 1)`)).returning({ id: learnerEvents.id });
+    const lt_ = await tx.delete(learnerTime).where(and(lt(learnerTime.bucket, insightCutoff), sql`${learnerTime.bucket} > (select min(bucket) from learner_time)`)).returning({ b: learnerTime.bucket });
     const vw = await tx.delete(videoWatch).where(lt(videoWatch.lastAt, insightCutoff)).returning({ u: videoWatch.userId });
     return { emails: emails.length, usage: usage.length, events: events.length, insights: { events: le.length, time: lt_.length, watch: vw.length } };
   });

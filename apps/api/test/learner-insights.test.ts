@@ -8,6 +8,7 @@ import { MASQUERADE_PATHS, seedForDatabase } from '@ai/core';
 import { build } from '../src/app';
 import type { App } from '../src/app';
 import { accounts, learnerEvents, learnerTime, orders, plans, usageDaily, users, videoWatch } from '../src/db/schema';
+import { trackingStartedAt } from '../src/console/insights';
 import { pruneEmailAndUsage } from '../src/jobs/prune-logs';
 import { resetLearnerEventCaches } from '../src/lib/learner-events';
 import { settleObserved } from '../src/lib/observe';
@@ -244,7 +245,25 @@ describe('Retention (D-279, spec § 10) @g9', () => {
     await watch([[0, 10]]);
     const d = await db();
     expect((await pruneEmailAndUsage(d, NOW + 399 * 86_400_000)).insights).toEqual({ events: 0, time: 0, watch: 0 });
-    expect((await pruneEmailAndUsage(d, NOW + 401 * 86_400_000)).insights).toEqual({ events: 2, time: 1, watch: 1 });
+    expect((await pruneEmailAndUsage(d, NOW + 401 * 86_400_000)).insights).toEqual({ events: 1, time: 0, watch: 1 });
     expect(await count('audit_log')).toBeGreaterThanOrEqual(0);
+  });
+
+  it('keeps the go-live: the first event and the first time bucket outlive retention, so Tracking Started never moves', async () => {
+    const first = NOW;
+    await post(LEARN_PULSE_PATH, { time: [{ surface: 'home', sec: 10, w: 0 }], events: [{ name: 'tour_open' }] });
+    at(NOW + 86_400_000);
+    await post(LEARN_PULSE_PATH, { time: [{ surface: 'home', sec: 20, w: 0 }], events: [{ name: 'tour_open' }] });
+    const d = await db();
+    const started = await trackingStartedAt(d);
+    expect(started).toBe(BUCKET);
+    expect(started).toBeLessThanOrEqual(first);
+    expect((await pruneEmailAndUsage(d, NOW + 500 * 86_400_000)).insights).toEqual({ events: 1, time: 1, watch: 0 });
+    expect(await count('learner_events')).toBe(1);
+    expect(await count('learner_time')).toBe(1);
+    expect(await trackingStartedAt(d)).toBe(started);
+    // Run again: the kept rows stay kept.
+    expect((await pruneEmailAndUsage(d, NOW + 900 * 86_400_000)).insights).toEqual({ events: 0, time: 0, watch: 0 });
+    expect(await trackingStartedAt(d)).toBe(started);
   });
 });
