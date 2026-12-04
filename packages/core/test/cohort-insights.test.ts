@@ -331,6 +331,16 @@ describe('Never Clicked and Opened (D-280, spec §§ 12.3, 12.6)', () => {
   const withClicks = (rows: ReturnType<typeof click>[], opened: { userId: string; step: string }[] = []): InsightsData => ({ ...data(), clicks: { cohortId: 'dec26', rows, opened } });
   const m = (d: InsightsData | null = withClicks([]), showTest = false) => insightsModel({ db: clicksDb(), cohortId: 'dec26', now: NOW, range: '7d', showTest, data: d });
 
+  it('counts, in People’s Clicked, how many of the things each learner clicked, of how many (D-283)', () => {
+    const mm = m(withClicks([click('u_alex', 'tour_open'), click('u_alex', 'tour_open', { at: NOW - 2 * DAY }), click('u_alex', 'path_switch'), click('u_casey', 'skill_open', { target: 'k' })]));
+    const rows = peopleVM(mm, NO_PEOPLE_FILTERS).rows;
+    expect(rows.map((r) => [r.learner.id, r.clicked, r.things])).toEqual([
+      ['u_jordan', 0, 9],
+      ['u_casey', 1, 9],
+      ['u_alex', 2, 9],
+    ]);
+  });
+
   it('lists the registry for the open weeks and things on no week, nothing from a locked week or a hidden resource', () => {
     expect(m().things.map((t) => [t.id, t.label, t.kind, t.where])).toEqual([
       [`transcript:${W0}`, 'Transcript', 'Transcript', 'Week 0, Step 2'],

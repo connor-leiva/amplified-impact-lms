@@ -719,6 +719,7 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/insights/:cohortId/clicks', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/insights/:cohortId/videos', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/insights/:cohortId/time', methods: 'GET, HEAD', guard: 'session' },
+  { path: '/api/console/insights/user/:userId/timeline', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/notes', methods: 'GET, HEAD, POST', guard: 'session' },
   { path: '/api/console/notes/:id/delete', methods: 'POST', guard: 'session' },
   { path: '/api/console/search', methods: 'GET, HEAD', guard: 'session' },
@@ -1303,6 +1304,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/console/insights/:cohortId/clicks': () => app.inject({ method: 'GET', url: '/api/console/insights/dec26/clicks' }),
           '/api/console/insights/:cohortId/videos': () => app.inject({ method: 'GET', url: '/api/console/insights/dec26/videos' }),
           '/api/console/insights/:cohortId/time': () => app.inject({ method: 'GET', url: '/api/console/insights/dec26/time' }),
+          '/api/console/insights/user/:userId/timeline': () => app.inject({ method: 'GET', url: '/api/console/insights/user/u_priya/timeline' }),
           '/api/console/users/audiences': () => app.inject({ method: 'GET', url: '/api/console/users/audiences' }),
           '/api/console/groups/:groupId': () => app.inject({ method: 'GET', url: '/api/console/groups/utah-life' }),
           '/api/console/groups/:groupId/addresses': () =>
@@ -1676,7 +1678,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // 120 with a learner's team role, changed by staff from the person page.
     // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
     // watch writes (D-279).
-    expect(EXECUTED.unauthenticated).toBe(128);
+    expect(EXECUTED.unauthenticated).toBe(129);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1714,6 +1716,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // calendar's Zoom URLs, probed unauthenticated. And + 2 for Cohort › Insights' two reads (D-278), probed unauthenticated. And + 2 for the pulse and watch
     // writes (D-279), probed unauthenticated. And + 1 for Never Clicked's read (D-280), probed unauthenticated. And + 1 for
     // the merged watch rows' read (D-281), probed unauthenticated. And + 1 for Time's read (D-282), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1);
+    // And + 1 for the learner timeline's read (D-283), probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1);
   });
 });

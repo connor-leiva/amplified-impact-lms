@@ -24,7 +24,8 @@ import { useConsoleGate } from './useConsoleGate';
 import { useConsoleRecord } from './useConsoleData';
 import { useMasqueradeEntry } from './useMasqueradeEntry';
 import { UserEmailsTab } from './RecordTabs';
-import { REVIEW_SKILL_ROWS, USER_COPY as C, USER_TABS, canReset, roleChangeOffer, userVM } from './users.vm';
+import { REVIEW_SKILL_ROWS, USER_COPY as C, canReset, isUserTab, roleChangeOffer, userTabs, userVM } from './users.vm';
+import { LearningActivity } from '../admin/cohort/insights/LearningActivity';
 import type { UserTab, UserVM } from './users.vm';
 import { NONE } from './workspaces.vm';
 
@@ -84,8 +85,14 @@ export function Component() {
   const api = gate.kind === 'ready' ? gate.api : null;
   const rec = useConsoleRecord(api, (a) => a.user(userId), userId);
   const vm = useMemo(() => (rec.data ? userVM(rec.data) : null), [rec.data]);
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState<UserTab>('orders');
+  const [params, setParams] = useSearchParams();
+  // D-283: `?tab=insights` opens Learning Activity (Insights' drawer links here); the other tabs stay in state.
+  const asked = params.get('tab');
+  const [tab, setTabState] = useState<UserTab>(isUserTab(asked) ? asked : 'orders');
+  const setTab = (t: UserTab) => {
+    setTabState(t);
+    if (params.has('tab')) setParams((q) => (q.delete('tab'), q), { replace: true });
+  };
   const [notes, setNotes] = useState<StaffNote[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [roleDialog, setRoleDialog] = useState<
@@ -174,7 +181,7 @@ export function Component() {
     },
     { key: 'd', label: C.orders.date, width: '112px', noSort: true, value: (o) => o.at, cell: (o) => o.date },
   ];
-  const tabs = USER_TABS.map((id) => ({ id, label: C.tabs[id] }));
+  const tabs = userTabs(user.kind).map((id) => ({ id, label: C.tabs[id] }));
 
   return (
     <Page>
@@ -286,6 +293,7 @@ export function Component() {
               )}
             </Card>
           ) : null}
+          {tab === 'insights' && user.kind === 'learner' ? <LearningActivity userId={user.id} /> : null}
           {tab === 'emails' ? <UserEmailsTab api={gate.api} userId={user.id} /> : null}
           {tab === 'activity' ? (
             <Card>

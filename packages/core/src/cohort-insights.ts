@@ -850,6 +850,15 @@ export interface PeopleRowVM {
   /** D-282: active minutes in the range and since tracking started. */
   minIn: number;
   minTotal: number;
+  /** D-283: how many of the things worth clicking (Never Clicked's rows) they have clicked, of how many. */
+  clicked: number;
+  things: number;
+}
+
+/** D-283: how many of the things worth clicking one learner has clicked. */
+export function thingsClicked(m: InsightsModel, learnerId: string): number {
+  const mine = m.clicks.filter((r) => r.userId === learnerId);
+  return mine.length ? m.things.filter((t) => mine.some(t.match)).length : 0;
 }
 
 export interface PeopleVM {
@@ -900,7 +909,7 @@ export function peopleMatches(m: InsightsModel, pf: PeopleFilter | null, l: InsL
 }
 
 export function peopleVM(m: InsightsModel, f: PeopleFilters, extra: Parameters<typeof peopleMatches>[4] = {}): PeopleVM {
-  const base = m.learners.filter((l) => findsLearner(l, f.q) && (!f.team || l.team === f.team)).map((l) => ({ learner: l, facts: learnerFacts(m, l), minIn: m.seconds(l.id, true) / 60, minTotal: m.seconds(l.id, false) / 60 }));
+  const base = m.learners.filter((l) => findsLearner(l, f.q) && (!f.team || l.team === f.team)).map((l) => ({ learner: l, facts: learnerFacts(m, l), minIn: m.seconds(l.id, true) / 60, minTotal: m.seconds(l.id, false) / 60, clicked: thingsClicked(m, l.id), things: m.things.length }));
   return {
     teams: [...new Set(m.learners.map((l) => l.team))],
     rows: base.filter((r) => peopleMatches(m, f.pf, r.learner, r.facts, extra)).sort((a, b) => a.learner.lastActive - b.learner.lastActive || a.learner.name.localeCompare(b.learner.name)),

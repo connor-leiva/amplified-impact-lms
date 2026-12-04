@@ -1,24 +1,25 @@
-import clsx from 'clsx';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { STEP_STATE_LABEL, clickDrawer, clockOf, dayShort, learnerFacts, learnerVideos, minutesLabel, rangeLabel, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
+import { clickDrawer, clockOf, dayShort, minutesLabel, rangeLabel, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
 import type { InsLearner, InsVideo, InsVideoRec, InsightsModel, VideoDrawerFilter, VideoDrawerRowVM } from '@ai/core';
 import { timeDrawerVM } from '@ai/core/cohort-insights-time';
 import type { TimeDrawerOf, TimeDrawerRowVM } from '@ai/core/cohort-insights-time';
+import type { TimelineChip } from '@ai/core/cohort-insights-timeline';
 import { Button, ButtonLink } from '../../../../components/r2/Button';
 import { Drawer } from '../../../../components/r2/Drawer';
 import { Table } from '../../../../components/r2/Table';
 import type { Column } from '../../../../components/r2/Table';
-import { Bar, Pill, Stamp, Two, k } from '../../../../components/r2/kit';
+import { Bar, Pill, k } from '../../../../components/r2/kit';
 import { personPath } from '../../../../shell/admin/addresses';
-import { LinkFacts, Seg } from '../parts';
+import { Seg } from '../parts';
 import type { DrawerItem } from './api';
-import { INS_COPY as C, STATE_CLASS } from './insights.vm';
-import { HGlyph, InsEmpty, LastStamp, LearnerTwo, NumLk } from './parts';
+import { INS_COPY as C } from './insights.vm';
+import { InsEmpty, LastStamp, LearnerTwo, NumLk } from './parts';
+import { LearnerTimeline } from './LearnerTimeline';
 import s from './Insights.module.css';
 
 // D-278: the drawer a row or a number opens (insights-screens.jsx's `InsDrawer`). A stack: a learner opened from a
-// video's list comes back to the list. PR 1's learner drawer is their facts and their videos; PR 6 puts the timeline here.
+// video's list comes back to the list. D-283: the learner drawer is their timeline (`LearnerTimeline`).
 
 const initials = (name: string) =>
   name
@@ -30,7 +31,7 @@ const initials = (name: string) =>
 
 const statusTone = (st: InsVideoRec['status']) => (st === 'Finished' ? 'ok' : st === 'Partial' ? 'info' : 'neutral');
 
-export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone }: { m: InsightsModel; cohortName: string; stack: readonly DrawerItem[]; push: (d: DrawerItem) => void; back: () => void; close: () => void; phone: boolean }) {
+export function InsightsDrawer({ m, cohortName, stack, push, back, close }: { m: InsightsModel; cohortName: string; stack: readonly DrawerItem[]; push: (d: DrawerItem) => void; back: () => void; close: () => void; phone: boolean }) {
   const top = stack[stack.length - 1]!;
   const prev = stack.length > 1 ? stack[stack.length - 2]! : null;
   const who = (id: string) => m.learners.find((l) => l.id === id) ?? null;
@@ -52,7 +53,7 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
       {titleOf(prev)}
     </Button>
   ) : null;
-  const toL = (l: InsLearner) => () => push({ k: 'learner', id: l.id });
+  const toL = (l: InsLearner, chips?: readonly TimelineChip[]) => () => push({ k: 'learner', id: l.id, ...(chips ? { chips } : {}) });
 
   if (top.k === 'learner') {
     const l = who(top.id);
@@ -71,7 +72,7 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
         }
       >
         {backBtn}
-        <LearnerBody m={m} l={l} at={top.at} phone={phone} />
+        <LearnerTimeline key={l.id} m={m} l={l} at={top.at} chips0={top.chips} />
       </Drawer>
     );
   }
@@ -81,7 +82,7 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
     const cols: Column<(typeof rows)[number]>[] = [
       { key: 'n', label: 'Learner', width: 'minmax(170px,1.6fr)', value: (x) => x.learner.name, cell: (x) => <LearnerTwo l={x.learner} /> },
       { key: 'si', label: 'Sign-Ins', width: '80px', value: (x) => x.signIns, cell: (x) => <NumLk v={x.signIns} on={toL(x.learner)} /> },
-      { key: 'lp', label: 'Lesson Plays', width: '100px', value: (x) => x.lessonPlays, cell: (x) => <NumLk v={x.lessonPlays} on={toL(x.learner)} /> },
+      { key: 'lp', label: 'Lesson Plays', width: '100px', value: (x) => x.lessonPlays, cell: (x) => <NumLk v={x.lessonPlays} on={toL(x.learner, ['Watching'])} /> },
     ];
     return (
       <Drawer title={dayShort(top.day)} description={C.usage.dayDesc} width={720} onClose={close}>
@@ -98,8 +99,8 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
     const desc = o.what === 'day' ? C.time.dayDesc : o.what === 'step' ? `${step ? stepLabel(step) : ''} · ${rangeLabel(m.range)}` : `Surface · ${rangeLabel(m.range)}`;
     const cols: Column<TimeDrawerRowVM>[] = [
       { key: 'n', label: 'Learner', width: 'minmax(170px,1.6fr)', value: (x) => x.learner.name, cell: (x) => <LearnerTwo l={x.learner} /> },
-      { key: 'min', label: 'Active Time', width: '104px', value: (x) => x.min, cell: (x) => <NumLk v={minutesLabel(x.min)} on={toL(x.learner)} /> },
-      { key: 'watch', label: 'Of Which Watching', width: '136px', hidePhone: true, value: (x) => x.watch, cell: (x) => (x.watch ? <NumLk v={minutesLabel(x.watch)} on={toL(x.learner)} /> : 'None') },
+      { key: 'min', label: 'Active Time', width: '104px', value: (x) => x.min, cell: (x) => <NumLk v={minutesLabel(x.min)} on={toL(x.learner, ['Time'])} /> },
+      { key: 'watch', label: 'Of Which Watching', width: '136px', hidePhone: true, value: (x) => x.watch, cell: (x) => (x.watch ? <NumLk v={minutesLabel(x.watch)} on={toL(x.learner, ['Watching'])} /> : 'None') },
     ];
     return (
       <Drawer title={timeTitle(o)} description={desc} width={720} onClose={close}>
@@ -119,7 +120,7 @@ export function InsightsDrawer({ m, cohortName, stack, push, back, close, phone 
 function VideoDrawer({ m, v, st0, backBtn, push, close }: { m: InsightsModel; v: InsVideo; st0: VideoDrawerFilter; backBtn: ReactNode; push: (d: DrawerItem) => void; close: () => void }) {
   const [st, setSt] = useState<VideoDrawerFilter>(st0);
   const rows = videoDrawerVM(m, v.key, st);
-  const toL = (x: VideoDrawerRowVM) => () => push({ k: 'learner', id: x.learner.id });
+  const toL = (x: VideoDrawerRowVM) => () => push({ k: 'learner', id: x.learner.id, chips: ['Watching'] });
   const cols: Column<VideoDrawerRowVM>[] = [
     { key: 'n', label: 'Learner', width: 'minmax(170px,1.6fr)', value: (x) => x.learner.name, cell: (x) => <LearnerTwo l={x.learner} /> },
     {
@@ -172,7 +173,7 @@ function ThingDrawer({ m, id, st0, backBtn, push, close }: { m: InsightsModel; i
   const vm = clickDrawer(m, id, st);
   if (!vm) return null;
   type Row = (typeof vm.rows)[number];
-  const toL = (x: Row) => () => push({ k: 'learner', id: x.learner.id });
+  const toL = (x: Row) => () => push({ k: 'learner', id: x.learner.id, chips: ['Clicks'] });
   const cols: Column<Row>[] = [
     { key: 'n', label: 'Learner', width: 'minmax(170px,1.6fr)', value: (x) => x.learner.name, cell: (x) => <LearnerTwo l={x.learner} /> },
     { key: 'last', label: 'Last Active', width: '150px', value: (x) => x.learner.lastActive, cell: (x) => <LastStamp v={stampOr(x.learner.lastActive)} /> },
@@ -197,57 +198,5 @@ function ThingDrawer({ m, id, st0, backBtn, push, close }: { m: InsightsModel; i
         <InsEmpty icon="r2Search" title={st !== 'All' ? C.noMatch : C.drawer.noOne} clear={st !== 'All' ? () => setSt('All') : undefined} />
       )}
     </Drawer>
-  );
-}
-
-/** A learner's facts, the step the drawer was opened at, and their videos. */
-function LearnerBody({ m, l, at, phone }: { m: InsightsModel; l: InsLearner; at?: string; phone: boolean }) {
-  const f = learnerFacts(m, l);
-  const step = at ? (m.weeks.flatMap((w) => w.steps).find((x) => x.key === at) ?? null) : null;
-  const state = step ? m.state(l.id, step.key) : null;
-  const vids = learnerVideos(m, l.id);
-  const cols: Column<(typeof vids)[number]>[] = [
-    { key: 'v', label: 'Video', width: 'minmax(180px,2fr)', value: (x) => x.v.title, cell: (x) => <Two a={x.v.title} b={stepLabel(x.v)} /> },
-    {
-      key: 'w',
-      label: 'Watched',
-      width: '128px',
-      value: (x) => x.r.pct,
-      cell: (x) => (
-        <span className={s.pbar}>
-          <Bar pct={x.r.pct} />
-          <span className={k.tn}>{x.r.pct}%</span>
-        </span>
-      ),
-    },
-    { key: 'st', label: 'Status', width: '104px', value: (x) => x.r.pct, cell: (x) => <Pill tone={statusTone(x.r.status)}>{x.r.status}</Pill> },
-  ];
-  const shown = step ? vids.filter((x) => x.v.stepKey === step.key) : vids;
-  return (
-    <>
-      <span className={k.me}>
-        {C.drawer.lastActive} <Stamp v={stampOr(l.lastActive)} />
-        {l.test ? ` · ${C.drawer.testNote}` : ''}
-      </span>
-      <LinkFacts
-        items={[
-          { label: 'Videos Finished', value: `${f.videosFinished} of ${f.videosTotal}` },
-          { label: 'Steps Done', value: `${f.stepsDone} of ${f.stepsTotal}` },
-        ]}
-      />
-      {step && state ? (
-        <div className={clsx(k.note, s.note)}>
-          <span className={clsx(s.hc, s[STATE_CLASS[state]])} aria-hidden="true">
-            <HGlyph st={state} />
-          </span>
-          <span>
-            <b>
-              {stepLabel(step)}: {STEP_STATE_LABEL[state]}.
-            </b>
-          </span>
-        </div>
-      ) : null}
-      {shown.length ? <Table label={`${l.name}'s videos`} cols={phone ? cols.filter((c) => c.key !== 'w') : cols} rows={shown} rowKey={(x) => x.v.key} empty={{ icon: 'r2Play', title: C.videos.noPlays }} /> : null}
-    </>
   );
 }

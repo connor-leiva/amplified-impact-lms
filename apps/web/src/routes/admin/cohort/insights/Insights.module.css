@@ -444,3 +444,22 @@ button.hc:focus-visible {
 .ph .cardBody {
   padding: 14px 16px;
 }
+
+/* D-283: a learner's timeline, a day header over each day's items (the mockup's `.tld`, `.tlh`). */
+.tlDays {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tld {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tlh {
+  font-size: calc(var(--r2-t) - 1px);
+  font-weight: 600;
+}
+.older {
+  align-self: flex-start;
+}

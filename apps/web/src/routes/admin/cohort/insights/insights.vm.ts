@@ -5,7 +5,8 @@
 // a string names the day tracking started and none has (no event log before PR 2), it says "tracking starts" in the
 // date's place (D-278, open question 1).
 
-import { addDays, adminStamp, dayLabel, dayList, programDay, rangeDays } from '@ai/core';
+import { BUCKET_MS, addDays, adminStamp, dayLabel, dayList, programDay, programDayStart, rangeDays } from '@ai/core';
+import type { TimelineSources } from '@ai/core/cohort-insights-timeline';
 import type { Db, InsightsTimeRow, InsightsWatchRow, InsightsClickRow, LearnerSurface, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
 import { fixtureOpened } from '../../../../data/fixture-opened';
 import { INSIGHTS_RANGES, INSIGHTS_VIEWS, INSIGHT_TARGETS, insightsLearners, insightsModel, isInsightsRange, isInsightsView } from '@ai/core';
@@ -88,6 +89,15 @@ export const INS_COPY = {
     testNote: 'Test account, hidden unless Show Test Accounts is on',
     openPerson: 'Open Person',
     noOne: 'No one yet.',
+  },
+  /** D-283: a learner's timeline (spec § 12.7). */
+  timeline: {
+    kind: 'Kind',
+    empty: 'No activity yet. Nothing has been recorded for this person.',
+    older: 'Load Older',
+    marked: 'Its items are marked below.',
+    nothingAt: 'Nothing is recorded on this step yet.',
+    predates: (when: string) => `Activity before ${when} is not recorded. Progress and turn-ins still show.`,
   },
 } as const;
 
@@ -233,5 +243,35 @@ export function fixtureInsights(db: Db, cohortId: string, now: number): Insights
     clicks: { cohortId, rows: clicks, opened: [...fixtureOpened()] },
     videos: { cohortId, rows: watch },
     time: { cohortId, rows: [...byKey.values()] },
+  };
+}
+
+/**
+ * D-283: a learner's timeline sources in the fixture build, from the same made-up rows Insights shows: their clicks,
+ * watching, checks and sign-ins, and each day's active time laid out from 9 AM CT (a page view as each step's time
+ * starts). The same every run. In http mode the API reads the real tables.
+ */
+export function fixtureTimeline(db: Db, cohortId: string, now: number, userId: string): TimelineSources {
+  const data = fixtureInsights(db, cohortId, now);
+  const u = db.users.find((x) => x.id === userId) ?? null;
+  const events: TimelineSources['events'] = (data.clicks?.rows ?? [])
+    .filter((c) => c.userId === userId)
+    .map((c) => ({ at: c.first, name: c.name, moduleId: c.moduleId, stepId: null, target: c.target, data: c.name === 'path_switch' ? { to: u && u.coursePrefs?.find((p) => p.key === 'path')?.value === 'chatgpt' ? 'chatgpt' : 'claude' } : null }));
+  const time: TimelineSources['time'] = [];
+  const rows = (data.time?.rows ?? []).filter((r) => r.userId === userId);
+  rows.forEach((r, j) => {
+    const at = Math.min(now, programDayStart(r.day) + 9 * 3_600_000 + j * 7 * 60_000);
+    const bucket = at - (at % BUCKET_MS);
+    time.push({ bucket, moduleId: r.moduleId, stepId: r.stepId, surface: r.surface, seconds: r.seconds });
+    if (r.surface === 'step') events.push({ at: bucket, name: 'page_view', moduleId: r.moduleId, stepId: r.stepId, target: null, data: null });
+  });
+  return {
+    events,
+    time,
+    watch: (data.videos?.rows ?? []).filter((w) => w.userId === userId),
+    checks: (u?.checks ?? []).filter((c) => c.checked && c.checkedAt).map((c) => ({ at: c.checkedAt!, moduleId: c.moduleId, stepId: c.stepId, itemId: c.itemId })),
+    turnIns: [],
+    signIns: data.usage.rows.filter((r) => r.userId === userId && r.signIns > 0).map((r) => ({ day: r.day, count: r.signIns })),
+    lastSignIn: u?.last ?? null,
   };
 }

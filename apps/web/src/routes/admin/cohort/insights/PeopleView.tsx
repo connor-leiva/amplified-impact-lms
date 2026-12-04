@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { minutesLabel, peopleFilterLabel, peopleVM, stampOr } from '@ai/core';
 import type { PeopleFilters, PeopleRowVM } from '@ai/core';
+import type { TimelineChip } from '@ai/core/cohort-insights-timeline';
 import { Icon } from '../../../../components/Icon';
 import { Table } from '../../../../components/r2/Table';
 import type { Column } from '../../../../components/r2/Table';
@@ -21,7 +22,7 @@ export function PeopleView({ api, f, setF }: { api: InsApi; f: PeopleFilters; se
   const clear = () => setF({ q: '', team: null, pf: null });
   const vm = peopleVM(m, f);
   const other = f.pf && f.pf.k !== 'quiet' && f.pf.k !== 'attention' ? peopleFilterLabel(m, f.pf) : null;
-  const L = (r: PeopleRowVM, at?: string) => () => open({ k: 'learner', id: r.learner.id, at });
+  const L = (r: PeopleRowVM, chips?: readonly TimelineChip[]) => () => open({ k: 'learner', id: r.learner.id, ...(chips ? { chips } : {}) });
   const chip = (key: 'quiet' | 'attention', label: string, n: number) => {
     const on = f.pf?.k === key;
     return (
@@ -38,10 +39,11 @@ export function PeopleView({ api, f, setF }: { api: InsApi; f: PeopleFilters; se
   const cols: Column<PeopleRowVM>[] = [
     { key: 'n', label: 'Learner', width: 'minmax(200px,1.6fr)', value: (r) => r.learner.name, cell: (r) => <LearnerTwo l={r.learner} /> },
     { key: 'last', label: 'Last Active', width: '140px', value: (r) => r.learner.lastActive, cell: (r) => <LastStamp v={stampOr(r.learner.lastActive)} /> },
-    { key: 'tin', label: 'Time In Range', width: '104px', value: (r) => r.minIn, cell: (r) => <NumLk v={minutesLabel(r.minIn)} on={L(r)} /> },
-    { key: 'ttot', label: 'Time Total', width: '92px', hideLap: true, hidePhone: true, value: (r) => r.minTotal, cell: (r) => <NumLk v={minutesLabel(r.minTotal)} on={L(r)} /> },
-    { key: 'v', label: 'Videos', width: '124px', value: (r) => r.facts.videosFinished, cell: (r) => <NumLk v={`${r.facts.videosFinished} of ${r.facts.videosTotal} finished`} on={L(r)} /> },
-    { key: 'd', label: 'Steps Done', width: '92px', value: (r) => r.facts.stepsDone, cell: (r) => <NumLk v={`${r.facts.stepsDone} of ${r.facts.stepsTotal}`} on={L(r)} /> },
+    { key: 'tin', label: 'Time In Range', width: '104px', value: (r) => r.minIn, cell: (r) => <NumLk v={minutesLabel(r.minIn)} on={L(r, ['Time'])} /> },
+    { key: 'ttot', label: 'Time Total', width: '92px', hideLap: true, hidePhone: true, value: (r) => r.minTotal, cell: (r) => <NumLk v={minutesLabel(r.minTotal)} on={L(r, ['Time'])} /> },
+    { key: 'v', label: 'Videos', width: '124px', value: (r) => r.facts.videosFinished, cell: (r) => <NumLk v={`${r.facts.videosFinished} of ${r.facts.videosTotal} finished`} on={L(r, ['Watching'])} /> },
+    { key: 'd', label: 'Steps Done', width: '92px', value: (r) => r.facts.stepsDone, cell: (r) => <NumLk v={`${r.facts.stepsDone} of ${r.facts.stepsTotal}`} on={L(r, ['Steps'])} /> },
+    { key: 'clk', label: 'Clicked', width: '84px', hideLap: true, hidePhone: true, value: (r) => r.clicked, cell: (r) => <NumLk v={`${r.clicked} of ${r.things}`} on={L(r, ['Clicks'])} /> },
   ];
   let body;
   if (err) body = <section className={k.cd}><ErrorState copy={errorCopy('failed')} onRetry={retry} /></section>;
