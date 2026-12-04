@@ -106,9 +106,14 @@ async function lessonPlaysSince(db: Database): Promise<number | null> {
   return row?.day ? programDayStart(row.day) : null;
 }
 
-/** When tracking started: the first learner event or active-time row. None of either before the event log ships. */
-export async function trackingStartedAt(_db: Database): Promise<number | null> {
-  return null;
+/**
+ * When tracking started: the first learner event or active-time row (D-279, migration 0053), whoever's it was. Null
+ * before either table holds a row. Both minimums are index reads (`learner_events_user_at` has `at` second, so this is
+ * a scan of a small table early on; `learner_time`'s primary key carries the bucket).
+ */
+export async function trackingStartedAt(db: Database): Promise<number | null> {
+  const [row] = (await db.execute(sql`select least((select min(at) from learner_events), (select min(bucket) from learner_time)) as at`)) as unknown as { at: string | number | null }[];
+  return row?.at == null ? null : Number(row.at);
 }
 
 export async function insightsSummary(db: Database, cohortId: string): Promise<InsightsSummary> {

@@ -22,6 +22,14 @@ export async function usageRows(): Promise<UsageRow[]> {
 export async function clearUsage(): Promise<void> {
   await settleObserved();
   await (await testDatabase()).execute(sql`delete from usage_daily`);
+  await (await testDatabase()).execute(sql`delete from learner_events`);
+}
+
+/** D-279: Learner Insights' events, as (user, name, target), once every background write has landed. */
+export async function eventRows(): Promise<{ user_id: string; name: string; target: string | null }[]> {
+  await settleObserved();
+  const db = await testDatabase();
+  return (await db.execute(sql`select user_id, name, target from learner_events order by id`)) as unknown as { user_id: string; name: string; target: string | null }[];
 }
 
 /** Runs `fn` with `usage_daily` renamed away, so every count it tries fails; puts the table back after. */

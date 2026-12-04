@@ -551,6 +551,9 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/sessions/:id/join', methods: 'GET, HEAD', guard: 'session' },
   // The learner calendar's Zoom URLs. Session-guarded, like join: the course payload still withholds them.
   { path: '/api/sessions/calendar', methods: 'GET, HEAD', guard: 'session' },
+  // D-279 (Learner Insights, PR 2): a learner's active time and events, and their merged video watching.
+  { path: '/api/learn/pulse', methods: 'POST', guard: 'session' },
+  { path: '/api/learn/watch', methods: 'POST', guard: 'session' },
   // § 7.7's harness. See the header: exempt because they do not exist outside `NODE_ENV=test`,
   // which `test/routes.test.ts` is what proves.
   { path: '/api/test/session', methods: 'POST', guard: 'test-only' },
@@ -1275,6 +1278,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
             app.inject({ method: 'POST', url: '/api/community/posts/1/delete', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
           // D-230: Turn in's five, each write with a valid body. The upload URL hands out a presigned PUT.
           '/api/submissions': () => app.inject({ method: 'GET', url: '/api/submissions?moduleId=accelerator-week-1' }),
+          '/api/learn/pulse': () => app.inject({ method: 'POST', url: '/api/learn/pulse', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
+          '/api/learn/watch': () => app.inject({ method: 'POST', url: '/api/learn/watch', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
           '/api/submissions/upload-url': () =>
             app.inject({ method: 'POST', url: '/api/submissions/upload-url', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: { name: 'report.pdf', size: 1024 } }),
           '/api/submissions/:id/files/:n': () => app.inject({ method: 'GET', url: '/api/submissions/1/files/0' }),
@@ -1663,8 +1668,9 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // export, and Cohort › Submissions' intake). 117 with R-5 Phase 8's two (D-269: Revenue › Summary, and the sidebar's
     // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
     // 120 with a learner's team role, changed by staff from the person page.
-    // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278).
-    expect(EXECUTED.unauthenticated).toBe(123);
+    // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
+    // watch writes (D-279).
+    expect(EXECUTED.unauthenticated).toBe(125);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1699,7 +1705,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // R-5 Phase 8's (D-269: Revenue › Summary and the sidebar's "N failed"), probed unauthenticated. And + 1 for R-5
     // Phase 9's Overview read (D-270), probed unauthenticated. And + 1 for the cohort observer addresses (D-271), probed
     // unauthenticated. And + 1 for a learner's team role, probed unauthenticated. And + 1 for the session
-    // calendar's Zoom URLs, probed unauthenticated. And + 2 for Cohort › Insights' two reads (D-278), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2);
+    // calendar's Zoom URLs, probed unauthenticated. And + 2 for Cohort › Insights' two reads (D-278), probed unauthenticated. And + 2 for the pulse and watch
+    // writes (D-279), probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2);
   });
 });

@@ -304,7 +304,7 @@ describe('GET /api/console/usage (spec § 7.7) @console', () => {
     expect(res.statusCode).toBe(200);
     const r = res.json() as UsageReport;
     expect(r).toMatchObject({ from: '2026-11-24', to: '2026-12-07', countingSince: '2026-12-07', hasData: false, emailsSent: 0 });
-    expect(r.totals).toEqual({ signIns: 0, lessonPlays: null, guideViews: 0, sessionJoins: 0, activeUsers: 0 });
+    expect(r.totals).toEqual({ signIns: 0, lessonPlays: 0, guideViews: 0, sessionJoins: 0, activeUsers: 0 });
     expect(r.signInsPerDay).toHaveLength(14);
     expect(r.signInsPerDay.every((d) => d.count === 0)).toBe(true);
   });
@@ -327,12 +327,12 @@ describe('GET /api/console/usage (spec § 7.7) @console', () => {
     const r = (await get('/api/console/usage?from=2026-11-24&to=2026-12-07')).json() as UsageReport;
     expect(r.hasData).toBe(true);
     expect(r.countingSince).toBe('2026-11-23');
-    expect(r.totals).toEqual({ signIns: 9, lessonPlays: null, guideViews: 5, sessionJoins: 1, activeUsers: 3 });
+    expect(r.totals).toEqual({ signIns: 9, lessonPlays: 0, guideViews: 5, sessionJoins: 1, activeUsers: 3 });
     expect(r.emailsSent).toBe(1);
     expect(r.signInsPerDay.find((d) => d.day === '2026-12-06')).toEqual({ day: '2026-12-06', count: 2 });
     expect(r.signInsPerDay.find((d) => d.day === '2026-12-01')).toEqual({ day: '2026-12-01', count: 4 });
     // Only the running workspace, with its members against its seats.
-    expect(r.workspaces).toEqual([{ teamId: 'northline', name: expect.any(String), planKind: 'agents', seatCap: 16, seatsUsed: members, signIns: 5, lessonPlays: null }]);
+    expect(r.workspaces).toEqual([{ teamId: 'northline', name: expect.any(String), planKind: 'agents', seatCap: 16, seatsUsed: members, signIns: 5, lessonPlays: 0 }]);
     expect(r.seats).toEqual({ used: members, cap: 16 });
     expect(r.options.map((o) => o.teamId)).toEqual(['northline']);
     expect(r.storage).toEqual({ bytes: 41_200_000_000, capBytes: null, asOf: NOW });
@@ -397,10 +397,10 @@ describe('retention: 180 days of email, 400 of usage (D6) @console', () => {
       { at: NOW - 179 * DAY, to: 'a@b.co', template: 'sign-in', subject: 'kept', provider: 'outbox', status: 'skipped' },
     ]);
     await d.insert(usageDaily).values([counted('2025-11-01', 'u_jamie', null, 'sign_in', 1), counted('2025-11-03', 'u_jamie', null, 'sign_in', 1)]);
-    expect(await pruneEmailAndUsage(d, NOW)).toEqual({ emails: 1, usage: 1, events: 0 });
+    expect(await pruneEmailAndUsage(d, NOW)).toEqual({ emails: 1, usage: 1, events: 0, insights: { events: 0, time: 0, watch: 0 } });
     expect((await emailRows()).map((r) => r.subject)).toEqual(['kept']);
     expect((await d.select().from(usageDaily)).map((r) => r.day)).toEqual(['2025-11-03']);
     // The audit log is never pruned.
-    expect(await pruneEmailAndUsage(d, NOW)).toEqual({ emails: 0, usage: 0, events: 0 });
+    expect(await pruneEmailAndUsage(d, NOW)).toEqual({ emails: 0, usage: 0, events: 0, insights: { events: 0, time: 0, watch: 0 } });
   });
 });

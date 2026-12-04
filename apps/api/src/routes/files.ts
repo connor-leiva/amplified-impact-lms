@@ -161,6 +161,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { requireJsonSameOrigin, requireSession, viewerOrThrow } from '../auth';
 import { getDb } from '../db/client';
 import { loadDb } from '../db/io';
+import { recordLearnerEvent } from '../lib/learner-events';
 import { resources as resourceTable } from '../db/schema';
 import { clock } from '../lib/clock';
 import { courseEntryFor, learnerAccess, viewerCohortId } from '../lib/course-access';
@@ -340,6 +341,19 @@ export const COURSE_VIDEO_ROUTE = '/api/files/course/uploads/:yyyy/:mm/:file';
  * change (a week closed, a row hidden) reaches the same browser soon after.
  */
 export const FILE_CACHE_CONTROL = 'private, max-age=300';
+
+/**
+ * D-279 (Learner Insights, spec § 8): whether a file request is a download to count. A HEAD, a conditional request
+ * (the browser checking its copy) and a range that does not start at the first byte (the rest of one download) are not.
+ * A masquerade and staff are skipped by the writer itself.
+ */
+export function countsAsDownload(req: FastifyRequest): boolean {
+  if (req.method !== 'GET') return false;
+  const h = req.headers;
+  if (h['if-none-match'] || h['if-modified-since'] || h['if-range']) return false;
+  const range = h.range;
+  return range === undefined || /^bytes=0-/.test(String(range));
+}
 
 /**
  * D-188: the object, streamed on this origin (no longer a 302 to a presigned GET on the bucket's), so the
@@ -523,6 +537,9 @@ export function registerFilesRoutes(app: FastifyInstance): void {
         if (err instanceof StorageKeyError) return reply.code(404).send({ error: NOT_FOUND });
         throw err;
       }
+      // D-279 (Learner Insights): one `download_vault` event for a learner's download. Never for staff, a masquerade,
+      // a HEAD, a conditional request or a range past the first byte (`countsAsDownload`). It changes nothing sent.
+      if (me && countsAsDownload(req)) recordLearnerEvent(req, me.id, { name: 'download_vault', moduleId: resource.module ?? null, target: resource.id });
       // D-188: the file's own name as uploaded, when the row has one; else the name fixture mode saves.
       return sendObject(req, reply, key, (await storedFileNameOf(resource.id)) ?? vaultFileName(resource));
     },
@@ -580,6 +597,8 @@ export function registerFilesRoutes(app: FastifyInstance): void {
       // `:fileName` IS the name the browser saves under, and it is the one string on these routes
       // that reaches `Content-Disposition` as itself. `contentDisposition` inside `presignGet` is
       // what keeps a `"` in an admin-typed skill-file name from closing the quoted parameter.
+      // D-279 (Learner Insights): one `download_module_file` event, as the vault's (`countsAsDownload`).
+      if (countsAsDownload(req)) recordLearnerEvent(req, me.id, { name: 'download_module_file', moduleId, target: fileName });
       return sendObject(req, reply, key, fileName);
     },
   });

@@ -100,6 +100,7 @@ export function Component() {
               <StatTile key={st.key} stat={st} />
             ))}
           </div>
+          {vm.lessonNote && <p className={k.me}>{vm.lessonNote}</p>}
           <Card title={C.chart} sub={rangeLabel(filters)}>
             <div className={s.chart} role="img" aria-label={vm.chartLabel}>
               {vm.bars.map((b) => (

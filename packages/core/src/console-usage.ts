@@ -264,6 +264,11 @@ export interface UsageReport {
   countingSince: string;
   /** Whether anything has ever been counted. */
   hasData: boolean;
+  /**
+   * D-279: when the first lesson play was counted (epoch ms), or null before any was. Lesson plays were never counted
+   * before Learner Insights, so the days before it honestly read zero. Absent from older answers and the fixture.
+   */
+  lessonPlaysSince?: number | null;
   totals: {
     signIns: number;
     /** Null: no source yet. */
