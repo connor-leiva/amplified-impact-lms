@@ -84,7 +84,7 @@ const NO_MOBILE_SHARING =
   'No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.';
 const NO_OPT_IN_SHARING =
   'Text messaging originator opt-in data and consent will not be shared with any third parties, except the aggregators and providers that deliver our text messages.';
-/** Twilio's recommended sentence (D-278), typed out: the oracle `SMS_NO_SELL` is held to. */
+/** Twilio's recommended sentence (D-284), typed out: the oracle `SMS_NO_SELL` is held to. */
 const NO_SELL =
   'We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.';
 
@@ -133,7 +133,7 @@ describe.each(DOCS.map((doc) => [doc.path, doc] as const))('%s · outline and la
 
   it('shows the effective date and the version at the top', () => {
     const time = page.querySelector('.doc-head time');
-    // D-278: the text program's narrowing changes both pages in substance, so both move to its date.
+    // D-284: the text program's narrowing changes both pages in substance, so both move to its date.
     expect(time?.getAttribute('datetime')).toBe('2026-12-04');
     expect(text(time)).toBe('December 4, 2026');
     expect(text(page.querySelector('.doc-head .meta'))).toBe('Effective December 4, 2026 · Version 2026-12-04');
@@ -312,7 +312,7 @@ describe('what the pages promise, against the waitlist form', () => {
       'Msg & data rates may apply.',
       'Reply STOP to any text.',
       'Reply HELP to any text',
-      // D-278: Twilio's model sentence, word for word.
+      // D-284: Twilio's model sentence, word for word.
       'Wireless carriers are not liable for any delayed or undelivered messages.',
       'You do not have to agree to texts to buy or use the Services.',
       'automated technology',
@@ -388,11 +388,11 @@ describe('what the pages promise, against the waitlist form', () => {
   });
 });
 
-// D-278: the A2P 10DLC campaign package, with Connor's scope change (Dec 4, 2026): marketing and offers are in
+// D-284: the A2P 10DLC campaign package, with Connor's scope change (Dec 4, 2026): marketing and offers are in
 // the campaign. Privacy Section 6 and Terms Section 19 describe the texts the LMS checkbox names (session
 // reminders, replay links, updates, and occasional offers and promotions), keep the pages' mentions of offers
 // and marketing texts, and claim no keyword signup: the web checkbox is the only way in.
-describe('the text program for the 10DLC campaign (D-278)', () => {
+describe('the text program for the 10DLC campaign (D-284)', () => {
   const terms = parse(TERMS);
   const privacy = parse(PRIVACY);
   const termsSms = terms.getElementById('text-messages')!;

@@ -42,6 +42,9 @@ import { BuildKit, Crumbs, moduleFileUrl, useTabTitle } from './WeekContent';
 import { buildKitVM, crumbsVM, tabTitle } from './WeekContent.vm';
 import type { BuildKitVM, CrumbVM } from './WeekContent.vm';
 import s from './Learn.module.css';
+import { track } from '../../shell/learner/useLearnerEvents';
+import { saveWatched } from './watch-sync';
+import type { WatchProgress } from './watch-sync';
 
 
 function Tabs({ tabs, on, set }: { tabs: Platform[]; on: Platform; set: (p: Platform) => void }) {
@@ -87,6 +90,7 @@ function Player({ vm, more, local }: { vm: StepVM; more: StepMore; local?: { tog
   const preferred = vm.pathDefault && vm.tabs.includes(vm.pathDefault) ? vm.pathDefault : (vm.tabs[0] ?? 'claude');
   const platform = picked ?? preferred;
   const choose = (next: Platform) => {
+    if (next !== platform) track('path_switch', { data: { from: platform, to: next } });
     setPicked(next);
     if (local || isFixture || vm.mark.disabled) return;
     void mutate('setPref', { key: 'path', value: next });
@@ -96,9 +100,10 @@ function Player({ vm, more, local }: { vm: StepVM; more: StepMore; local?: { tog
   const forStep = asideRows(vm.aside, vm.tabs.length ? on : null);
   const [busy, setBusy] = useState(false);
   const saveProgress = useCallback(
-    (p: { videoId: string; maxPct: number; lastPositionS: number }) => {
+    (p: WatchProgress) => {
       if (vm.mark.disabled || !vm.mark.stepId) return;
-      void mutate('saveVideoProgress', { moduleId: vm.mark.moduleId, videoId: p.videoId, maxPct: p.maxPct, lastPositionS: p.lastPositionS });
+      // D-281: through the watch sync, so the saved share is the union of every visit (`watch-sync.ts`).
+      saveWatched(vm.mark.moduleId, p, (maxPct, lastPositionS) => void mutate('saveVideoProgress', { moduleId: vm.mark.moduleId, videoId: p.videoId, maxPct, lastPositionS }));
     },
     [mutate, vm.mark.disabled, vm.mark.moduleId, vm.mark.stepId],
   );

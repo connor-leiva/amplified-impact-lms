@@ -1,4 +1,4 @@
-import { test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { test, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { PHASE_NOW, VIEWPORTS, type Role, type Scenario, type Action } from './scenarios';
 import { REGION, REFERENCE_HIDE_CSS } from './regions';
 
@@ -42,6 +42,48 @@ export const LMS_V3_RUN = process.env.LMS_V3 === '1';
 export const APP_PORT = Number(process.env.APP_PORT ?? (LMS_V3_RUN ? 4175 : LEARNER_V2_RUN ? 4174 : 4173));
 export const REF_BASE = `http://127.0.0.1:${REF_PORT}`;
 export const APP_BASE = process.env.APP_URL ?? `http://127.0.0.1:${APP_PORT}`;
+
+/**
+ * The reference prototype boots from a CDN. `design-reference/support.js` loads React, ReactDOM and Babel from
+ * unpkg.com (exact versions, so the bytes never change) and renders only once all three are in. A request that fails
+ * leaves the page at its raw template: `<main ref="{{ mainRef }}">` stays hidden and the body has no text, and before
+ * this the harness read that as settled (one `harness` failure, `vault-agent`, in an otherwise green run). So every
+ * reference context fetches unpkg through here: each file once per worker, retried on a network error or a non-2xx,
+ * then served from memory. The bytes are unpkg's own; the reference and its goldens are untouched.
+ */
+const CDN = 'https://unpkg.com/';
+const cdnCache = new Map<string, Promise<{ body: Buffer; contentType: string }>>();
+async function fetchCdn(route: Route): Promise<{ body: Buffer; contentType: string }> {
+  let last: unknown;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+    try {
+      const res = await route.fetch({ timeout: 30_000 });
+      if (res.ok()) return { body: await res.body(), contentType: res.headers()['content-type'] ?? 'application/javascript' };
+      last = new Error(`HTTP ${res.status()}`);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw new Error(`reference CDN: ${route.request().url()} failed 4 times: ${String(last)}`);
+}
+async function routeReferenceCdn(ctx: BrowserContext): Promise<void> {
+  await ctx.route(`${CDN}**`, async (route) => {
+    const url = route.request().url();
+    let hit = cdnCache.get(url);
+    if (!hit) {
+      hit = fetchCdn(route);
+      cdnCache.set(url, hit);
+      hit.catch(() => cdnCache.delete(url));
+    }
+    try {
+      const { body, contentType } = await hit;
+      await route.fulfill({ status: 200, body, contentType, headers: { 'access-control-allow-origin': '*' } });
+    } catch {
+      await route.abort('failed');
+    }
+  });
+}
 
 /**
  * The http-mode origin: ONE server, which is also why http mode is worth having.
@@ -175,6 +217,7 @@ export async function open(browser: Browser, s: Scenario, target: Target) {
     colorScheme: s.theme === 'dark' ? 'dark' : 'light',
   });
   if (http) await signInAsPersona(ctx, s.role);
+  if (target === 'reference') await routeReferenceCdn(ctx);
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(PHASE_NOW[s.phase ?? 'live']));
   const prefs = { phase: s.phase ?? 'live', theme: s.theme ?? 'light', tz: null, sidebar: s.sidebar ?? 'full' };
@@ -216,7 +259,13 @@ async function settle(page: Page, target: Target, mode: AppMode = 'fixture') {
   // suspending, which means the snapshot has arrived and rendered.
   await page.waitForLoadState(mode === 'http' ? 'load' : 'networkidle');
   await page.evaluate(() => document.fonts.ready);
-  if (target === 'reference') await page.waitForFunction(() => !document.body.innerText.includes('Loading…'));
+  // The reference has rendered when its body has text and its own "Loading…" is gone. An empty body is the raw
+  // template before React is in (see `routeReferenceCdn`), never a settled page.
+  if (target === 'reference')
+    await page.waitForFunction(() => {
+      const t = document.body.innerText;
+      return t.trim() !== '' && !t.includes('Loading…');
+    }, undefined, { timeout: 45_000 });
   else await page.locator('[data-app-ready="true"]').waitFor();
   await page.waitForTimeout(350); // drawers 240ms, modals 200ms
   await settleAnimations(page);

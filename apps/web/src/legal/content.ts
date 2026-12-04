@@ -5,7 +5,7 @@
 // Both pages are Connor's own text, word for word, since 2026-10-18 (D-042): one Terms of Service and
 // one Privacy Policy for every Amplified Impact service, not only these pages. Only their quotation
 // marks and apostrophes are typeset. The versions before them (2026-10-08 to 2026-10-17) were drafted
-// by an AI assistant for Connor's review. Since 2026-12-04 (D-278), the policy's Section 6 and the Terms'
+// by an AI assistant for Connor's review. Since 2026-12-04 (D-284), the policy's Section 6 and the Terms'
 // Section 19 are the A2P 10DLC campaign package's text with Connor's changes: the program keeps its name and
 // its offers and promotions, opt-in is the web checkbox only, and HELP's email is `SMS_SUPPORT_EMAIL`. A
 // lawyer's read is still recommended. `DRAFT` turns the "Draft for review" notice and the `noindex` back on, and
@@ -51,14 +51,14 @@ export const SMS_SHARING =
   'No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.';
 
 /**
- * Twilio's recommended non-sharing sentence (A2P 10DLC campaign package, Dec 3, 2026; D-278), verbatim, on
+ * Twilio's recommended non-sharing sentence (A2P 10DLC campaign package, Dec 3, 2026; D-284), verbatim, on
  * both pages after `SMS_SHARING`. Said once for the same reason.
  */
 export const SMS_NO_SELL =
   'We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.';
 
 /**
- * Where the text program's HELP points by email (D-278): the campaign's support contact, the same address
+ * Where the text program's HELP points by email (D-284): the campaign's support contact, the same address
  * the HELP and opt-out auto-replies name. The rest of both pages keeps `P.contactEmail`.
  */
 export const SMS_SUPPORT_EMAIL = 'connor@amplifiedimpact.io';
@@ -84,7 +84,7 @@ export const CONSENT = {
   guides: `By signing up, you agree to our Terms of Service and Privacy Policy and to emails from ${SENDERS}. Unsubscribe anytime.`,
 } as const;
 
-/** The SMS program's name, as the Terms give it (D-042). Kept by D-278. */
+/** The SMS program's name, as the Terms give it (D-042). Kept by D-284. */
 export const SMS_PROGRAM = 'Amplified Impact Updates';
 
 // --- The facts ------------------------------------------------------------------------------------
@@ -515,7 +515,7 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
-      // D-278: the A2P 10DLC campaign package's Section 7, with Connor's changes: the program keeps its name
+      // D-284: the A2P 10DLC campaign package's Section 7, with Connor's changes: the program keeps its name
       // (`SMS_PROGRAM`) and its offers and promotions, and HELP's email is `SMS_SUPPORT_EMAIL` alone.
       id: 'text-messages',
       heading: '19. Text Message Program',
@@ -921,7 +921,7 @@ export const PRIVACY: LegalDoc = {
       ],
     },
     {
-      // D-278: the A2P 10DLC campaign package's Section 6, keeping the offers and promotions (Connor's change),
+      // D-284: the A2P 10DLC campaign package's Section 6, keeping the offers and promotions (Connor's change),
       // with HELP's email `SMS_SUPPORT_EMAIL` alone.
       id: 'text-messages',
       heading: '6. Text Messages',

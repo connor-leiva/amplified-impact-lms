@@ -139,6 +139,7 @@ const routes: RouteObject[] = [
           { path: 'people', lazy: () => import('./routes/admin/Learners') },
           // R-5 Phase 7 (D-268): what teams told you and sent you (the mockup's `CohortSubs`), a tab now.
           { path: 'submissions', lazy: () => import('./routes/admin/cohort/CohortSubmissions') },
+          { path: 'insights', lazy: () => import('./routes/admin/cohort/CohortInsights') },
           // D-238 (B-45): the cohort's Community, and a thread.
           { path: 'community', lazy: () => import('./routes/console/Community') },
           { path: 'announcements', lazy: () => import('./routes/admin/Announcements') },

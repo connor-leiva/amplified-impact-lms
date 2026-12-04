@@ -26,6 +26,7 @@ import { VideoView } from '../Video';
 import l from '../Learn.module.css';
 import t from './Tour.module.css';
 import { TOUR_COPY, tourDuration, tourOpens, tourPlayLabel, tourWrites } from './tour.vm';
+import { track } from '../../../shell/learner/useLearnerEvents';
 
 type Theme = 'light' | 'dark';
 
@@ -84,6 +85,11 @@ export function useLmsTour({ viewer, me, course, theme }: { viewer: Viewer; me: 
     sent.current = true;
     void mutate('setPref', { key: LMS_TOUR_PREF, value: '1' });
   }, [mutate, writes]);
+
+  // D-280: the tour opening, on its own or from its card.
+  useEffect(() => {
+    if (open) track('tour_open');
+  }, [open]);
 
   const close = useCallback(() => setOpen(null), []);
   const later = useCallback(() => {

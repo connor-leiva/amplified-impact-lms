@@ -209,6 +209,17 @@
   background: var(--r2-sf);
   border: 1.5px solid var(--r2-f3);
 }
+/* D-283: a step's items, marked in a learner's timeline (the mockup's `.tl.hit`). */
+.tl.tlHit {
+  background: var(--r2-tint);
+  border-radius: 0 8px 8px 0;
+  padding-top: 4px;
+  padding-right: 8px;
+}
+.tl.tlHit::before {
+  background: var(--r2-for);
+  border-color: var(--r2-for);
+}
 
 /* ---- key facts (`Facts`, `.cd.fx`) and key/values (`KV`, `.kv`) ------------------------------------ */
 .fx {

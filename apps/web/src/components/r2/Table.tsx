@@ -50,6 +50,8 @@ export interface Column<R> extends FitColumn {
   overflow?: boolean;
   /** The cell wraps instead of ending in an ellipsis. */
   wrap?: boolean;
+  /** D-278: left off the phone card (the mockup's `hp`), for a column the card's other rows already say. */
+  hidePhone?: boolean;
   /** The sort value, and the cell when there is no `cell`. */
   value: (r: R) => string | number;
   cell?: (r: R, f: CellFit) => ReactNode;
@@ -92,6 +94,11 @@ export interface TableProps<R> {
   right?: ReactNode;
   /** A screen's own phone card: the row, its index, its phone menu and whether that opens upward (R2-2). */
   card?: (r: R, i: number, items: readonly MenuEntry[], up: boolean) => ReactNode;
+  /**
+   * D-278: the sort the table opens with (the mockup's `ds`), by column key, as if its header had been pressed:
+   * ascending by default. The header shows it and the next press turns it around.
+   */
+  defaultSort?: { key: string; dir?: 'asc' | 'desc' };
 }
 
 export function Table<R>({
@@ -115,13 +122,14 @@ export function Table<R>({
   title,
   right,
   card,
+  defaultSort,
 }: TableProps<R>) {
   const vw = useViewportWidth();
   const phone = vw < 768;
   const laptop = vw >= 768 && vw < 1200;
   const box = useRef<HTMLElement | null>(null);
   const [tw, setTw] = useState(9999);
-  const [sort, setSort] = useState<{ i: number; dir: 1 | -1 } | null>(null);
+  const [sortBy, setSort] = useState<{ i: number; dir: 1 | -1 } | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -141,6 +149,9 @@ export function Table<R>({
   const hasActions = !!(menu || quick || primary);
   const actions = hasActions ? (actionsWidth ?? '32px') : null;
   const f = fit(cols, tw, { select, actions, laptop, phone, move: !!onMove });
+  // Until a header is pressed, the default sort by its column's place among the visible ones.
+  const first = defaultSort ? f.visible.findIndex((c) => c.key === defaultSort.key) : -1;
+  const sort = sortBy ?? (first >= 0 ? { i: first, dir: (defaultSort!.dir === 'desc' ? -1 : 1) as 1 | -1 } : null);
   const cellFit: CellFit = { drop: f.drop, phone, tw };
   const open = (r: R) => (onRow ? onRow(r) : undefined);
   const click = (e: MouseEvent, r: R) => {
@@ -330,7 +341,7 @@ export function Table<R>({
                   </span>
                 ) : null}
               </div>
-              {cols.slice(1).map((c) => (
+              {cols.slice(1).filter((c) => !c.hidePhone).map((c) => (
                 <div key={c.key} className={k.pcR}>
                   <span className={k.mu}>{c.label}</span>
                   <span className={c.mono ? k.mo : undefined}>{cell(c, r)}</span>

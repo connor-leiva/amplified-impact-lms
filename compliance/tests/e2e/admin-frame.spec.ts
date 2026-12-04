@@ -66,8 +66,8 @@ test.describe('the admin frame (D-253) @g9 @console', () => {
     const { page, close } = await openAt(browser, '/admin/cohort/dec26/people');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('December 2026 Cohort');
     await expect(crumbs(page)).toHaveText('Admin/Cohort/People');
-    // D-268 (R-5 Phase 7): Submissions is a tab now, after People.
-    await expect(page.getByRole('tablist', { name: 'Cohort' }).getByRole('tab')).toHaveText(['Overview', /^Schedule\d+$/, /^People\d+$/, 'Submissions', /^Community/, 'Announcements', 'Settings']);
+    // D-268 (R-5 Phase 7): Submissions is a tab now, after People. D-278: Insights, between Submissions and Community.
+    await expect(page.getByRole('tablist', { name: 'Cohort' }).getByRole('tab')).toHaveText(['Overview', /^Schedule\d+$/, /^People\d+$/, 'Submissions', 'Insights', /^Community/, 'Announcements', 'Settings']);
     // Cohort › People (the mockup's CohortPeople): its Teams and Learners are a segmented control, Teams first.
     await expect(page.locator('main')).toContainText('This is the cohort’s roster: who is in it and how far along they are.');
     await expect(page.getByRole('tablist', { name: 'Section' }).getByRole('tab')).toHaveText([/^Teams/, /^Learners/]);

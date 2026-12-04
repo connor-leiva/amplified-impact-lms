@@ -873,6 +873,72 @@ export const skillOpensDaily = pgTable('skill_opens_daily', {
   check('skill_opens_daily_count', sql`${t.count} > 0`),
 ]);
 
+// Learner Insights (D-279, migration 0053): three tables the Insights tab reads, none a `Db` record (like `usage_daily`).
+// `learner_events`: one row per meaningful learner action, its name from core's closed list (`LEARNER_EVENT_NAMES`),
+// stamped by the server (`lib/learner-events.ts`). No append-only trigger: the 400-day prune deletes old rows.
+export const learnerEvents = pgTable('learner_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  at: ts('at').notNull(),
+  day: text('day').notNull(),
+  userId: text('user_id').notNull(),
+  teamId: text('team_id'),
+  cohortId: text('cohort_id'),
+  name: text('name').notNull(),
+  moduleId: text('module_id'),
+  stepId: text('step_id'),
+  target: text('target'),
+  route: text('route'),
+  data: jsonb('data'),
+}, (t) => [
+  index('learner_events_user_at').on(t.userId, t.at),
+  index('learner_events_cohort_name_at').on(t.cohortId, t.name, t.at),
+  index('learner_events_day').on(t.day),
+  check('learner_events_day_fmt', sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
+  check('learner_events_name_len', sql`char_length(${t.name}) BETWEEN 1 AND 40`),
+  check('learner_events_target_len', sql`${t.target} IS NULL OR char_length(${t.target}) <= 200`),
+  check('learner_events_route_len', sql`${t.route} IS NULL OR char_length(${t.route}) <= 120`),
+  check('learner_events_data_size', sql`${t.data} IS NULL OR pg_column_size(${t.data}) <= 1024`),
+]);
+
+// `learner_time`: active seconds in five-minute buckets (the server's clock), per step and surface (the heartbeat, PR 5).
+export const learnerTime = pgTable('learner_time', {
+  userId: text('user_id').notNull(),
+  bucket: ts('bucket').notNull(),
+  moduleId: text('module_id').notNull().default(''),
+  stepId: text('step_id').notNull().default(''),
+  surface: text('surface').notNull(),
+  teamId: text('team_id'),
+  cohortId: text('cohort_id'),
+  seconds: integer('seconds').notNull(),
+  watching: integer('watching').notNull().default(0),
+}, (t) => [
+  primaryKey({ name: 'learner_time_pk', columns: [t.userId, t.bucket, t.moduleId, t.stepId, t.surface] }),
+  index('learner_time_cohort_bucket').on(t.cohortId, t.bucket),
+  check('learner_time_seconds', sql`${t.seconds} BETWEEN 1 AND 300`),
+  check('learner_time_watching', sql`${t.watching} BETWEEN 0 AND ${t.seconds}`),
+]);
+
+// `video_watch`: a learner's merged watched spans of one video, so watching adds up across visits (spec § 5.4).
+// `video_progress` stays as it is: the floor for older history and the checklist auto-check.
+export const videoWatch = pgTable('video_watch', {
+  userId: text('user_id').notNull(),
+  moduleId: text('module_id').notNull(),
+  videoId: text('video_id').notNull(),
+  spans: jsonb('spans').$type<[number, number][]>().notNull().default(sql`'[]'::jsonb`),
+  durationS: integer('duration_s').notNull(),
+  watchedS: integer('watched_s').notNull(),
+  visits: integer('visits').notNull().default(1),
+  lastVisit: text('last_visit'),
+  firstAt: ts('first_at').notNull(),
+  lastAt: ts('last_at').notNull(),
+  completedAt: ts('completed_at'),
+}, (t) => [
+  primaryKey({ name: 'video_watch_pk', columns: [t.userId, t.moduleId, t.videoId] }),
+  index('video_watch_module_video').on(t.moduleId, t.videoId),
+  check('video_watch_duration', sql`${t.durationS} BETWEEN 1 AND 86400`),
+  check('video_watch_watched', sql`${t.watchedS} BETWEEN 0 AND ${t.durationS}`),
+]);
+
 // ================================================================================================
 // THE ADMIN CONSOLE'S INCIDENTS (D-167, spec § 7.14)
 // ================================================================================================

@@ -77,7 +77,7 @@ import { JOIN_WINDOW_SHUT, TIER_REQUIRED } from '../src/routes/join';
 import { sessions } from '../src/db/schema';
 import type { Database } from '../src/db/client';
 import { loadDb, resetDatabase, testDatabase } from './helpers';
-import { clearUsage, usageRows, withoutUsageTable } from './usage-helpers';
+import { clearUsage, eventRows, usageRows, withoutUsageTable } from './usage-helpers';
 
 // --- the instants -------------------------------------------------------------------------------
 
@@ -510,6 +510,8 @@ describe('the join route counts a session join (D-166) @console', () => {
     at(SHUT);
     expect((await join('dec26-s3', cookieFor('u_jamie'))).statusCode).toBe(409);
     expect(await usageRows()).toEqual([expect.objectContaining({ user_id: 'u_jamie', kind: 'session_join', count: 1 })]);
+    // D-279: and one Learner Insights event beside it, none for a refusal.
+    expect(await eventRows()).toEqual([{ user_id: 'u_jamie', name: 'session_join', target: 'dec26-s3' }]);
   });
 
   it('answers exactly as before when the count cannot be written', async () => {

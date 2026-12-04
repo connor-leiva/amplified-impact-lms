@@ -62,6 +62,7 @@ import {
   VAULT,
   WS,
 } from './parity-r2';
+import { insightsDb } from './parity-r2-insights';
 
 /** An instant written in MST (America/Phoenix, UTC−7 all year). */
 const mst = (s: string): number => Date.parse(`${s}-07:00`);
@@ -376,6 +377,8 @@ export function parityDb(path = '/admin/curriculum'): Db {
   // string (Words): the reference's own Words, as Program › Course Settings holds them.
   if (/^\/admin\/people\/groups\//.test(at)) db.copy = P6_WORDS.map(([key, value, audience]) => ({ key, value, audience }));
   if (PROGRAM_PAGE.test(at)) programPageDb(db);
+  // D-278: Cohort › Insights, on the mockup's own made-up roster and four weeks (`parity-r2-insights.ts`).
+  if (INSIGHTS_PAGE.test(at)) insightsDb(db, P3_WEEKS.map(courseWeekOf));
   return at === '/admin' ? overviewDb(db) : db;
 }
 
@@ -557,6 +560,7 @@ const P6_DEC_SES: readonly (readonly [title: string, week: number, day: string])
 
 /** Program's addresses: Curriculum, Course Settings, the Resource Vault and a week. */
 const PROGRAM_PAGE = /^\/admin\/program(\/|$)/;
+const INSIGHTS_PAGE = /^\/admin\/cohort\/[^/]+\/insights$/;
 
 /** A week's steps as the mockup lists them, with the minutes its time adds up from. */
 function weekSteps(week: number, mins: readonly number[]): Step[] {

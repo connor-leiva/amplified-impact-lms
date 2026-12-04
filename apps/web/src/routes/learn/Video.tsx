@@ -25,13 +25,19 @@ import { courseVideoUrl } from '../../data/files';
 import { HlsEngine } from '../../components/replay/HlsEngine';
 import { videoBlockSource } from '../../components/replay/source';
 import { STEP } from './Step.vm';
+import { newVisit } from './watch-sync';
+import type { WatchProgress } from './watch-sync';
+import { track } from '../../shell/learner/useLearnerEvents';
 import s from './Learn.module.css';
 
 /** Where this learner left the videos on the week, and how to save the next stretch. */
 export interface VideoWatch {
   progress: readonly { videoId: string; maxPct: number; lastPositionS: number }[];
-  /** Absent for staff, a preview and a masquerade: they can watch and nothing is stored. */
-  onSave?: (progress: { videoId: string; maxPct: number; lastPositionS: number }) => void;
+  /**
+   * Absent for staff, a preview and a masquerade: they can watch and nothing is stored. D-281: it also gets this
+   * visit's spans, the length, the visit's id and whether the save is forced (`watch-sync.ts`).
+   */
+  onSave?: (progress: WatchProgress) => void;
 }
 
 const GAP_S = 1.25;
@@ -91,6 +97,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
     let playing = false;
     let resumed = false;
     const id = videoKey;
+    const visit = newVisit();
 
     const sample = () => {
       const now = el.currentTime;
@@ -110,7 +117,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
       const t = Date.now();
       if (!force && t - lastSave < 10_000) return;
       lastSave = t;
-      send({ videoId: id, maxPct: watchedFraction(spans, dur), lastPositionS: Number.isFinite(el.currentTime) ? el.currentTime : 0 });
+      send({ videoId: id, maxPct: watchedFraction(spans, dur), lastPositionS: Number.isFinite(el.currentTime) ? el.currentTime : 0, spans, durationS: dur, visit, force });
     };
     const onPlay = () => {
       playing = true;
@@ -156,6 +163,8 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      // D-281: leaving the video saves what this visit watched (only when it watched something).
+      if (spans.length) save(true);
       engine.destroy();
       el.removeEventListener('play', onPlay);
       el.removeEventListener('pause', onPause);
@@ -257,7 +266,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
       {chapters.length ? <Chapters chapters={chapters} active={active} onSeek={seek} /> : null}
       {block.transcript ? (
         <div className={s.tbar}>
-          <button type="button" className={`${s.b} ${s.bq} ${s.bi} ${s.vscript}`} aria-expanded={open} aria-controls={`step-transcript-${videoKey}`} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className={`${s.b} ${s.bq} ${s.bi} ${s.vscript}`} aria-expanded={open} aria-controls={`step-transcript-${videoKey}`} onClick={() => { if (!open) track('transcript_open', { target: videoKey }); setOpen((v) => !v); }}>
             <Icon name="lines" size={16} strokeWidth={2} />
             <span>{open ? STEP.hideTranscript : STEP.showTranscript}</span>
             <Icon name="r2Chevd" size={16} strokeWidth={2} className={s.chev} />
@@ -269,6 +278,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
               disabled={!transcriptText}
               onClick={() => {
                 void navigator.clipboard?.writeText(transcriptText).then(() => {
+                  track('transcript_copy', { target: videoKey });
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 1400);
                 }, () => undefined);
