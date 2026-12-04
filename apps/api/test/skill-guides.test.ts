@@ -24,7 +24,7 @@ import type { OutboxEntry } from '../src/email/transport';
 import { registerStaticFiles } from '../src/static';
 import { GUIDE_SLUGS } from '../src/routes/guide-list';
 import { MIGRATIONS_FOLDER, resetDatabase, testDatabase } from './helpers';
-import { clearUsage, usageRows, withoutUsageTable } from './usage-helpers';
+import { clearUsage, eventRows, usageRows, withoutUsageTable } from './usage-helpers';
 
 const NOW = Date.parse('2026-11-13T09:00:00-06:00');
 const DAY = 86_400_000;
@@ -389,6 +389,11 @@ describe('a guide view is counted (D-166) @console', () => {
     // Staff open a free guide and are not counted: the row stays the learner's.
     expect((await guide('perfect-week', await app.signInAs('st1'))).statusCode).toBe(200);
     expect(await usageRows()).toEqual([expect.objectContaining({ user_id: 'u_jamie', kind: 'guide_view', count: 2 })]);
+    // D-279: one Learner Insights `skill_open` per answered guide, none for staff.
+    expect((await eventRows()).map((e) => [e.user_id, e.name])).toEqual([
+      ['u_jamie', 'skill_open'],
+      ['u_jamie', 'skill_open'],
+    ]);
   });
 
   it('answers exactly as before when the count cannot be written', async () => {

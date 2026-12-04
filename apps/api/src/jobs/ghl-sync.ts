@@ -341,7 +341,7 @@ export async function runGhlTick(
   const queued = await enqueueLogins(db, clock.now());
   const logins = await runGhlLoginSync(shared);
   const welcomes = await runGhlWelcomeSync(shared);
-  // D-279: learners' SMS opt-ins and opt-outs, last. Only ever to Amplified Impact's own location.
+  // D-285: learners' SMS opt-ins and opt-outs, last. Only ever to Amplified Impact's own location.
   const sms = await runGhlSmsSync(shared);
   return { waitlist, buyers, skills, queued, logins, welcomes, sms };
 }

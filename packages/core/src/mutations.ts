@@ -22,7 +22,8 @@ import { rosterLearners, rosterTeams } from './cohort-roster';
 import type { CohortFacts } from './cohort-page';
 import { LMS_TOUR_MODULE_ID, LMS_TOUR_PREF } from './lms-tour';
 import { canOpenModule } from './release';
-import { buildOf, isOpen, progressOf, runtimeOf } from './status';
+import { moduleOpenFor } from './module-access';
+import { buildOf, progressOf, runtimeOf } from './status';
 import { fmt } from './time';
 import { SUPPORT_EMAIL } from './offer';
 import { autoTargets, crossesWatch } from './video';
@@ -237,7 +238,7 @@ const nameFromEmail = (email: string): string =>
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A course week is open on its date, or before that for a test account's early access (D-202). */
-const moduleOpen = (m: AIEmployee, c: Ctx): boolean => (c.early === true && isCourseWeek(m.id) && m.status !== 'draft') || isOpen(m, c.now);
+const moduleOpen = (m: AIEmployee, c: Ctx): boolean => moduleOpenFor(m, c);
 
 // ---------------------------------------------------------------------------
 // 1-7 · Learner portal: dashboard, workspace, upgrade, vault

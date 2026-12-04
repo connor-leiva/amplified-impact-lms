@@ -1,4 +1,4 @@
-// A learner's SMS opt-in (D-279): the optional mobile number and the one consent box, unchecked by default, on
+// A learner's SMS opt-in (D-285): the optional mobile number and the one consent box, unchecked by default, on
 // /learn/account, for the "Amplified Impact Updates" text program (session reminders, replay links, updates,
 // and occasional offers and promotions; Terms Section 19 and Privacy Section 6).
 //

@@ -1,4 +1,4 @@
-// D-279: the learner's SMS opt-in. The words are Connor's, verbatim (the scope change that put offers in the
+// D-285: the learner's SMS opt-in. The words are Connor's, verbatim (the scope change that put offers in the
 // campaign); a save is decided here for the API and the form alike.
 import { describe, expect, it } from 'vitest';
 import { NO_SMS_CONSENT, SMS_FIELD, SMS_OPTIN, formatSmsPhone, normalizeSmsPhone, smsConsentChange } from '../src/sms-consent';
@@ -13,7 +13,7 @@ const T1 = Date.parse('2026-12-05T17:00:00Z');
 const ctx = (now = T0) => ({ now, sourceUrl: 'https://learn.amplifiedimpact.io/learn/account', termsVersion: '2026-12-04' });
 const optIn = (phone = '801-555-0134') => ({ phone, consent: true, version: SMS_OPTIN.version });
 
-describe('the consent words (D-279)', () => {
+describe('the consent words (D-285)', () => {
   it('are Connor’s wording, word for word, with "Privacy Policy" and "Terms" linked to the www pages', () => {
     expect(SMS_OPTIN.text).toBe(CONNOR_TEXT);
     expect(SMS_OPTIN.links).toEqual([

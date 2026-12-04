@@ -20,6 +20,7 @@ import { RollLabel } from '@brand/ai-motion';
 import type { MotionStyle } from '@brand/ai-motion';
 import { countdown, sessionMode } from './session';
 import type { ScheduleNext, ScheduleProps, ScheduleSession, ScheduleWeekRow } from './types';
+import { track } from '../../../shell/learner/useLearnerEvents';
 
 const stop = (href: string | undefined) => (href === '#' ? (e: MouseEvent) => e.preventDefault() : undefined);
 const unit = (n: number, u: string) => <span key={u}><b>{n}</b>{u}</span>;
@@ -135,7 +136,7 @@ export function SchedulePage({ schedule, now = Date.now }: { schedule: ScheduleP
           <div><h1 className="wk-h1">Schedule</h1><p className="wk-purpose">{schedule.sub}</p></div>
           <div className="sc-head-acts">
             <ViewToggle calendarHref={schedule.calendarHref} />
-            <a className="wk-btn wk-btn-secondary" id="sc-all" href={schedule.calendarAllHref} onClick={stop(schedule.calendarAllHref)}><Icon name="calplus" /><RollLabel>Add all to calendar</RollLabel></a>
+            <a className="wk-btn wk-btn-secondary" id="sc-all" href={schedule.calendarAllHref} onClick={(e) => { if (schedule.calendarAllHref === '#') e.preventDefault(); else track('calendar_add', { data: { how: 'all' } }); }}><Icon name="calplus" /><RollLabel>Add all to calendar</RollLabel></a>
           </div>
         </header>
         <NextHero next={schedule.next} now={now} />

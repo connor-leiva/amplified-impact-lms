@@ -477,7 +477,7 @@ export async function syncLoginContact(contact: LoginContact, options: SyncOptio
   return upsertAndTag(upsertBody, [LMS_LOGGED_IN_TAG], options);
 }
 
-// --- D-279: a learner's SMS opt-in from /learn/account ----------------------------------------------------
+// --- D-285: a learner's SMS opt-in from /learn/account ----------------------------------------------------
 
 /** The learner as the SMS queue reads them: their account's address and name, and what is on record now. */
 export interface SmsContact {

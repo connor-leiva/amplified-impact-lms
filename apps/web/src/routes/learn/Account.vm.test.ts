@@ -55,7 +55,7 @@ describe('the Account page (D-178)', () => {
       email: { label: 'Email', value: 'dana@example.com', hint: 'You sign in with this.' },
       role: { label: 'Role', value: 'Team owner', hint: 'Your AI Implementer gets the second seat.' },
       password: { label: 'Password', changed: 'Last changed Nov 12, 2026', action: { label: 'Change password', href: '/account' } },
-      // D-279: no SMS read, no form.
+      // D-285: no SMS read, no form.
       sms: null,
     });
   });
@@ -137,7 +137,7 @@ describe('the pieces', () => {
   });
 });
 
-describe('the SMS opt-in (D-279)', () => {
+describe('the SMS opt-in (D-285)', () => {
   const DEC4 = Date.parse('2026-12-04T17:00:00Z');
 
   it('unchecked and empty with nothing on record; the words verbatim, "Privacy Policy" and "Terms" as links', () => {

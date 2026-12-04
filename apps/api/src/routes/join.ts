@@ -106,6 +106,7 @@ import { loadDb } from '../db/io';
 import { clock } from '../lib/clock';
 import { acceleratorAccess, viewerCohortId } from '../lib/course-access';
 import { recordUsage } from '../lib/usage';
+import { recordLearnerEvent } from '../lib/learner-events';
 
 /**
  * § 8.4's 409 body, verbatim and exact.
@@ -202,6 +203,7 @@ export function registerJoinRoute(app: FastifyInstance): void {
       // server has no way to recall. It also keeps the URL out of the back/forward cache.
       reply.header('cache-control', 'no-store');
       recordUsage(req, me.id, 'session_join'); // D-166: a usage count, once the join is handed out; it changes nothing here.
+      recordLearnerEvent(req, me.id, { name: 'session_join', target: session.id }); // D-279: Learner Insights; changes nothing here.
       // `session.zoom` as stored, not as scoped — this handler read the UNSCOPED `db` on purpose.
       // An empty string here would mean a session row with no meeting behind it; the client reads
       // that as shut (`http.ts`: "a 200 with no URL is shut, not an open tab on this origin"),

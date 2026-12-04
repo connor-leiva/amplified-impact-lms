@@ -122,7 +122,7 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     columns: ['first_login_at', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'user_id'],
     gate: 9,
   },
-  // D-279: a learner's SMS opt-in (what is on record now) and every change to it, appended. Not `Db` records.
+  // D-285: a learner's SMS opt-in (what is on record now) and every change to it, appended. Not `Db` records.
   smsConsents: {
     table: 'sms_consents',
     columns: ['confirmation_sent_at', 'consent_at', 'consent_text', 'consent_text_version', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'opt_out_source', 'opted_out_at', 'phone', 'revision', 'sms_consent', 'source_form', 'source_url', 'terms_version', 'updated_at', 'user_id'],
@@ -205,6 +205,10 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   usageDaily: { table: 'usage_daily', columns: ['count', 'day', 'kind', 'team_id', 'user_id'], gate: 9 },
   // D-268: which skill a learner opened, per day (People › Utah Life's Most opened). Not a `Db` record.
   skillOpensDaily: { table: 'skill_opens_daily', columns: ['count', 'day', 'skill_id', 'user_id'], gate: 9 },
+  // D-279 (migration 0053): Learner Insights' events, active time and merged video spans. Not `Db` records.
+  learnerEvents: { table: 'learner_events', columns: ['at', 'cohort_id', 'data', 'day', 'id', 'module_id', 'name', 'route', 'step_id', 'target', 'team_id', 'user_id'], gate: 9 },
+  learnerTime: { table: 'learner_time', columns: ['bucket', 'cohort_id', 'module_id', 'seconds', 'step_id', 'surface', 'team_id', 'user_id', 'watching'], gate: 9 },
+  videoWatch: { table: 'video_watch', columns: ['completed_at', 'duration_s', 'first_at', 'last_at', 'last_visit', 'module_id', 'spans', 'user_id', 'video_id', 'visits', 'watched_s'], gate: 9 },
   // D-167: the Admin Console's incidents and their timelines (spec § 7.14). Not `Db` records, like `audit_log`.
   incidents: {
     table: 'incidents',
@@ -430,7 +434,7 @@ const EPOCH_COLUMNS: [string, string][] = [
   // D-134: the sync's last try, on every row it copies, and a learner's first sign-in.
   ['ai101Waitlist', 'ghlLastAttemptAt'], ['orders', 'ghlLastAttemptAt'],
   ['ghlLogins', 'firstLoginAt'], ['ghlLogins', 'ghlSyncedAt'], ['ghlLogins', 'ghlNextAttemptAt'], ['ghlLogins', 'ghlLastAttemptAt'],
-  // D-279: a learner's SMS consent (when given, withdrawn, confirmed and last changed), its GHL copy, and its history.
+  // D-285: a learner's SMS consent (when given, withdrawn, confirmed and last changed), its GHL copy, and its history.
   ['smsConsents', 'consentAt'], ['smsConsents', 'optedOutAt'], ['smsConsents', 'confirmationSentAt'], ['smsConsents', 'updatedAt'],
   ['smsConsents', 'ghlSyncedAt'], ['smsConsents', 'ghlNextAttemptAt'], ['smsConsents', 'ghlLastAttemptAt'],
   ['smsConsentEvents', 'at'],
@@ -486,6 +490,10 @@ const EPOCH_COLUMNS: [string, string][] = [
   ['observerCopies', 'sentAt'],
   // D-175: when the deploy ran a one-time data step, as `clock.now()` stamps it.
   ['dataMigrations', 'ranAt'],
+  // D-279: an event's server stamp, a five-minute bucket floored from it, and a video's first, last and finished times.
+  ['learnerEvents', 'at'],
+  ['learnerTime', 'bucket'],
+  ['videoWatch', 'firstAt'], ['videoWatch', 'lastAt'], ['videoWatch', 'completedAt'],
 ];
 
 /**
@@ -542,8 +550,8 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   orders: { unit: 'epoch-ms', why: 'D-075: clock.now() as written by checkout and the webhook' },
   stripeEvents: { unit: 'epoch-ms', why: 'D-075: clock.now() as written by the webhook' },
   ghlLogins: { unit: 'epoch-ms', why: 'D-134: clock.now() as written by the GHL loop' },
-  smsConsents: { unit: 'epoch-ms', why: 'D-279: clock.now() as written by PUT /api/me/sms and the GHL loop' },
-  smsConsentEvents: { unit: 'epoch-ms', why: 'D-279: clock.now() as written by PUT /api/me/sms' },
+  smsConsents: { unit: 'epoch-ms', why: 'D-285: clock.now() as written by PUT /api/me/sms and the GHL loop' },
+  smsConsentEvents: { unit: 'epoch-ms', why: 'D-285: clock.now() as written by PUT /api/me/sms' },
   accounts: { unit: 'epoch-ms', why: 'D-078: created_at and invite_sent_at, compared with INVITES_FROM' },
   cohortEnrollments: { unit: 'epoch-ms', why: 'enrolled_at is the cohort plan’s created_at; welcome_sent_at and week0_sent_at are clock.now() when each email goes out' },
   plans: { unit: 'epoch-ms', why: 'D-079: paid_through is compared with skills.released_at by canOpenSkill' },
@@ -561,6 +569,9 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   emailLog: { unit: 'epoch-ms', why: 'D-166: at is clock.now() as written by email/log.ts, pruned against it, and printed in MST by the R2 admin' },
   usageDaily: { unit: 'epoch-ms', why: 'D-166: no instant at all; `day` is a program-zone calendar day, YYYY-MM-DD' },
   skillOpensDaily: { unit: 'epoch-ms', why: 'D-268: no instant at all; `day` is a program-zone calendar day, YYYY-MM-DD' },
+  learnerEvents: { unit: 'epoch-ms', why: 'D-279: at is clock.now() as lib/learner-events.ts writes it, pruned by day and printed through fmt.*' },
+  learnerTime: { unit: 'epoch-ms', why: 'D-279: bucket is clock.now() floored to five minutes (timeBucketOf), compared with other buckets' },
+  videoWatch: { unit: 'epoch-ms', why: 'D-279: first_at, last_at and completed_at are clock.now() at a watch post, pruned and printed through fmt.*' },
   resendEvents: { unit: 'epoch-ms', why: 'D-263: occurred_at is Resend’s created_at parsed to ms, received_at is clock.now(); both folded into email_log and pruned against it' },
   incidents: { unit: 'epoch-ms', why: 'D-167: clock.now() at each change, compared with the rules’ evidence times' },
   incidentEvents: { unit: 'epoch-ms', why: 'D-167: clock.now() at each line; a rule repeats only on evidence newer than its last' },
@@ -734,6 +745,10 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   // D-166: one count per learner, day and kind; each event upserts it (`on conflict … count + 1`).
   usageDaily: ['day', 'user_id', 'kind'],
   skillOpensDaily: ['day', 'user_id', 'skill_id'],
+  // D-279: one count of active seconds per learner, five-minute bucket, step and surface; each pulse upserts it.
+  learnerTime: ['user_id', 'bucket', 'module_id', 'step_id', 'surface'],
+  // D-279: one merged record per learner and video; each watch post unions into it.
+  videoWatch: ['user_id', 'module_id', 'video_id'],
   // D-236: one seat card per team per week; each save upserts it (`on conflict … do update`).
   teamSeatCards: ['team_id', 'module_id'],
   // One welcome per team owner and cohort. The pair is the key, so a second plan cannot send a second welcome.
@@ -840,6 +855,15 @@ describe('unique indexes @g9', () => {
       { name: 'resend_events_received_idx', unique: false, columns: ['received_at'] },
     ],
     usageDaily: [{ name: 'usage_daily_team_idx', unique: false, columns: ['team_id', 'day'] }],
+    // D-279: a person's timeline, a cohort's events by name and time, and the 400-day prune by day; a cohort's
+    // time by bucket; a video's watchers.
+    learnerEvents: [
+      { name: 'learner_events_user_at', unique: false, columns: ['user_id', 'at'] },
+      { name: 'learner_events_cohort_name_at', unique: false, columns: ['cohort_id', 'name', 'at'] },
+      { name: 'learner_events_day', unique: false, columns: ['day'] },
+    ],
+    learnerTime: [{ name: 'learner_time_cohort_bucket', unique: false, columns: ['cohort_id', 'bucket'] }],
+    videoWatch: [{ name: 'video_watch_module_video', unique: false, columns: ['module_id', 'video_id'] }],
     // D-167: one UNRESOLVED incident per fingerprint (partial: the test below pins its `where`), and
     // the list's status filter; a timeline is read by its incident, in time order.
     incidents: [
@@ -859,7 +883,7 @@ describe('unique indexes @g9', () => {
       { name: 'submissions_team_idx', unique: false, columns: ['team_id', 'module_id', 'kind', 'id'] },
       { name: 'submissions_module_idx', unique: false, columns: ['module_id', 'id'] },
     ],
-    // D-279: one learner's SMS consent history, in time order. What is on record now is its primary key.
+    // D-285: one learner's SMS consent history, in time order. What is on record now is its primary key.
     smsConsentEvents: [{ name: 'sms_consent_events_user_idx', unique: false, columns: ['user_id', 'at'] }],
     // D-236: a week's seat cards, for staff. A team's own is its primary key.
     teamSeatCards: [{ name: 'team_seat_cards_module_idx', unique: false, columns: ['module_id'] }],
@@ -894,6 +918,12 @@ describe('unique indexes @g9', () => {
     expect(indexesOf(tableOf('emailLog'))).toEqual(LOOKUP_INDEXES.emailLog);
     expect(indexesOf(tableOf('usageDaily'))).toEqual(LOOKUP_INDEXES.usageDaily);
     expect(indexesOf(tableOf('resendEvents'))).toEqual(LOOKUP_INDEXES.resendEvents);
+  });
+
+  it('gives Learner Insights its lookup indexes, none unique (D-279) @g9', () => {
+    expect(indexesOf(tableOf('learnerEvents'))).toEqual(LOOKUP_INDEXES.learnerEvents);
+    expect(indexesOf(tableOf('learnerTime'))).toEqual(LOOKUP_INDEXES.learnerTime);
+    expect(indexesOf(tableOf('videoWatch'))).toEqual(LOOKUP_INDEXES.videoWatch);
   });
 
   it('keeps one unresolved incident per fingerprint, and indexes timelines by incident @g9', () => {

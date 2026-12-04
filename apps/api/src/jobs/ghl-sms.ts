@@ -1,4 +1,4 @@
-// A learner's SMS opt-in, copied into GoHighLevel (D-279): on consent, the contact's number and
+// A learner's SMS opt-in, copied into GoHighLevel (D-285): on consent, the contact's number and
 // `sms-consent`; on an opt-out, `sms-consent` removed. Same claim, lease, backoff and failure rules as the
 // sign-in loop (ghl-logins.ts), on the same tick.
 //

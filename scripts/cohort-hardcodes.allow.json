@@ -284,19 +284,19 @@
     },
     {
       "file": "apps/web/src/legal/content.ts",
-      "match": "LEGAL_VERSION = '2026-10-18'",
+      "match": "LEGAL_VERSION = '2026-12-04'",
       "count": 1,
       "reason": "The legal pages' version."
     },
     {
       "file": "apps/web/src/legal/content.ts",
-      "match": "EFFECTIVE = { iso: '2026-10-18'",
+      "match": "EFFECTIVE = { iso: '2026-12-04'",
       "count": 1,
       "reason": "The legal pages' effective date."
     },
     {
       "file": "apps/api/src/routes/ai101.ts",
-      "match": "TERMS_VERSION = '2026-10-18'",
+      "match": "TERMS_VERSION = '2026-12-04'",
       "count": 1,
       "reason": "The sprint waitlist's terms version."
     },
@@ -351,6 +351,10 @@
     {
       "file": "apps/web/src/data/parity-r2.ts",
       "reason": "The R2 parity fixture's data: the mockup's own words and sample values (fixture mode only), as parity-r2-db.ts."
+    },
+    {
+      "file": "apps/web/src/data/parity-r2-insights.ts",
+      "reason": "D-278: Cohort > Insights' parity data, the Learner Insights mockup's made-up roster and dates (fixture mode only), as parity-r2-db.ts."
     }
   ]
 }

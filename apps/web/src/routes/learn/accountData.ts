@@ -1,9 +1,9 @@
 // What the Account page reads (D-178), beyond what the shell already hands it (the snapshot, the viewer
-// and the course), and its one write (D-279):
+// and the course), and its one write (D-285):
 //
 //   GET /api/skills         the bought plans, the access groups and each skill's state (D-079, D-148)
 //   GET /api/auth/password  whether the viewer has a password, and when it was last set (D-132)
-//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-279); learners only
+//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-285); learners only
 //   PUT /api/me/sms         a save of those two, from the Profile card's form
 //
 // Each is null when it doesn't answer with JSON: signed out, the fixture build (no API), or a failure.

@@ -92,6 +92,7 @@ import type { EventHub } from './routes/events';
 import { registerFilesRoutes } from './routes/files';
 import { bucketOrigin } from './storage';
 import { registerJoinRoute } from './routes/join';
+import { registerLearnerInsightRoutes } from './routes/learner-insights';
 import { registerMutateRoute } from './routes/mutate';
 import { registerAdminActionsRoute } from './routes/admin-actions';
 import { registerLearnerEmailRoutes } from './routes/learner-email';
@@ -693,6 +694,8 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerSnapshotRoute(app);
     registerJoinRoute(app);
     registerFilesRoutes(app);
+    // D-279 (Learner Insights): the pulse and watch writes.
+    registerLearnerInsightRoutes(app);
     // The skill library (D-079): signed in, like the Vault beside it.
     registerSkillRoutes(app);
     // One skill, $37 once. Access-group members get 403. The price id is STRIPE_PRICE_SKILL_SINGLE.
@@ -710,7 +713,7 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerIntakeRoute(app);
     registerStackRoute(app);
     registerPersonalizeRoute(app);
-    // D-279: the learner's SMS opt-in on /learn/account. Signed in, then the learner's own record.
+    // D-285: the learner's SMS opt-in on /learn/account. Signed in, then the learner's own record.
     registerSmsConsentRoutes(app);
     // D-231: the cohort Community. Signed in, then a learner whose plan has the course, or staff.
     registerCommunityRoutes(app);

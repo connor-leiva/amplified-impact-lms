@@ -1,4 +1,4 @@
--- A learner's SMS opt-in (D-279): the optional mobile number and the unchecked consent box on /learn/account, for
+-- A learner's SMS opt-in (D-285): the optional mobile number and the unchecked consent box on /learn/account, for
 -- the "Amplified Impact Updates" text program. Two new tables and nothing else (additive): no existing table,
 -- column or row changes. `sms_consents` is what is on record now, one row per learner, with the consent's proof
 -- and the same GoHighLevel queue columns as `ghl_logins`; `sms_consent_events` is every change, appended.

@@ -96,6 +96,11 @@ describe('the Usage screen @console', () => {
     expect(usageVM(empty({ hasData: true })).stats[3]).toMatchObject({ value: '—', sub: 'Unavailable' });
   });
 
+  it('dates lesson plays from the first one counted, in MT / CT, and says nothing before (D-279)', () => {
+    expect(usageVM(empty({ hasData: true })).lessonNote).toBeNull();
+    expect(usageVM(empty({ hasData: true, lessonPlaysSince: Date.parse('2026-12-08T16:00:00Z') })).lessonNote).toBe('Lesson plays are counted from Dec 8, 9:00 AM MT / 10:00 AM CT.');
+  });
+
   it('draws a workspace’s Usage tab: 7 days, and storage only when the API has one', () => {
     const tab = workspaceUsageVM(fixtureUsage({ from: '2026-12-04', to: '2026-12-10', teamId: 'ws_northshore' }, NOW));
     expect(tab.stats.map((s) => [s.label, s.value])).toEqual([

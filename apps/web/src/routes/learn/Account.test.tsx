@@ -95,7 +95,7 @@ describe('the Account page (D-178)', () => {
     // No money, receipts or card: those stay in Stripe's portal, behind Manage billing.
     expect(screen.queryByText(/\$/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Receipts' })).toBeNull();
-    // No time-zone picker, and with no SMS read (D-279) no Save: nothing else on the profile is written here.
+    // No time-zone picker, and with no SMS read (D-285) no Save: nothing else on the profile is written here.
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
   });
@@ -163,14 +163,14 @@ describe('the Account page (D-178)', () => {
   });
 });
 
-// D-279: the SMS opt-in below the profile's fields, drawn only when `GET /api/me/sms` answers (a learner).
+// D-285: the SMS opt-in below the profile's fields, drawn only when `GET /api/me/sms` answers (a learner).
 const NO_SMS: SmsRead = { phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' };
 const OPTED_IN: SmsRead = { phone: '+18015550134', consent: true, consentAt: Date.parse('2026-12-04T17:00:00Z'), optedOutAt: null, version: 'sms-optin-v1' };
 const withSms = (sms: SmsRead): AccountRead => ({ ...accountRead(), sms });
 const smsForm = () => document.querySelector<HTMLElement>('form[data-sms-optin]')!;
 const smsCalls = (m: ReturnType<typeof vi.fn>) => m.mock.calls.filter((c) => String((c as unknown[])[0]) === '/api/me/sms') as unknown as [string, RequestInit][];
 
-describe('the SMS opt-in (D-279)', () => {
+describe('the SMS opt-in (D-285)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('an optional number and exactly one box, unchecked by default, with Connor’s words and both links', async () => {

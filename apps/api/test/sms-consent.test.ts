@@ -1,4 +1,4 @@
-// D-279: a learner's SMS opt-in from /learn/account, against a real Postgres and a fake GoHighLevel.
+// D-285: a learner's SMS opt-in from /learn/account, against a real Postgres and a fake GoHighLevel.
 //
 // Storage: what a save records (the number as E.164, the box, when, the exact words and their version, the
 // policy version, the form and the page), what an opt-out clears and records, and what is refused. The copy:
@@ -67,7 +67,7 @@ beforeEach(async () => {
   staff = await app.signInAs('st_owner');
 });
 
-describe('GET /api/me/sms (D-279)', () => {
+describe('GET /api/me/sms (D-285)', () => {
   it('nothing on record: no number, not opted in, and the version of the words the form shows', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/me/sms', headers: { cookie: pat } });
     expect(res.statusCode).toBe(200);
@@ -81,7 +81,7 @@ describe('GET /api/me/sms (D-279)', () => {
   });
 });
 
-describe('PUT /api/me/sms: storing the consent (D-279)', () => {
+describe('PUT /api/me/sms: storing the consent (D-285)', () => {
   it('an opt-in stores the number as E.164, the time, the exact words and version, the policy version, the form and the page', async () => {
     const res = await optIn();
     expect(res.statusCode).toBe(200);
@@ -187,7 +187,7 @@ describe('PUT /api/me/sms: storing the consent (D-279)', () => {
   });
 });
 
-describe('the GoHighLevel copy (D-279)', () => {
+describe('the GoHighLevel copy (D-285)', () => {
   it('an opt-in: the contact’s number in the upsert and `sms-consent` added; the row is marked synced', async () => {
     await optIn();
     const crm = fakeCrm();

@@ -1,4 +1,4 @@
-// D-279: a learner's SMS opt-in, from the Profile card on /learn/account.
+// D-285: a learner's SMS opt-in, from the Profile card on /learn/account.
 //
 //   GET /api/me/sms   what is on record for the signed-in learner: the number, whether they are opted in, when,
 //                     and the version of the consent words the form shows now

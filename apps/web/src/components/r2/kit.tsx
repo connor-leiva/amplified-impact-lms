@@ -547,16 +547,25 @@ export function Note({ who, when, body }: { who: string; when: string; body: str
   );
 }
 
-/** The activity timeline (`.tl`). */
-export function Timeline({ items }: { items: readonly { key: string; text: string; when: string }[] }) {
+/**
+ * The activity timeline (`.tl`). D-283: an item may carry `extra` (muted, after a dot), its `step` (`data-step`, so a
+ * drawer opened at a step scrolls to it) and `hit` (`.tl.tlHit`, the mockup's `.tl.hit`: the step's items marked); `when` null draws no stamp
+ * (a sign-in whose day alone is recorded).
+ */
+export function Timeline({ items }: { items: readonly { key: string; text: ReactNode; when: string | null; extra?: string | null; step?: string | null; hit?: boolean }[] }) {
   return (
     <>
       {items.map((a) => (
-        <div key={a.key} className={k.tl}>
-          <div>{a.text}</div>
-          <div className={clsx(k.me, k.mo)}>
-            <Stamp v={a.when} />
+        <div key={a.key} className={clsx(k.tl, a.hit && k.tlHit)} data-step={a.step ?? undefined}>
+          <div>
+            {a.text}
+            {a.extra ? <span className={k.me}> · {a.extra}</span> : null}
           </div>
+          {a.when !== null ? (
+            <div className={clsx(k.me, k.mo)}>
+              <Stamp v={a.when} />
+            </div>
+          ) : null}
         </div>
       ))}
     </>

@@ -9,7 +9,7 @@
 //   GET /api/snapshot       the viewer's own row (name, email, role), their team (its seats) and its roster
 //                           (who is still invited, and since when)
 //   GET /api/course         the course's sessions, for the cohort's live dates and what the plan includes
-//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-279), for the Profile card's one form
+//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-285), for the Profile card's one form
 //
 // No Stripe read and no Stripe write: amounts, receipts and the card stay in Stripe's billing portal,
 // which "Manage billing" opens (`GET /api/billing/portal`, the account owner's). A date about the plan is
@@ -46,7 +46,7 @@ export const ACCOUNT = {
   changePassword: 'Change password',
   included: 'What’s included',
   loading: 'Loading your account',
-  /** D-279: the SMS opt-in's one button, and what it says once the box is saved. */
+  /** D-285: the SMS opt-in's one button, and what it says once the box is saved. */
   save: 'Save',
   saved: 'Saved.',
 } as const;
@@ -80,7 +80,7 @@ export interface PasswordRead {
   changedAt: number | null;
 }
 
-/** What it reads from `GET /api/me/sms` (D-279): the learner's own record, and the words' current version. */
+/** What it reads from `GET /api/me/sms` (D-285): the learner's own record, and the words' current version. */
 export interface SmsRead {
   phone: string | null;
   consent: boolean;
@@ -93,7 +93,7 @@ export interface SmsRead {
 export interface AccountRead {
   billing: BillingRead | null;
   password: PasswordRead | null;
-  /** Absent in a read that predates D-279, which is the same as null: no form. */
+  /** Absent in a read that predates D-285, which is the same as null: no form. */
   sms?: SmsRead | null;
 }
 
@@ -119,7 +119,7 @@ export interface SeatsVM {
 }
 
 /**
- * D-279: the optional mobile number and the one SMS consent box, unchecked unless the learner is opted in now.
+ * D-285: the optional mobile number and the one SMS consent box, unchecked unless the learner is opted in now.
  * The box's words are Connor's (`SMS_OPTIN.text`), drawn with "Privacy Policy" and "Terms" as links.
  */
 export interface SmsVM {

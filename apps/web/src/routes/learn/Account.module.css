@@ -96,7 +96,7 @@
   }
 }
 
-/* D-279: the SMS opt-in below the profile's fields: the number, the consent box with its words, and Save. Not in
+/* D-285: the SMS opt-in below the profile's fields: the number, the consent box with its words, and Save. Not in
    the mockup; built from the rules above (`.frm`, `.lab`, `.in`) and the frame's tokens. */
 .sms {
   display: flex;

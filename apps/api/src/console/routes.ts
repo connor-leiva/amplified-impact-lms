@@ -82,6 +82,7 @@ import type { OpsDeps } from './ops';
 import { EMAIL_USAGE_PATHS, registerEmailUsageRoutes } from './email-usage';
 import type { UsageDeps } from './email-usage';
 import { registerInfraRoutes } from './infra-routes';
+import { INSIGHTS_PATHS, registerInsightsRoutes } from './insights';
 import type { InfraDeps } from './infra-routes';
 
 export const CONSOLE_PATHS = {
@@ -134,6 +135,8 @@ export const CONSOLE_PATHS = {
   groupAddAddress: ACCESS_GROUP_PATHS.addAddress,
   groupEnd: ACCESS_GROUP_PATHS.end,
   groupExport: ACCESS_GROUP_PATHS.export,
+  // D-278: Cohort › Insights' reads (users.read and viewLearners).
+  ...INSIGHTS_PATHS,
 } as const;
 
 /** Spec § 7: per minute, per session (the global limiter's key, `rateLimitKey`). */
@@ -413,6 +416,7 @@ export async function registerConsoleRoutes(app: FastifyInstance, deps: ConsoleD
     });
     registerOpsRoutes(scope, deps.ops ?? {}, { read: limit(CONSOLE_RATE.read), write: limit(CONSOLE_RATE.write) });
     registerEmailUsageRoutes(scope, deps);
+    registerInsightsRoutes(scope);
     registerIncidentRoutes(scope);
     // PR 9 (D-168): Check now shares the exports' and billing's 5 a minute (spec § 7).
     registerInfraRoutes(scope, deps.infra ?? {}, { read: CONSOLE_RATE.read, write: CONSOLE_RATE.write, probe: CONSOLE_RATE.export });

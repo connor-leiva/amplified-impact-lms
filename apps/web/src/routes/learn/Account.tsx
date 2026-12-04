@@ -7,7 +7,7 @@
 // same confirmation, the same words). Amounts, receipts and the card stay in Stripe's portal. The name,
 // email and role read only.
 //
-// D-279: the one write. Below the profile's fields, an optional mobile number and one SMS consent box,
+// D-285: the one write. Below the profile's fields, an optional mobile number and one SMS consent box,
 // unchecked unless the learner is opted in now, with Connor's words ("Privacy Policy" and "Terms" linked), and
 // a Save. Nothing else on the page, or in the app, depends on it. A save goes to `PUT /api/me/sms`; the box
 // counts only with a number (`smsConsentChange` in @ai/core/sms-consent, run here first and on the server).
@@ -75,7 +75,7 @@ function Field({ id, label, value, hint, type, autoComplete }: { id: string; lab
   );
 }
 
-/** D-279: the number, the consent box and Save. The box is the learner's to check; nothing checks it for them. */
+/** D-285: the number, the consent box and Save. The box is the learner's to check; nothing checks it for them. */
 function SmsForm({ vm }: { vm: SmsVM }) {
   const qc = useQueryClient();
   const uid = useId();

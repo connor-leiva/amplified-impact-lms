@@ -234,7 +234,7 @@ export function originIsAllowed(req: FastifyRequest): boolean {
 }
 
 /**
- * Whether a URL's origin is one of this app's own, by the same rule as the Origin check above. D-279: the SMS
+ * Whether a URL's origin is one of this app's own, by the same rule as the Origin check above. D-285: the SMS
  * opt-in stores the page it was given on, and only a page of this app's.
  */
 export function isOwnOrigin(req: FastifyRequest, url: string): boolean {
