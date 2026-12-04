@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHROME, CONSENT, DRAFT, EFFECTIVE, LEGAL_VERSION, PRIVACY, SENDERS, SMS_PROGRAM, TERMS } from './content';
+import {
+  CHROME,
+  CONSENT,
+  DRAFT,
+  EFFECTIVE,
+  LEGAL_VERSION,
+  PRIVACY,
+  SENDERS,
+  SMS_NO_SELL,
+  SMS_PROGRAM,
+  SMS_SUPPORT_EMAIL,
+  TERMS,
+} from './content';
 import type { Block, Inline, LegalDoc } from './content';
 import { brandLogo, esc, highlight, renderLegal, renderLegalBody, renderLegalHead } from './render';
 
@@ -72,6 +84,9 @@ const NO_MOBILE_SHARING =
   'No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.';
 const NO_OPT_IN_SHARING =
   'Text messaging originator opt-in data and consent will not be shared with any third parties, except the aggregators and providers that deliver our text messages.';
+/** Twilio's recommended sentence (D-278), typed out: the oracle `SMS_NO_SELL` is held to. */
+const NO_SELL =
+  'We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.';
 
 /** Who "we" are, in the same sentence on both pages. */
 const WE = '“Amplified Impact,” “we,” “us,” and “our” mean Amplified Impact, LLC, a Utah limited liability company.';
@@ -118,9 +133,10 @@ describe.each(DOCS.map((doc) => [doc.path, doc] as const))('%s · outline and la
 
   it('shows the effective date and the version at the top', () => {
     const time = page.querySelector('.doc-head time');
-    expect(time?.getAttribute('datetime')).toBe('2026-10-18');
-    expect(text(time)).toBe('October 18, 2026');
-    expect(text(page.querySelector('.doc-head .meta'))).toBe('Effective October 18, 2026 · Version 2026-10-18');
+    // D-278: the text program's narrowing changes both pages in substance, so both move to its date.
+    expect(time?.getAttribute('datetime')).toBe('2026-12-04');
+    expect(text(time)).toBe('December 4, 2026');
+    expect(text(page.querySelector('.doc-head .meta'))).toBe('Effective December 4, 2026 · Version 2026-12-04');
     expect(EFFECTIVE.iso).toBe(LEGAL_VERSION);
   });
 
@@ -296,8 +312,9 @@ describe('what the pages promise, against the waitlist form', () => {
       'Msg & data rates may apply.',
       'Reply STOP to any text.',
       'Reply HELP to any text',
-      'Carriers are not liable for delayed or undelivered messages.',
-      'You do not have to agree to texts to buy anything.',
+      // D-278: Twilio's model sentence, word for word.
+      'Wireless carriers are not liable for any delayed or undelivered messages.',
+      'You do not have to agree to texts to buy or use the Services.',
       'automated technology',
     ]) {
       expect(sms, required).toContain(required);
@@ -368,6 +385,124 @@ describe('what the pages promise, against the waitlist form', () => {
     };
     check(terms, PRIVACY);
     check(privacy, TERMS);
+  });
+});
+
+// D-278: the A2P 10DLC campaign package. Privacy Section 6 and Terms Section 19 describe ONE text program,
+// enrolled students' program texts, and nothing a Twilio reviewer would read as marketing or a keyword signup.
+describe('the text program, narrowed for the 10DLC campaign (D-278)', () => {
+  const terms = parse(TERMS);
+  const privacy = parse(PRIVACY);
+  const termsSms = terms.getElementById('text-messages')!;
+  const privacySms = privacy.getElementById('text-messages')!;
+  const smsSections = [privacySms, termsSms];
+
+  it('says the four kinds of text, and that they are not marketing', () => {
+    for (const el of smsSections) {
+      const t = text(el);
+      for (const kind of [
+        'reminders before live sessions',
+        'links to session replays',
+        'program digests',
+        'nudges to complete lessons',
+      ])
+        expect(t, kind).toContain(kind);
+    }
+    expect(text(privacySms)).toContain('We do not use this text program for marketing, sales, or promotional offers.');
+    expect(text(termsSms)).toContain('These texts are not marketing, sales, or promotional offers.');
+    expect(text(privacySms)).toContain(
+      'If you are enrolled in a program such as the Amplified AI Accelerator and you opt in',
+    );
+    expect(text(termsSms)).toContain('Recurring program messages about a program you are enrolled in');
+  });
+
+  it('claims no offers, no affiliates’ programs, no marketing texts and no keyword signup', () => {
+    for (const el of smsSections) {
+      const t = text(el);
+      for (const gone of [
+        'offers, including',
+        'Affiliated Companies',
+        'Some texts are marketing',
+        'keyword',
+        'texting a',
+        'marketing texts',
+      ])
+        expect(t, gone).not.toContain(gone);
+    }
+  });
+
+  it('opts in by an optional box, unchecked by default, and never as a condition of buying', () => {
+    expect(text(privacySms)).toContain(
+      'We text only people who opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You never have to agree to texts to buy or use the Services.',
+    );
+    expect(text(termsSms)).toContain(
+      'You receive them only if you opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You do not have to agree to texts to buy or use the Services.',
+    );
+    expect(text(privacySms)).toContain(
+      'If you give us a mobile number without opting in to texts, we do not send texts to it.',
+    );
+  });
+
+  it('carries Twilio’s non-sharing sentence word for word on both pages', () => {
+    expect(SMS_NO_SELL).toBe(NO_SELL);
+    for (const el of smsSections) {
+      expect(text(el)).toContain(NO_SELL);
+      expect(text(el)).toContain(NO_MOBILE_SHARING);
+    }
+    expect(text(privacySms)).toContain(`${NO_OPT_IN_SHARING} ${NO_SELL}`);
+  });
+
+  it('bolds every STOP and HELP on both pages', () => {
+    for (const page of [terms, privacy]) {
+      const main = page.querySelector('main')!;
+      const walker = page.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      const loose: string[] = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!/\b(STOP|HELP)\b/.test(n.textContent ?? '')) continue;
+        const strong = n.parentElement?.closest('strong');
+        // Bold, and the keyword alone: not inside a longer bold run such as a list item's label.
+        if (!strong || !/^(STOP|HELP)$/.test(text(strong))) loose.push(n.textContent ?? '');
+      }
+      expect(loose).toEqual([]);
+    }
+    expect(all(termsSms, 'strong').map(text)).toEqual(expect.arrayContaining(['STOP', 'HELP']));
+    expect(all(privacySms, 'strong').map(text)).toEqual(['STOP', 'HELP']);
+  });
+
+  it('points HELP at the campaign’s support address in both SMS sections, and keeps the rest of the pages as they were', () => {
+    expect(SMS_SUPPORT_EMAIL).toBe('connor@amplifiedimpact.io');
+    expect(text(termsSms)).toContain('Reply HELP to any text, or email connor@amplifiedimpact.io.');
+    expect(text(privacySms)).toContain('For help you can also email connor@amplifiedimpact.io.');
+    for (const el of smsSections) expect(text(el)).not.toContain('admin@amplifiedimpact.io');
+    // Every other contact line is unchanged.
+    expect(text(terms.getElementById('contact'))).toContain('admin@amplifiedimpact.io');
+    expect(text(privacy.getElementById('contact'))).toContain('admin@amplifiedimpact.io');
+  });
+
+  it('keeps the program’s name, its sender and the Terms’ link back to the policy', () => {
+    expect(text(termsSms)).toContain('Program name: Amplified Impact Updates.');
+    expect(text(termsSms)).toContain('Sender: Amplified Impact.');
+    expect(all(termsSms, 'a').map((a) => a.getAttribute('href'))).toEqual(['/privacy#text-messages']);
+    expect(all(privacySms, 'a').map((a) => a.getAttribute('href'))).toEqual(['/terms#text-messages']);
+  });
+
+  it('leaves the cross-references the package names pointing at the narrowed sections', () => {
+    // Privacy 5: texts work differently, and the mobile number is not in the Affiliated Companies' share.
+    expect(text(privacy.getElementById('marketing'))).toContain(
+      'Text messages work differently, as Section 6 explains.',
+    );
+    expect(text(privacy.getElementById('marketing'))).toContain('except your mobile number');
+    // Privacy 7: opt-in data is shared only as Section 6 allows. Privacy 9: the opt-out words stay.
+    expect(text(privacy.getElementById('sharing'))).toContain('which we share only as Section 6 allows');
+    expect(text(privacy.getElementById('your-choices'))).toContain(
+      'Reply STOP to any text. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work',
+    );
+    // Terms 18 points texts at Section 19, which is still the nineteenth section.
+    expect(text(terms.getElementById('communications'))).toContain(
+      'Text messages are optional and covered by Section 19.',
+    );
+    expect(TERMS.sections[18]?.id).toBe('text-messages');
+    expect(PRIVACY.sections[5]?.id).toBe('text-messages');
   });
 });
 

@@ -5,9 +5,11 @@
 // Both pages are Connor's own text, word for word, since 2026-10-18 (D-042): one Terms of Service and
 // one Privacy Policy for every Amplified Impact service, not only these pages. Only their quotation
 // marks and apostrophes are typeset. The versions before them (2026-10-08 to 2026-10-17) were drafted
-// by an AI assistant for Connor's review. A lawyer's read is still recommended. `DRAFT` turns the
-// "Draft for review" notice and the `noindex` back on, and `render.test.ts` refuses to turn it off
-// while any placeholder is left.
+// by an AI assistant for Connor's review. Since 2026-12-04 (D-278), the policy's Section 6 and the Terms'
+// Section 19 are the A2P 10DLC campaign package's text, narrowed to enrolled students' program texts, with
+// Connor's two changes (the program keeps its name; HELP's email is `SMS_SUPPORT_EMAIL`). A lawyer's read is
+// still recommended. `DRAFT` turns the "Draft for review" notice and the `noindex` back on, and
+// `render.test.ts` refuses to turn it off while any placeholder is left.
 //
 // THIS IS THE ONLY FILE TO EDIT WHEN THE WORDS CHANGE. `render.ts` turns it into HTML at build
 // time. Nothing here is markup: copy is structured (`Inline`, `Block`) so that a `<` typed into this
@@ -19,10 +21,10 @@
 // too. The waitlist can record the version a visitor agreed to.
 
 /** The version string shown on both pages. A date, so a record of "agreed to 2026-10-08" reads. */
-export const LEGAL_VERSION = '2026-10-18';
+export const LEGAL_VERSION = '2026-12-04';
 
 /** When these words take effect, as a machine date and as the page shows it. */
-export const EFFECTIVE = { iso: '2026-10-18', label: 'October 18, 2026' } as const;
+export const EFFECTIVE = { iso: '2026-12-04', label: 'December 4, 2026' } as const;
 
 /**
  * True until a person has reviewed the pages and filled every placeholder. While true, both pages
@@ -49,6 +51,19 @@ export const SMS_SHARING =
   'No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.';
 
 /**
+ * Twilio's recommended non-sharing sentence (A2P 10DLC campaign package, Dec 3, 2026; D-278), verbatim, on
+ * both pages after `SMS_SHARING`. Said once for the same reason.
+ */
+export const SMS_NO_SELL =
+  'We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.';
+
+/**
+ * Where the text program's HELP points by email (D-278): the campaign's support contact, the same address
+ * the HELP and opt-out auto-replies name. The rest of both pages keeps `P.contactEmail`.
+ */
+export const SMS_SUPPORT_EMAIL = 'connor@amplifiedimpact.io';
+
+/**
  * Every sign-up form's consent wording, VERBATIM: the record of what a visitor agreed to, beside the
  * pages they agreed to. Other files render the forms, and their tests hold each form to these
  * strings; `render.test.ts` holds these to literals typed out in the test. The pages quoted them
@@ -69,7 +84,10 @@ export const CONSENT = {
   guides: `By signing up, you agree to our Terms of Service and Privacy Policy and to emails from ${SENDERS}. Unsubscribe anytime.`,
 } as const;
 
-/** The SMS program's name, as the Terms give it (D-042). */
+/**
+ * The SMS program's name, as the Terms give it (D-042). Kept by D-278: the text program is narrowed to
+ * enrolled students' program texts, and its name stays.
+ */
 export const SMS_PROGRAM = 'Amplified Impact Updates';
 
 // --- The facts ------------------------------------------------------------------------------------
@@ -500,11 +518,13 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
+      // D-278: the A2P 10DLC campaign package's Section 7, with Connor's two changes: the program keeps its
+      // name (`SMS_PROGRAM`), and HELP's email is `SMS_SUPPORT_EMAIL` alone.
       id: 'text-messages',
       heading: '19. Text Message Program',
       blocks: [
         {
-          p: 'Texts are optional. You receive them only if you opt in, for example by checking an SMS box or texting a keyword to us. You do not have to agree to texts to buy anything.',
+          p: 'Texts are optional. You receive them only if you opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You do not have to agree to texts to buy or use the Services.',
         },
         {
           ul: [
@@ -512,19 +532,23 @@ export const TERMS: LegalDoc = {
             [{ strong: 'Sender:' }, ' Amplified Impact.'],
             [
               { strong: 'What we send:' },
-              ' Texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies, plus reminders and account updates. Some texts are marketing. Texts may be sent using automated technology.',
+              ' Recurring program messages about a program you are enrolled in, including reminders before live sessions, links to session replays, program digests, and nudges to complete lessons. These texts are not marketing, sales, or promotional offers. Texts may be sent using automated technology.',
             ],
             [{ strong: 'How often:' }, ' Message frequency varies.'],
             [{ strong: 'Cost:' }, ' Msg & data rates may apply. Your mobile plan decides what you pay.'],
             [
               { strong: 'To stop:' },
-              ' Reply STOP to any text. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way. We may send one final text to confirm you are opted out.',
+              ' Reply ',
+              { strong: 'STOP' },
+              ' to any text. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way. We may send one final text to confirm you are opted out.',
             ],
-            [{ strong: 'For help:' }, ` Reply HELP to any text, or email ${P.contactEmail}.`],
-            [{ strong: 'Carriers:' }, ' Carriers are not liable for delayed or undelivered messages.'],
+            [{ strong: 'For help:' }, ' Reply ', { strong: 'HELP' }, ` to any text, or email ${SMS_SUPPORT_EMAIL}.`],
+            [{ strong: 'Carriers:' }, ' Wireless carriers are not liable for any delayed or undelivered messages.'],
             [
               { strong: 'Your number:' },
-              ' If you change or give up your mobile number, reply STOP first or tell us, so we do not text the next person who gets it.',
+              ' If you change or give up your mobile number, reply ',
+              { strong: 'STOP' },
+              ' first or tell us, so we do not text the next person who gets that number.',
             ],
           ],
         },
@@ -532,7 +556,7 @@ export const TERMS: LegalDoc = {
           p: [
             'We handle mobile numbers as our ',
             { link: 'Privacy Policy', href: '/privacy#text-messages' },
-            ` describes. ${SMS_SHARING}`,
+            ` describes. ${SMS_SHARING} ${SMS_NO_SELL}`,
           ],
         },
       ],
@@ -900,24 +924,29 @@ export const PRIVACY: LegalDoc = {
       ],
     },
     {
+      // D-278: the A2P 10DLC campaign package's Section 6, with HELP's email `SMS_SUPPORT_EMAIL` alone.
       id: 'text-messages',
       heading: '6. Text Messages',
       blocks: [
         {
-          p: 'Texts are optional. We text only people who opt in, for example by checking an SMS box or texting a keyword to us. You never have to agree to texts to buy anything.',
+          p: 'Texts are optional. We text only people who opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You never have to agree to texts to buy or use the Services.',
         },
         {
           p: [
-            'Texts come from Amplified Impact. They may cover our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Message frequency varies, and message and data rates may apply. Reply STOP to opt out or HELP for help. Our ',
+            'Texts come from Amplified Impact. If you are enrolled in a program such as the Amplified AI Accelerator and you opt in, we may send recurring program messages, including reminders before live sessions, links to session replays, program digests, and nudges to complete lessons. We do not use this text program for marketing, sales, or promotional offers. Message frequency varies. Message and data rates may apply. Reply ',
+            { strong: 'STOP' },
+            ' to opt out or ',
+            { strong: 'HELP' },
+            ` for help. For help you can also email ${SMS_SUPPORT_EMAIL}. Our `,
             { link: 'Terms of Service', href: '/terms#text-messages' },
             ' include our full text message terms.',
           ],
         },
         {
-          p: 'We use your mobile number and text consent only to send the texts you agreed to, keep a record of your consent and any opt-out, and run our text program. If you give us a mobile number without opting in to texts, we do not send marketing texts to it.',
+          p: 'We use your mobile number and text consent only to send the texts you agreed to, keep a record of your consent and any opt-out, and run our text program. If you give us a mobile number without opting in to texts, we do not send texts to it.',
         },
         {
-          p: `${SMS_SHARING} Text messaging originator opt-in data and consent will not be shared with any third parties, except the aggregators and providers that deliver our text messages.`,
+          p: `${SMS_SHARING} Text messaging originator opt-in data and consent will not be shared with any third parties, except the aggregators and providers that deliver our text messages. ${SMS_NO_SELL}`,
         },
       ],
     },
@@ -1009,11 +1038,15 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Emails.' }, ` Use the unsubscribe link in any marketing email, or email ${P.privacyEmail}.`],
             [
               { strong: 'Texts.' },
-              ' Reply STOP to any text. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way.',
+              ' Reply ',
+              { strong: 'STOP' },
+              ' to any text. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way.',
             ],
             [
               { strong: 'Both.' },
-              ' Unsubscribing from email does not stop texts, and replying STOP does not stop emails. To stop both, do both, or email us.',
+              ' Unsubscribing from email does not stop texts, and replying ',
+              { strong: 'STOP' },
+              ' does not stop emails. To stop both, do both, or email us.',
             ],
             [{ strong: 'Calls.' }, ' Ask us to add your number to our internal do-not-call list.'],
             [{ strong: 'Account information.' }, ' Update it in your account settings where available, or email us.'],
