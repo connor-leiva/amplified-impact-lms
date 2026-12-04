@@ -388,46 +388,41 @@ describe('what the pages promise, against the waitlist form', () => {
   });
 });
 
-// D-278: the A2P 10DLC campaign package. Privacy Section 6 and Terms Section 19 describe ONE text program,
-// enrolled students' program texts, and nothing a Twilio reviewer would read as marketing or a keyword signup.
-describe('the text program, narrowed for the 10DLC campaign (D-278)', () => {
+// D-278: the A2P 10DLC campaign package, with Connor's scope change (Dec 4, 2026): marketing and offers are in
+// the campaign. Privacy Section 6 and Terms Section 19 describe the texts the LMS checkbox names (session
+// reminders, replay links, updates, and occasional offers and promotions), keep the pages' mentions of offers
+// and marketing texts, and claim no keyword signup: the web checkbox is the only way in.
+describe('the text program for the 10DLC campaign (D-278)', () => {
   const terms = parse(TERMS);
   const privacy = parse(PRIVACY);
   const termsSms = terms.getElementById('text-messages')!;
   const privacySms = privacy.getElementById('text-messages')!;
   const smsSections = [privacySms, termsSms];
 
-  it('says the four kinds of text, and that they are not marketing', () => {
+  it('says what the texts are, the checkbox’s kinds first, and keeps the offers and marketing texts', () => {
+    const kinds =
+      'session reminders, replay links, and updates, plus texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Some texts are marketing, including occasional offers and promotions.';
+    expect(text(privacySms)).toContain(`Texts come from Amplified Impact. If you opt in, we may send ${kinds}`);
+    expect(text(termsSms)).toContain(`What we send: S${kinds.slice(1)} Texts may be sent using automated technology.`);
     for (const el of smsSections) {
-      const t = text(el);
-      for (const kind of [
-        'reminders before live sessions',
-        'links to session replays',
-        'program digests',
-        'nudges to complete lessons',
-      ])
-        expect(t, kind).toContain(kind);
+      // Nothing left over from the narrowed draft says the opposite.
+      for (const gone of ['not marketing', 'not use this text program for marketing', 'enrolled in'])
+        expect(text(el), gone).not.toContain(gone);
     }
-    expect(text(privacySms)).toContain('We do not use this text program for marketing, sales, or promotional offers.');
-    expect(text(termsSms)).toContain('These texts are not marketing, sales, or promotional offers.');
-    expect(text(privacySms)).toContain(
-      'If you are enrolled in a program such as the Amplified AI Accelerator and you opt in',
-    );
-    expect(text(termsSms)).toContain('Recurring program messages about a program you are enrolled in');
   });
 
-  it('claims no offers, no affiliates’ programs, no marketing texts and no keyword signup', () => {
-    for (const el of smsSections) {
-      const t = text(el);
-      for (const gone of [
-        'offers, including',
-        'Affiliated Companies',
-        'Some texts are marketing',
-        'keyword',
-        'texting a',
-        'marketing texts',
-      ])
+  it('claims no keyword signup anywhere on either page: the web checkbox is the only way in', () => {
+    for (const page of [terms, privacy]) {
+      const t = text(page.querySelector('main'));
+      for (const gone of ['keyword', 'texting a', 'text a keyword', 'texting us'])
         expect(t, gone).not.toContain(gone);
+    }
+  });
+
+  it('says how often and what it costs in the campaign’s words, on both pages', () => {
+    for (const el of smsSections) {
+      expect(text(el)).toContain('Message frequency varies.');
+      expect(text(el)).toContain('Msg & data rates may apply.');
     }
   });
 

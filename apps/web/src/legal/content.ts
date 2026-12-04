@@ -6,9 +6,9 @@
 // one Privacy Policy for every Amplified Impact service, not only these pages. Only their quotation
 // marks and apostrophes are typeset. The versions before them (2026-10-08 to 2026-10-17) were drafted
 // by an AI assistant for Connor's review. Since 2026-12-04 (D-278), the policy's Section 6 and the Terms'
-// Section 19 are the A2P 10DLC campaign package's text, narrowed to enrolled students' program texts, with
-// Connor's two changes (the program keeps its name; HELP's email is `SMS_SUPPORT_EMAIL`). A lawyer's read is
-// still recommended. `DRAFT` turns the "Draft for review" notice and the `noindex` back on, and
+// Section 19 are the A2P 10DLC campaign package's text with Connor's changes: the program keeps its name and
+// its offers and promotions, opt-in is the web checkbox only, and HELP's email is `SMS_SUPPORT_EMAIL`. A
+// lawyer's read is still recommended. `DRAFT` turns the "Draft for review" notice and the `noindex` back on, and
 // `render.test.ts` refuses to turn it off while any placeholder is left.
 //
 // THIS IS THE ONLY FILE TO EDIT WHEN THE WORDS CHANGE. `render.ts` turns it into HTML at build
@@ -84,10 +84,7 @@ export const CONSENT = {
   guides: `By signing up, you agree to our Terms of Service and Privacy Policy and to emails from ${SENDERS}. Unsubscribe anytime.`,
 } as const;
 
-/**
- * The SMS program's name, as the Terms give it (D-042). Kept by D-278: the text program is narrowed to
- * enrolled students' program texts, and its name stays.
- */
+/** The SMS program's name, as the Terms give it (D-042). Kept by D-278. */
 export const SMS_PROGRAM = 'Amplified Impact Updates';
 
 // --- The facts ------------------------------------------------------------------------------------
@@ -518,8 +515,8 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
-      // D-278: the A2P 10DLC campaign package's Section 7, with Connor's two changes: the program keeps its
-      // name (`SMS_PROGRAM`), and HELP's email is `SMS_SUPPORT_EMAIL` alone.
+      // D-278: the A2P 10DLC campaign package's Section 7, with Connor's changes: the program keeps its name
+      // (`SMS_PROGRAM`) and its offers and promotions, and HELP's email is `SMS_SUPPORT_EMAIL` alone.
       id: 'text-messages',
       heading: '19. Text Message Program',
       blocks: [
@@ -532,7 +529,7 @@ export const TERMS: LegalDoc = {
             [{ strong: 'Sender:' }, ' Amplified Impact.'],
             [
               { strong: 'What we send:' },
-              ' Recurring program messages about a program you are enrolled in, including reminders before live sessions, links to session replays, program digests, and nudges to complete lessons. These texts are not marketing, sales, or promotional offers. Texts may be sent using automated technology.',
+              ' Session reminders, replay links, and updates, plus texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Some texts are marketing, including occasional offers and promotions. Texts may be sent using automated technology.',
             ],
             [{ strong: 'How often:' }, ' Message frequency varies.'],
             [{ strong: 'Cost:' }, ' Msg & data rates may apply. Your mobile plan decides what you pay.'],
@@ -924,7 +921,8 @@ export const PRIVACY: LegalDoc = {
       ],
     },
     {
-      // D-278: the A2P 10DLC campaign package's Section 6, with HELP's email `SMS_SUPPORT_EMAIL` alone.
+      // D-278: the A2P 10DLC campaign package's Section 6, keeping the offers and promotions (Connor's change),
+      // with HELP's email `SMS_SUPPORT_EMAIL` alone.
       id: 'text-messages',
       heading: '6. Text Messages',
       blocks: [
@@ -933,7 +931,7 @@ export const PRIVACY: LegalDoc = {
         },
         {
           p: [
-            'Texts come from Amplified Impact. If you are enrolled in a program such as the Amplified AI Accelerator and you opt in, we may send recurring program messages, including reminders before live sessions, links to session replays, program digests, and nudges to complete lessons. We do not use this text program for marketing, sales, or promotional offers. Message frequency varies. Message and data rates may apply. Reply ',
+            'Texts come from Amplified Impact. If you opt in, we may send session reminders, replay links, and updates, plus texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Some texts are marketing, including occasional offers and promotions. Message frequency varies. Msg & data rates may apply. Reply ',
             { strong: 'STOP' },
             ' to opt out or ',
             { strong: 'HELP' },
