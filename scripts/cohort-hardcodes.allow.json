@@ -284,19 +284,19 @@
     },
     {
       "file": "apps/web/src/legal/content.ts",
-      "match": "LEGAL_VERSION = '2026-10-18'",
+      "match": "LEGAL_VERSION = '2026-12-04'",
       "count": 1,
       "reason": "The legal pages' version."
     },
     {
       "file": "apps/web/src/legal/content.ts",
-      "match": "EFFECTIVE = { iso: '2026-10-18'",
+      "match": "EFFECTIVE = { iso: '2026-12-04'",
       "count": 1,
       "reason": "The legal pages' effective date."
     },
     {
       "file": "apps/api/src/routes/ai101.ts",
-      "match": "TERMS_VERSION = '2026-10-18'",
+      "match": "TERMS_VERSION = '2026-12-04'",
       "count": 1,
       "reason": "The sprint waitlist's terms version."
     },
