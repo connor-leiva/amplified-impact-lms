@@ -105,7 +105,8 @@ test.describe('Users on R2 (D-160 R2-1c) @g9 @console', () => {
       await expect(page.locator('main').getByText(t, { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Prefers email over calls. Mornings MT.')).toBeVisible();
     const tabs = page.getByRole('tablist', { name: 'Section' });
-    await expect(tabs.getByRole('tab')).toHaveText(['Orders', 'Progress', 'Emails sent', 'Activity']);
+    // D-283: a learner's page adds Learning Activity.
+    await expect(tabs.getByRole('tab')).toHaveText(['Orders', 'Progress', 'Emails sent', 'Activity', 'Learning Activity']);
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText('$1,495.00');
     await expectAccessible(page);
@@ -115,7 +116,7 @@ test.describe('Users on R2 (D-160 R2-1c) @g9 @console', () => {
       ['Emails sent', 'Tomorrow at 12:00 PM MT / 1:00 PM CT: Session 2 live build'],
       ['Activity', 'Account created'],
     ] as const) {
-      await tabs.getByRole('tab', { name: tab }).click();
+      await tabs.getByRole('tab', { name: tab, exact: true }).click();
       await expect(page.locator('main')).toContainText(text);
       await expectAccessible(page);
     }

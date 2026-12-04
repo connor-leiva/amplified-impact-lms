@@ -1,8 +1,9 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { NO_PEOPLE_FILTERS, adminStamp, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core';
-import type { InsightsClicks, InsightsData, InsightsTime, InsightsVideos, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
+import { adminStamp } from '@ai/core';
+import { NO_PEOPLE_FILTERS, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core/cohort-insights';
+import type { InsightsData, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core/cohort-insights';
 import { Page } from '../../../components/r2/Page';
 import { PageHead, Sel, Stamp, Stat, Tabs, k } from '../../../components/r2/kit';
 import { useDb, useNow } from '../../../data/hooks';
@@ -12,6 +13,7 @@ import { InsightsDrawer } from './insights/Drawers';
 import { INS_COPY as C, RANGE_OPTS, VIEW_TABS, fixtureInsights, readAddress, writeAddress } from './insights/insights.vm';
 import type { InsightsAddress } from './insights/insights.vm';
 import { PeopleView } from './insights/PeopleView';
+import { readInsights } from './insights/read';
 import { StepsView } from './insights/StepsView';
 import { ClicksView } from './insights/ClicksView';
 import { TimeView } from './insights/TimeView';
@@ -31,22 +33,6 @@ import s from './insights/Insights.module.css';
 const FIXTURE = import.meta.env.VITE_DATA_SOURCE === 'fixture';
 
 type Load = { kind: 'loading' } | { kind: 'ready'; data: InsightsData } | { kind: 'failed' };
-
-async function readInsights(cohortId: string): Promise<InsightsData> {
-  const get = async <T,>(path: string): Promise<T> => {
-    const res = await fetch(`/api/console/insights/${encodeURIComponent(cohortId)}/${path}`, { credentials: 'include', headers: { accept: 'application/json' } });
-    if (!res.ok) throw new Error(String(res.status));
-    return (await res.json()) as T;
-  };
-  const [summary, usage, clicks, videos, time] = await Promise.all([
-    get<InsightsData['summary']>('summary'),
-    get<InsightsData['usage']>('usage?range=cohort'),
-    get<InsightsClicks>('clicks'),
-    get<InsightsVideos>('videos'),
-    get<InsightsTime>('time?range=cohort'),
-  ]);
-  return { summary, usage, clicks, videos, time };
-}
 
 export function Component() {
   const { cohortId = '' } = useParams();

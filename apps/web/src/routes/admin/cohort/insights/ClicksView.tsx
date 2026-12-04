@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { INSIGHT_KINDS, NO_CLICKS_FILTERS, clicksVM, stampOr } from '@ai/core';
-import type { ClickRowVM, ClicksFilters, InsightKind } from '@ai/core';
+import { INSIGHT_KINDS } from '@ai/core';
+import { NO_CLICKS_FILTERS, clicksVM, stampOr } from '@ai/core/cohort-insights';
+import type { InsightKind } from '@ai/core';
+import type { ClickRowVM, ClicksFilters } from '@ai/core/cohort-insights';
 import { ErrorState, Sel, Skel, Stamp, Two, k } from '../../../../components/r2/kit';
 import { Table } from '../../../../components/r2/Table';
 import type { Column } from '../../../../components/r2/Table';

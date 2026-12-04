@@ -92,7 +92,10 @@ export const userRowVM = (u: ConsoleUserRow): UserRowVM => ({
 
 // --- one user ------------------------------------------------------------------------------------
 
-export const USER_TABS = ['orders', 'progress', 'emails', 'activity'] as const;
+export const USER_TABS = ['orders', 'progress', 'emails', 'activity', 'insights'] as const;
+/** D-283: Learning Activity is a learner's only (`?tab=insights`). */
+export const userTabs = (kind: string): readonly UserTab[] => (kind === 'learner' ? USER_TABS : USER_TABS.filter((t) => t !== 'insights'));
+export const isUserTab = (v: string | null): v is UserTab => (USER_TABS as readonly string[]).includes(v ?? '');
 export type UserTab = (typeof USER_TABS)[number];
 
 export const USER_COPY = {
@@ -102,7 +105,7 @@ export const USER_COPY = {
   masqueradeLater: 'Masquerade arrives with the Masquerade screen.',
   more: 'More actions',
   sections: 'Section',
-  tabs: { orders: 'Orders', progress: 'Progress', emails: 'Emails sent', activity: 'Activity' } as Record<
+  tabs: { orders: 'Orders', progress: 'Progress', emails: 'Emails sent', activity: 'Activity', insights: 'Learning Activity' } as Record<
     UserTab,
     string
   >,

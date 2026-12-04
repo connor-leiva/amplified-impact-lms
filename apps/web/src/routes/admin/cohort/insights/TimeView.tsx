@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { SURFACE_LABELS, minutesLabel, stepLabel } from '@ai/core';
+import { SURFACE_LABELS } from '@ai/core';
+import { minutesLabel, stepLabel } from '@ai/core/cohort-insights';
 import type { SurfaceLabel } from '@ai/core';
 import { NO_TIME_FILTERS, timeVM } from '@ai/core/cohort-insights-time';
 import type { TimeFilters, TimeStepRowVM, TimeSurfaceRowVM } from '@ai/core/cohort-insights-time';

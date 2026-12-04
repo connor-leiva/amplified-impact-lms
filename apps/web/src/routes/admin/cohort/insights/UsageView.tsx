@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
-import { NO_USAGE_FILTERS, stampOr, usageVM } from '@ai/core';
-import type { UsageFilters, UsageRowVM } from '@ai/core';
+import { NO_USAGE_FILTERS, stampOr, usageVM } from '@ai/core/cohort-insights';
+import type { UsageFilters, UsageRowVM } from '@ai/core/cohort-insights';
 import { Card } from '../../../../components/r2/Card';
 import { Table } from '../../../../components/r2/Table';
 import type { Column } from '../../../../components/r2/Table';

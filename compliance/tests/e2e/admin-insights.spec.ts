@@ -148,4 +148,52 @@ test.describe('Cohort › Insights behaves as the spec says (D-278) @console', (
     expect(await visits.count()).toBeGreaterThan(0);
     await expectAccessible(page);
   });
+
+  test('a learner’s drawer is their timeline: by day, MT / CT, chips and week filter it, a step’s items are marked (D-283)', async ({ page }) => {
+    await open(page, 'view=people');
+    const main = page.locator('main');
+    await expect(main.getByRole('columnheader', { name: 'Clicked' })).toBeVisible();
+    await main.getByText('Riley Chen (made up)').first().click();
+    const drawer = page.getByRole('dialog', { name: 'Riley Chen (made up)' });
+    await expect(drawer).toBeVisible();
+    for (const fact of ['Time In Range', 'Videos Finished', 'Steps Done']) await expect(drawer.getByRole('button', { name: new RegExp(`^${fact}`) })).toBeVisible();
+    const chips = drawer.getByRole('group', { name: 'Kind' });
+    await expect(chips.getByRole('button')).toHaveText(['Watching', 'Clicks', 'Steps', 'Time']);
+    await expect(drawer.getByText('Tuesday, December 8', { exact: true })).toBeVisible();
+    await expect(drawer.getByText('Signed In', { exact: true }).first()).toBeVisible();
+    await expect(drawer.getByText(/^Dec 8, \d{1,2}:\d{2} [AP]M MT \/ \d{1,2}:\d{2} [AP]M CT$/).first()).toBeVisible();
+    await expectAccessible(page);
+    // Watching keeps only watching; Time In Range turns Time on alone.
+    await chips.getByRole('button', { name: 'Watching' }).click();
+    await expect(chips.getByRole('button', { name: 'Watching' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(drawer.getByText(/^Watched \d+ Percent Of /).first()).toBeVisible();
+    await expect(drawer.getByText('Signed In', { exact: true })).toHaveCount(0);
+    await drawer.getByRole('button', { name: /^Time In Range/ }).click();
+    await expect(chips.getByRole('button', { name: 'Time' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(drawer.getByText(/^Active \d+ Min On /).first()).toBeVisible();
+    await expect(drawer.getByText(/^Watched /)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    // From the heatmap, at a step: the step's note, and its items marked.
+    await open(page, 'view=steps');
+    await main.getByRole('button', { name: /^Riley Chen \(made up\), Week 1, Step 6: / }).click();
+    const at = page.getByRole('dialog', { name: 'Riley Chen (made up)' });
+    await expect(at.getByText('Its items are marked below.')).toBeVisible();
+    await expect(at.locator('[data-step]').first()).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('the person page has a Learning Activity tab at ?tab=insights (D-283)', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(PARITY_NOW));
+    await page.goto(`${APP_BASE}/admin/people/u_1042?tab=insights&${PARITY_QUERY}`);
+    await page.locator('body[data-app-ready="true"]').waitFor();
+    const tabs = page.getByRole('tablist', { name: 'Section' });
+    await expect(tabs.getByRole('tab', { name: 'Learning Activity' })).toHaveAttribute('aria-selected', 'true');
+    // The same timeline as Insights' drawer: Last Active, the three facts, the chips and the week.
+    const main = page.locator('main');
+    await expect(main.getByText(/^Last Active /)).toBeVisible();
+    for (const fact of ['Time In Range', 'Videos Finished', 'Steps Done']) await expect(main.getByRole('button', { name: new RegExp(`^${fact}`) })).toBeVisible();
+    await expect(main.getByRole('group', { name: 'Kind' }).getByRole('button')).toHaveText(['Watching', 'Clicks', 'Steps', 'Time']);
+    await expect(main.getByRole('combobox', { name: 'Week' })).toBeVisible();
+    await expectAccessible(page);
+  });
 });

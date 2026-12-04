@@ -1,35 +1,10 @@
 // D-278 (SPEC-learner-insights.md § 12): Cohort › Insights' view-models. Pure, over a small hand-made cohort: two weeks
 // (Week 0 open, Week 1 locked), three learners, a test learner, and the usage rows the API would hand in.
 import { describe, expect, it } from 'vitest';
-import {
-  NO_CLICKS_FILTERS,
-  NO_PEOPLE_FILTERS,
-  NO_STEPS_FILTERS,
-  NO_USAGE_FILTERS,
-  NO_VIDEO_FILTERS,
-  blankModule,
-  clickDrawer,
-  clicksVM,
-  clockOf,
-  dayLong,
-  dayShort,
-  insightsLearners,
-  insightsModel,
-  insightsTiles,
-  learnerFacts,
-  minutesLabel,
-  peopleFilterLabel,
-  peopleVM,
-  rangeDays,
-  seed,
-  stepsVM,
-  usageDayVM,
-  usageVM,
-  videoDrawerVM,
-  videoWhere,
-  videosVM,
-} from '../src';
-import type { AIEmployee, Db, InsightsClickRow, InsightsData, InsightsTimeRow, InsightsWatchRow, Learner, Step } from '../src';
+import { blankModule, seed } from '../src';
+import { NO_CLICKS_FILTERS, NO_PEOPLE_FILTERS, NO_STEPS_FILTERS, NO_USAGE_FILTERS, NO_VIDEO_FILTERS, clickDrawer, clicksVM, clockOf, dayLong, dayShort, insightsLearners, insightsModel, insightsTiles, learnerFacts, minutesLabel, peopleFilterLabel, peopleVM, rangeDays, stepsVM, usageDayVM, usageVM, videoDrawerVM, videoWhere, videosVM } from '../src/cohort-insights';
+import type { AIEmployee, Db, Learner, Step } from '../src';
+import type { InsightsClickRow, InsightsData, InsightsTimeRow, InsightsWatchRow } from '../src/cohort-insights';
 import { acceleratorModuleId } from '../src/accelerator';
 import { NO_TIME_FILTERS, timeDrawerVM, timeVM } from '../src/cohort-insights-time';
 
@@ -330,6 +305,16 @@ describe('Never Clicked and Opened (D-280, spec §§ 12.3, 12.6)', () => {
   const click = (userId: string, name: string, o: { moduleId?: string; target?: string; at?: number } = {}) => ({ userId, name, moduleId: o.moduleId ?? null, target: o.target ?? null, first: o.at ?? NOW - DAY, last: o.at ?? NOW - DAY }) as InsightsClickRow;
   const withClicks = (rows: ReturnType<typeof click>[], opened: { userId: string; step: string }[] = []): InsightsData => ({ ...data(), clicks: { cohortId: 'dec26', rows, opened } });
   const m = (d: InsightsData | null = withClicks([]), showTest = false) => insightsModel({ db: clicksDb(), cohortId: 'dec26', now: NOW, range: '7d', showTest, data: d });
+
+  it('counts, in People’s Clicked, how many of the things each learner clicked, of how many (D-283)', () => {
+    const mm = m(withClicks([click('u_alex', 'tour_open'), click('u_alex', 'tour_open', { at: NOW - 2 * DAY }), click('u_alex', 'path_switch'), click('u_casey', 'skill_open', { target: 'k' })]));
+    const rows = peopleVM(mm, NO_PEOPLE_FILTERS).rows;
+    expect(rows.map((r) => [r.learner.id, r.clicked, r.things])).toEqual([
+      ['u_jordan', 0, 9],
+      ['u_casey', 1, 9],
+      ['u_alex', 2, 9],
+    ]);
+  });
 
   it('lists the registry for the open weeks and things on no week, nothing from a locked week or a hidden resource', () => {
     expect(m().things.map((t) => [t.id, t.label, t.kind, t.where])).toEqual([

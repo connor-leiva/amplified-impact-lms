@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
-import { NO_STEPS_FILTERS, STEPS_SORTS, STEP_STATE_LABEL, stepLabel, stepsVM } from '@ai/core';
-import type { StepState, StepsFilters, StepsSort } from '@ai/core';
+import { NO_STEPS_FILTERS, STEPS_SORTS, STEP_STATE_LABEL, stepLabel, stepsVM } from '@ai/core/cohort-insights';
+import type { StepState, StepsFilters, StepsSort } from '@ai/core/cohort-insights';
 import { ErrorState, Find, Sel, Skel, k } from '../../../../components/r2/kit';
 import { Icon } from '../../../../components/Icon';
 import { errorCopy } from '../../../console/console.vm';

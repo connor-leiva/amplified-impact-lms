@@ -1,7 +1,9 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { STEP_STATE_LABEL, dayLabel, dayShort } from '@ai/core';
-import type { IconName, InsLearner, StepState } from '@ai/core';
+import { dayLabel } from '@ai/core';
+import { STEP_STATE_LABEL, dayShort } from '@ai/core/cohort-insights';
+import type { IconName } from '@ai/core';
+import type { InsLearner, StepState } from '@ai/core/cohort-insights';
 import { Icon } from '../../../../components/Icon';
 import { Button } from '../../../../components/r2/Button';
 import { Empty } from '../../../../components/r2/Empty';

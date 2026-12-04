@@ -99,6 +99,24 @@ test.describe('every admin number opens the list it counts (D-267, spec § 4 rul
     });
   }
 
+  // D-283: a learner's timeline, in Insights' drawer and on the person page's Learning Activity tab. Its three facts are
+  // buttons that filter the timeline. Scoped to the timeline itself: the person page's key facts (the User ID) are not
+  // counts and predate this walk.
+  test('a learner’s timeline marks only numbers that open something (D-283)', async ({ page }) => {
+    const loose = (scope: string) =>
+      page.locator(`${scope} [data-number]`).evaluateAll((els) => els.filter((el) => /\d/.test(el.textContent ?? '') && !el.closest('a[href], button, [role="button"], [role="link"]')).map((el) => el.textContent));
+    await open(page, '/admin/cohort/dec26/insights?view=people');
+    await page.locator('main').getByText('Riley Chen (made up)').first().click();
+    await expect(page.locator('[data-drawer="open"]')).toBeVisible();
+    expect(await page.locator('[data-drawer="open"] [data-number]').count()).toBeGreaterThan(0);
+    expect(await loose('[data-drawer="open"]')).toEqual([]);
+    await open(page, '/admin/people/u_1042?tab=insights');
+    await expect(page.getByRole('tab', { name: 'Learning Activity' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('main [data-timeline]')).toBeVisible();
+    expect(await page.locator('main [data-timeline] [data-number]').count()).toBe(3);
+    expect(await loose('main [data-timeline]')).toEqual([]);
+  });
+
   // R-5 Phase 9 (D-270): the Overview is the mockup's `Home`; "Build completion" went with today's five stats. Each tile,
   // Needs You row and audience segment opens the list it counts.
   test('the Overview’s numbers open what they count (D-270)', async ({ page }) => {

@@ -5,12 +5,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedForDatabase } from '@ai/core';
-import type { InsightsClicks, InsightsSummary, InsightsTime, InsightsUsage, InsightsVideos } from '@ai/core';
+import type { InsightsClicks, InsightsSummary, InsightsTime, InsightsUsage, InsightsVideos } from '@ai/core/cohort-insights';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { accounts, auditLog, learnerEvents, learnerTime, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
+import { accounts, auditLog, checklistState, learnerEvents, learnerTime, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
 import { settleObserved } from '../src/lib/observe';
 import { resetInsightsCache } from '../src/console/insights';
+import type { InsightsTimeline } from '@ai/core/cohort-insights-timeline';
 import { resetDatabase, testDatabase } from './helpers';
 
 const NOW = Date.parse('2026-12-07T16:42:00Z'); // 9:42 AM MT, Monday Dec 7
@@ -247,5 +248,69 @@ describe('Time’s read (D-282) @console', () => {
     expect(((await get('/api/console/insights/dec26/time')).json() as InsightsTime).rows).toEqual([]);
     expect(await auditCount()).toBe(n);
     expect((await app.inject({ method: 'GET', url: '/api/console/insights/dec26/time' })).statusCode).toBe(401);
+  });
+});
+
+describe('the learner timeline’s read (D-283) @console', () => {
+  const as = async (url: string, payload: object) =>
+    app.inject({ method: 'POST', url, headers: { cookie: await app.signInAs('u_acctest'), 'content-type': 'application/json', origin: 'http://localhost' }, payload });
+  const timeline = async (q = '') => (await get(`/api/console/insights/user/u_acctest/timeline${q}`)).json() as InsightsTimeline;
+
+  it('shows the test learner’s own page view, click, watching, check and active time, newest first', async () => {
+    const d = await db();
+    await d.insert(checklistState).values({ userId: 'u_acctest', moduleId: 'marketing', stepId: 'm1', itemId: 'c1', checked: true, checkedAt: NOW - 60_000, auto: false });
+    await d.insert(usageDaily).values({ userId: 'u_acctest', day: '2026-12-04', kind: 'sign_in', count: 1, teamId: null });
+    expect(
+      (
+        await as('/api/learn/pulse', {
+          events: [
+            { name: 'page_view', route: '/learn/week/:week/step/:step', m: 'marketing', s: 'm1' },
+            { name: 'page_view', route: '/learn/week/:week/step/:step', m: 'marketing', s: 'm1' },
+            { name: 'transcript_open', route: '/learn/week/:week/step/:step', m: 'marketing', s: 'm1', target: 'w0-intro' },
+          ],
+          time: [{ m: 'marketing', s: 'm1', surface: 'step', sec: 45, w: 0 }],
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect((await as('/api/learn/watch', { moduleId: 'marketing', videoId: 'w0-intro', durationS: 600, spans: [[0, 372]], visit: 'v1' })).statusCode).toBe(200);
+    await settleObserved();
+    const body = await timeline();
+    const bucket = Math.floor(NOW / 300_000) * 300_000;
+    expect(body.userId).toBe('u_acctest');
+    expect(body.next).toBeNull();
+    expect(body.rows.map((r) => [r.kind, r.name, r.at])).toEqual([
+      ['time', 'time', bucket + 300_000],
+      ['click', 'transcript_open', NOW],
+      ['open', 'page_view', NOW],
+      ['watch', 'watch', NOW],
+      ['check', 'check', NOW - 60_000],
+      ['sign', 'sign_in', Date.parse('2026-12-04T06:00:00Z')],
+    ]);
+    expect(body.rows.find((r) => r.kind === 'watch')).toMatchObject({ target: 'w0-intro', n: 372, data: { visits: 1, pct: 62 } });
+    expect(body.rows.find((r) => r.kind === 'time')).toMatchObject({ moduleId: 'marketing', stepId: 'm1', target: 'step', n: 45 });
+    expect(body.rows.find((r) => r.kind === 'sign')).toMatchObject({ dayOnly: true });
+  });
+
+  it('pages by 100 with `before`, and reads only this learner', async () => {
+    const d = await db();
+    const row = (userId: string, i: number) => ({ at: NOW - i * 60_000, day: '2026-12-07', userId, teamId: null, cohortId: 'dec26', name: 'tour_open', moduleId: null, stepId: null, target: null, route: null, data: null });
+    await d.insert(learnerEvents).values([...Array.from({ length: 130 }, (_, i) => row('u_acctest', i)), row('u_priya', 0)]);
+    const p1 = await timeline();
+    expect(p1.rows).toHaveLength(100);
+    expect(p1.next).toBe(NOW - 99 * 60_000);
+    const p2 = await timeline(`?before=${p1.next}`);
+    expect(p2.rows).toHaveLength(30);
+    expect(p2.next).toBeNull();
+    expect(new Set([...p1.rows, ...p2.rows].map((r) => r.at)).size).toBe(130);
+  });
+
+  it('answers 404 for a staff id or nobody, 400 for a bad cursor, refuses without viewLearners, 401 signed out, and writes nothing', async () => {
+    expect((await get('/api/console/insights/user/st1/timeline')).statusCode).toBe(404);
+    expect((await get('/api/console/insights/user/u_nobody/timeline')).statusCode).toBe(404);
+    expect((await get('/api/console/insights/user/u_acctest/timeline?before=soon')).statusCode).toBe(400);
+    const n = await auditCount();
+    expect((await timeline()).rows).toEqual([]);
+    expect(await auditCount()).toBe(n);
+    expect((await app.inject({ method: 'GET', url: '/api/console/insights/user/u_acctest/timeline' })).statusCode).toBe(401);
   });
 });
