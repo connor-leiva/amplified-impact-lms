@@ -13,7 +13,7 @@ const none = { status: 'none' } as MasqueradeState;
 function queue() {
   let now = 1_000_000;
   const sent: QueuedEvent[][] = [];
-  const q = new EventQueue((b) => sent.push(b.events), () => now);
+  const q = new EventQueue((b) => sent.push(b.events ?? []), () => now);
   q.enabled = true;
   return { q, sent, tick: (ms: number) => (now += ms) };
 }
@@ -21,7 +21,7 @@ function queue() {
 describe('the queue', () => {
   it('records nothing until the gate opens, and drops what it holds when it closes', () => {
     const sent: QueuedEvent[][] = [];
-    const q = new EventQueue((b) => sent.push(b.events));
+    const q = new EventQueue((b) => sent.push(b.events ?? []));
     expect(q.push({ name: 'tour_open' })).toBe(false);
     q.enabled = true;
     q.push({ name: 'tour_open' });

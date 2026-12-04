@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_CLICKS_FILTERS, clicksVM, insightsModel, insightsTiles, stepsVM, videosVM, NO_STEPS_FILTERS, NO_VIDEO_FILTERS } from '@ai/core';
+import { NO_TIME_FILTERS, timeVM } from '@ai/core/cohort-insights-time';
 import { parityDb } from '../../../../data/parity-r2-db';
 import { BEFORE_TRACKING, INS_COPY, fixtureInsights, readAddress, whenOr, writeAddress } from './insights.vm';
 
@@ -57,5 +58,19 @@ describe('Cohort › Insights view model (D-278)', () => {
     expect(vm.any).toBe(true);
     expect(vm.rows.some((r) => r.clickedBy.length > 0)).toBe(true);
     expect(vm.rows.every((r) => r.clickedBy.length + r.never.length === r.n)).toBe(true);
+  });
+
+  it('makes up fixture time that fills the Time view and never changes the heatmap’s states (D-282)', () => {
+    const db = parityDb('/admin/cohort/dec26/insights');
+    const d = fixtureInsights(db, 'dec26', NOW);
+    expect(fixtureInsights(db, 'dec26', NOW).time).toEqual(d.time);
+    const m = insightsModel({ db, cohortId: 'dec26', now: NOW, range: '7d', showTest: false, data: d });
+    const vm = timeVM(m, NO_TIME_FILTERS);
+    expect(vm.none).toBe(false);
+    expect(vm.steps.some((r) => r.tot > 0)).toBe(true);
+    expect(vm.surfaces.find((r) => r.surface === 'Replay')!.watch).toBeGreaterThan(0);
+    expect(insightsTiles(m).timeMedian).toBeGreaterThan(0);
+    const without = insightsModel({ db, cohortId: 'dec26', now: NOW, range: '7d', showTest: false, data: { ...d, time: undefined } });
+    for (const l of m.learners) for (const st of m.openSteps) expect(m.state(l.id, st.key)).toBe(without.state(l.id, st.key));
   });
 });

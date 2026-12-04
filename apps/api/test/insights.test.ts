@@ -5,10 +5,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedForDatabase } from '@ai/core';
-import type { InsightsClicks, InsightsSummary, InsightsUsage, InsightsVideos } from '@ai/core';
+import type { InsightsClicks, InsightsSummary, InsightsTime, InsightsUsage, InsightsVideos } from '@ai/core';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { accounts, auditLog, learnerEvents, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
+import { accounts, auditLog, learnerEvents, learnerTime, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';
 import { settleObserved } from '../src/lib/observe';
 import { resetInsightsCache } from '../src/console/insights';
 import { resetDatabase, testDatabase } from './helpers';
@@ -196,5 +196,56 @@ describe('Videos’ visits read (D-281) @console', () => {
     expect(((await get('/api/console/insights/dec26/videos')).json() as InsightsVideos).rows).toEqual([]);
     expect(await auditCount()).toBe(n);
     expect((await app.inject({ method: 'GET', url: '/api/console/insights/dec26/videos' })).statusCode).toBe(401);
+  });
+});
+
+describe('Time’s read (D-282) @console', () => {
+  const pulse = async (time: object[]) =>
+    app.inject({ method: 'POST', url: '/api/learn/pulse', headers: { cookie: await app.signInAs('u_acctest'), 'content-type': 'application/json', origin: 'http://localhost' }, payload: { time } });
+
+  it('shows the test learner’s active time on a step within one flush, summed by program day and surface', async () => {
+    const res = await pulse([
+      { m: 'marketing', s: 'c2', surface: 'step', sec: 45, w: 20 },
+      { surface: 'schedule', sec: 15, w: 0 },
+    ]);
+    expect(res.statusCode).toBe(204);
+    await settleObserved();
+    const body = (await get('/api/console/insights/dec26/time')).json() as InsightsTime;
+    const bucket = Math.floor(NOW / 300_000) * 300_000;
+    expect(body).toEqual({
+      cohortId: 'dec26',
+      rows: [
+        { userId: 'u_acctest', day: '2026-12-07', moduleId: '', stepId: '', surface: 'schedule', seconds: 15, watching: 0, last: bucket + 300_000 },
+        { userId: 'u_acctest', day: '2026-12-07', moduleId: 'marketing', stepId: 'c2', surface: 'step', seconds: 45, watching: 20, last: bucket + 300_000 },
+      ],
+    });
+  });
+
+  it('sums buckets across a program day in Central time, leaves the range’s edges and other cohorts out', async () => {
+    const d = await db();
+    const row = (userId: string, at: string, seconds: number) => ({ userId, bucket: Date.parse(at), moduleId: 'marketing', stepId: 'c2', surface: 'step', teamId: null, cohortId: 'dec26', seconds, watching: 0 });
+    await d.insert(learnerTime).values([
+      row('u_priya', '2026-12-07T05:55:00Z', 60), // Dec 6, 11:55 PM CT
+      row('u_priya', '2026-12-07T06:00:00Z', 30), // Dec 7, 12:00 AM CT
+      row('u_priya', '2026-12-07T15:00:00Z', 30),
+      row('u_priya', '2026-11-20T15:00:00Z', 99), // before the cohort and its first 7 days
+      row('u_nobody', '2026-12-07T15:00:00Z', 30),
+    ]);
+    const body = (await get('/api/console/insights/dec26/time?range=7d')).json() as InsightsTime;
+    expect(body.rows.map((r) => [r.userId, r.day, r.seconds])).toEqual([
+      ['u_priya', '2026-12-06', 60],
+      ['u_priya', '2026-12-07', 60],
+    ]);
+    const all = (await get('/api/console/insights/dec26/time?range=cohort')).json() as InsightsTime;
+    expect(all.rows.map((r) => r.day)).toEqual(['2026-12-06', '2026-12-07']);
+  });
+
+  it('refuses a range it does not know, answers 404 for an unknown cohort, 401 signed out, and writes nothing', async () => {
+    expect((await get('/api/console/insights/dec26/time?range=year')).statusCode).toBe(400);
+    expect((await get('/api/console/insights/nope/time')).statusCode).toBe(404);
+    const n = await auditCount();
+    expect(((await get('/api/console/insights/dec26/time')).json() as InsightsTime).rows).toEqual([]);
+    expect(await auditCount()).toBe(n);
+    expect((await app.inject({ method: 'GET', url: '/api/console/insights/dec26/time' })).statusCode).toBe(401);
   });
 });

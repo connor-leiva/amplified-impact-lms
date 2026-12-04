@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { NO_PEOPLE_FILTERS, adminStamp, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core';
-import type { InsightsClicks, InsightsData, InsightsVideos, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
+import type { InsightsClicks, InsightsData, InsightsTime, InsightsVideos, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
 import { Page } from '../../../components/r2/Page';
 import { PageHead, Sel, Stamp, Stat, Tabs, k } from '../../../components/r2/kit';
 import { useDb, useNow } from '../../../data/hooks';
@@ -14,7 +14,7 @@ import type { InsightsAddress } from './insights/insights.vm';
 import { PeopleView } from './insights/PeopleView';
 import { StepsView } from './insights/StepsView';
 import { ClicksView } from './insights/ClicksView';
-import { TimeView } from './insights/StubViews';
+import { TimeView } from './insights/TimeView';
 import { UsageView } from './insights/UsageView';
 import { VideosView } from './insights/VideosView';
 import s from './insights/Insights.module.css';
@@ -25,8 +25,8 @@ import s from './insights/Insights.module.css';
 //
 // Videos, Steps and People read staff's snapshot (progress, checks, video progress); Usage reads
 // `GET /api/console/insights/:cohortId/usage` once for the whole cohort, and the Range narrows it here. Never Clicked and
-// Steps' Opened read `.../clicks` (D-280). Time draws its before-tracking state until PR 5 brings its data. Nothing here
-// writes.
+// Steps' Opened read `.../clicks` (D-280). Time, People's time and the Time Per Learner tile read `.../time` (D-282).
+// Nothing here writes.
 
 const FIXTURE = import.meta.env.VITE_DATA_SOURCE === 'fixture';
 
@@ -38,8 +38,14 @@ async function readInsights(cohortId: string): Promise<InsightsData> {
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as T;
   };
-  const [summary, usage, clicks, videos] = await Promise.all([get<InsightsData['summary']>('summary'), get<InsightsData['usage']>('usage?range=cohort'), get<InsightsClicks>('clicks'), get<InsightsVideos>('videos')]);
-  return { summary, usage, clicks, videos };
+  const [summary, usage, clicks, videos, time] = await Promise.all([
+    get<InsightsData['summary']>('summary'),
+    get<InsightsData['usage']>('usage?range=cohort'),
+    get<InsightsClicks>('clicks'),
+    get<InsightsVideos>('videos'),
+    get<InsightsTime>('time?range=cohort'),
+  ]);
+  return { summary, usage, clicks, videos, time };
 }
 
 export function Component() {
@@ -120,7 +126,7 @@ export function Component() {
       <div className={clsx(k.col)}>
         {addr.view === 'videos' ? <VideosView api={api} by={addr.by} setBy={(by) => go({ by })} /> : null}
         {addr.view === 'steps' ? <StepsView api={api} rows={addr.rows} setRows={(rows) => go({ rows })} /> : null}
-        {addr.view === 'time' ? <TimeView api={api} /> : null}
+        {addr.view === 'time' ? <TimeView api={usageApi} /> : null}
         {addr.view === 'people' ? <PeopleView api={api} f={people} setF={setPeople} /> : null}
         {addr.view === 'clicks' ? <ClicksView api={usageApi} /> : null}
         {addr.view === 'usage' ? <UsageView api={usageApi} /> : null}

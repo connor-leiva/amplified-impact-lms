@@ -21,6 +21,7 @@ import type { MotionStyle } from '@brand/ai-motion';
 import { Icon } from '../../../components/Icon';
 import { HlsEngine } from '../../../components/replay/HlsEngine';
 import { SPEEDS } from '../../../components/replay/engine';
+import { usePulseSurface } from '../../../shell/learner/useActivePulse';
 import { track } from '../../../shell/learner/useLearnerEvents';
 import type { Speed, VideoEngine } from '../../../components/replay/engine';
 import { SAVE_EVERY, loadPos, savePos } from '../../../components/replay/position';
@@ -90,6 +91,8 @@ export function SessionPlayer({ sessionId, title, source, active }: { sessionId:
   pos.current = t;
   const rate = useRef(speed);
   rate.current = speed;
+  // D-282: while the replay is open, its time is Replay's (spec § 7).
+  usePulseSurface('replay', active);
 
   useLayoutEffect(() => {
     const media = video.current;

@@ -296,3 +296,134 @@ export const INSIGHT_TARGETS: readonly InsightTarget[] = [
 /** A registry template filled in. */
 export const fillTarget = (t: string, v: { n?: number | null; title?: string }): string =>
   t.replace('{n}', v.n == null ? '' : String(v.n)).replace('{title}', v.title ?? '');
+
+// ================================================================================================
+// D-282 (Learner Insights, PR 5; spec § 7): the heartbeat's rules. Pure, so the browser's `useActivePulse` only feeds
+// them the page's state each second and the tests drive them with a fake clock.
+// ================================================================================================
+
+/** No input for this long and the learner is idle: counting stops at once and nothing is back-filled. */
+export const IDLE_MS = 90_000;
+/** A course video or replay whose time moved this recently keeps the learner active without input. */
+export const VIDEO_FRESH_MS = 30_000;
+/** A counted second is a watching second when a video's time moved this recently (it moves several times a second). */
+export const WATCHING_FRESH_MS = 3_000;
+/** A page change flushes at once when the page it left holds more than this many seconds. */
+export const KEY_FLUSH_SEC = 10;
+/** Pointer moves are noted at most once a second. */
+export const INPUT_SAMPLE_MS = 1_000;
+
+/** What the browser knows each second. */
+export interface ActivityState {
+  visible: boolean;
+  focused: boolean;
+  /** The last input, epoch ms (pointer, key, scroll, wheel, touch). */
+  lastInput: number;
+  /** The last time a course video or replay's time moved, epoch ms; 0 for never. */
+  lastVideo: number;
+}
+
+/** Spec § 7: visible, in focus, and input in the last 90 seconds or a video moving in the last 30. */
+export function isActive(a: ActivityState, now: number): boolean {
+  if (!a.visible || !a.focused) return false;
+  return now - a.lastInput < IDLE_MS || (a.lastVideo > 0 && now - a.lastVideo < VIDEO_FRESH_MS);
+}
+
+/** What the seconds are counted against: the page's surface, and its module and step when it has them. */
+export interface TimeKey {
+  surface: LearnerSurface;
+  m?: string;
+  s?: string;
+}
+
+/** One time item as the browser sends it (`PulseBody.time`). */
+export interface TimeItem {
+  surface: LearnerSurface;
+  m?: string;
+  s?: string;
+  sec: number;
+  w: number;
+}
+
+const sameKey = (a: TimeKey, b: TimeKey): boolean => a.surface === b.surface && (a.m ?? '') === (b.m ?? '') && (a.s ?? '') === (b.s ?? '');
+
+/**
+ * The browser's tally of active seconds (spec § 7). `tick` adds one second to the current key while active; a new key
+ * closes the old one, and asks for a flush when it held more than 10 seconds. `take` hands over at most 8 items (the
+ * route's cap) and keeps the rest. At most 50 items wait (the oldest dropped), and no item holds more than 120 seconds.
+ */
+export class TimeTally {
+  private cur: TimeItem | null = null;
+  private pending: TimeItem[] = [];
+
+  /** The seconds waiting, the current key's included. */
+  get seconds(): number {
+    return this.pending.reduce((n, t) => n + t.sec, 0) + (this.cur?.sec ?? 0);
+  }
+
+  /** One second of the page's life. Returns true when the caller should flush now (a page change after 10 seconds). */
+  tick(now: number, a: ActivityState, key: TimeKey): boolean {
+    let flush = false;
+    if (this.cur && !sameKey(this.cur, key)) {
+      flush = this.cur.sec > KEY_FLUSH_SEC;
+      this.close();
+    }
+    if (!isActive(a, now)) return flush;
+    if (!this.cur) this.cur = { ...key, sec: 0, w: 0 };
+    this.cur.sec += 1;
+    if (a.lastVideo > 0 && now - a.lastVideo < WATCHING_FRESH_MS) this.cur.w += 1;
+    if (this.cur.sec >= PULSE_LIMITS.itemSeconds) this.close();
+    return flush;
+  }
+
+  /** At most `max` items, the current key's seconds included; the rest wait for the next flush. */
+  take(max: number = PULSE_LIMITS.timeItems): TimeItem[] {
+    this.close();
+    return this.pending.splice(0, max);
+  }
+
+  /** Forget everything (the gate closed). */
+  reset(): void {
+    this.cur = null;
+    this.pending = [];
+  }
+
+  private close(): void {
+    const c = this.cur;
+    this.cur = null;
+    if (!c || c.sec < 1) return;
+    const last = this.pending[this.pending.length - 1];
+    if (last && sameKey(last, c) && last.sec + c.sec <= PULSE_LIMITS.itemSeconds) {
+      last.sec += c.sec;
+      last.w += c.w;
+    } else this.pending.push(c);
+    if (this.pending.length > CLIENT_QUEUE_MAX) this.pending.splice(0, this.pending.length - CLIENT_QUEUE_MAX);
+  }
+}
+
+/** The By Surface table's rows (spec § 12.4), in the mockup's order. */
+export const SURFACE_LABELS = ['Step', 'Week Page', 'Schedule', 'Kit', 'Vault', 'Skills', 'Community', 'Replay', 'Team', 'Account', 'Other'] as const;
+export type SurfaceLabel = (typeof SURFACE_LABELS)[number];
+
+/**
+ * A stored surface's row. A Week 0 intake or stack page is step work; the course home and an AI Employee's page are
+ * Other. The Kit sits on the week page, so its time is the week page's (the row stays, as the mockup draws it).
+ */
+export const SURFACE_LABEL: Readonly<Record<LearnerSurface, SurfaceLabel>> = {
+  step: 'Step',
+  intake: 'Step',
+  stack: 'Step',
+  week: 'Week Page',
+  schedule: 'Schedule',
+  vault: 'Vault',
+  skills: 'Skills',
+  skill: 'Skills',
+  community: 'Community',
+  replay: 'Replay',
+  team: 'Team',
+  account: 'Account',
+  home: 'Other',
+  hire: 'Other',
+  other: 'Other',
+};
+export const isSurfaceLabel = (v: unknown): v is SurfaceLabel => typeof v === 'string' && (SURFACE_LABELS as readonly string[]).includes(v);

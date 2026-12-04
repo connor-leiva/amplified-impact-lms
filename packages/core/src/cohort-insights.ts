@@ -17,8 +17,8 @@ import { rosterLearners } from './cohort-roster';
 import { adminStamp } from './console-view';
 import { addDays, dayLabel, dayList, programDay, programDayStart } from './console-usage';
 import { isCheck } from './checklist';
-import { INSIGHT_TARGETS, fillTarget } from './learner-events';
-import type { InsightKind, InsightTarget, LearnerEventName } from './learner-events';
+import { INSIGHT_TARGETS, SURFACE_LABEL, fillTarget } from './learner-events';
+import type { InsightKind, InsightTarget, LearnerEventName, LearnerSurface } from './learner-events';
 import { moduleForSession } from './sessions';
 import { VIDEO_FINISHED, videoIdOf } from './video';
 import type { CheckBlock, PathBlock, VideoBlock } from './course-types';
@@ -166,6 +166,27 @@ export interface InsightsVideos {
   rows: InsightsWatchRow[];
 }
 
+/**
+ * D-282: one learner's active seconds on one key on one program day (`learner_time`, summed over its five-minute
+ * buckets). `last` is the latest bucket's end, epoch ms.
+ */
+export interface InsightsTimeRow {
+  userId: string;
+  day: string;
+  moduleId: string;
+  stepId: string;
+  surface: LearnerSurface;
+  seconds: number;
+  watching: number;
+  last: number;
+}
+
+/** `GET /api/console/insights/:cohortId/time` (D-282). */
+export interface InsightsTime {
+  cohortId: string;
+  rows: InsightsTimeRow[];
+}
+
 /** Everything the six views read, beside the snapshot. */
 export interface InsightsData {
   summary: InsightsSummary;
@@ -174,6 +195,8 @@ export interface InsightsData {
   clicks?: InsightsClicks;
   /** D-281: the merged watch rows; absent before they are read. */
   videos?: InsightsVideos;
+  /** D-282: active time; absent before it is read. */
+  time?: InsightsTime;
 }
 
 // ================================================================================================
@@ -265,6 +288,11 @@ export interface InsightsModel {
   /** D-280: the learners' clicks (counted learners only), and the things worth clicking in the open weeks. */
   clicks: InsightsClickRow[];
   things: ClickThing[];
+  /** D-282: whether active time has been read, and its rows (counted learners only). */
+  timeLoaded: boolean;
+  time: InsightsTimeRow[];
+  /** Active seconds of one learner, in the range or since tracking started. */
+  seconds: (learnerId: string, inRange: boolean) => number;
 }
 
 /** One thing worth clicking, as Never Clicked lists it (spec § 12.6). */
@@ -375,6 +403,18 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
 
   const lastUsage = new Map<string, string>();
   for (const r of usage) if (r.day > (lastUsage.get(r.userId) ?? '')) lastUsage.set(r.userId, r.day);
+  // D-282: active time, the counted learners' only.
+  const timeLoaded = data?.time != null;
+  const time = (data?.time?.rows ?? []).filter((r) => byId.has(r.userId) && r.seconds > 0);
+  const lastTime = new Map<string, number>();
+  for (const r of time) lastTime.set(r.userId, Math.max(lastTime.get(r.userId) ?? 0, r.last));
+  const stepTime = new Set(time.filter((r) => r.surface === 'step' && r.stepId).map((r) => `${r.userId}\n${r.moduleId}:${r.stepId}`));
+  const secIn = new Map<string, number>();
+  const secAll = new Map<string, number>();
+  for (const r of time) {
+    secAll.set(r.userId, (secAll.get(r.userId) ?? 0) + r.seconds);
+    if (r.day >= from && r.day <= to) secIn.set(r.userId, (secIn.get(r.userId) ?? 0) + r.seconds);
+  }
 
   const learners = people.map((u): InsLearner => {
     const team = u.teamId ? db.teams.find((t) => t.id === u.teamId) : undefined;
@@ -383,6 +423,7 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
       0,
       u.last ?? 0,
       lastDay ? programDayStart(lastDay) : 0,
+      lastTime.get(u.id) ?? 0,
       ...(u.checks ?? []).map((c) => c.checkedAt ?? 0),
       ...(u.videoProgress ?? []).map((v) => v.updatedAt),
     );
@@ -442,6 +483,8 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
     if (ids.length && ids.every((id) => marks.some((m) => m.itemId === id))) return 'done';
     if (marks.length) return 'partial';
     if (st.videos.some((vk) => (rec(learnerId, vk)?.pct ?? 0) > 0)) return 'partial';
+    // D-282: time on the step is Partial too (spec § 12.3).
+    if (stepTime.has(`${learnerId}\n${stepKey}`)) return 'partial';
     if (opened && openedSteps.has(`${learnerId}\n${stepKey}`)) return 'opened';
     return 'none';
   };
@@ -464,6 +507,9 @@ export function insightsModel(input: InsightsModelInput): InsightsModel {
     opened,
     clicks,
     things,
+    timeLoaded,
+    time,
+    seconds: (learnerId, inRange) => (inRange ? secIn : secAll).get(learnerId) ?? 0,
   };
 }
 
@@ -534,7 +580,7 @@ export interface InsightsTiles {
   quiet: number;
 }
 
-export function insightsTiles(m: InsightsModel, minutesInRange: (learnerId: string) => number = () => 0): InsightsTiles {
+export function insightsTiles(m: InsightsModel, minutesInRange: (learnerId: string) => number = (id) => m.seconds(id, true) / 60): InsightsTiles {
   const facts = m.learners.map((l) => ({ l, f: learnerFacts(m, l) }));
   const withVideos = facts.filter((x) => x.f.videosTotal > 0);
   return {
@@ -801,6 +847,9 @@ export const NO_PEOPLE_FILTERS: PeopleFilters = { q: '', team: null, pf: null };
 export interface PeopleRowVM {
   learner: InsLearner;
   facts: LearnerFacts;
+  /** D-282: active minutes in the range and since tracking started. */
+  minIn: number;
+  minTotal: number;
 }
 
 export interface PeopleVM {
@@ -828,6 +877,10 @@ export function peopleFilterLabel(m: InsightsModel, pf: PeopleFilter | null): st
 
 export function peopleMatches(m: InsightsModel, pf: PeopleFilter | null, l: InsLearner, f: LearnerFacts, extra: { timeOn?: (id: string, step: string) => boolean; surfaceOn?: (id: string, surface: string) => boolean } = {}): boolean {
   if (!pf) return true;
+  // D-282: from active time in the range, unless a caller says otherwise.
+  const inR = (r: InsightsTimeRow) => r.userId === l.id && r.day >= m.from && r.day <= m.to;
+  const timeOn = extra.timeOn ?? ((_: string, step: string) => m.time.some((r) => inR(r) && r.surface === 'step' && `${r.moduleId}:${r.stepId}` === step));
+  const surfaceOn = extra.surfaceOn ?? ((_: string, surface: string) => m.time.some((r) => inR(r) && SURFACE_LABEL[r.surface] === surface));
   switch (pf.k) {
     case 'active':
       return !f.quiet;
@@ -840,14 +893,14 @@ export function peopleMatches(m: InsightsModel, pf: PeopleFilter | null, l: InsL
     case 'never':
       return m.state(l.id, pf.step) === 'none';
     case 'timeon':
-      return extra.timeOn ? extra.timeOn(l.id, pf.step) : false;
+      return timeOn(l.id, pf.step);
     case 'surface':
-      return extra.surfaceOn ? extra.surfaceOn(l.id, pf.surface) : false;
+      return surfaceOn(l.id, pf.surface);
   }
 }
 
 export function peopleVM(m: InsightsModel, f: PeopleFilters, extra: Parameters<typeof peopleMatches>[4] = {}): PeopleVM {
-  const base = m.learners.filter((l) => findsLearner(l, f.q) && (!f.team || l.team === f.team)).map((l) => ({ learner: l, facts: learnerFacts(m, l) }));
+  const base = m.learners.filter((l) => findsLearner(l, f.q) && (!f.team || l.team === f.team)).map((l) => ({ learner: l, facts: learnerFacts(m, l), minIn: m.seconds(l.id, true) / 60, minTotal: m.seconds(l.id, false) / 60 }));
   return {
     teams: [...new Set(m.learners.map((l) => l.team))],
     rows: base.filter((r) => peopleMatches(m, f.pf, r.learner, r.facts, extra)).sort((a, b) => a.learner.lastActive - b.learner.lastActive || a.learner.name.localeCompare(b.learner.name)),
