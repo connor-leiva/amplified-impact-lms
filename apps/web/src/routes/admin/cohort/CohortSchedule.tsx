@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { ReplayVisibility, SessionType } from '@ai/core';
+import { uploadAccept } from '@ai/core/uploads';
 import { Icon } from '../../../components/Icon';
 import { useToaster } from '../../../components/primitives/Toaster';
 import { Button } from '../../../components/r2/Button';
@@ -10,8 +11,10 @@ import { Confirm, Modal } from '../../../components/r2/Modal';
 import { Status } from '../../../components/r2/Status';
 import { Table } from '../../../components/r2/Table';
 import type { Column } from '../../../components/r2/Table';
-import { Sel, TextArea, k } from '../../../components/r2/kit';
+import { Bar, Sel, TextArea, k } from '../../../components/r2/kit';
+import { uploadFile } from '../../../data/files';
 import { refusal, useAct, useDb, useMutate, useNow } from '../../../data/hooks';
+import { UPLOAD_COPY, courseVideoRoute } from '../../../data/upload';
 import { REPLAY_LABELS, SESSION_KIND_LABELS, mtInputs } from '../WeekBuilder.vm';
 import { filterRows, runRowsForForm, scheduleVM } from './cohort.vm';
 import type { ScheduleFilter, ScheduleRowVM } from './cohort.vm';
@@ -48,6 +51,9 @@ const BLANK: SessionForm = {
   replayVisibility: null,
 };
 
+/** D-277: an uploaded replay's link: this site's course file address for its key, absolute, as Attach replay takes it. */
+const replayFileUrl = (key: string, origin: string = window.location.origin): string => new URL(courseVideoRoute(key), origin).href;
+
 export function Component() {
   const { cohortId = '' } = useParams();
   const db = useDb();
@@ -67,6 +73,9 @@ export function Component() {
   const [error, setError] = useState('');
   const [del, setDel] = useState<ScheduleRowVM | null>(null);
   const [replay, setReplay] = useState<{ id: string; title: string; url: string; highlights: string; err: string } | null>(null);
+  // D-277: Attach Replay's Upload video, while it goes (0 to 1), else null.
+  const [uploading, setUploading] = useState<number | null>(null);
+  const replayFile = useRef<HTMLInputElement | null>(null);
 
   const copy = useCallback(
     (url: string) => {
@@ -114,6 +123,25 @@ export function Component() {
     });
     if (out.error) setError(out.error);
     else setForm(null);
+  };
+  /**
+   * D-277: Upload video. The mp4 goes to the bucket as every course upload does (`POST /api/files/upload-url`, a
+   * presigned PUT, with its progress), and its same-origin course file address fills the replay link
+   * (`https://<this site>/api/files/course/uploads/….mp4`, which the files route streams to the learners the replay
+   * is published to). Nothing is attached until Attach replay, as for a pasted link.
+   */
+  const uploadReplay = async (file: File | undefined) => {
+    if (!file || !replay) return;
+    const id = replay.id;
+    setReplay((x) => (x ? { ...x, err: '' } : x));
+    setUploading(0);
+    const out = await uploadFile(file, setUploading, true);
+    setUploading(null);
+    if (replayFile.current) replayFile.current.value = '';
+    setReplay((x) => {
+      if (!x || x.id !== id) return x;
+      return out.ok ? { ...x, url: replayFileUrl(out.file.key), err: '' } : { ...x, err: out.error };
+    });
   };
   const attach = async () => {
     if (!replay) return;
@@ -388,7 +416,7 @@ export function Component() {
           foot={
             <>
               <Button onClick={() => setReplay(null)}>Cancel</Button>
-              <Button kind="primary" disabled={!replay.url.trim()} onClick={() => void attach()}>
+              <Button kind="primary" disabled={!replay.url.trim() || uploading !== null} onClick={() => void attach()}>
                 Attach replay
               </Button>
             </>
@@ -407,6 +435,23 @@ export function Component() {
               }}
             />
           </Field>
+          <div className={clsx(k.row, k.nw)}>
+            <Button kind="quiet" icon="upload" disabled={uploading !== null} onClick={() => replayFile.current?.click()}>
+              Upload video
+            </Button>
+            <span className={clsx(k.p, k.me)}>An mp4, up to 2 GB. Its link fills in above.</span>
+          </div>
+          <input ref={replayFile} type="file" accept={uploadAccept(true)} hidden aria-label="Upload video" onChange={(e) => void uploadReplay(e.target.files?.[0])} />
+          {uploading !== null ? (
+            <>
+              <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(uploading * 100)}>
+                <Bar pct={Math.round(uploading * 100)} />
+              </div>
+              <p role="status" className={clsx(k.p, k.me)}>
+                {UPLOAD_COPY.progress(uploading)}
+              </p>
+            </>
+          ) : null}
           <Field label="Highlights (one per line)">
             <TextArea
               rows={5}

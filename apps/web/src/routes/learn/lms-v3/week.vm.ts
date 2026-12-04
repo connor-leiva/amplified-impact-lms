@@ -20,7 +20,7 @@ import { crumbsVM, playbookSection, sampleSection, seatSection } from '../WeekCo
 import type { BuildKitVM, SectionVM } from '../WeekContent.vm';
 import { guidePageOf, skillIdOfPage } from '@ai/core/skill-guides';
 import { hrs } from './Hero';
-import { SCHEDULE_V3, lineState } from './schedule.vm';
+import { SCHEDULE_V3, lineState, replayHrefOf } from './schedule.vm';
 import { lockLine } from '../Library.vm';
 import type { SkillsPayload } from '../Library.vm';
 import type { KitAct, KitRow, LockedWeekProps, RefBlock, WeekLabels, WeekProps, WeekSession, WeekStep } from './types';
@@ -160,7 +160,8 @@ export function weekCardRefs(w: OpenCourseWeek): WeekProps['reference'] | null {
 /**
  * A week's sessions as the locked week draws them (date tile, title, "Live build · Wed, Dec 2 · 12:00 PM MT / 1:00 PM CT").
  * D-273: every session carries its clock. The next live build used to be the only line with a time. D-234: an open
- * week's line also carries the Schedule's state (Live now, Replay processing, Watch replay, Session ended).
+ * week's line also carries the Schedule's state (Live now, Replay processing, Watch replay, Session ended). D-277: Watch
+ * replay opens the replay drawer on this page (`?replay=<id>`).
  */
 export function weekSessionsOf(sessions: readonly CourseSession[], week: number, now: number, open: boolean): WeekSession[] {
   const own = sessions.filter((s) => s.week === week).sort((a, b) => a.start - b.start);
@@ -171,9 +172,15 @@ export function weekSessionsOf(sessions: readonly CourseSession[], week: number,
       kind: s.kind === 'build' ? SCHEDULE_V3.liveBuild : SCHEDULE_V3.officeHours,
       when: fmt.when(s.start),
       tile: [t.dw, t.dd],
-      ...(open ? { state: lineState(s, now), replayHref: learnWeek(week) } : {}),
+      ...(open ? lineOf(s, week, now) : {}),
     };
   });
+}
+
+/** D-234's line state, and D-277's Watch replay: the replay drawer on this week's page, never a link back to it. */
+function lineOf(s: CourseSession, week: number, now: number): Pick<WeekSession, 'state' | 'replayHref'> {
+  const state = lineState(s, now);
+  return state === 'replay' ? { state, replayHref: replayHrefOf(learnWeek(week), s.id) } : { state };
 }
 
 /** A file type as its kit button says it. */

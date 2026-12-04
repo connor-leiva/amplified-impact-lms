@@ -1,6 +1,6 @@
 // D-183: how the player reads a replay's link.
 import { describe, expect, it } from 'vitest';
-import { classifyReplayUrl, replaySource, videoBlockSource } from './source';
+import { classifyReplayUrl, replaySource, sessionReplaySource, videoBlockSource } from './source';
 
 describe('the replay link, classified (D-183)', () => {
   it('plays an HLS manifest and a video file; offers any other page as a link @parity:E-1', () => {
@@ -46,5 +46,21 @@ describe('a course video block, classified (D-188)', () => {
     expect(videoBlockSource({ type: 'video', source: { url: 'https://cdn.example.com/w1.mp4' } }, url)).toEqual({ kind: 'file', src: 'https://cdn.example.com/w1.mp4' });
     expect(videoBlockSource({ type: 'video', source: { url: 'https://www.loom.com/share/abc' } }, url)).toEqual({ kind: 'link', href: 'https://www.loom.com/share/abc' });
     expect(videoBlockSource({ type: 'video', source: { url: 'javascript:alert(1)' } }, url)).toBeNull();
+  });
+});
+
+describe('a session replay in the drawer (D-277)', () => {
+  const KEY = 'uploads/2026/12/0f4c2a1e-1111-4222-8333-444455556666.mp4';
+  it('plays a recording uploaded through Attach Replay from this site, by its relative route', () => {
+    for (const url of [`https://lms.amplifiedimpact.io/api/files/course/${KEY}`, `http://localhost:4173/api/files/course/${KEY}?v=1`, `/api/files/course/${KEY}`])
+      expect(sessionReplaySource(url)).toEqual({ kind: 'file', src: `/api/files/course/${KEY}` });
+  });
+  it('classifies any other link as the player does: a manifest or a file plays, a page opens in a new tab', () => {
+    expect(sessionReplaySource('https://stream.example.com/r/week1.m3u8')).toEqual({ kind: 'hls', src: 'https://stream.example.com/r/week1.m3u8' });
+    expect(sessionReplaySource('https://cdn.example.com/r/week1.mp4')).toEqual({ kind: 'file', src: 'https://cdn.example.com/r/week1.mp4' });
+    expect(sessionReplaySource('https://us02web.zoom.us/rec/share/abc123')).toEqual({ kind: 'link', href: 'https://us02web.zoom.us/rec/share/abc123' });
+  });
+  it('is nothing without a link, or for a link that isn’t http(s)', () => {
+    for (const url of [undefined, null, '', '   ', 'javascript:alert(1)', 'ftp://example.com/a.mp4']) expect(sessionReplaySource(url)).toBeNull();
   });
 });

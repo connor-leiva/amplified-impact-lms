@@ -20,7 +20,10 @@ import type { AgendaGroupVM, GroupVM, HeroVM, MonthVM, ScheduleVM, WeekItemVM } 
 import type { DateTileVM } from './learn.vm';
 import { CalLinks, JoinBadge, JoinBtn, JoinStrip, Tile } from './parts';
 import { SchedulePage } from './lms-v3/SchedulePage';
+import { useReplayDrawer } from './lms-v3/ReplayDrawer';
 import { scheduleProps } from './lms-v3/schedule.vm';
+import type { ScheduleNext, ScheduleProps } from './lms-v3/types';
+import type { CourseSession } from '../course/Course.vm';
 import { v3For } from './lms-v3/v3';
 import l from './Learn.module.css';
 import s from './Schedule.module.css';
@@ -410,6 +413,17 @@ export function Body({ vm, now }: { vm: ScheduleVM; now: number }) {
   );
 }
 
+/** The v3 Schedule, with D-277's replay drawer: Watch replay, and `?replay=<sessionId>`, open a session's replay here. */
+function V3Schedule({ schedule, sessions, now }: { schedule: ScheduleProps & { next: ScheduleNext }; sessions: readonly CourseSession[]; now: number }) {
+  const replay = useReplayDrawer(sessions, now);
+  return (
+    <>
+      <SchedulePage schedule={schedule} now={() => now} />
+      {replay}
+    </>
+  );
+}
+
 export function Component() {
   const { course, db, viewer, now } = useLearn();
   const zooms = useSessionZooms();
@@ -427,7 +441,7 @@ export function Component() {
   // (`v3ScheduleDraws`); otherwise, and for the Calendar view, today's page whole.
   if (v3For(viewer, me)) {
     const v3 = scheduleProps({ vm, rows, sessions, me, now, saveIcs: (s) => saveIcs(icsEvents([s]), now) });
-    if (v3) return <SchedulePage schedule={v3} now={() => now} />;
+    if (v3) return <V3Schedule schedule={v3} sessions={sessions} now={now} />;
   }
   return <Body vm={vm} now={now} />;
 }

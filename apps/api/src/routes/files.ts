@@ -153,9 +153,9 @@
 // hand it to the next viewer on a shared machine. `app.ts`'s `scrubUrl` is the other half of the
 // same rule, for the log.
 
-import { can, canAccess, cohortView, kitVisible, visibleModules, weekOpenFor } from '@ai/core';
+import { can, canAccess, cohortView, kitVisible, scopeSnapshot, visibleModules, weekOpenFor } from '@ai/core';
 import { isCourseWeek } from '@ai/core/accelerator';
-import type { AIEmployee, Db, Learner, Resource } from '@ai/core';
+import type { Actor, AIEmployee, Db, Learner, Resource, Session } from '@ai/core';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { requireJsonSameOrigin, requireSession, viewerOrThrow } from '../auth';
@@ -163,7 +163,7 @@ import { getDb } from '../db/client';
 import { loadDb } from '../db/io';
 import { resources as resourceTable } from '../db/schema';
 import { clock } from '../lib/clock';
-import { courseEntryFor, viewerCohortId } from '../lib/course-access';
+import { courseEntryFor, learnerAccess, viewerCohortId } from '../lib/course-access';
 import {
   ObjectMissingError,
   RangeNotSatisfiableError,
@@ -182,7 +182,7 @@ import type { UploadRequest } from '../storage';
 import { courseFor, isWeekModule } from '@ai/core/course';
 import { isVideoUpload } from '@ai/core/course-types';
 import type { MediaItem, PathBlock } from '@ai/core/course-types';
-import { isUploadKey } from '@ai/core/uploads';
+import { courseUploadKeyOf, isUploadKey } from '@ai/core/uploads';
 
 // --- the copy, which is core's own ---------------------------------------------------------------
 //
@@ -363,7 +363,7 @@ async function sendObject(
   disposition: 'attachment' | 'inline' = 'attachment',
 ): Promise<FastifyReply> {
   // A HEAD asks the bucket for the headers only: a GET piped into a HEAD response would read the whole
-  // object (500 MB for a video) to throw it away.
+  // object (2 GB for a video) to throw it away.
   if (req.method === 'HEAD') {
     let head;
     try {
@@ -437,6 +437,32 @@ function uploadInWeek(
     if (hit) return hit;
   }
   return uploadIn(week.media, key);
+}
+
+// --- D-277: a session replay's key, found in what the viewer may watch -----------------------------
+
+/** The name a session replay streams under (`Content-Disposition: inline`): the session's title, as an mp4. */
+const replayFileName = (s: Pick<Session, 'title' | 'n'>): string => `${s.title.trim() || `Session ${s.n}`}.mp4`;
+
+/**
+ * D-277: the session whose replay `key` is, when this viewer may watch it, or null. A replay uploaded through Attach
+ * Replay is not week Media: its link (`replayUrl`) names the file on this route (`courseUploadKeyOf`).
+ *
+ *   - A learner: exactly the sessions their snapshot carries a replay link for. The same `scopeSnapshot`, with the same
+ *     `learnerAccess` `GET /api/snapshot` uses, so the rule is `learnerReplayUrl`'s and `redactSession`'s and can't
+ *     drift: their own cohort's session, its replay `ready`, its week in their plan and tier, and its visibility
+ *     (Hidden never; After the week opens once it is open; Published as soon as it is ready).
+ *   - Staff: any session's, as they see every replay link.
+ *
+ * A key no session's replay names costs nothing more than the scan of the rows already loaded.
+ */
+async function replayIn(db: Db, actor: Actor, key: string, now: number): Promise<{ name: string } | null> {
+  const named = db.sessions.filter((x) => courseUploadKeyOf(x.replayUrl) === key);
+  if (!named.length) return null;
+  if (actor.kind !== 'learner') return { name: replayFileName(named[0]!) };
+  const scoped = scopeSnapshot(db, actor, await learnerAccess(getDb(), actor.userId, now));
+  const mine = scoped.sessions.find((x) => courseUploadKeyOf(x.replayUrl) === key);
+  return mine ? { name: replayFileName(mine) } : null;
 }
 
 export function registerFilesRoutes(app: FastifyInstance): void {
@@ -570,6 +596,9 @@ export function registerFilesRoutes(app: FastifyInstance): void {
    *     video is a 404, as its content is absent from their course.
    *   - Staff: every course week, drafts too, as the builder's live preview shows them (staff see every
    *     week whole on `GET /api/course`).
+   *
+   * D-277: or a session's replay, uploaded through Attach Replay (`replayIn`): to a learner whose snapshot carries
+   * that replay's link, and to staff. Streamed the same way (Range, 206, private cache, same origin).
    */
   app.route<{ Params: { yyyy: string; mm: string; file: string } }>({
     method: ['GET', 'HEAD'],
@@ -582,7 +611,9 @@ export function registerFilesRoutes(app: FastifyInstance): void {
       if (!isUploadKey(key)) return reply.code(404).send({ error: NOT_FOUND });
       const { actor } = viewerOrThrow(req);
       const db = await loadDb(getDb());
-      let found: { name: string } | null = null;
+      // D-277: a published session replay first: it is never week Media, so `v3WeekDraws` never sees it.
+      let found: { name: string } | null = await replayIn(db, actor, key, clock.now());
+      if (found) return sendObject(req, reply, key, found.name, 'inline');
       if (actor.kind === 'learner') {
         const now = clock.now();
         const entry = await courseEntryFor(getDb(), actor.userId, now);

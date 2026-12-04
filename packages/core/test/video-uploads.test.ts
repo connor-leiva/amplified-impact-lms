@@ -8,6 +8,9 @@ import {
   MAX_FILE_BYTES,
   MAX_VIDEO_BYTES,
   MutationError,
+  UPLOAD_POLICY,
+  UPLOAD_TYPES,
+  courseUploadKeyOf,
   VAULT_FILE_ERROR,
   copyIssues,
   extensionOf,
@@ -60,9 +63,33 @@ describe('what may be uploaded (D-188)', () => {
     expect(nameMatchesType('a.mov', 'video/mp4')).toBe(false);
   });
 
-  it('caps a video at 500 MB and everything else at 25 MB', () => {
-    expect(MAX_VIDEO_BYTES).toBe(500_000_000);
+  it('caps a video at 2 GB (D-277) and everything else at 25 MB', () => {
+    expect(MAX_VIDEO_BYTES).toBe(2_000_000_000);
+    expect(UPLOAD_POLICY['video/mp4'].max).toBe(2_000_000_000);
     expect(MAX_FILE_BYTES).toBe(25_000_000);
+    for (const t of UPLOAD_TYPES.filter((x) => x !== 'video/mp4')) expect(UPLOAD_POLICY[t].max, t).toBe(25_000_000);
+  });
+
+  it('reads the upload key out of a replay link to the course files route, and nothing else (D-277)', () => {
+    const key = 'uploads/2026/12/aaaaaaaa-0000-4000-8000-000000000001.mp4';
+    expect(courseUploadKeyOf(`/api/files/course/${key}`)).toBe(key);
+    expect(courseUploadKeyOf(`https://lms.example.test/api/files/course/${key}`)).toBe(key);
+    expect(courseUploadKeyOf(`https://lms.example.test/api/files/course/${key}?t=1#x`)).toBe(key);
+    expect(courseUploadKeyOf(`  https://lms.example.test/api/files/course/${key}  `)).toBe(key);
+    for (const url of [
+      null,
+      undefined,
+      '',
+      'https://zoom.us/rec/share/abc',
+      'https://cdn.example.test/replay.mp4',
+      `https://lms.example.test/api/files/resource/${key}`,
+      '/api/files/course/uploads/2026/12/aaaaaaaa-0000-4000-8000-000000000001.jpg',
+      '/api/files/course/resources/r1',
+      '/api/files/course/uploads/2026/12/../../../secret.mp4',
+      `javascript:/api/files/course/${key}`,
+      `ftp://lms.example.test/api/files/course/${key}`,
+    ])
+      expect(courseUploadKeyOf(url), String(url)).toBeNull();
   });
 
   it('labels a size as the Vault shows it', () => {
@@ -176,9 +203,9 @@ describe('Resource Vault › Publish to Vault with a real file (publishVaultFile
       expect(out.db).toBe(db);
       expect(out.storage).toBeUndefined();
     }
-    // A video may be 500 MB.
+    // A video may be 2 GB (D-277).
     const mp4 = { key: 'uploads/2026/12/aaaaaaaa-bbbb-4ccc-8ddd-000000000003.mp4', name: 'Replay.mp4', size: MAX_VIDEO_BYTES, type: 'video/mp4' };
-    expect(publishVaultFile(db, OWNER, args({ file: mp4 }), mkCtx()).db.resources[0]!.size).toBe('500 MB');
+    expect(publishVaultFile(db, OWNER, args({ file: mp4 }), mkCtx()).db.resources[0]!.size).toBe('2000 MB');
   });
 
   it('is for staff with curriculum only', () => {

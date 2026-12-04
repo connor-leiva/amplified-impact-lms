@@ -6,6 +6,8 @@ import { fmt } from '@ai/core';
 import type { Learner } from '@ai/core';
 import { duration, progressOnModule, sessionPhase } from '@ai/core/learner';
 import type { CourseSession } from '../../course/Course.vm';
+import { sessionReplaySource } from '../../../components/replay/source';
+import type { ReplaySource } from '../../../components/replay/source';
 import { LABELS, dateTile } from '../learn.vm';
 import type { WeekRow } from '../learn.vm';
 import { SCHEDULE, typeOf } from '../Schedule.vm';
@@ -26,15 +28,58 @@ export const SCHEDULE_V3 = {
 /**
  * A session's line state (B-37): its day until it starts, then Live now, then its replay, or Session ended. D-257 (Q-B6,
  * Connor Nov 25: "show office hours replays as v3's Watch replay"): an office hour with its replay posted shows Watch
- * replay too; one without a replay is Session ended, and only a live build waits on Replay processing.
+ * replay too; one without a replay is Session ended, and only a live build waits on Replay processing. D-277: Watch
+ * replay opens the replay drawer, so it needs a recording this learner can open (`replayUrl`, which their snapshot
+ * carries only once it is published to them). A ready replay without one reads as no replay yet, never a link back to
+ * the page it sits on.
  */
 export function lineState(s: CourseSession, now: number): SessionState {
   const phase = sessionPhase(s, now);
   if (phase === 'live') return 'live';
   if (phase === 'ready') return 'join';
   if (phase === 'upcoming') return 'wait';
-  if (phase === 'replay') return 'replay';
+  if (phase === 'replay' && sessionReplaySource(s.replayUrl)) return 'replay';
   return typeOf(s) === 'live_build' ? 'processing' : 'ended';
+}
+
+/** D-277: the query that opens the replay drawer on the week page and the Schedule, and deep-links to it. */
+export const REPLAY_PARAM = 'replay';
+
+/** D-277: a page's address with the replay drawer open on one session: `/learn/week/1?replay=dec26-s1`. */
+export const replayHrefOf = (page: string, sessionId: string): string =>
+  `${page}${page.includes('?') ? '&' : '?'}${REPLAY_PARAM}=${encodeURIComponent(sessionId)}`;
+
+/** D-277: what the replay drawer shows for one session: its words, and what plays (a manifest or file) or opens (a page). */
+export interface ReplayTarget {
+  id: string;
+  week: number;
+  title: string;
+  /** "Live build" or "Office hours", as the Schedule's hero says it. */
+  kind: string;
+  /** Its day and clock, the viewer's zone first (`fmt.when`). */
+  when: string;
+  source: NonNullable<ReplaySource>;
+}
+
+/**
+ * D-277: the session the drawer opens for `?replay=<id>`: one of the learner's own sessions whose line is Watch replay
+ * (`lineState`: over, its replay ready, and a link their snapshot carries). Null for anything else (an unknown id,
+ * another cohort's, a replay still processing or not published to them), so a deep link never opens an empty drawer.
+ */
+export function replayTargetOf(sessions: readonly CourseSession[], id: string | null | undefined, now: number): ReplayTarget | null {
+  if (!id) return null;
+  const s = sessions.find((x) => x.id === id);
+  if (!s || lineState(s, now) !== 'replay') return null;
+  const source = sessionReplaySource(s.replayUrl);
+  if (!source) return null;
+  return {
+    id: s.id,
+    week: s.week,
+    title: s.title?.trim() || SCHEDULE.type[typeOf(s)],
+    kind: s.kind === 'build' ? SCHEDULE_V3.liveBuild : SCHEDULE_V3.officeHours,
+    when: fmt.when(s.start),
+    source,
+  };
 }
 
 /**
@@ -121,7 +166,8 @@ function weekRow(
           when: fmt.when(s.start),
           id: s.id,
           state,
-          replayHref: r?.href ?? learnWeek(s.week),
+          // D-277: Watch replay opens the replay drawer on this page, never the week's page.
+          ...(state === 'replay' ? { replayHref: replayHrefOf(learnSchedule(), s.id) } : {}),
           ...(waiting || open ? { where: LABELS.zoom } : {}),
           ...(waiting ? { joinNote: `Join opens ${JOIN_BEFORE_MIN} minutes before.`, calendar: calendarOf(s, () => saveIcs(s)) } : {}),
           ...(open ? { joinHref: learnJoin(s.id) } : {}),

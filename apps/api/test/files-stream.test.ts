@@ -186,11 +186,11 @@ describe('POST /api/files/upload-url, D-188’s types and caps', () => {
     }
   });
 
-  it('allows a video up to 500 MB and nothing else past 25 MB', async () => {
+  it('allows a video up to 2 GB and nothing else past 25 MB', async () => {
     expect((await post('/api/files/upload-url', 'staff', { contentType: 'video/mp4', size: MAX_VIDEO_UPLOAD_BYTES })).statusCode).toBe(200);
     const over = await post('/api/files/upload-url', 'staff', { contentType: 'video/mp4', size: MAX_VIDEO_UPLOAD_BYTES + 1 });
     expect(over.statusCode).toBe(422);
-    expect((over.json() as { error: string }).error).toContain('500 MB');
+    expect((over.json() as { error: string }).error).toContain('2 GB');
     for (const contentType of [XLSX, 'text/csv']) {
       expect((await post('/api/files/upload-url', 'staff', { contentType, size: MAX_UPLOAD_BYTES })).statusCode, contentType).toBe(200);
       const big = await post('/api/files/upload-url', 'staff', { contentType, size: MAX_UPLOAD_BYTES + 1 });

@@ -1,6 +1,7 @@
 // D-227: the v3 Schedule's props from today's view-model (IMPLEMENTATION-SPEC.md §7.2, B-07, B-08, B-37, C-13).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fmt, setViewerZone } from '@ai/core';
+import type { Session } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import { weekRows } from '../learn.vm';
 import { scheduleVM } from '../Schedule.vm';
@@ -8,13 +9,14 @@ import { LEARNER_ID, asShell, learnState, prelaunchState, sessionIn } from '../t
 import type { LearnState } from '../test/fixture';
 import type { CourseSession } from '../../course/Course.vm';
 import type { ScheduleWeekRow } from './types';
-import { lineState, scheduleNext, scheduleProps, v3ScheduleDraws } from './schedule.vm';
+import { REPLAY_PARAM, lineState, replayHrefOf, replayTargetOf, scheduleNext, scheduleProps, v3ScheduleDraws } from './schedule.vm';
 
 beforeEach(() => setViewerZone('America/Chicago'));
 afterEach(() => setViewerZone(null));
 
 const B1 = Date.parse('2026-12-02T19:00:00Z');
 const MIN = 60_000;
+const ZOOM = 'https://us02web.zoom.us/rec/share/week-one-build';
 
 function props(st: LearnState, now = st.now) {
   const me = learnerOf(st.db, LEARNER_ID);
@@ -115,8 +117,9 @@ describe('scheduleProps', () => {
       title: 'Map Your Spend Live Build',
       when: fmt.when(B1),
       state: 'wait',
-      replayHref: '/learn/week/1',
     });
+    // D-277: only a Watch replay line has an address, and it is the replay drawer's, never the week's page.
+    expect(w1.sessions[0]).not.toHaveProperty('replayHref');
     expect(w1.sessions[1]).toMatchObject({ icon: 'users', when: fmt.when(Date.parse('2026-12-03T19:00:00Z')) });
   });
 
@@ -141,10 +144,16 @@ describe('lineState (B-37)', () => {
     expect(lineState(session(), B1 - 9 * MIN)).toBe('join');
     expect(lineState(session(), B1 + 12 * MIN)).toBe('live');
     expect(lineState(session(), B1 + 120 * MIN)).toBe('processing');
-    expect(lineState(session({ replay: 'ready' }), B1 + 120 * MIN)).toBe('replay');
+    expect(lineState(session({ replay: 'ready', replayUrl: ZOOM }), B1 + 120 * MIN)).toBe('replay');
     expect(lineState(session({ kind: 'office_hours' }), B1 + 120 * MIN)).toBe('ended');
     // D-257 (Q-B6): an office hour's posted recording is Watch replay, as a live build's is.
-    expect(lineState(session({ kind: 'office_hours', replay: 'ready' }), B1 + 120 * MIN)).toBe('replay');
+    expect(lineState(session({ kind: 'office_hours', replay: 'ready', replayUrl: ZOOM }), B1 + 120 * MIN)).toBe('replay');
+  });
+  it('D-277: a ready replay with no link this learner can open is no replay yet, never a link back to the page', () => {
+    for (const replayUrl of [undefined, '', '   ', 'javascript:alert(1)']) {
+      expect(lineState(session({ replay: 'ready', replayUrl }), B1 + 120 * MIN)).toBe('processing');
+      expect(lineState(session({ kind: 'office_hours', replay: 'ready', replayUrl }), B1 + 120 * MIN)).toBe('ended');
+    }
   });
 });
 
@@ -221,5 +230,68 @@ describe('the time on a session line (D-273)', () => {
     const p = props(st, after)!;
     const w1 = weekRowsOf(p).find((r) => r.week === 1)!;
     expect(w1.sessions[1]!.when).toBe(fmt.when(Date.parse('2026-12-03T19:00:00Z')));
+  });
+});
+
+describe('D-277: Watch replay opens the replay drawer on the Schedule', () => {
+  /** Dec 5: Week 1's build (Dec 2) is over and Week 1 open, so a ready replay is published to the learner. */
+  const DEC5 = Date.parse('2026-12-05T17:00:00Z');
+  const UPLOAD = '/api/files/course/uploads/2026/12/0f4c2a1e-1111-4222-8333-444455556666.mp4';
+  const at = (edit: (s: Session) => void) =>
+    asShell(learnState(DEC5, false, { 0: ['c1'] }, 15, (d) => edit(sessionIn(d, 'dec26-s1'))));
+  const line = (st: LearnState) => weekRowsOf(props(st)!).find((r) => r.week === 1)!.sessions[0]!;
+
+  it('an HLS manifest, an uploaded recording and a file each play in the drawer', () => {
+    for (const [url, kind, src] of [
+      ['https://stream.example.com/r/week1.m3u8', 'hls', 'https://stream.example.com/r/week1.m3u8'],
+      [`https://lms.amplifiedimpact.io${UPLOAD}`, 'file', UPLOAD],
+      ['https://cdn.example.com/r/week1.mp4', 'file', 'https://cdn.example.com/r/week1.mp4'],
+    ] as const) {
+      const st = at((s) => Object.assign(s, { replay: 'ready', replayUrl: url }));
+      expect(line(st), url).toMatchObject({ state: 'replay', replayHref: `/learn/schedule?${REPLAY_PARAM}=dec26-s1` });
+      expect(replayTargetOf(st.payload.sessions, 'dec26-s1', st.now)).toEqual({
+        id: 'dec26-s1',
+        week: 1,
+        title: 'Map Your Spend Live Build',
+        kind: 'Live build',
+        when: fmt.when(B1),
+        source: { kind, src },
+      });
+    }
+  });
+
+  it('a page on another site (Zoom) opens the drawer’s card, which links out', () => {
+    const st = at((s) => Object.assign(s, { replay: 'ready', replayUrl: ZOOM }));
+    expect(line(st)).toMatchObject({ state: 'replay', replayHref: '/learn/schedule?replay=dec26-s1' });
+    expect(replayTargetOf(st.payload.sessions, 'dec26-s1', st.now)?.source).toEqual({ kind: 'link', href: ZOOM });
+  });
+
+  it('no link: Replay processing, no address, and nothing for the drawer to open', () => {
+    for (const edit of [
+      (s: Session) => Object.assign(s, { replay: 'ready' }),
+      // Hidden by staff: the learner's snapshot drops the link and the replay.
+      (s: Session) => Object.assign(s, { replay: 'ready', replayUrl: ZOOM, replayVisibility: 'hidden' }),
+      // Still processing: the link is attached, the replay isn't published.
+      (s: Session) => Object.assign(s, { replay: 'processing', replayUrl: ZOOM }),
+    ]) {
+      const st = at(edit);
+      const l = line(st);
+      expect(l.state).toBe('processing');
+      expect(l).not.toHaveProperty('replayHref');
+      expect(replayTargetOf(st.payload.sessions, 'dec26-s1', st.now)).toBeNull();
+      expect(JSON.stringify(props(st))).not.toContain(ZOOM);
+    }
+  });
+
+  it('the drawer opens only for one of the learner’s own sessions with a replay to watch', () => {
+    const st = at((s) => Object.assign(s, { replay: 'ready', replayUrl: ZOOM }));
+    for (const id of [null, undefined, '', 'nope', 'dec26-s2', 'feb27-s1']) expect(replayTargetOf(st.payload.sessions, id, st.now)).toBeNull();
+    // The same session while staff have it live has no replay to open.
+    expect(replayTargetOf(st.payload.sessions.map((x) => (x.id === 'dec26-s1' ? { ...x, live: true } : x)), 'dec26-s1', st.now)).toBeNull();
+  });
+
+  it('the drawer’s address keeps a page’s own query', () => {
+    expect(replayHrefOf('/learn/week/1', 'dec26-s1')).toBe('/learn/week/1?replay=dec26-s1');
+    expect(replayHrefOf('/learn/schedule?view=weeks', 'a b')).toBe('/learn/schedule?view=weeks&replay=a%20b');
   });
 });

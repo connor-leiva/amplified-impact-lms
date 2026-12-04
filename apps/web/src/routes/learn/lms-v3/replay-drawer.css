@@ -1,0 +1,40 @@
+/* D-277: the session replay drawer on the v3 week page and the Schedule. The brand's drawer (05) carries the motion,
+   the focus trap and the layout; its head is the intake drawer's (fm-head, lms.css § 10). A side sheet on a desktop,
+   a bottom sheet on a phone. The package stylesheet stays the mockup's. */
+.rd-drawer{--aim-scrim:var(--sp-scrim)}
+.aim-drawer.rd-drawer .aim-drawer__panel{width:min(720px,100% - 40px);background:var(--sp-surface);border-left:var(--sp-border);color:var(--sp-black);font:400 16px/1.5 var(--sp-font);-webkit-font-smoothing:antialiased}
+.rd-body{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-s4) 28px var(--sp-s5);scrollbar-width:thin}
+
+/* The player: the recording, the seek bar, and play, back 10 seconds, the time and the speed */
+.rd-stage{position:relative;aspect-ratio:16 / 9;overflow:hidden;border-radius:var(--sp-r-md);background:var(--sp-black);cursor:pointer}
+.rd-video{display:block;width:100%;height:100%;object-fit:contain}
+.rd-big{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.rd-big span{display:grid;place-items:center;width:56px;height:56px;border-radius:var(--sp-r-pill);background:var(--sp-forest);color:var(--sp-on-forest);box-shadow:var(--sp-sh-md)}
+.rd-seek{position:relative;height:20px;margin-top:var(--sp-s3);border-radius:var(--sp-r-sm);cursor:pointer}
+.rd-seek:focus-visible{outline:2px solid var(--sp-forest);outline-offset:2px}
+.rd-rail,.rd-fill{position:absolute;top:8px;left:0;height:4px;border-radius:var(--sp-r-pill)}
+.rd-rail{right:0;background:var(--sp-line-2)}
+.rd-fill{width:var(--pct);background:var(--sp-forest)}
+.rd-thumb{position:absolute;top:4px;left:calc(var(--pct) - 6px);width:12px;height:12px;border-radius:var(--sp-r-pill);background:var(--sp-forest)}
+.rd-seek[data-wait="true"] .rd-rail{background:var(--sp-line)}
+.rd-row{display:flex;align-items:center;gap:var(--sp-s2);margin-top:var(--sp-s2)}
+.rd-ib{width:40px;padding:0}
+.rd-time{flex:1;min-width:0;font:500 16px/1.4 var(--sp-mono);color:var(--sp-ink-2);white-space:nowrap}
+
+/* A recording on another site: a card whose button opens it in a new tab */
+.rd-card{display:grid;gap:var(--sp-s3);justify-items:start;padding:var(--sp-s4);border-radius:var(--sp-r-md);background:var(--sp-tint-forest)}
+.rd-card-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--sp-r-md);background:var(--sp-forest);color:var(--sp-on-forest)}
+.rd-card b{display:block;font:650 20px/1.3 var(--sp-font)}
+.rd-card p{margin:4px 0 0;font-size:16px;line-height:1.5;color:var(--sp-ink-2)}
+
+@keyframes rd-sheet-in{from{transform:translateY(100%)}}
+@keyframes rd-sheet-out{to{transform:translateY(100%)}}
+@media (max-width:640px){
+  .aim-drawer.rd-drawer .aim-drawer__panel{top:auto;right:0;bottom:calc(-1 * var(--aim-overdraw));left:0;width:auto;max-height:calc(92vh + var(--aim-overdraw));max-height:calc(92dvh + var(--aim-overdraw));padding-right:0;padding-bottom:var(--aim-overdraw);border-left:0;border-top:var(--sp-border);border-radius:var(--sp-r-lg) var(--sp-r-lg) 0 0;animation-name:rd-sheet-in}
+  .aim-drawer.rd-drawer[data-state="closing"] .aim-drawer__panel{animation-name:rd-sheet-out}
+  .rd-drawer .fm-head{padding:20px 20px var(--sp-s3)}
+  .rd-body{padding:var(--sp-s3) 20px var(--sp-s4)}
+}
+@media (prefers-reduced-motion:reduce){
+  .aim-drawer.rd-drawer .aim-drawer__panel,.aim-drawer.rd-drawer .aim-drawer__scrim,.rd-drawer .aim-in{animation:none}
+}

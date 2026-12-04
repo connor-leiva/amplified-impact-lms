@@ -5,7 +5,7 @@
 // records the file. Either way the screen then saves the returned key through an audited action.
 //
 // What a file may be is `@ai/core/uploads` (the API's own policy): its type read from its name, the
-// 25 MB cap, and 500 MB for an mp4. A file the API would refuse is refused here first, in words.
+// 25 MB cap, and 2 GB for an mp4 (D-277). A file the API would refuse is refused here first, in words.
 
 import { UPLOAD_POLICY, VIDEO_MP4, uploadTypeFor } from '@ai/core/uploads';
 import type { UploadType } from '@ai/core/uploads';
@@ -15,7 +15,7 @@ export const UPLOAD_COPY = {
   notAllowed: 'Choose a JSON, PDF, Markdown, ZIP, MP4, Excel, CSV, JPG or VTT file.',
   notVideo: 'Choose an mp4 file.',
   tooBig: 'That file is over 25 MB.',
-  videoTooBig: 'That video is over 500 MB.',
+  videoTooBig: 'That video is over 2 GB.',
   failed: 'The upload didn’t finish. Try again.',
   /** While it goes: "Uploading 42%". */
   progress: (fraction: number): string => `Uploading ${Math.min(100, Math.max(0, Math.round(fraction * 100)))}%`,
