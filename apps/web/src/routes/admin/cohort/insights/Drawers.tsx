@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { clickDrawer, clockOf, dayShort, minutesLabel, rangeLabel, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core';
-import type { InsLearner, InsVideo, InsVideoRec, InsightsModel, VideoDrawerFilter, VideoDrawerRowVM } from '@ai/core';
+import { clickDrawer, clockOf, dayShort, minutesLabel, rangeLabel, stampOr, stepLabel, usageDayVM, videoDrawerVM, videoWhere } from '@ai/core/cohort-insights';
+import type { InsLearner, InsVideo, InsVideoRec, InsightsModel, VideoDrawerFilter, VideoDrawerRowVM } from '@ai/core/cohort-insights';
 import { timeDrawerVM } from '@ai/core/cohort-insights-time';
 import type { TimeDrawerOf, TimeDrawerRowVM } from '@ai/core/cohort-insights-time';
 import type { TimelineChip } from '@ai/core/cohort-insights-timeline';

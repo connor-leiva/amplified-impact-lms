@@ -1,8 +1,9 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { NO_PEOPLE_FILTERS, adminStamp, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core';
-import type { InsightsData, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core';
+import { adminStamp } from '@ai/core';
+import { NO_PEOPLE_FILTERS, insightsModel, insightsTiles, minutesLabel, rangeLabel } from '@ai/core/cohort-insights';
+import type { InsightsData, InsightsRange, PeopleFilter, PeopleFilters } from '@ai/core/cohort-insights';
 import { Page } from '../../../components/r2/Page';
 import { PageHead, Sel, Stamp, Stat, Tabs, k } from '../../../components/r2/kit';
 import { useDb, useNow } from '../../../data/hooks';

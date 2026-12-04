@@ -5,11 +5,14 @@
 // a string names the day tracking started and none has (no event log before PR 2), it says "tracking starts" in the
 // date's place (D-278, open question 1).
 
-import { BUCKET_MS, addDays, adminStamp, dayLabel, dayList, programDay, programDayStart, rangeDays } from '@ai/core';
+import { BUCKET_MS, addDays, adminStamp, dayLabel, dayList, programDay, programDayStart } from '@ai/core';
+import { rangeDays } from '@ai/core/cohort-insights';
 import type { TimelineSources } from '@ai/core/cohort-insights-timeline';
-import type { Db, InsightsTimeRow, InsightsWatchRow, InsightsClickRow, LearnerSurface, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core';
+import type { Db, LearnerSurface } from '@ai/core';
+import type { InsightsTimeRow, InsightsWatchRow, InsightsClickRow, InsightsData, InsightsRange, InsightsUsageRow, InsightsView, StepState } from '@ai/core/cohort-insights';
 import { fixtureOpened } from '../../../../data/fixture-opened';
-import { INSIGHTS_RANGES, INSIGHTS_VIEWS, INSIGHT_TARGETS, insightsLearners, insightsModel, isInsightsRange, isInsightsView } from '@ai/core';
+import { INSIGHT_TARGETS } from '@ai/core';
+import { INSIGHTS_RANGES, INSIGHTS_VIEWS, insightsLearners, insightsModel, isInsightsRange, isInsightsView } from '@ai/core/cohort-insights';
 
 export const INS_COPY = {
   trackingStarted: 'Tracking started:',

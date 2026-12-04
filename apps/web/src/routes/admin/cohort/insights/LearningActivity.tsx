@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { insightsModel } from '@ai/core';
-import type { InsightsData } from '@ai/core';
+import { insightsModel } from '@ai/core/cohort-insights';
+import type { InsightsData } from '@ai/core/cohort-insights';
 import { ErrorState, Skel, k } from '../../../../components/r2/kit';
 import { useDb, useNow } from '../../../../data/hooks';
 import { errorCopy } from '../../../console/console.vm';

@@ -4,7 +4,8 @@
 import { MemoryRouter } from 'react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { insightsModel, seed } from '@ai/core';
+import { seed } from '@ai/core';
+import { insightsModel } from '@ai/core/cohort-insights';
 import type { Db } from '@ai/core';
 import { timelineRows } from '@ai/core/cohort-insights-timeline';
 import type { InsightsTimeline, TimelineSources } from '@ai/core/cohort-insights-timeline';

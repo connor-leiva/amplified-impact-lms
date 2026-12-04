@@ -22,10 +22,12 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { and, eq, sql } from 'drizzle-orm';
-import { BUCKET_MS, addDays, isInsightsRange, programDay, programDayStart, rangeDays } from '@ai/core';
+import { BUCKET_MS, addDays, programDay, programDayStart } from '@ai/core';
+import { isInsightsRange, rangeDays } from '@ai/core/cohort-insights';
 import { TIMELINE_PAGE, timelineRows } from '@ai/core/cohort-insights-timeline';
 import type { InsightsTimeline, TimelineSources } from '@ai/core/cohort-insights-timeline';
-import type { InsightsClicks, InsightsTime, InsightsVideos, InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow, LearnerEventName, LearnerSurface } from '@ai/core';
+import type { LearnerEventName, LearnerSurface } from '@ai/core';
+import type { InsightsClicks, InsightsTime, InsightsVideos, InsightsRange, InsightsSummary, InsightsUsage, InsightsUsageRow } from '@ai/core/cohort-insights';
 import { requireSession, viewerOrThrow } from '../auth';
 import { getDb } from '../db/client';
 import type { Database } from '../db/client';

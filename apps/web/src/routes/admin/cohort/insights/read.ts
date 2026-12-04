@@ -1,4 +1,4 @@
-import type { InsightsClicks, InsightsData, InsightsTime, InsightsVideos } from '@ai/core';
+import type { InsightsClicks, InsightsData, InsightsTime, InsightsVideos } from '@ai/core/cohort-insights';
 
 // D-278: Cohort › Insights' five reads, once for the whole cohort. D-283: the person page's Learning Activity tab reads
 // the same for the learner's cohort.

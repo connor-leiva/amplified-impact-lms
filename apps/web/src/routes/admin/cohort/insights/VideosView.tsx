@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { NO_VIDEO_FILTERS, PATH_LABEL, stampOr, videoWhere, videosVM } from '@ai/core';
-import type { InsightsPath, VideoFilters, VideoLearnerRowVM, VideoRowVM, VideoStatus } from '@ai/core';
+import { NO_VIDEO_FILTERS, PATH_LABEL, stampOr, videoWhere, videosVM } from '@ai/core/cohort-insights';
+import type { InsightsPath, VideoFilters, VideoLearnerRowVM, VideoRowVM, VideoStatus } from '@ai/core/cohort-insights';
 import { Bar, ErrorState, Find, Sel, Skel, Stamp, Two, k } from '../../../../components/r2/kit';
 import { Table } from '../../../../components/r2/Table';
 import type { Column } from '../../../../components/r2/Table';

@@ -1,35 +1,10 @@
 // D-278 (SPEC-learner-insights.md § 12): Cohort › Insights' view-models. Pure, over a small hand-made cohort: two weeks
 // (Week 0 open, Week 1 locked), three learners, a test learner, and the usage rows the API would hand in.
 import { describe, expect, it } from 'vitest';
-import {
-  NO_CLICKS_FILTERS,
-  NO_PEOPLE_FILTERS,
-  NO_STEPS_FILTERS,
-  NO_USAGE_FILTERS,
-  NO_VIDEO_FILTERS,
-  blankModule,
-  clickDrawer,
-  clicksVM,
-  clockOf,
-  dayLong,
-  dayShort,
-  insightsLearners,
-  insightsModel,
-  insightsTiles,
-  learnerFacts,
-  minutesLabel,
-  peopleFilterLabel,
-  peopleVM,
-  rangeDays,
-  seed,
-  stepsVM,
-  usageDayVM,
-  usageVM,
-  videoDrawerVM,
-  videoWhere,
-  videosVM,
-} from '../src';
-import type { AIEmployee, Db, InsightsClickRow, InsightsData, InsightsTimeRow, InsightsWatchRow, Learner, Step } from '../src';
+import { blankModule, seed } from '../src';
+import { NO_CLICKS_FILTERS, NO_PEOPLE_FILTERS, NO_STEPS_FILTERS, NO_USAGE_FILTERS, NO_VIDEO_FILTERS, clickDrawer, clicksVM, clockOf, dayLong, dayShort, insightsLearners, insightsModel, insightsTiles, learnerFacts, minutesLabel, peopleFilterLabel, peopleVM, rangeDays, stepsVM, usageDayVM, usageVM, videoDrawerVM, videoWhere, videosVM } from '../src/cohort-insights';
+import type { AIEmployee, Db, Learner, Step } from '../src';
+import type { InsightsClickRow, InsightsData, InsightsTimeRow, InsightsWatchRow } from '../src/cohort-insights';
 import { acceleratorModuleId } from '../src/accelerator';
 import { NO_TIME_FILTERS, timeDrawerVM, timeVM } from '../src/cohort-insights-time';
 

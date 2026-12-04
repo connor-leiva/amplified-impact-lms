@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { minutesLabel, peopleFilterLabel, peopleVM, stampOr } from '@ai/core';
-import type { PeopleFilters, PeopleRowVM } from '@ai/core';
+import { minutesLabel, peopleFilterLabel, peopleVM, stampOr } from '@ai/core/cohort-insights';
+import type { PeopleFilters, PeopleRowVM } from '@ai/core/cohort-insights';
 import type { TimelineChip } from '@ai/core/cohort-insights-timeline';
 import { Icon } from '../../../../components/Icon';
 import { Table } from '../../../../components/r2/Table';

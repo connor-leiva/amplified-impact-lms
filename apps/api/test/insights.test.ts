@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedForDatabase } from '@ai/core';
-import type { InsightsClicks, InsightsSummary, InsightsTime, InsightsUsage, InsightsVideos } from '@ai/core';
+import type { InsightsClicks, InsightsSummary, InsightsTime, InsightsUsage, InsightsVideos } from '@ai/core/cohort-insights';
 import { build } from '../src/app';
 import type { App } from '../src/app';
 import { accounts, auditLog, checklistState, learnerEvents, learnerTime, orders, permissions, plans, skillOpensDaily, usageDaily, users } from '../src/db/schema';

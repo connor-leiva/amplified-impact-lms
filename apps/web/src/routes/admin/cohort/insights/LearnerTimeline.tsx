@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { STEP_STATE_LABEL, learnerFacts, minutesLabel, stampOr, stepLabel } from '@ai/core';
-import type { InsLearner, InsightsModel } from '@ai/core';
+import { STEP_STATE_LABEL, learnerFacts, minutesLabel, stampOr, stepLabel } from '@ai/core/cohort-insights';
+import type { InsLearner, InsightsModel } from '@ai/core/cohort-insights';
 import { TIMELINE_CHIPS, timelineRows, timelineVM } from '@ai/core/cohort-insights-timeline';
 import type { InsightsTimeline, TimelineChip, TimelineRow } from '@ai/core/cohort-insights-timeline';
 import { Button } from '../../../../components/r2/Button';

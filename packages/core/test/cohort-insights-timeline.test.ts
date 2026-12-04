@@ -1,7 +1,8 @@
 // D-283 (SPEC-learner-insights.md § 12.7): one learner's timeline. The API's merge (`timelineRows`) and the screen's
 // words, chips, weeks and days (`timelineVM`), over a small hand-made cohort.
 import { describe, expect, it } from 'vitest';
-import { blankModule, insightsModel, seed } from '../src';
+import { blankModule, seed } from '../src';
+import { insightsModel } from '../src/cohort-insights';
 import type { AIEmployee, Db, Learner, Step } from '../src';
 import { acceleratorModuleId } from '../src/accelerator';
 import { NO_TIMELINE_FILTERS, TIMELINE_PAGE, timeRuns, timelineRows, timelineVM } from '../src/cohort-insights-timeline';

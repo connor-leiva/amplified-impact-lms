@@ -1,4 +1,4 @@
-import type { InsightsModel, PeopleFilter, VideoDrawerFilter } from '@ai/core';
+import type { InsightsModel, PeopleFilter, VideoDrawerFilter } from '@ai/core/cohort-insights';
 import type { TimeDrawerOf } from '@ai/core/cohort-insights-time';
 import type { TimelineChip } from '@ai/core/cohort-insights-timeline';
 

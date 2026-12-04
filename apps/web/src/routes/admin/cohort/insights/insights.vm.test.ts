@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_CLICKS_FILTERS, clicksVM, insightsModel, insightsTiles, stepsVM, videosVM, NO_STEPS_FILTERS, NO_VIDEO_FILTERS } from '@ai/core';
+import { NO_CLICKS_FILTERS, clicksVM, insightsModel, insightsTiles, stepsVM, videosVM, NO_STEPS_FILTERS, NO_VIDEO_FILTERS } from '@ai/core/cohort-insights';
 import { NO_TIME_FILTERS, timeVM } from '@ai/core/cohort-insights-time';
 import { parityDb } from '../../../../data/parity-r2-db';
 import { BEFORE_TRACKING, INS_COPY, fixtureInsights, readAddress, whenOr, writeAddress } from './insights.vm';
