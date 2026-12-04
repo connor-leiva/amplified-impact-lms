@@ -48,7 +48,7 @@ describe('saveWatched', () => {
     await settle();
     expect(post).toHaveBeenCalledWith({ moduleId: 'm1', videoId: 'v1', durationS: 600, spans: [[0, 240]], visit: 'visit-a' });
     expect(save).toHaveBeenCalledOnce();
-    expect(save.mock.calls[0][0]).toBeGreaterThanOrEqual(VIDEO_FINISHED);
+    expect(save.mock.calls[0]![0]).toBeGreaterThanOrEqual(VIDEO_FINISHED);
   });
 
   it('saves again only when the share rose by a point or more', async () => {
