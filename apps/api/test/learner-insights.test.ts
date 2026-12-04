@@ -225,11 +225,11 @@ describe('A masquerade writes nothing to Learner Insights (D-279, spec § 8) @g9
     const cookie = [start.headers['set-cookie']].flat().filter(Boolean).map((l) => String(l).split(';')[0]).join('; ');
     expect(cookie).toContain('ai_msq=');
     const audits = await count('audit_log');
-    // Without MASQUERADE_QUIET_WRITES the write block answers first: 403 and its one blocked-attempt row each. Either way
-    // nothing reaches Learner Insights' tables.
-    expect((await post(LEARN_PULSE_PATH, { time: [{ surface: 'home', sec: 10, w: 0 }], events: [{ name: 'tour_open' }] }, ME, cookie)).statusCode).toBe(403);
-    expect((await post(LEARN_WATCH_PATH, { moduleId: WEEK, videoId: 'w0-intro', durationS: 600, spans: [[0, 60]], visit: 'm1' }, ME, cookie)).statusCode).toBe(403);
-    expect(await count('audit_log')).toBe(audits + 2);
+    // MASQUERADE_QUIET_WRITES: both reach their handler, which answers 204 and writes nothing, and no blocked-attempt
+    // row is added to audit_log.
+    expect((await post(LEARN_PULSE_PATH, { time: [{ surface: 'home', sec: 10, w: 0 }], events: [{ name: 'tour_open' }] }, ME, cookie)).statusCode).toBe(204);
+    expect((await post(LEARN_WATCH_PATH, { moduleId: WEEK, videoId: 'w0-intro', durationS: 600, spans: [[0, 60]], visit: 'm1' }, ME, cookie)).statusCode).toBe(204);
+    expect(await count('audit_log')).toBe(audits);
     await app.inject({ method: 'GET', url: '/api/files/resource/r1', headers: { cookie } });
     await settleObserved();
     expect(await count('learner_time')).toBe(0);

@@ -140,6 +140,19 @@ export const MASQUERADE_ALLOWLIST: readonly { method: 'POST'; path: string }[] =
   { method: 'POST', path: SIGN_OUT_PATH },
 ];
 
+/**
+ * D-279 (Learner Insights, spec §§ 8, 16), NEEDS CONNOR'S OK: the two Learner Insights writes a masquerading browser may
+ * reach, so a stale tab's heartbeat is answered 204 by its handler, which writes nothing during a masquerade, instead of
+ * the write block's 403 and one blocked-attempt `audit_log` row a minute. They are allowed, not added to the three: the
+ * handlers themselves are what keep a masquerade from writing (`req.masquerade`). Dropping this list leaves the
+ * client-only gate (`useLearnerPrefs`' predicate) as the only defence, which is acceptable but lets a stale client add
+ * blocked-attempt rows.
+ */
+export const MASQUERADE_QUIET_WRITES: readonly { method: 'POST'; path: string }[] = [
+  { method: 'POST', path: '/api/learn/pulse' },
+  { method: 'POST', path: '/api/learn/watch' },
+];
+
 /** Methods that write nothing by HTTP's own rules. */
 export const MASQUERADE_SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
 
@@ -175,6 +188,7 @@ const CONSOLE_PREFIX = '/api/console/';
 export function masqueradeVerdict(method: string, route: string): 'allow' | 'block' {
   const m = method.toUpperCase();
   if (MASQUERADE_ALLOWLIST.some((a) => a.method === m && a.path === route)) return 'allow';
+  if (MASQUERADE_QUIET_WRITES.some((a) => a.method === m && a.path === route)) return 'allow';
   const safe = MASQUERADE_SAFE_METHODS.includes(m);
   if (route === MASQUERADE_PATHS.current && safe) return 'allow';
   if (route.startsWith(CONSOLE_PREFIX)) return 'block';
