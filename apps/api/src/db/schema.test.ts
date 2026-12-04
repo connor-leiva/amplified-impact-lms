@@ -206,6 +206,8 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // D-271: the Console's saved settings (the cohort observer addresses) and the observer copies' ledger. Not `Db` records.
   consoleSettings: { table: 'console_settings', columns: ['key', 'updated_at', 'updated_by', 'value'], gate: 9 },
   observerCopies: { table: 'observer_copies', columns: ['address', 'cohort_id', 'kind', 'sent_at', 'template', 'unit'], gate: 9 },
+  // D-279: who unsubscribed from non-transactional email. Not a `Db` record.
+  emailOptOuts: { table: 'email_opt_outs', columns: ['email', 'opted_out_at', 'source'], gate: 9 },
   // D-173: the curriculum builder's copy strings. A `Db` record (`Db.copy`), round-tripped by the codec.
   copyStrings: { table: 'copy_strings', columns: ['audience', 'key', 'value'] },
   // D-265: the program record (`Db.programs`), round-tripped by the codec.
@@ -469,6 +471,8 @@ const EPOCH_COLUMNS: [string, string][] = [
   // D-271: when the observer list was last saved, and when an observer copy was claimed, as `clock.now()` stamps them.
   ['consoleSettings', 'updatedAt'],
   ['observerCopies', 'sentAt'],
+  // D-279: when an address unsubscribed, as `clock.now()` stamps it.
+  ['emailOptOuts', 'optedOutAt'],
   // D-175: when the deploy ran a one-time data step, as `clock.now()` stamps it.
   ['dataMigrations', 'ranAt'],
 ];
@@ -550,6 +554,7 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   consoleFlags: { unit: 'epoch-ms', why: 'D-168: updated_at and turned_on_at are clock.now() as written by console/flags.ts, and fmt.* formats them' },
   consoleSettings: { unit: 'epoch-ms', why: 'D-271: updated_at is clock.now() as written by email/observers.ts, and fmt.* formats it' },
   observerCopies: { unit: 'epoch-ms', why: 'D-271: sent_at is the scheduler clock (or the job’s now), as job_runs.sent_at is' },
+  emailOptOuts: { unit: 'epoch-ms', why: 'D-279: opted_out_at is clock.now() as written by email/unsubscribe.ts' },
   copyStrings: { unit: 'epoch-ms', why: 'D-173: no instant at all; a key, its words and who reads them' },
   programs: { unit: 'epoch-ms', why: 'D-265: no instant at all; the program, its name and its shared course words' },
   dataMigrations: { unit: 'epoch-ms', why: 'D-175: ran_at is clock.now() as the deploy ran the step' },

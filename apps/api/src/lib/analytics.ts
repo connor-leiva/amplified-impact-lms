@@ -16,6 +16,11 @@
 //     so an injected script there still cannot load anything from Google's or Meta's hosts.
 //
 // The ids are public (they are in every page's source), so they are constants, not variables.
+//
+// D-279: carrying the tag no longer means loading the trackers. `/analytics.js` shows a cookie banner
+// and loads GA4 and the Meta Pixel only after the visitor chooses Accept, never when the browser sends
+// Global Privacy Control, and never the Meta Pixel on a page that plays a video. The CSP below is
+// what the tags need once they are allowed; it permits, it does not load.
 
 import type { CartId, PlanKind } from '@ai/core/offer';
 import { CART_IDS, CARTS, PLAN_NAMES } from '@ai/core/offer';

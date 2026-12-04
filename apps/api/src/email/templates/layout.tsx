@@ -33,7 +33,7 @@
 // any of the nine. DO NOT "fix" this file back to tokens; the test will tell you the same thing.
 // =================================================================================================
 
-import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components';
+import { Body, Button, Container, Head, Heading, Html, Link, Preview, Section, Text } from '@react-email/components';
 import type { CSSProperties, ReactNode } from 'react';
 import { EMAIL_FONT_STACK, EMAIL_TOKENS } from '../tokens';
 
@@ -170,6 +170,23 @@ const cta: CSSProperties = {
   textDecoration: 'none',
 };
 
+/**
+ * D-279: the CAN-SPAM footer under the column, on non-transactional email only (announcements and the weekly digest).
+ * 12/16 in `--text-secondary`, centred under the card, with the column's width so it lines up on a phone.
+ */
+const footerText: CSSProperties = {
+  margin: '16px auto 0',
+  maxWidth: `${CONTENT_WIDTH}px`,
+  fontFamily: EMAIL_FONT_STACK,
+  fontSize: '12px',
+  lineHeight: '16px',
+  fontWeight: 400,
+  color: T['text-secondary'],
+  textAlign: 'center',
+};
+
+const footerLink: CSSProperties = { color: T['text-secondary'], textDecoration: 'underline' };
+
 // The style objects above are deliberately NOT exported. `templates.test.tsx` asserts the rendered
 // HTML against written-out literals (`font-size:26px`, `height:40px`) and colours read from
 // `EMAIL_TOKENS` — which tokens.test.ts pins independently, against what Chromium paints and against
@@ -193,7 +210,25 @@ export interface EmailLayoutProps {
   cta: { label: string; href: string };
   /** The body paragraphs, as `<Para>` elements. */
   children?: ReactNode;
+  /**
+   * D-279: the CAN-SPAM footer, which the transport supplies for a non-transactional email (and only then): the
+   * reader's unsubscribe link and the sender's postal address. Absent, the email is exactly what it was.
+   */
+  footer?: EmailFooter | null;
 }
+
+/** D-279: what a non-transactional email's footer says. */
+export interface EmailFooter {
+  unsubscribeUrl: string;
+  postalAddress: string;
+}
+
+/** D-279: the footer's words. */
+export const FOOTER_COPY = {
+  why: 'You’re getting this email because you have an Amplified Impact account.',
+  unsubscribe: 'Unsubscribe',
+  scope: ' from announcements and digests. Account emails and receipts still come.',
+} as const;
 
 /**
  * A 14/20 body paragraph. Templates use this rather than `Text` directly so the type ramp cannot
@@ -206,8 +241,9 @@ export function Para({ children }: { children: ReactNode }) {
 /**
  * § 8.1's shell.
  *
- * Note what is NOT here: no brand row, no footer, no "if the button does not work" link, no
- * unsubscribe. § 8.1 names a column, a font, two type sizes and one button, and CLAUDE.md forbids
+ * Note what is NOT here: no brand row, no "if the button does not work" link. D-279 adds the one footer: an
+ * unsubscribe link and the postal address, on non-transactional email only (`footer`), as CAN-SPAM requires.
+ * Before D-279 there was no footer and no unsubscribe. § 8.1 names a column, a font, two type sizes and one button, and CLAUDE.md forbids
  * adding copy or UI the product does not have. The brand guide does ask for the `ai academy` app
  * lockup in emails, and since D-031 the app commits that artwork — but an email needs it as a
  * HOSTED RASTER (mail clients drop SVG and data: images), served cross-origin and exempt from the
@@ -215,7 +251,7 @@ export function Para({ children }: { children: ReactNode }) {
  * recorded as such in D-031. When it and a compliance footer arrive, they belong here — in one
  * place.
  */
-export function EmailLayout({ subject, cta: action, children }: EmailLayoutProps) {
+export function EmailLayout({ subject, cta: action, children, footer }: EmailLayoutProps) {
   return (
     <Html lang="en">
       <Head>
@@ -235,6 +271,18 @@ export function EmailLayout({ subject, cta: action, children }: EmailLayoutProps
             </Button>
           </Section>
         </Container>
+        {footer ? (
+          <>
+            <Text style={footerText}>
+              {FOOTER_COPY.why}{' '}
+              <Link href={footer.unsubscribeUrl} style={footerLink}>
+                {FOOTER_COPY.unsubscribe}
+              </Link>
+              {FOOTER_COPY.scope}
+            </Text>
+            <Text style={{ ...footerText, marginTop: '8px' }}>{footer.postalAddress}</Text>
+          </>
+        ) : null}
       </Body>
     </Html>
   );

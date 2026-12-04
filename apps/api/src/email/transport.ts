@@ -66,6 +66,8 @@ import { subjectFor } from './subjects';
 import type { TemplateName } from './subjects';
 // D-271: a leaf (core's lists and a type), so the transport can refuse an observer copy of a personal email.
 import { observerMayReceive } from './observer-templates';
+// D-279: which templates are non-transactional, and their unsubscribe link and headers. Pure (no database).
+import { isNonTransactional, listUnsubscribeHeaders, postalAddress, unsubscribeUrl } from './unsubscribe';
 // Type-only, and `templates/payload.ts` is a leaf module that imports nothing but `./subjects`, so
 // naming the payload type here adds no runtime edge and does not pull the React Email renderer
 // into the transport. See that file's header for why the types live there and not in this module.
@@ -156,6 +158,8 @@ export interface OutboxEntry {
   text?: string;
   /** D-271: present, and true, only on a cohort observer's copy. */
   observerCopy?: true;
+  /** D-279: List-Unsubscribe and List-Unsubscribe-Post, on a non-transactional email only. */
+  headers?: Readonly<Record<string, string>>;
 }
 
 export interface SendResult {
@@ -167,6 +171,8 @@ export interface SendResult {
   subject: string;
   /** Present only when `ok` is false. The same text that went to `console.error`. */
   error?: string;
+  /** D-279: present, and true, when nothing was sent because the address unsubscribed from non-transactional email. */
+  suppressed?: true;
 }
 
 // --- mode ------------------------------------------------------------------------------------
@@ -272,7 +278,7 @@ export function resetResendClient(): void {
 }
 
 /** Resend's message id for an accepted send (D-166: the email log keeps it), or null when it gave none. */
-async function sendViaResend(to: string, subject: string, html: string | null, text?: string): Promise<string | null> {
+async function sendViaResend(to: string, subject: string, html: string | null, text?: string, headers?: Record<string, string>): Promise<string | null> {
   const from = process.env.EMAIL_FROM;
   if (!from) throw new Error('EMAIL_FROM is not set');
   // No renderer means no body. An email with an empty body is worse than a send that did not
@@ -282,7 +288,16 @@ async function sendViaResend(to: string, subject: string, html: string | null, t
   // One reply-to for every LMS email, including set-password and the cohort welcome. Unset: Resend
   // uses the from address, which is what set-password did before this existed.
   const replyTo = process.env.EMAIL_REPLY_TO?.trim();
-  const { data, error } = await resend.emails.send({ from, to, subject, html, ...(text ? { text } : {}), ...(replyTo ? { replyTo } : {}) });
+  const { data, error } = await resend.emails.send({
+    from,
+    to,
+    subject,
+    html,
+    ...(text ? { text } : {}),
+    ...(replyTo ? { replyTo } : {}),
+    // D-279: List-Unsubscribe and List-Unsubscribe-Post on a non-transactional email only.
+    ...(headers ? { headers } : {}),
+  });
   // The SDK reports a rejected send in `error` rather than by throwing. Both paths end up in
   // `send`'s catch.
   if (error) throw new Error(`${error.name}: ${error.message}`);
@@ -324,6 +339,21 @@ export interface SendRecord {
   providerId: string | null;
   /** D-271: present, and true, only on a cohort observer's copy. */
   observerCopy?: true;
+}
+
+// --- the opt-out check (D-279) -----------------------------------------------------------------------
+
+/** Whether an address unsubscribed from non-transactional email. Asked only for those templates. */
+export type SuppressionCheck = (to: string) => Promise<boolean>;
+
+let suppression: SuppressionCheck | null = null;
+
+/**
+ * Registers the opt-out list's reader (`email/opt-outs.ts`), once, beside the renderer; null unregisters it. With none
+ * registered (this file's own tests, a script) nothing is suppressed, and the footer and headers are still added.
+ */
+export function setSuppressionCheck(next: SuppressionCheck | null): void {
+  suppression = next;
 }
 
 /** Called once after every `send()`, with what happened. It must not throw, and it is never awaited. */
@@ -377,6 +407,26 @@ async function deliver<K extends TemplateName>(
   // invite, nudge or receipt email never leaves here.
   if (observerCopy && !observerMayReceive(template)) return fail(mode, template, to, '', `${template} is never sent to a cohort observer`);
 
+  // D-279: a non-transactional email (announcement, weekly digest) is never sent to an address that unsubscribed,
+  // and carries its unsubscribe link and postal address. The check fails closed: if it cannot be read, nothing is sent.
+  const nonTransactional = isNonTransactional(template);
+  let unsubscribe: string | null = null;
+  if (nonTransactional) {
+    try {
+      if (suppression && (await suppression(to))) {
+        console.log(`[email] ${template} not sent: the recipient unsubscribed from non-transactional email`);
+        return { ok: true, mode, template, to, subject: '', suppressed: true };
+      }
+    } catch (err) {
+      return fail(mode, template, to, '', `the unsubscribe list could not be read: ${messageOf(err)}`);
+    }
+    try {
+      unsubscribe = unsubscribeUrl(to, (data as { appUrl?: string | null }).appUrl);
+    } catch (err) {
+      return fail(mode, template, to, '', `unsubscribe link: ${messageOf(err)}`);
+    }
+  }
+
   let subject: string;
   try {
     subject = subjectFor(template, data);
@@ -391,7 +441,11 @@ async function deliver<K extends TemplateName>(
   let text: string | undefined;
   if (renderer) {
     try {
-      const rendered = await renderer(template, data);
+      // The footer's two fields ride beside the template's own data; `data` itself, and the outbox's copy, are unchanged.
+      const rendered = await renderer(
+        template,
+        (unsubscribe ? { ...data, unsubscribeUrl: unsubscribe, postalAddress: postalAddress() } : data) as EmailData<K>,
+      );
       html = rendered.html;
       text = rendered.text;
     } catch (err) {
@@ -411,6 +465,7 @@ async function deliver<K extends TemplateName>(
         html,
         ...(text ? { text } : {}),
         ...(observerCopy ? { observerCopy: true as const } : {}),
+        ...(unsubscribe ? { headers: listUnsubscribeHeaders(unsubscribe) } : {}),
       }),
     );
     return { ok: true, mode, template, to, subject };
@@ -427,7 +482,7 @@ async function deliver<K extends TemplateName>(
   }
 
   try {
-    sent.providerId = await sendViaResend(to, subject, html, text);
+    sent.providerId = await sendViaResend(to, subject, html, text, unsubscribe ? listUnsubscribeHeaders(unsubscribe) : undefined);
     return { ok: true, mode, template, to, subject };
   } catch (err) {
     // Decision 1: a production failure is reported, never thrown. The invite stands.

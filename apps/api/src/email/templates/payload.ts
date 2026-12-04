@@ -35,7 +35,8 @@ import type { SubjectData, TemplateName } from '../subjects';
  */
 export interface BodyData {
   'sign-in': { token: string; next?: string | null; appUrl?: string | null };
-  'set-password': { token: string; appUrl?: string | null };
+  /** D-279: `renewal`, a paid checkout's cart id, adds its automatic-renewal terms. `next`, a skill guide to open after. */
+  'set-password': { token: string; appUrl?: string | null; next?: string | null; renewal?: string | null };
   'reset-password': { token: string; appUrl?: string | null };
   'team-invite': { token: string; appUrl?: string | null };
   'staff-invite': { token: string; appUrl?: string | null };

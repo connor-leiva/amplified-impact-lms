@@ -42,6 +42,7 @@ import { audit } from '../console/audit';
 import { cartFor, initialPlanDates } from './catalog';
 import type { PlanDates } from './catalog';
 import type { PlanKind, PlanStatus } from './catalog';
+import type { CartId } from '@ai/core/offer';
 import { cohortExists, orderCohortId, planCohortOf, sellingOf } from './cohort-sale';
 
 export interface BillingLog {
@@ -84,11 +85,12 @@ const lock = (tx: { execute: Database['execute'] }) => tx.execute(sql`select pg_
  * active, as accepting the invite it replaces did. It keeps the invite's timing: held until
  * `INVITES_FROM`, then at once.
  */
-const inviteEffect = (email: string): Effect => ({
+const inviteEffect = (email: string, renewal?: CartId): Effect => ({
   type: 'email',
   template: 'set-password',
   to: [email],
-  data: {},
+  // D-279: the email's copy only. A paid checkout's cart, so the email states its automatic-renewal terms.
+  data: renewal ? { renewal } : {},
 });
 
 export interface ProvisionOptions {
@@ -255,7 +257,8 @@ export async function provisionOrder(orderId: string, options: ProvisionOptions)
         // Already signed in once (a buyer who was a learner before): nothing to send.
         await tx.update(accounts).set({ inviteSentAt: now }).where(eq(accounts.id, acct.id));
       } else if (options.invitesEnabled !== false && (now >= options.invitesFrom || options.inviteNow)) {
-        sends = await pendingSendsFor(tx, [inviteEffect(email)], now, log as never);
+        // D-279: a comp seat is charged nothing, so its email names no renewal.
+        sends = await pendingSendsFor(tx, [inviteEffect(email, order.origin === 'comp' ? undefined : cart.id)], now, log as never);
         await tx.update(accounts).set({ inviteSentAt: now }).where(eq(accounts.id, acct.id));
         invite = 'sent';
       } else {

@@ -972,3 +972,18 @@ export const observerCopies = pgTable('observer_copies', {
   template: text('template').notNull(),
   sentAt: ts('sent_at').notNull(),
 }, (t) => [primaryKey({ columns: [t.kind, t.unit, t.address] })]);
+
+// ================================================================================================
+// D-279: CAN-SPAM opt-outs (migration 0053)
+// ================================================================================================
+// One row per address that unsubscribed from non-transactional email (announcements and the weekly digest), from the
+// footer link (`link`) or its mail client's one-click unsubscribe (`one-click`, RFC 8058). The address is stored
+// lower-cased and trimmed, as `users.email` is. `opted_out_at` is `clock.now()`, epoch ms. The transport reads it before
+// every non-transactional send (`email/unsubscribe.ts`); account emails and receipts never do. Not a `Db` record.
+export const emailOptOuts = pgTable('email_opt_outs', {
+  email: text('email').primaryKey(),
+  optedOutAt: ts('opted_out_at').notNull(),
+  source: text('source').notNull(),
+}, (t) => [
+  check('email_opt_outs_source', sql`${t.source} in ('link', 'one-click')`),
+]);

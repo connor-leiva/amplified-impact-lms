@@ -47,6 +47,7 @@ import type { TemplateName } from '../subjects';
 import type { RenderedEmail, TemplateRenderer } from '../transport';
 import type { EmailPayload } from './payload';
 import { AnnouncementEmail } from './announcement';
+import type { EmailFooter } from './layout';
 import { BuildReminderEmail } from './build-reminder';
 import { replayReadyHtml, replayReadyText } from './replay-ready-html';
 import type { ReplayReadyInput } from './replay-ready-html';
@@ -54,6 +55,7 @@ import { sessionReminderHtml, sessionReminderText } from './session-reminder-htm
 import type { SessionReminderInput } from './session-reminder-html';
 import { ResetPasswordEmail } from './reset-password';
 import { SetPasswordEmail } from './set-password';
+import { isCartId } from './renewal';
 import { skillPurchaseHtml, skillPurchaseText, type SkillPurchaseHtmlInput } from './skill-purchase-html';
 import { learnerInviteHtml, learnerInviteText, learnerNudgeHtml, learnerNudgeText } from './learner-emails-html';
 import { SignInEmail } from './sign-in';
@@ -135,6 +137,16 @@ function officeHoursOf(template: TemplateName, data: Record<string, unknown>): R
   };
 }
 
+/**
+ * D-279: the CAN-SPAM footer the transport adds to a non-transactional email (`unsubscribe.ts`): both fields or none.
+ * Absent (a preview, a test that renders directly), the email renders as it did before D-279.
+ */
+function footerOf(data: Record<string, unknown>): EmailFooter | null {
+  const unsubscribeUrl = optStr(data, 'unsubscribeUrl');
+  const postalAddress = optStr(data, 'postalAddress');
+  return unsubscribeUrl && postalAddress ? { unsubscribeUrl, postalAddress } : null;
+}
+
 // --- the registry ------------------------------------------------------------------------------
 
 /** What `elementFor` resolves to: the subject § 8.1 specifies, and the tree that renders it. */
@@ -174,7 +186,9 @@ export function elementFor(template: TemplateName, data: Record<string, unknown>
     case 'set-password': {
       const token = str(template, data, 'token');
       const subject = SUBJECTS['set-password']({});
-      return { subject, element: <SetPasswordEmail subject={subject} token={token} appUrl={appUrl} next={safeNext(optStr(data, 'next'))} /> };
+      // D-279: a paid checkout's cart, for the automatic-renewal terms. Anything else is ignored.
+      const renewal = isCartId(data.renewal) ? data.renewal : null;
+      return { subject, element: <SetPasswordEmail subject={subject} token={token} appUrl={appUrl} next={safeNext(optStr(data, 'next'))} renewal={renewal} /> };
     }
 
     case 'reset-password': {
@@ -219,6 +233,7 @@ export function elementFor(template: TemplateName, data: Record<string, unknown>
             action={action}
             actionLabel={optStr(data, 'actionLabel') ?? ''}
             appUrl={appUrl}
+            footer={footerOf(data)}
           />
         ),
       };
@@ -288,7 +303,7 @@ export function elementFor(template: TemplateName, data: Record<string, unknown>
     case 'weekly-digest': {
       const subject = SUBJECTS['weekly-digest']({});
       // R-5 Phase 4 (D-261): `before: null` is a cohort that meets no more, whose digest names no day.
-      return { subject, element: <WeeklyDigestEmail subject={subject} appUrl={appUrl} before={data.before === null ? null : optStr(data, 'before')} /> };
+      return { subject, element: <WeeklyDigestEmail subject={subject} appUrl={appUrl} before={data.before === null ? null : optStr(data, 'before')} footer={footerOf(data)} /> };
     }
 
     case 'skill-purchase': {

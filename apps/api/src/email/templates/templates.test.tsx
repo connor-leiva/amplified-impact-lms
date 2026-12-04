@@ -583,3 +583,52 @@ describe('the sign-in link back to a guided setup (D-151)', () => {
     expect(signInPath('tok_1', '/skill-library/perfect-week')).toBe('/sign-in?token=tok_1&next=%2Fskill-library%2Fperfect-week');
   });
 });
+
+describe('the CAN-SPAM footer on non-transactional email (D-279)', () => {
+  const footer = { unsubscribeUrl: `${APP}/api/email/unsubscribe?t=abc.def`, postalAddress: 'Amplified Impact, LLC, 1 Main St, Farmington, UT 84025' };
+
+  it('puts the unsubscribe link and the postal address under an announcement and the weekly digest', async () => {
+    for (const [template, data] of [
+      ['announcement', { title: 'Room change', body: 'Room 4.', ...footer }],
+      ['weekly-digest', { ...footer }],
+    ] as const) {
+      const { html } = await renderTemplate(template, data as Record<string, unknown>);
+      expect(html, template).toContain(`href="${footer.unsubscribeUrl}"`);
+      expect(html, template).toContain('>Unsubscribe</a>');
+      expect(html, template).toContain('You’re getting this email because you have an Amplified Impact account.');
+      expect(html, template).toContain('from announcements and digests. Account emails and receipts still come.');
+      expect(html, template).toContain(footer.postalAddress);
+      expect(html, template).not.toMatch(/var\(--|oklch\(/);
+    }
+  });
+
+  it('renders no footer without the transport’s two fields, and none on a transactional email', async () => {
+    const { html } = await renderTemplate('weekly-digest', {});
+    expect(html).not.toContain('Unsubscribe');
+    const invite = await renderTemplate('team-invite', { inviter: 'Alex Rivera', team: 'Northline Realty', token: 'inv_1', ...footer });
+    expect(invite.html).not.toContain('Unsubscribe');
+    expect(invite.html).not.toContain(footer.postalAddress);
+  });
+});
+
+describe('the automatic-renewal terms in the post-purchase email (D-279)', () => {
+  it('names what renews, the price, the minimum term and how to cancel, for a paid cart', async () => {
+    const { html } = await renderTemplate('set-password', { token: 'tok_1', renewal: 'insiders-monthly' });
+    expect(html).toContain('Automatic renewal: Amplified Insiders for Team Leaders is $169/Month, charged to the card you used each month until you cancel.');
+    expect(html).toContain('minimum term of three monthly payments');
+    expect(html).toContain('To cancel, use Manage Billing on your Skill Library page, or email support@amplifiedimpact.io.');
+    expect(html).toContain('href="https://www.amplifiedimpact.io/agreement"');
+    const agent = await renderTemplate('set-password', { token: 'tok_1', renewal: 'insiders-agent-monthly' });
+    expect(agent.html).toContain('Amplified Insiders for Agents is $79/Month');
+    const yearly = await renderTemplate('set-password', { token: 'tok_1', renewal: 'agent-yearly' });
+    expect(yearly.html).toContain('each year, from your first paid charge, until you cancel');
+    expect(yearly.html).not.toContain('minimum term');
+  });
+
+  it('reads exactly as before with no cart, or a value that is not one', async () => {
+    const plain = await renderTemplate('set-password', { token: 'tok_1' });
+    const junk = await renderTemplate('set-password', { token: 'tok_1', renewal: 'not-a-cart' });
+    expect(plain.html).not.toContain('Automatic renewal');
+    expect(junk.html).toBe(plain.html);
+  });
+});

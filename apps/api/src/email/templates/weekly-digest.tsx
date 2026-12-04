@@ -26,11 +26,14 @@
 // string — listed for review in the sprint report.
 
 import { EmailLayout, Para } from './layout';
+import type { EmailFooter } from './layout';
 import { ROUTES, absolute } from './links';
 
 export interface WeeklyDigestEmailProps {
   subject: string;
   appUrl?: string | null;
+  /** D-279: the unsubscribe link and postal address, from the transport. */
+  footer?: EmailFooter | null;
   /**
    * The day the week's review is for. Thursday by default, as above; the AI Accelerator's cohort
    * builds on Wednesdays, so its digest names its next build's day instead (D-110, the follow-up
@@ -40,9 +43,9 @@ export interface WeeklyDigestEmailProps {
   before?: string | null;
 }
 
-export function WeeklyDigestEmail({ subject, appUrl, before = 'Thursday' }: WeeklyDigestEmailProps) {
+export function WeeklyDigestEmail({ subject, appUrl, before = 'Thursday', footer }: WeeklyDigestEmailProps) {
   return (
-    <EmailLayout subject={subject} cta={{ label: 'Open Team Hub', href: absolute(ROUTES.team, appUrl) }}>
+    <EmailLayout subject={subject} cta={{ label: 'Open Team Hub', href: absolute(ROUTES.team, appUrl) }} footer={footer}>
       <Para>{before === null ? 'Who has built and who is stuck.' : `Who has built, who is stuck, and what to review before ${before}.`}</Para>
     </EmailLayout>
   );

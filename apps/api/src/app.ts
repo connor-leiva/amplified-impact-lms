@@ -69,7 +69,9 @@ import type { FastifyError, FastifyInstance, FastifyRequest, FastifyServerOption
 import { createSession, decorateViewer, readSessionSecret, SESSION_COOKIE, settleEmails } from './auth';
 import { close as closeDatabase, getDb } from './db/client';
 import { renderTemplate } from './email/templates';
-import { setRenderer, setSendObserver } from './email/transport';
+import { setRenderer, setSendObserver, setSuppressionCheck } from './email/transport';
+import { isOptedOut } from './email/opt-outs';
+import { registerUnsubscribeRoutes } from './routes/unsubscribe';
 import { logSend } from './email/log';
 import { registerResendWebhook } from './email/resend-webhook';
 import { clock } from './lib/clock';
@@ -675,6 +677,10 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     setRenderer(renderTemplate);
     // D-166: the email log, written after each send and never in its way (`email/log.ts`).
     setSendObserver(logSend);
+    // D-279: non-transactional email (announcements, the weekly digest) skips an address that unsubscribed, and the
+    // footer link and the mail client's one-click unsubscribe write that list.
+    setSuppressionCheck((to) => isOptedOut(to));
+    await registerUnsubscribeRoutes(app);
     // D-263: Resend's delivery events on that log, signed with RESEND_WEBHOOK_SECRET (503 until it is set).
     await registerResendWebhook(app);
 

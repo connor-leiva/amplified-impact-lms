@@ -34,7 +34,8 @@ export interface EmailLogEntry {
 /** A send as its log row: `sent` only when production's Resend took it, `skipped` when nothing left the server. */
 export function emailLogEntry({ result, providerId, observerCopy }: SendRecord, at: number): EmailLogEntry {
   const provider: EmailProvider = result.mode === 'production' ? 'resend' : result.mode === 'test' ? 'outbox' : 'log';
-  const status: EmailStatus = !result.ok ? 'failed' : result.mode === 'production' ? 'sent' : 'skipped';
+  // D-279: an address that unsubscribed from non-transactional email is `skipped`: nothing left the server.
+  const status: EmailStatus = !result.ok ? 'failed' : result.mode === 'production' && !result.suppressed ? 'sent' : 'skipped';
   return {
     at,
     to: String(result.to).slice(0, EMAIL_TO_MAX),

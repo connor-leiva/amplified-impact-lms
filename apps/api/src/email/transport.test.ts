@@ -27,7 +27,9 @@ import {
   resolveMode,
   send,
   setRenderer,
+  setSuppressionCheck,
 } from './transport';
+import { unsubscribeUrl, verifyUnsubscribeToken } from './unsubscribe';
 import type { OutboxEntry, TemplateRenderer } from './transport';
 
 vi.mock('resend', () => {
@@ -49,6 +51,7 @@ const ENV = {
   NODE_ENV: process.env.NODE_ENV,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
+  APP_URL: process.env.APP_URL,
 };
 
 /** Undefined means "not set", which is a different environment from set-to-empty-string. */
@@ -76,6 +79,9 @@ beforeEach(() => {
   resetResendClient();
   logged = silence('log');
   errored = silence('error');
+  // D-279: a non-transactional email's unsubscribe link is absolute, like every link a template renders.
+  setEnv('APP_URL', 'https://learn.example.test');
+  setSuppressionCheck(null);
 });
 
 afterEach(() => {
@@ -385,3 +391,65 @@ function fakeRenderer(): TemplateRenderer {
   });
   return render;
 }
+
+describe('email transport · non-transactional email (D-279)', () => {
+  it('gives an announcement and the weekly digest List-Unsubscribe headers, and the renderer the footer fields', async () => {
+    const seen: Record<string, unknown>[] = [];
+    setRenderer(async (template, data) => {
+      seen.push(data as Record<string, unknown>);
+      return { subject: template, html: '<p>x</p>' };
+    });
+    await send({ template: 'announcement', to: 'Alex@NorthlineRealty.com', data: { title: 'Room change', body: 'Room 4.' } });
+    await send({ template: 'weekly-digest', to: ALEX, data: {} });
+    const url = unsubscribeUrl(ALEX);
+    expect(url).toMatch(/^https:\/\/learn\.example\.test\/api\/email\/unsubscribe\?t=/);
+    for (const entry of outbox()) {
+      expect(entry.headers).toEqual({ 'List-Unsubscribe': `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
+    }
+    for (const data of seen) {
+      expect(data.unsubscribeUrl).toBe(url);
+      expect(typeof data.postalAddress).toBe('string');
+    }
+    // The address, signed: one token per address whatever its case.
+    expect(verifyUnsubscribeToken(new URL(url).searchParams.get('t'))).toBe(ALEX);
+    // The outbox's `data` is the caller's, unchanged.
+    expect(outbox()[0]!.data).toEqual({ title: 'Room change', body: 'Room 4.' });
+  });
+
+  it('leaves every transactional email exactly as it was: no headers, no footer fields, never suppressed', async () => {
+    const seen: Record<string, unknown>[] = [];
+    setRenderer(async (template, data) => {
+      seen.push(data as Record<string, unknown>);
+      return { subject: template, html: '<p>x</p>' };
+    });
+    const check = vi.fn(async () => true);
+    setSuppressionCheck(check);
+    const result = await send({ template: 'team-invite', to: JAMIE, data: INVITE });
+    expect(result.ok).toBe(true);
+    expect(check).not.toHaveBeenCalled();
+    expect(outbox()[0]!.headers).toBeUndefined();
+    expect(seen[0]).not.toHaveProperty('unsubscribeUrl');
+  });
+
+  it('sends nothing to an address that unsubscribed, and reports it as suppressed, not failed', async () => {
+    setSuppressionCheck(async (to) => to === ALEX);
+    const out = await send({ template: 'announcement', to: ALEX, data: { title: 'Room change', body: 'Room 4.' } });
+    expect(out).toMatchObject({ ok: true, suppressed: true });
+    expect(outbox()).toEqual([]);
+    const other = await send({ template: 'announcement', to: JAMIE, data: { title: 'Room change', body: 'Room 4.' } });
+    expect(other.ok).toBe(true);
+    expect(other.suppressed).toBeUndefined();
+    expect(outbox()).toHaveLength(1);
+  });
+
+  it('fails closed when the opt-out list cannot be read', async () => {
+    setSuppressionCheck(async () => {
+      throw new Error('db down');
+    });
+    const out = await send({ template: 'weekly-digest', to: ALEX, data: {} });
+    expect(out.ok).toBe(false);
+    expect(out.error).toContain('unsubscribe list could not be read');
+    expect(outbox()).toEqual([]);
+  });
+});
+

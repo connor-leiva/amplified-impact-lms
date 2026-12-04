@@ -26,6 +26,7 @@
 // `/sessions` where the Add-to-Calendar control lives. Noted as a follow-up in the sprint report.
 
 import { EmailLayout, Para } from './layout';
+import type { EmailFooter } from './layout';
 import { ROUTES, absolute } from './links';
 
 export interface AnnouncementEmailProps {
@@ -37,17 +38,19 @@ export interface AnnouncementEmailProps {
   /** `Announcement.actionLabel`, e.g. `Update Calendar`. */
   actionLabel?: string;
   appUrl?: string | null;
+  /** D-279: the unsubscribe link and postal address, from the transport. */
+  footer?: EmailFooter | null;
 }
 
 /** `Dashboard.vm.ts`: an action with no label of its own reads `Open`. */
 const DEFAULT_ACTION_LABEL = 'Open';
 
-export function AnnouncementEmail({ subject, body, action = null, actionLabel = '', appUrl }: AnnouncementEmailProps) {
+export function AnnouncementEmail({ subject, body, action = null, actionLabel = '', appUrl, footer }: AnnouncementEmailProps) {
   const label = action ? actionLabel || DEFAULT_ACTION_LABEL : DEFAULT_ACTION_LABEL;
   const href = absolute(action ? ROUTES.sessions : ROUTES.dashboard, appUrl);
 
   return (
-    <EmailLayout subject={subject} cta={{ label, href }}>
+    <EmailLayout subject={subject} cta={{ label, href }} footer={footer}>
       <Para>{body}</Para>
     </EmailLayout>
   );

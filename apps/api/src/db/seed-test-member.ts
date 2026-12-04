@@ -1,5 +1,8 @@
 // One real learner, for seeing the portal as an agent does (D-200).
 //
+// D-279: NOT IN PRODUCTION BY DEFAULT. With `NODE_ENV=production` the step writes nothing (`skipped`, reason
+// `production`) unless `SEED_TEST_MEMBER_FORCE=1` (or `true`) is also set. See `seedTestMemberAllowed`.
+//
 // The deploy's curriculum ensure (`db:curriculum:ensure`, the same pre-deploy step that runs
 // `applyDataMigrations`) calls `seedTestMember` on every deploy. It is not a row in `data_migrations`.
 // Those steps record themselves the first time they run, and an unset variable on that first deploy
@@ -56,7 +59,7 @@ export type SeedTestMemberOutcome =
   | { status: 'created'; kind?: 'accelerator' }
   | { status: 'ensured' }
   | { status: 'unchanged' }
-  | { status: 'skipped'; reason: 'exists' | 'email' | 'password' | 'kind' | 'cohort' | 'refused' | 'error'; detail?: string };
+  | { status: 'skipped'; reason: 'exists' | 'email' | 'password' | 'kind' | 'cohort' | 'refused' | 'error' | 'production'; detail?: string };
 
 export type SeedTestMemberKind = 'utah' | 'accelerator';
 
@@ -110,11 +113,24 @@ export function seedTestMemberLine(out: SeedTestMemberOutcome): string | null {
     cohort: 'The cohort is not one this test account can be placed in.',
     refused: 'That address cannot be a learner.',
     error: `An error stopped it (${out.detail ?? 'unknown'}).`,
+    production: 'This is production and SEED_TEST_MEMBER_FORCE is not set.',
   }[out.reason];
   return `Test member: skipped. ${why} Nothing was written.\n`;
 }
 
 const ACCELERATOR = CARTS['cohort-full'];
+
+/**
+ * D-279: whether this run may write the test learner. Never in production (`NODE_ENV=production`, which every Railway
+ * service sets) unless `SEED_TEST_MEMBER_FORCE` is exactly `1` or `true`, so a SEED_TEST_MEMBER_* left on the service
+ * cannot create a password account in production by itself. Development, test and staging builds without
+ * `NODE_ENV=production` seed as before. An account the step already created is left as it is; this only stops writes.
+ */
+export function seedTestMemberAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.NODE_ENV !== 'production') return true;
+  const force = (env.SEED_TEST_MEMBER_FORCE ?? '').trim().toLowerCase();
+  return force === '1' || force === 'true';
+}
 
 /** Mark a learner as the seeded test account, with early access. Returns whether the row changed. */
 async function flagTestLearner(tx: Database, userId: string): Promise<boolean> {
@@ -270,6 +286,8 @@ async function seedAccelerator(tx: Database, email: string, name: string, passwo
 export async function seedTestMember(db: Database, env: NodeJS.ProcessEnv = process.env): Promise<SeedTestMemberOutcome> {
   const input = readSeedTestMember(env);
   if (!input) return { status: 'absent' };
+  // D-279: a no-op in production unless forced. Decided before anything is read or written.
+  if (!seedTestMemberAllowed(env)) return { status: 'skipped', reason: 'production' };
   const email = normalizeAddress(input.email);
   if (!emailDomainOf(email)) return { status: 'skipped', reason: 'email' };
   if (passwordProblem(input.password)) return { status: 'skipped', reason: 'password' };

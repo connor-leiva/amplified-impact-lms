@@ -627,6 +627,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/stripe/webhook', methods: 'POST', guard: 'open' },
   // D-263: Resend's delivery events, signed with RESEND_WEBHOOK_SECRET instead of a session.
   { path: '/api/webhooks/resend', methods: 'POST', guard: 'open' },
+  // D-279: CAN-SPAM unsubscribe. Open by design: the signed token in the URL names the address, no session.
+  { path: '/api/email/unsubscribe', methods: 'GET, HEAD, POST', guard: 'open' },
   // The skill library (D-079): signed in, like the Vault.
   { path: '/api/skills', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/skills/:id/download/:kind', methods: 'GET, HEAD', guard: 'session' },

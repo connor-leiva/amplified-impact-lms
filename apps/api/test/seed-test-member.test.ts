@@ -12,7 +12,7 @@ import { SESSION_COOKIE, verifyPassword } from '../src/auth';
 import { GROUP_FOREVER, groupAccessOf } from '../src/billing/access-groups';
 import { cohortSeatsSold } from '../src/billing/provision';
 import type { Database } from '../src/db/client';
-import { readSeedTestMember, seedTestMember, seedTestMemberLine, SEED_TEST_MEMBER_ACTOR } from '../src/db/seed-test-member';
+import { readSeedTestMember, seedTestMember, seedTestMemberAllowed, seedTestMemberLine, SEED_TEST_MEMBER_ACTOR } from '../src/db/seed-test-member';
 import { accessGroups, accounts, auditLog, emailVerifications, orders, plans, userPasswords, users } from '../src/db/schema';
 import { courseEntryFor } from '../src/lib/course-access';
 import { enqueueLogins } from '../src/jobs/ghl-logins';
@@ -154,6 +154,33 @@ describe('readSeedTestMember', () => {
       SEED_TEST_MEMBER_NAME: '  Ada  ',
     });
     expect(named?.name).toBe('Ada');
+  });
+});
+
+describe('seedTestMember in production (D-279)', () => {
+  it('is allowed outside production, and in production only when SEED_TEST_MEMBER_FORCE is 1 or true', () => {
+    expect(seedTestMemberAllowed({})).toBe(true);
+    expect(seedTestMemberAllowed({ NODE_ENV: 'test' })).toBe(true);
+    expect(seedTestMemberAllowed({ NODE_ENV: 'development' })).toBe(true);
+    expect(seedTestMemberAllowed({ NODE_ENV: 'production' })).toBe(false);
+    for (const no of ['', '0', 'false', 'yes', 'on']) expect(seedTestMemberAllowed({ NODE_ENV: 'production', SEED_TEST_MEMBER_FORCE: no }), no).toBe(false);
+    for (const yes of ['1', 'true', ' TRUE ']) expect(seedTestMemberAllowed({ NODE_ENV: 'production', SEED_TEST_MEMBER_FORCE: yes }), yes).toBe(true);
+  });
+
+  it('writes nothing in production with the variables set, and says why without the address', async () => {
+    const { email, password } = freshMember();
+    const before = await counts();
+    const out = await seedTestMember(db, { NODE_ENV: 'production', SEED_TEST_MEMBER_EMAIL: email, SEED_TEST_MEMBER_PASSWORD: password });
+    expect(out).toEqual({ status: 'skipped', reason: 'production' });
+    expect(seedTestMemberLine(out)).toBe('Test member: skipped. This is production and SEED_TEST_MEMBER_FORCE is not set. Nothing was written.\n');
+    expect(await counts()).toEqual(before);
+    expect(outboxFor({})).toEqual([]);
+  });
+
+  it('creates the learner in production when forced', async () => {
+    const { email, password } = freshMember();
+    const out = await seedTestMember(db, { NODE_ENV: 'production', SEED_TEST_MEMBER_FORCE: '1', SEED_TEST_MEMBER_EMAIL: email, SEED_TEST_MEMBER_PASSWORD: password });
+    expect(out).toEqual({ status: 'created' });
   });
 });
 

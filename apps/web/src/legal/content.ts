@@ -974,9 +974,34 @@ export const PRIVACY: LegalDoc = {
         {
           p: 'We and our service providers may use cookies, pixels, tags, local storage, and similar technologies to run our websites, remember your preferences, understand how the Services are used, and measure and improve our marketing. Some may come from analytics and advertising partners, such as Google and Meta, which may collect information about your activity across websites over time and use it to show you ads.',
         },
+        { h3: 'Cookie Policy' },
+        { p: 'This section is our cookie policy. These are the cookies and similar technologies we use, and how to choose:' },
+        {
+          ul: [
+            [
+              { strong: 'Essential.' },
+              ' Your sign-in session on the learning platform, and the choice you make in our cookie banner, which is kept in your browser. The Services need these to work, so they are always on.',
+            ],
+            [
+              { strong: 'Analytics.' },
+              ' Google Analytics, which sets cookies named _ga and _ga_ on www.amplifiedimpact.io, so we can count visits and see which pages are used. Only after you choose Accept.',
+            ],
+            [
+              { strong: 'Advertising.' },
+              ' The Meta Pixel, which sets cookies named _fbp and _fbc on www.amplifiedimpact.io, so we can measure our ads on Facebook and Instagram, including when a visit leads to a checkout or a purchase. Only after you choose Accept. We turn off Meta’s automatic advanced matching, we never send your name, email, or phone number, and we keep the pixel off pages that play videos.',
+            ],
+          ],
+        },
+        {
+          p: 'When you first visit www.amplifiedimpact.io, a banner asks whether to allow analytics and advertising cookies. Nothing in those two groups loads until you choose Accept, and Reject is as easy as Accept. You can change your choice at any time with Cookie Settings at the bottom of any page on www.amplifiedimpact.io. The learning platform at learn.amplifiedimpact.io uses no analytics or advertising cookies.',
+        },
         { p: 'You have choices:' },
         {
           ul: [
+            [
+              { strong: 'Cookie Settings.' },
+              ' Accept or reject analytics and advertising cookies, and change your choice later, from the link at the bottom of any page on www.amplifiedimpact.io.',
+            ],
             [{ strong: 'Browser settings.' }, ' You can block or delete cookies, though some features may not work.'],
             [
               { strong: 'Ad choices.' },
@@ -994,7 +1019,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'Browser signals.' },
-              ' Where the law requires, we treat a Global Privacy Control signal as a request to opt out of targeted advertising for that browser. We do not respond to Do Not Track signals.',
+              ' If your browser sends a Global Privacy Control signal, we treat it as a request to opt out of the sale or sharing of your personal information and of targeted advertising for that browser: we do not load Google Analytics or the Meta Pixel, whatever was chosen in the banner. We do not respond to Do Not Track signals.',
             ],
           ],
         },
