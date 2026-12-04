@@ -12,6 +12,7 @@ import { LABELS, weekOfPath } from '../learn.vm';
 import type { NavVM, SideVM, WeekRow } from '../learn.vm';
 import { learnHome, learnSchedule, learnSkills, learnVault, LEARN_ROOT } from '../routes';
 import type { CalItem } from './CalMenu';
+import { track } from '../../../shell/learner/useLearnerEvents';
 import type { Shell, ShellNext, ShellWeek } from './AppShell';
 import type { SessionMode } from './session';
 
@@ -91,8 +92,8 @@ export function calendarOf(s: CourseSession, onIcs: () => void): CalItem[] {
   });
   return [
     { icon: 'down', label: SHELL_LABELS.icsFile, href: '#', onClick: onIcs },
-    { icon: 'cal', label: LABELS.googleCalendar, href: links.google },
-    { icon: 'cal', label: LABELS.outlook, href: links.outlook },
+    { icon: 'cal', label: LABELS.googleCalendar, href: links.google, onClick: () => track('calendar_add', { target: s.id, data: { how: 'google' } }) },
+    { icon: 'cal', label: LABELS.outlook, href: links.outlook, onClick: () => track('calendar_add', { target: s.id, data: { how: 'outlook' } }) },
   ];
 }
 

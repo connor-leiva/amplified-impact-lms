@@ -25,6 +25,7 @@ import { courseVideoUrl } from '../../data/files';
 import { HlsEngine } from '../../components/replay/HlsEngine';
 import { videoBlockSource } from '../../components/replay/source';
 import { STEP } from './Step.vm';
+import { track } from '../../shell/learner/useLearnerEvents';
 import s from './Learn.module.css';
 
 /** Where this learner left the videos on the week, and how to save the next stretch. */
@@ -257,7 +258,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
       {chapters.length ? <Chapters chapters={chapters} active={active} onSeek={seek} /> : null}
       {block.transcript ? (
         <div className={s.tbar}>
-          <button type="button" className={`${s.b} ${s.bq} ${s.bi} ${s.vscript}`} aria-expanded={open} aria-controls={`step-transcript-${videoKey}`} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className={`${s.b} ${s.bq} ${s.bi} ${s.vscript}`} aria-expanded={open} aria-controls={`step-transcript-${videoKey}`} onClick={() => { if (!open) track('transcript_open', { target: videoKey }); setOpen((v) => !v); }}>
             <Icon name="lines" size={16} strokeWidth={2} />
             <span>{open ? STEP.hideTranscript : STEP.showTranscript}</span>
             <Icon name="r2Chevd" size={16} strokeWidth={2} className={s.chev} />
@@ -269,6 +270,7 @@ export function VideoView({ block, watch, onDuration, captionsOn = false, onWatc
               disabled={!transcriptText}
               onClick={() => {
                 void navigator.clipboard?.writeText(transcriptText).then(() => {
+                  track('transcript_copy', { target: videoKey });
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 1400);
                 }, () => undefined);

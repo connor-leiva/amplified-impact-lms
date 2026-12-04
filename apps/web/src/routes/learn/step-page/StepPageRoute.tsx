@@ -37,6 +37,7 @@ import type { V6Handlers, V6Nodes } from './StepPage.vm';
 import { ProseBlocks } from './Blocks';
 import { Callout } from './Checklist';
 import type { SpCue } from './types';
+import { track } from '../../../shell/learner/useLearnerEvents';
 
 /** As VideoView: a jump longer than this between two samples is a seek, not watching. */
 const GAP_S = 1.25;
@@ -73,11 +74,12 @@ export function StepPageRoute(props: StepPageRouteProps) {
   const on: Platform = vm.tabs.includes(want) ? want : (vm.tabs[0] ?? 'claude');
   const choose = useCallback(
     (next: Platform) => {
+      if (next !== on) track('path_switch', { data: { from: on, to: next } });
       setPicked(next);
       if (local || isFixture || vm.mark.disabled) return;
       void mutate('setPref', { key: 'path', value: next });
     },
-    [local, mutate, vm.mark.disabled],
+    [local, mutate, on, vm.mark.disabled],
   );
   // A new path is a new checklist: the page starts again from that path's server state.
   return <LiveStepPage {...props} on={on} choose={choose} refused={refused} fault={fault} clearFault={clearFault} sync={epoch} />;

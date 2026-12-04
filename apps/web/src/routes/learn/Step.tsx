@@ -42,6 +42,7 @@ import { BuildKit, Crumbs, moduleFileUrl, useTabTitle } from './WeekContent';
 import { buildKitVM, crumbsVM, tabTitle } from './WeekContent.vm';
 import type { BuildKitVM, CrumbVM } from './WeekContent.vm';
 import s from './Learn.module.css';
+import { track } from '../../shell/learner/useLearnerEvents';
 
 
 function Tabs({ tabs, on, set }: { tabs: Platform[]; on: Platform; set: (p: Platform) => void }) {
@@ -87,6 +88,7 @@ function Player({ vm, more, local }: { vm: StepVM; more: StepMore; local?: { tog
   const preferred = vm.pathDefault && vm.tabs.includes(vm.pathDefault) ? vm.pathDefault : (vm.tabs[0] ?? 'claude');
   const platform = picked ?? preferred;
   const choose = (next: Platform) => {
+    if (next !== platform) track('path_switch', { data: { from: platform, to: next } });
     setPicked(next);
     if (local || isFixture || vm.mark.disabled) return;
     void mutate('setPref', { key: 'path', value: next });

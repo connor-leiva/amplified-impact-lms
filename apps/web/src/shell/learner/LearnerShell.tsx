@@ -44,6 +44,7 @@ import { TourProvider, useLmsTour } from '../../routes/learn/tour/Tour';
 import { isNoCourseLearner } from '../../routes/learn/audience';
 import s from './LearnerShell.module.css';
 import { PHONE, sidebarVM, themeVM } from './shell.vm';
+import { track, useLearnerEvents } from './useLearnerEvents';
 import { useFrameLight, useLearnerPrefs } from './useLearnerPrefs';
 
 // The learner shell of the learner portal v2 (D-177), the signed-off learner mockup's frame
@@ -258,14 +259,14 @@ function NextSession({ bar, now }: { bar: BarVM; now: number }) {
 }
 
 /** D-183: Google Calendar and Outlook beside the bar's .ics, as the current portal's calendar menu offers. */
-function BarCalLinks({ event }: { event: { title: string; start: number; end: number } }) {
+function BarCalLinks({ event }: { event: { id: string; title: string; start: number; end: number } }) {
   const links = calLinks(event);
   return (
     <>
-      <a className={`${s.b} ${s.q} ${s.wideOnly}`} href={links.google} target="_blank" rel="noopener">
+      <a className={`${s.b} ${s.q} ${s.wideOnly}`} href={links.google} target="_blank" rel="noopener" onClick={() => track('calendar_add', { target: event.id, data: { how: 'google' } })}>
         {LABELS.googleCalendar}
       </a>
-      <a className={`${s.b} ${s.q} ${s.wideOnly}`} href={links.outlook} target="_blank" rel="noopener">
+      <a className={`${s.b} ${s.q} ${s.wideOnly}`} href={links.outlook} target="_blank" rel="noopener" onClick={() => track('calendar_add', { target: event.id, data: { how: 'outlook' } })}>
         {LABELS.outlook}
       </a>
     </>
@@ -360,6 +361,8 @@ function Frame() {
   const theme = themeVM(prefs.theme);
 
   const me = learnerOf(db, viewer.actor.kind === 'learner' ? viewer.actor.userId : null);
+  // D-280: page views and the learner's actions, gated as the preferences are (spec § 8).
+  useLearnerEvents(viewer, db, me?.cohortId);
   const preview = viewer.preview ?? null;
   const staff = viewer.actor.kind === 'staff' ? (db.staff.find((x) => viewer.actor.kind === 'staff' && x.id === viewer.actor.staffId) ?? null) : null;
   const name = me?.name ?? staff?.name ?? '';

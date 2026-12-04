@@ -12,6 +12,7 @@ import { learnerOf } from '@ai/core/learner';
 import { Icon } from '../../components/Icon';
 import { useLearn } from './data';
 import { saveIcs } from './ics';
+import { track } from '../../shell/learner/useLearnerEvents';
 import { LABELS, icsEvents, weekRows } from './learn.vm';
 import { learnHome } from './routes';
 import { withSessionZooms, useSessionZooms } from './session-zooms';
@@ -398,7 +399,7 @@ export function Body({ vm, now }: { vm: ScheduleVM; now: number }) {
             ))}
           </nav>
           {vm.addAll ? (
-            <a className={`${l.b} ${l.bi}`} href={vm.addAll.href} download>
+            <a className={`${l.b} ${l.bi}`} href={vm.addAll.href} download onClick={() => track('calendar_add', { data: { how: 'all' } })}>
               <Icon name="lvCalAdd" size={14} strokeWidth={1.75} />
               {vm.addAll.label}
             </a>

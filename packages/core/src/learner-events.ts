@@ -197,3 +197,102 @@ export function minuteAllowance(recent: readonly (readonly [number, number])[], 
   const used = recent.filter(([at]) => now - at < 60_000).reduce((n, [, sec]) => n + sec, 0);
   return Math.max(0, PULSE_LIMITS.perMinute - used);
 }
+
+// ------------------------------------------------------------------------------------------------
+// D-280 (Learner Insights, PR 3): a learner page's route template, surface, week and step, from its path. Pure, so the
+// browser's `page_view` and the heartbeat's key (PR 5) read it the same way. Never a raw URL: the template only.
+// ------------------------------------------------------------------------------------------------
+
+export interface LearnerPage {
+  /** The route template, as `learnerRoutes` declares it: `/learn/week/:week/step/:step`. */
+  route: string;
+  surface: LearnerSurface;
+  /** The week number in the path, when there is one. */
+  week: number | null;
+  /** The step number in the path (1 upward), when there is one. */
+  step: number | null;
+}
+
+const PAGES: readonly [RegExp, string, LearnerSurface][] = [
+  [/^\/learn\/?$/, '/learn', 'home'],
+  [/^\/learn\/week\/(\d{1,2})\/step\/(\d{1,2})\/?$/, '/learn/week/:week/step/:step', 'step'],
+  [/^\/learn\/week\/(\d{1,2})\/intake\/?$/, '/learn/week/:week/intake', 'intake'],
+  [/^\/learn\/week\/(\d{1,2})\/stack\/?$/, '/learn/week/:week/stack', 'stack'],
+  [/^\/learn\/week\/(\d{1,2})\/?$/, '/learn/week/:week', 'week'],
+  [/^\/learn\/schedule\/?$/, '/learn/schedule', 'schedule'],
+  [/^\/learn\/community\/[^/]+\/?$/, '/learn/community/:id', 'community'],
+  [/^\/learn\/community\/?$/, '/learn/community', 'community'],
+  [/^\/learn\/skills\/[^/]+\/?$/, '/learn/skills/:slug', 'skill'],
+  [/^\/learn\/skills\/?$/, '/learn/skills', 'skills'],
+  [/^\/learn\/account\/?$/, '/learn/account', 'account'],
+  [/^\/learn\/team\/?$/, '/learn/team', 'team'],
+  [/^\/learn\/vault\/?$/, '/learn/vault', 'vault'],
+  [/^\/learn\/employees\/[^/]+\/?$/, '/learn/employees/:id', 'hire'],
+];
+
+/** The learner page at `pathname` (no query, no hash), or null for anything outside `/learn`. */
+export function pageViewOf(pathname: string): LearnerPage | null {
+  for (const [re, route, surface] of PAGES) {
+    const m = re.exec(pathname);
+    if (!m) continue;
+    const week = route.includes(':week') ? Number(m[1]) : null;
+    const step = route.includes(':step') ? Number(m[2]) : null;
+    return { route, surface, week, step: step && step > 0 ? step : null };
+  }
+  return pathname === '/learn' || pathname.startsWith('/learn/') ? { route: '/learn/*', surface: 'other', week: null, step: null } : null;
+}
+
+/** Spec § 6: the same page within this long is one view. */
+export const PAGE_VIEW_DEDUPE_MS = 30_000;
+/** Spec § 7: the browser's queue holds at most this many items; the oldest go first. */
+export const CLIENT_QUEUE_MAX = 50;
+/** Spec § 7: the browser sends what it has this often. */
+export const FLUSH_MS = 60_000;
+
+// ================================================================================================
+// D-280 (spec § 12.6): the things worth clicking, for Cohort › Insights › Never Clicked
+// ================================================================================================
+
+/** The Kind column's words (spec § 12.6). */
+export const INSIGHT_KINDS = ['Download', 'Transcript', 'Calendar', 'Path Toggle', 'Kit', 'Replay', 'Skill Guide', 'Tour'] as const;
+export type InsightKind = (typeof INSIGHT_KINDS)[number];
+
+/**
+ * How one registry entry becomes rows. `once`: one row. `transcript`: each open week with a transcript, at its first
+ * step that has one. `files`: each open week with files. `kit`: each Kit item of an open week (its published
+ * resources). `vault`: each published Vault resource on no week. `session`: each session of an open week. `replay`:
+ * each session of an open week with a ready replay.
+ */
+export type InsightEach = 'once' | 'transcript' | 'files' | 'kit' | 'vault' | 'session' | 'replay';
+
+/**
+ * One thing worth clicking. `label` and `where` may hold `{n}` (the week) and `{title}` (the item's title, the step's
+ * place for a transcript). An event counts for a row when its name is in `events` and it names the row: the week's
+ * module for `transcript` and `files`, the resource (its id, or its title for a Kit click) for `kit` and `vault`, the
+ * session for `session` and `replay` (an Add All, with no session, counts for every session). `once` takes any.
+ */
+export interface InsightTarget {
+  id: string;
+  label: string;
+  kind: InsightKind;
+  where: string;
+  each: InsightEach;
+  events: readonly LearnerEventName[];
+}
+
+/** The registry (spec § 12.6). Adding a thing worth clicking is one line here. */
+export const INSIGHT_TARGETS: readonly InsightTarget[] = [
+  { id: 'transcript', label: 'Transcript', kind: 'Transcript', where: '{title}', each: 'transcript', events: ['transcript_open', 'transcript_copy'] },
+  { id: 'path', label: 'Path Toggle', kind: 'Path Toggle', where: 'Every Step Page', each: 'once', events: ['path_switch'] },
+  { id: 'kit', label: '{title}', kind: 'Kit', where: 'Week {n}, Kit', each: 'kit', events: ['kit_action', 'download_vault'] },
+  { id: 'files', label: 'Week {n} Files', kind: 'Download', where: 'Week {n}, Week Page', each: 'files', events: ['download_module_file'] },
+  { id: 'vault', label: '{title}', kind: 'Download', where: 'Resource Vault', each: 'vault', events: ['download_vault'] },
+  { id: 'calendar', label: '{title}', kind: 'Calendar', where: 'Week {n}, Schedule', each: 'session', events: ['calendar_add'] },
+  { id: 'replay', label: '{title}', kind: 'Replay', where: 'Week {n}, Schedule', each: 'replay', events: ['replay_play'] },
+  { id: 'skills', label: 'Skill Guides', kind: 'Skill Guide', where: 'Skills Page', each: 'once', events: ['skill_open'] },
+  { id: 'tour', label: 'LMS Tour', kind: 'Tour', where: 'First Sign-In', each: 'once', events: ['tour_open'] },
+];
+
+/** A registry template filled in. */
+export const fillTarget = (t: string, v: { n?: number | null; title?: string }): string =>
+  t.replace('{n}', v.n == null ? '' : String(v.n)).replace('{title}', v.title ?? '');

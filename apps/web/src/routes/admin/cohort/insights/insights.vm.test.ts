@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insightsModel, insightsTiles, stepsVM, videosVM, NO_STEPS_FILTERS, NO_VIDEO_FILTERS } from '@ai/core';
+import { NO_CLICKS_FILTERS, clicksVM, insightsModel, insightsTiles, stepsVM, videosVM, NO_STEPS_FILTERS, NO_VIDEO_FILTERS } from '@ai/core';
 import { parityDb } from '../../../../data/parity-r2-db';
 import { BEFORE_TRACKING, INS_COPY, fixtureInsights, readAddress, whenOr, writeAddress } from './insights.vm';
 
@@ -41,8 +41,21 @@ describe('Cohort › Insights view model (D-278)', () => {
   it('makes up fixture usage with no lesson plays, as usage_daily holds none before PR 2', () => {
     const db = parityDb('/admin/cohort/dec26/insights');
     const d = fixtureInsights(db, 'dec26', NOW);
-    expect(d.summary).toEqual({ cohortId: 'dec26', trackingStartedAt: null, lessonPlaysSince: null });
+    // D-280: the fixture's click log starts a week before now.
+    expect(d.summary).toEqual({ cohortId: 'dec26', trackingStartedAt: NOW - 7 * 86_400_000, lessonPlaysSince: null });
     expect(d.usage.rows.length).toBeGreaterThan(0);
     expect(d.usage.rows.every((r) => r.lessonPlays === 0)).toBe(true);
+  });
+
+  it('makes up fixture clicks that the Never Clicked rows count, the same every run (D-280)', () => {
+    const db = parityDb('/admin/cohort/dec26/insights');
+    const d = fixtureInsights(db, 'dec26', NOW);
+    expect(d.clicks!.rows.length).toBeGreaterThan(0);
+    expect(fixtureInsights(db, 'dec26', NOW).clicks).toEqual(d.clicks);
+    const m = insightsModel({ db, cohortId: 'dec26', now: NOW, range: '7d', showTest: false, data: d });
+    const vm = clicksVM(m, NO_CLICKS_FILTERS);
+    expect(vm.any).toBe(true);
+    expect(vm.rows.some((r) => r.clickedBy.length > 0)).toBe(true);
+    expect(vm.rows.every((r) => r.clickedBy.length + r.never.length === r.n)).toBe(true);
   });
 });
