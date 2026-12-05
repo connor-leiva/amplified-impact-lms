@@ -9,7 +9,7 @@
 //   GET /api/snapshot       the viewer's own row (name, email, role), their team (its seats) and its roster
 //                           (who is still invited, and since when)
 //   GET /api/course         the course's sessions, for the cohort's live dates and what the plan includes
-//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-285), for the Profile card's one form
+//   GET /api/me/sms         the learner's mobile number and two SMS opt-ins (D-285, D-288), for the Profile card's one form
 //
 // No Stripe read and no Stripe write: amounts, receipts and the card stay in Stripe's billing portal,
 // which "Manage billing" opens (`GET /api/billing/portal`, the account owner's). A date about the plan is
@@ -21,7 +21,8 @@ import { fmt } from '@ai/core';
 import type { Db, Learner } from '@ai/core';
 import { dateYear, dayYear, monthYear } from '@ai/core/learner';
 import { BILLING_TZ, PLAN_KINDS, PLAN_NAMES } from '@ai/core/offer';
-import { SMS_FIELD, SMS_OPTIN, SMS_PHONE_MAX, formatSmsPhone } from '@ai/core/sms-consent';
+import { SMS_BOXES, SMS_FIELD, SMS_OPTIN, SMS_PHONE_MAX, formatSmsPhone, smsConsentParts } from '@ai/core/sms-consent';
+import type { SmsBox } from '@ai/core/sms-consent';
 import type { PlanKind } from '@ai/core/offer';
 import type { CourseSession } from '../course/Course.vm';
 import type { CourseLoad } from './data';
@@ -48,7 +49,7 @@ export const ACCOUNT = {
   changePassword: 'Change password',
   included: 'What’s included',
   loading: 'Loading your account',
-  /** D-285: the SMS opt-in's one button, and what it says once the box is saved. */
+  /** D-285: the SMS opt-in's one button, and what it says once the boxes are saved. */
   save: 'Save',
   saved: 'Saved.',
 } as const;
@@ -82,12 +83,18 @@ export interface PasswordRead {
   changedAt: number | null;
 }
 
-/** What it reads from `GET /api/me/sms` (D-285): the learner's own record, and the words' current version. */
+/**
+ * What it reads from `GET /api/me/sms` (D-285): the learner's own record, and the words' current version. Since
+ * D-288 two boxes: `consent` is box 1 (reminders and program updates), `marketing` box 2 (offers and promotions).
+ */
 export interface SmsRead {
   phone: string | null;
   consent: boolean;
   consentAt: number | null;
   optedOutAt: number | null;
+  marketing: boolean;
+  marketingAt: number | null;
+  marketingOptedOutAt: number | null;
   version: string;
 }
 
@@ -121,14 +128,16 @@ export interface SeatsVM {
 }
 
 /**
- * D-285: the optional mobile number and the one SMS consent box, unchecked unless the learner is opted in now.
- * The box's words are Connor's (`SMS_OPTIN.text`), drawn with "Privacy Policy" and "Terms" as links.
+ * D-285, D-288: the optional mobile number and the two SMS consent boxes, reminders first, each unchecked unless
+ * the learner is opted in to it now. Each box's words are Connor's (`SMS_OPTIN.program`, `.marketing`); the line
+ * under both (`SMS_OPTIN.footer`) is drawn with "Privacy Policy" and "Terms" as links.
  */
 export interface SmsVM {
   phone: { label: string; value: string; max: number };
-  consent: { checked: boolean; parts: { text: string; href: string | null }[] };
+  boxes: { box: SmsBox; checked: boolean; text: string }[];
+  footer: { text: string; href: string | null }[];
   save: string;
-  /** "You’re opted in to texts at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out." */
+  /** "You’re opted in to reminders and updates at (801) 555-0134 since Dec 5, 2026. Reply STOP to any text to opt out." */
   status: string | null;
 }
 
@@ -275,37 +284,45 @@ function seatsVM(db: Pick<Db, 'teams' | 'users'>, me: Learner | null): SeatsVM |
   };
 }
 
-/** The consent words as runs of text and links: "Privacy Policy" and "Terms" link to their pages, in that order. */
-export function consentParts(
-  text: string = SMS_OPTIN.text,
-  links: readonly { text: string; href: string }[] = SMS_OPTIN.links,
-): { text: string; href: string | null }[] {
-  const parts: { text: string; href: string | null }[] = [];
-  let rest = text;
-  for (const link of links) {
-    const at = rest.indexOf(link.text);
-    if (at < 0) continue;
-    if (at > 0) parts.push({ text: rest.slice(0, at), href: null });
-    parts.push({ text: link.text, href: link.href });
-    rest = rest.slice(at + link.text.length);
-  }
-  if (rest) parts.push({ text: rest, href: null });
-  return parts;
-}
+/**
+ * The line under the boxes as runs of text and links: "Privacy Policy" and "Terms" link to their pages, in that
+ * order. The shared helper (D-287, D-288), so every form that shows the boxes draws the same words and links.
+ */
+export const consentParts = smsConsentParts;
 
-/** What the learner's record says, in a line: opted in (where and since when), opted out (since when), or nothing. */
-export function smsStatus(sms: Pick<SmsRead, 'phone' | 'consent' | 'consentAt' | 'optedOutAt'>): string | null {
-  if (sms.consent && sms.phone && sms.consentAt !== null)
-    return `You’re opted in to texts at ${formatSmsPhone(sms.phone)} since ${dateYear(sms.consentAt)}. Reply STOP to any text to opt out.`;
-  if (!sms.consent && sms.optedOutAt !== null) return `You’re opted out of texts since ${dateYear(sms.optedOutAt)}.`;
-  return null;
+/** Each box's kind of text, as the learner's status names it (D-288). */
+export const SMS_KIND: Record<SmsBox, string> = { program: 'reminders and updates', marketing: 'offers and promotions' };
+
+/** One box of the record: ticked now, since when, and when it was last unticked. */
+const boxOf = (sms: SmsRead, box: SmsBox) =>
+  box === 'program'
+    ? { consent: sms.consent, at: sms.consentAt, out: sms.optedOutAt }
+    : { consent: sms.marketing, at: sms.marketingAt, out: sms.marketingOptedOutAt };
+
+/**
+ * What the learner's record says, a sentence per box: opted in (where and since when), opted out (since when),
+ * or nothing for a box never ticked; then how to stop, while either box is on.
+ */
+export function smsStatus(sms: SmsRead): string | null {
+  const lines: string[] = [];
+  let on = false;
+  for (const box of SMS_BOXES) {
+    const b = boxOf(sms, box);
+    if (b.consent && sms.phone && b.at !== null) {
+      on = true;
+      lines.push(`You’re opted in to ${SMS_KIND[box]} at ${formatSmsPhone(sms.phone)} since ${dateYear(b.at)}.`);
+    } else if (!b.consent && b.out !== null) lines.push(`You’re opted out of ${SMS_KIND[box]} since ${dateYear(b.out)}.`);
+  }
+  if (on) lines.push('Reply STOP to any text to opt out.');
+  return lines.length ? lines.join(' ') : null;
 }
 
 export function smsVM(sms: SmsRead | null | undefined): SmsVM | null {
   if (!sms) return null;
   return {
     phone: { label: SMS_FIELD.label, value: sms.phone ? formatSmsPhone(sms.phone) : '', max: SMS_PHONE_MAX },
-    consent: { checked: sms.consent, parts: consentParts() },
+    boxes: SMS_BOXES.map((box) => ({ box, checked: boxOf(sms, box).consent, text: SMS_OPTIN[box] })),
+    footer: consentParts(),
     save: ACCOUNT.save,
     status: smsStatus(sms),
   };

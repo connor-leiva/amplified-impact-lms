@@ -28,7 +28,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createHash } from 'node:crypto';
 import { build, cspScriptHashes } from '../src/app';
 import type { App, BuildOptions } from '../src/app';
-import { ai101Waitlist } from '../src/db/schema';
+import { ai101Waitlist, smsFormConsents } from '../src/db/schema';
 import { TEAM_SIZES, TERMS_VERSION } from '../src/routes/ai101';
 import { GUIDE_ALIASES, GUIDE_SLUGS, type GuideSlug } from '../src/routes/guide-list';
 import { withQuery } from '../src/routes/guides';
@@ -263,16 +263,18 @@ describe.each(GUIDE_SLUGS)('POST /api/%s · the opt-in (D-038, D-039) @g9', (slu
       createdAt: NOW,
       ghlSyncedAt: null,
     });
-    expect(TERMS_VERSION).toBe('2026-12-04');
+    expect(TERMS_VERSION).toBe('2026-12-05');
   });
 
   it('never records a phone number or SMS consent, whatever the request says @g9', async () => {
     // Guide pages have no SMS box. A "yes" sent by hand is words that visitor never saw: dropped, and
     // the sign-up stored as email-only.
-    expect((await postJson(URL, { ...VALID, phone: '(860) 555-0199', smsConsent: true })).statusCode).toBe(201);
+    expect((await postJson(URL, { ...VALID, phone: '(860) 555-0199', smsConsent: true, smsVersion: 'sms-optin-v1' })).statusCode).toBe(201);
     expect(await rows()).toEqual([
       expect.objectContaining({ phone: null, smsConsent: false, smsConsentAt: null, smsConsentText: null }),
     ]);
+    // D-287: nor a form consent, even with the current words' version.
+    expect(await (await testDatabase()).select().from(smsFormConsents)).toEqual([]);
     // Not even a number that would be refused on the waitlist turns into an error here.
     expect(
       (await postJson(URL, { ...VALID, email: 'b@example.com', phone: 'not a phone', smsConsent: 'on' })).statusCode,

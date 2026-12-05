@@ -38,6 +38,7 @@ import { buyerTags } from '../integrations/ghl';
 import { cartStates, fillTokens, offerValues, welcomeValues } from '../routes/offer';
 import { FREE_SKILLS, PAID_DOWNLOADS, SKILL_CATALOG } from './skills-catalog';
 import { FREE_GROK_TEMPLATES, GROK_TEMPLATES, isFreeGrokTemplate, PAID_GROK_DOWNLOADS } from '@ai/core/grok-templates';
+import { checkoutHref } from '@ai/core/offer-checkout';
 import { LIBRARY_ROWS } from './library-rows';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -504,7 +505,8 @@ describe('the offer page values (D-075, D-104)', () => {
   it('fills the page: links only while they sell, the deadline in Mountain time, logins and the 40+ call', () => {
     const v = offerValues({ config, now: NOW, src: 'forum', seatsSold: 0 });
     expect([v['offer-state'], v.founding, v['founding-closes'], v.src]).toEqual(['links', 'open', 'Monday, November 30 at 11:59 PM Mountain', 'forum']);
-    expect([v['link:cohort-full'], v['link:insiders-monthly']]).toEqual(['https://buy.stripe.com/test_cohort_full', '']);
+    // D-288: the AI Accelerator's buttons go to its pre-checkout page, which sends the buyer on to the same Payment Link.
+    expect([v['link:cohort-full'], v['link:insiders-monthly']]).toEqual([checkoutHref('cohort-full'), '']);
     expect([v.invites, v['login-day'], v['team-call']]).toEqual(['held', 'Monday, November 16', 'mailto:support@amplifiedimpact.io']);
     expect(offerValues({ config, now: config.invitesFrom, src: null, seatsSold: 0 }).invites).toBe('sent');
     const booked = readOfferConfig({ TEAM_CALL_URL: 'https://cal.example.com/team' });

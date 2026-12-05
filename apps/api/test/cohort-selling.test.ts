@@ -155,6 +155,25 @@ async function appAt(t: number): Promise<App> {
   app = await build({ logger: false, offer: { config, stripe: fake.client, verify: stripeVerifier(), prices: createPriceCache(() => fake.client) } });
   return app;
 }
+/**
+ * D-288: the Payment Link a buyer is sent to at `t`. The pages point the Accelerator's two buy buttons at the pre-checkout
+ * page, and its form's 303 picks the cart's link the same way `/api/offer` names it, so both are checked to agree.
+ * Null when the page sends the buyer back to /pricing (the cart is not selling).
+ */
+async function soldLink(t: number, cart: 'cohort-full' | 'cohort-two-pay'): Promise<string | null> {
+  const a = await appAt(t);
+  const res = await a.inject({
+    method: 'POST',
+    url: '/api/offer/checkout',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'http://localhost' },
+    payload: new URLSearchParams({ cart, name: 'Sam Rivera', email: 'sam@buyers.example.test' }).toString(),
+  });
+  expect(res.statusCode, res.body).toBe(303);
+  const to = new URL(String(res.headers.location), 'http://localhost');
+  if (to.origin === 'http://localhost') return null;
+  expect(to.searchParams.get('client_reference_id')).toMatch(/^pck_[0-9a-f]{32}$/);
+  return `${to.origin}${to.pathname}`;
+}
 const act = async (who: string, name: string, payload: unknown) =>
   app.inject({ method: 'POST', url: `/api/admin/actions/${name}`, headers: { cookie: await app.signInAs(who), 'content-type': 'application/json' }, payload: JSON.stringify(payload) });
 
@@ -368,6 +387,7 @@ describe('Done when: a checkout names its cohort', () => {
     expect(reopened.statusCode, reopened.body).toBe(200);
     expect(await stateOf()).toEqual({ status: 'enrolling', enrollmentClosedAt: null });
     expect((await offerAt(decStart)).carts.find((c) => c.id === 'cohort-full')!.paymentLink).toBe(JAN_LINKS.full);
+    expect(await soldLink(decStart, 'cohort-full')).toBe(JAN_LINKS.full);
     const rows = await handle.select({ action: auditLog.action, before: auditLog.before, after: auditLog.after }).from(auditLog).where(eq(auditLog.targetId, jan));
     expect(rows.filter((r) => r.action === 'cohort.enrollment_close')).toEqual([{ action: 'cohort.enrollment_close', before: { enrollmentClosedAt: null }, after: { enrollmentClosedAt: NOV27 } }]);
   });
@@ -428,12 +448,16 @@ describe('Done when: a checkout names its cohort', () => {
     expect(before.carts.find((c) => c.id === 'cohort-two-pay')!.paymentLink).toBe(DEC_LINKS.twoPay);
     expect(before.seats.total).toBe(15);
     expect(JSON.stringify(before)).not.toContain(JAN_LINKS.full);
+    expect(await soldLink(NOV27, 'cohort-full')).toBe(DEC_LINKS.full);
+    expect(await soldLink(NOV27, 'cohort-two-pay')).toBe(DEC_LINKS.twoPay);
     // December has started: January is the next to start.
     const after = await offerAt(decStart);
     expect(link(after)).toBe(JAN_LINKS.full);
     expect(after.carts.find((c) => c.id === 'cohort-two-pay')!.paymentLink).toBe(JAN_LINKS.twoPay);
     expect(after.seats.total).toBe(15);
     expect(JSON.stringify(after)).not.toContain(DEC_LINKS.full);
+    expect(await soldLink(decStart, 'cohort-full')).toBe(JAN_LINKS.full);
+    expect(await soldLink(decStart, 'cohort-two-pay')).toBe(JAN_LINKS.twoPay);
   });
 
   it('Q-23 (Connor, Nov 26): a December team that buys January is moved to it, logged; its December plan stays', async () => {
@@ -553,6 +577,9 @@ describe('hotfix D-266: production’s December sells exactly as it did before #
         ['cohort-full', 'link', DEC_LINKS.full],
         ['cohort-two-pay', 'link', DEC_LINKS.twoPay],
       ]);
+      // D-288: the pre-checkout page sends each cart's buyer to December's own link.
+      expect(await soldLink(NOV27, 'cohort-full')).toBe(DEC_LINKS.full);
+      expect(await soldLink(NOV27, 'cohort-two-pay')).toBe(DEC_LINKS.twoPay);
       expect(offer.seats.total).toBe(15);
       // D-154's seat cap on December's two links: one it turned off at the cap comes back on when a seat frees.
       fake.links.set('plink_dec_full', { ...fake.links.get('plink_dec_full')!, active: false, metadata: { ai_plan: 'cohort', ai_option: 'full', ai_soldout: '1' } });

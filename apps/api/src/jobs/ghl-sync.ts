@@ -125,8 +125,6 @@ interface ClaimedRow {
   brokerage: string | null;
   src: string | null;
   ghl_attempts: number;
-  phone: string | null;
-  sms_consent: boolean;
   /** Which form (D-038): it picks the contact's tags. */
   source: string;
   /** /retool's team size and December box (D-046), tags too. Null and false on every other form's row. */
@@ -166,7 +164,7 @@ export async function claimDueRows(db: Database, now: number, batch: number = BA
         order by created_at, id
         limit ${batch}
         for update skip locked)
-    returning id, first_name, email, brokerage, src, ghl_attempts, phone, sms_consent, source,
+    returning id, first_name, email, brokerage, src, ghl_attempts, source,
               team_size, december_interest, created_at`)) as unknown as ClaimedRow[];
   // `returning` does not keep the subquery's order, and ids are random, so sort on the sign-up time:
   // the backfill goes oldest first.
@@ -198,8 +196,10 @@ export async function runGhlSync(options: GhlSyncOptions = {}): Promise<GhlSyncR
         email: row.email,
         brokerage: row.brokerage,
         src: row.src,
-        phone: row.phone,
-        smsConsent: row.sms_consent,
+        // D-287: never the number or `sms-consent` from here. A ticked box is its own row in
+        // `sms_form_consents`, and only jobs/ghl-sms.ts copies it, to Amplified Impact's own location alone.
+        phone: null,
+        smsConsent: false,
         source: row.source,
         teamSize: row.team_size,
         decemberInterest: row.december_interest,

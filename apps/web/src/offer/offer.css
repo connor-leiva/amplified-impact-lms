@@ -537,6 +537,81 @@ a.button[href=''] {
   color: var(--status-attention-text);
 }
 
+/* --- /offer/checkout (D-288) --------------------------------------------------------------------- */
+
+.checkout {
+  padding: 48px 0 0;
+}
+.co {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.co-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-weight: 600;
+}
+.co-plan-option {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.co-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 8px;
+  padding: 24px;
+  border: 1px solid var(--line-default);
+  border-radius: 16px;
+  background: var(--bg-surface);
+}
+.co-form .button {
+  width: 100%;
+}
+.co-error {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--status-attention-bg);
+  color: var(--status-attention-text);
+}
+.co-error:empty {
+  display: none;
+}
+.co-sms-set {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.co-sms {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.co-sms input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--action-primary);
+  cursor: pointer;
+}
+.co-sms label {
+  cursor: pointer;
+}
+.co-sms-note {
+  padding-left: 36px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.co-note {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
 /* --- /offer/welcome ------------------------------------------------------------------------------- */
 
 .welcome {

@@ -1004,11 +1004,11 @@ body {
 /* AMPY'S RULE: no buy button, payment link, seat counter or proof line may ever start hidden. The
    script never holds such a block back (`initInView`), and pages keep `.rv` and `.fade-*` off them;
    these two rules are the backstop, in case a page ever wraps one by mistake. */
-.aiw .rv-wait:has(.proof-line, .plan-actions, .seatm, [data-seats], a[href*='buy.stripe.com']) {
+.aiw .rv-wait:has(.proof-line, .plan-actions, .seatm, [data-seats], a[href*='buy.stripe.com'], a[href^='/offer/checkout']) {
   opacity: 1;
   transform: none;
 }
-.aiw :is(.fade-1, .fade-2, .fade-3):has(.proof-line, .plan-actions, .seatm, [data-seats], a[href*='buy.stripe.com']) {
+.aiw :is(.fade-1, .fade-2, .fade-3):has(.proof-line, .plan-actions, .seatm, [data-seats], a[href*='buy.stripe.com'], a[href^='/offer/checkout']) {
   animation: none;
 }
 

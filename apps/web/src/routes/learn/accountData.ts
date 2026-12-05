@@ -3,8 +3,8 @@
 //
 //   GET /api/skills         the bought plans, the access groups and each skill's state (D-079, D-148)
 //   GET /api/auth/password  whether the viewer has a password, and when it was last set (D-132)
-//   GET /api/me/sms         the learner's mobile number and SMS opt-in (D-285); learners only
-//   PUT /api/me/sms         a save of those two, from the Profile card's form
+//   GET /api/me/sms         the learner's mobile number and two SMS opt-ins (D-285, D-288); learners only
+//   PUT /api/me/sms         a save of those three, from the Profile card's form
 //
 // Each is null when it doesn't answer with JSON: signed out, the fixture build (no API), or a failure.
 // The page then draws what the snapshot alone supports.
@@ -53,7 +53,17 @@ export function asPassword(body: unknown): PasswordRead | null {
 export function asSms(body: unknown): SmsRead | null {
   if (!isObj(body) || typeof body.consent !== 'boolean' || typeof body.version !== 'string') return null;
   const num = (v: unknown) => (typeof v === 'number' ? v : null);
-  return { phone: typeof body.phone === 'string' ? body.phone : null, consent: body.consent, consentAt: num(body.consentAt), optedOutAt: num(body.optedOutAt), version: body.version };
+  return {
+    phone: typeof body.phone === 'string' ? body.phone : null,
+    consent: body.consent,
+    consentAt: num(body.consentAt),
+    optedOutAt: num(body.optedOutAt),
+    // D-288: box 2. An answer from before the split has none, which is unticked.
+    marketing: body.marketing === true,
+    marketingAt: num(body.marketingAt),
+    marketingOptedOutAt: num(body.marketingOptedOutAt),
+    version: body.version,
+  };
 }
 
 export async function fetchAccount(): Promise<AccountRead> {
@@ -66,15 +76,15 @@ export type SmsSave = { kind: 'saved'; sms: SmsRead } | { kind: 'refused'; error
 
 export const SMS_SAVE_FAILED = 'That did not save.';
 
-/** `PUT /api/me/sms`: the number as typed, the box, the version of the words shown, and this page's address. */
-export async function saveSms(input: { phone: string; consent: boolean }, sourceUrl: string): Promise<SmsSave> {
+/** `PUT /api/me/sms`: the number as typed, both boxes, the version of the words shown, and this page's address. */
+export async function saveSms(input: { phone: string; consent: boolean; marketing: boolean }, sourceUrl: string): Promise<SmsSave> {
   let res: Response;
   try {
     res = await fetch('/api/me/sms', {
       method: 'PUT',
       credentials: 'include',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ phone: input.phone, consent: input.consent, version: SMS_OPTIN.version, sourceUrl }),
+      body: JSON.stringify({ phone: input.phone, consent: input.consent, marketing: input.marketing, version: SMS_OPTIN.version, sourceUrl }),
     });
   } catch {
     return { kind: 'refused', error: SMS_SAVE_FAILED, field: null };
