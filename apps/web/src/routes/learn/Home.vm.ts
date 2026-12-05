@@ -255,10 +255,12 @@ export const partsAria = (parts: CountPart[]): string => parts.map((x) => `${x.n
  * D-286: the hero's right side before a session: what it counts to (its kind, week and title), "Starts in", the
  * countdown, and when. It said only "Goes live in", beside a step of another week.
  */
-function startsIn(s: Pick<CourseSession, 'start' | 'week' | 'title' | 'kind'>, now: number): HeroRightVM {
+function startsIn(s: Pick<CourseSession, 'start' | 'week' | 'title' | 'kind'>, now: number, rows: readonly WeekRow[] = []): HeroRightVM {
   const parts = countParts(s.start, now, true);
   const kind = s.kind === 'build' ? LABELS.nextBuild : HOME.officeHours;
-  return { target: `${kind} · ${LABELS.week} ${s.week} · ${s.title}`, label: HOME.startsIn, icon: 'r2Jobs', parts, aria: `${HOME.startsIn} ${partsAria(parts)}`, foot: fmt.when(s.start) };
+  // The week's title ("Leads That Pay"), as the cards and the sidebar name it; the session's own title without one.
+  const title = rows.find((r) => r.week === s.week)?.title ?? s.title;
+  return { target: `${kind} · ${LABELS.week} ${s.week} · ${title}`, label: HOME.startsIn, icon: 'r2Jobs', parts, aria: `${HOME.startsIn} ${partsAria(parts)}`, foot: fmt.when(s.start) };
 }
 
 /** D-286: before launch, how long until the course opens to them. */
@@ -469,7 +471,7 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
       right:
         liveState === 'live'
           ? { label: HOME.timeLeft, icon: 'r2Jobs', parts, aria: partsAria(parts), foot: `${HOME.ends} ${fmt.time(ends)}. ${HOME.replayAfter}` }
-          : startsIn(live, now),
+          : startsIn(live, now, rows),
     };
   } else if (cur && step && cur.open) {
     hero = {
@@ -486,7 +488,7 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
       // D-286: "Start step 1" until a step is done, as the week page says it.
       primary: { label: `${cur.done === 0 ? HOME.startStep : HOME.continueStep} ${step.n}`, href: learnStep(cur.week, step.n) },
       secondary: { label: `${HOME.seeAll} ${countWord(cur.total)} ${HOME.steps}`, href: cur.href },
-      right: nextBuild ? startsIn(nextBuild, now) : null,
+      right: nextBuild ? startsIn(nextBuild, now, rows) : null,
       ...(overdue ? { overdue } : {}),
     };
   } else if (v3 && cur && cur.open && !cur.deployed && cur.total > 0 && cur.done >= cur.total) {
@@ -503,7 +505,7 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
       doneText: `${cur.done} of ${cur.total} ${HOME.done}`,
       primary: { label: `${LABELS.open} ${LABELS.week} ${cur.week}`, href: cur.href },
       secondary: { label: `${HOME.seeAll} ${countWord(cur.total)} ${HOME.steps}`, href: cur.href },
-      right: nextBuild ? startsIn(nextBuild, now) : null,
+      right: nextBuild ? startsIn(nextBuild, now, rows) : null,
     };
   } else if (nextBuild) {
     hero = {
@@ -513,7 +515,7 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
       meta: fmt.when(nextBuild.start),
       ics: icsEvents([nextBuild]),
       addLabel: LABELS.addToCalendar,
-      right: startsIn(nextBuild, now),
+      right: startsIn(nextBuild, now, rows),
     };
   }
 

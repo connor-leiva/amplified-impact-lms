@@ -40,7 +40,7 @@ describe('Home (D-177)', () => {
     if (vm.hero?.kind !== 'step') throw new Error('no step hero');
     // D-286: the countdown names its target and says "Starts in".
     expect(vm.hero.right).toMatchObject({
-      target: 'Next live build · Week 1 · Map Your Spend Live Build',
+      target: 'Next live build · Week 1 · Where the Money Goes',
       label: 'Starts in',
       foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)',
     });
@@ -149,7 +149,7 @@ describe('Home: Join, Go Live and the in-app announcement (D-183)', () => {
   it('Home hero Join enabled at start-15m, absent at start-16m @parity:D-2 @parity:A-8', () => {
     expect(home(at(S1 - 16 * MIN)).hero).toMatchObject({ kind: 'step' });
     const vm = home(at(S1 - 15 * MIN));
-    expect(vm.hero).toMatchObject({ kind: 'live', state: 'ready', eyebrow: 'Starting soon · Week 1', sessionId: 'dec26-s1', joinLabel: 'Join the live build', right: { label: 'Starts in', target: 'Next live build · Week 1 · Map Your Spend Live Build' } });
+    expect(vm.hero).toMatchObject({ kind: 'live', state: 'ready', eyebrow: 'Starting soon · Week 1', sessionId: 'dec26-s1', joinLabel: 'Join the live build', right: { label: 'Starts in', target: 'Next live build · Week 1 · Where the Money Goes' } });
     // Not live yet, so no card is marked live.
     expect(vm.employees!.cards.some((c) => c.live)).toBe(false);
   });
@@ -305,7 +305,7 @@ describe('Home reads time as well as progress (D-286)', () => {
       eyebrow: 'Week 0 · Up next · Step 1 of 8',
       primary: { label: 'Start step 1', href: '/learn/week/0/step/1' },
       overdue: 'Overdue since Mon, Nov 30 · 12:00 PM MT (1:00 PM CT)',
-      right: { target: 'Next live build · Week 2 · Lead Source Review Live Build', label: 'Starts in', foot: 'Wed, Dec 9 · 12:00 PM MT (1:00 PM CT)' },
+      right: { target: 'Next live build · Week 2 · Leads That Pay', label: 'Starts in', foot: 'Wed, Dec 9 · 12:00 PM MT (1:00 PM CT)' },
     });
     if (vm.hero?.kind !== 'step') throw new Error('no step hero');
     expect(vm.hero.right!.parts).toEqual([

@@ -147,7 +147,7 @@ describe('Home (D-177)', () => {
     expect(within(hero).getByRole('link', { name: 'See all eight steps' })).toHaveAttribute('href', '/learn/week/0');
     expect(within(hero).getByRole('timer')).toHaveAccessibleName('Starts in 13 days, 22 hrs, 0 min');
     // D-286: the countdown names its target.
-    expect(hero).toHaveTextContent('Next live build · Week 1 · Map Your Spend Live Build');
+    expect(hero).toHaveTextContent('Next live build · Week 1 · Where the Money Goes');
     const cards = screen.getByRole('region', { name: 'Your AI employees' });
     expect(within(cards).getByRole('link', { name: 'Week 0, Foundations, 2 of 8' })).toHaveAttribute('href', '/learn/week/0');
     expect(within(cards).getByRole('link', { name: 'Week 1, Where the Money Goes, Locked until Sun, Nov 29' })).toBeInTheDocument();
