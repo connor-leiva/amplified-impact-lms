@@ -377,7 +377,7 @@ function Frame() {
   const rows = useMemo(() => (payload ? weekRows(payload, db, me) : []), [payload, db, me]);
   // D-186: the non-course AI Employees, after the course's weeks in the AI employees group.
   const hires = useMemo(() => hireRows(db, me, now), [db, me, now]);
-  const nav = navVM(payload, rows, location.pathname, hires.map((h) => hireNav(h, location.pathname)), opensAt);
+  const nav = navVM(payload, rows, location.pathname, hires.map((h) => hireNav(h, location.pathname)), opensAt, now);
   const bar = barVM(payload, now);
   const side = sideVM(db, me, payload, location.pathname, now);
 

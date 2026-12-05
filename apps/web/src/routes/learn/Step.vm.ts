@@ -88,8 +88,6 @@ export const STEP = {
   show: 'Show',
   tasksTimed: 'tasks timed',
   checkedWord: 'checked',
-  dayLeft: 'day left',
-  daysLeft: 'days left',
   due: 'Due',
   moreToGo: 'more to mark this step done.',
   checkOff: 'Check off',
@@ -265,7 +263,6 @@ export interface ChecklistLayoutVM {
   time: string | null;
   role: string | null;
   progress: { done: number; total: number; label: string };
-  countdown: string | null;
   videos: VideoBlock[];
   leading: CalloutVM[];
   items: CheckItemVM[];
@@ -412,8 +409,6 @@ function pathMarksOf(paths: Partial<Record<Platform, PathBlock[]>>, glossary: re
   return out;
 }
 
-const DAY = 86_400_000;
-
 /**
  * A course due instant, always Mountain Time with "MT". `fmt.time` follows the viewer's zone and,
  * when that zone shares a clock with the program zone (Central), drops Mountain entirely
@@ -422,14 +417,6 @@ const DAY = 86_400_000;
 function dueLine(dueAt: number): string {
   const [day, time] = mountainWhen(dueAt).split(' · ');
   return `${day}, ${time}`;
-}
-
-function countdown(dueAt: number, now: number): string {
-  const when = dueLine(dueAt);
-  const days = Math.ceil((dueAt - now) / DAY);
-  if (days <= 0) return `${STEP.due} · ${when}`;
-  if (days === 1) return `1 ${STEP.dayLeft} · ${when}`;
-  return `${days} ${STEP.daysLeft} · ${when}`;
 }
 
 function calloutVM(b: CalloutBlock): CalloutVM {
@@ -522,7 +509,6 @@ function layoutFor(blocks: readonly PathBlock[], ctx: LayoutCtx): ChecklistLayou
       total: counts.total,
       label: tasks ? `${counts.done} ${STEP.of} ${counts.total} ${STEP.tasksTimed}` : `${counts.done} ${STEP.of} ${counts.total} ${STEP.checkedWord}`,
     },
-    countdown: tasks && ctx.dueAt !== null ? countdown(ctx.dueAt, ctx.now) : null,
     videos: regions.videos,
     leading,
     items,

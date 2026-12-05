@@ -9,6 +9,7 @@ import {
   mayDeletePost,
   mayEditPost,
   spaceLabel,
+  communityWeeks,
   spacesFor,
   visibleTo,
   waitingOn,
@@ -117,5 +118,22 @@ describe('waiting on staff (D-238)', () => {
   it('a hidden thread waits on no one, and an empty one neither', () => {
     expect(waitingOn({ hidden: true }, [post('u1')], isStaff)).toBe(false);
     expect(waitingOn({ hidden: false }, [], isStaff)).toBe(false);
+  });
+});
+
+describe('communityWeeks (D-286)', () => {
+  const weeks = [0, 1, 2, 3].map((week) => ({ week }));
+  const openTo = (n: number) => (w: { week: number }) => w.week <= n;
+  it('is every open week plus the next one', () => {
+    expect(communityWeeks(weeks, openTo(1)).map((w) => w.week)).toEqual([0, 1, 2]);
+  });
+  it('is the first week alone before any opens', () => {
+    expect(communityWeeks(weeks, () => false).map((w) => w.week)).toEqual([0]);
+  });
+  it('adds nothing once every week is open', () => {
+    expect(communityWeeks(weeks, () => true).map((w) => w.week)).toEqual([0, 1, 2, 3]);
+  });
+  it('takes the week after the last open one, in course order, whatever order it is given', () => {
+    expect(communityWeeks([...weeks].reverse(), openTo(0)).map((w) => w.week)).toEqual([0, 1]);
   });
 });

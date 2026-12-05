@@ -13,8 +13,10 @@ import { COPY as COURSE_COPY } from '../course/Course.vm';
 import { PRE_LAUNCH, whenOf } from '../library/PreLaunch';
 import type { CoursePayload } from '../course/Course.vm';
 import type { CourseLoad } from './data';
-import { LABELS, SUPPORT_HREF, addLabel, icsEvents, segments, sessionRow, stepMeta, stepTitle, weekStatusText } from './learn.vm';
+import { LABELS, REPLAY_WAIT, SUPPORT_HREF, WEEK_STATUS, addLabel, icsEvents, nextSessionIdOf, segments, sessionRow, statusWords, stepMeta, stepTitle, weekStatusOf, weekStatusText } from './learn.vm';
 import type { Seg, SessionRowVM, Tone, WeekRow } from './learn.vm';
+import type { CourseSession } from '../course/Course.vm';
+import { replayWait, weekOverdue } from '@ai/core/week-status';
 import { learnSchedule, learnSkills, learnStep } from './routes';
 import { HIRE } from './Hire.vm';
 import type { HireRow } from './Hire.vm';
@@ -43,11 +45,20 @@ export const BANNER = {
 
 export const HOME = {
   greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-  goesLive: 'Goes live in',
+  // D-286: a countdown names what it counts to. "Starts in" a session; "Course opens in" before launch. Never "Goes live".
+  startsIn: 'Starts in',
+  courseOpensIn: 'Course opens in',
+  officeHours: 'Office hours',
+  overdueSince: 'Overdue since',
+  allStepsDone: 'All steps done',
+  markDeployed: 'Mark as deployed',
+  deployedWord: 'deployed',
   timeLeft: 'Time left',
   replayAfter: 'The replay posts after.',
   ends: 'Ends',
   continueStep: 'Continue step',
+  // D-286: the button at 0 steps done, as the week page says it.
+  startStep: 'Start step',
   seeAll: 'See all',
   steps: 'steps',
   done: 'done',
@@ -59,7 +70,7 @@ export const HOME = {
   questions: 'Questions? Email support',
   // D-187: today's Dashboard quick link's own name (D-10), now to the address the builder sets.
   community: 'Cohort Community',
-  units: { days: 'days', hrs: 'hrs', hr: 'hr', min: 'min' },
+  units: { days: 'days', day: 'day', hrs: 'hrs', hr: 'hr', min: 'min' },
 } as const;
 
 export interface CountPart {
@@ -68,6 +79,8 @@ export interface CountPart {
 }
 
 export interface HeroRightVM {
+  /** D-286: what the countdown counts to, "Next live build · Week 2 · Leads That Pay". Absent before launch. */
+  target?: string;
   label: string;
   icon: IconName;
   parts: CountPart[];
@@ -90,6 +103,8 @@ export type HeroVM =
       primary: { label: string; href: string };
       secondary: { label: string; href: string };
       right: HeroRightVM | null;
+      /** D-286: the learner's week is past its due date: "Overdue since Mon, Nov 30 · 12:00 PM MT / 1:00 PM CT". */
+      overdue?: string;
     }
   | {
       kind: 'live';
@@ -134,7 +149,13 @@ export interface CardVM {
   locked: boolean;
   current: boolean;
   live: boolean;
-  foot: { kind: 'bar'; segs: Seg[]; text: string } | { kind: 'built'; text: string } | { kind: 'text'; text: string } | null;
+  foot:
+    | { kind: 'bar'; segs: Seg[]; text: string }
+    | { kind: 'built'; text: string }
+    | { kind: 'text'; text: string }
+    /** D-286: a week's status from time as well as progress, with its icon: Overdue, Replay available, Build ended, Next. */
+    | { kind: 'status'; status: 'overdue' | 'replay' | 'ended' | 'next' | 'upcoming' | 'locked'; icon: 'alert' | 'play' | 'clock' | 'lock' | null; text: string }
+    | null;
   weekLabel: string;
 }
 
@@ -170,7 +191,7 @@ export interface PostVM {
 }
 
 /**
- * D-183: the current portal's Session Card after a session, for 12 hours: "Replay Ready" with Watch Replay,
+ * D-183: the current portal's Session Card after a session, until the next session starts (D-286; it was 12 hours): "Replay Ready" with Watch Replay,
  * or "Session Ended" with the replay processing and Open the Build Kit. Both open the week's page, where
  * the player and the kit are.
  */
@@ -213,10 +234,11 @@ export const greeting = (name: string, now: number): string => {
 
 export function countParts(at: number, now: number, withDays: boolean): CountPart[] {
   const c = countdown(at, now);
+  // D-286: "1 day", "1 hr", and no "0 hrs" between a day count and the minutes.
   if (withDays && c.days > 0)
     return [
-      { n: c.days, unit: HOME.units.days },
-      { n: c.hours, unit: HOME.units.hrs },
+      { n: c.days, unit: c.days === 1 ? HOME.units.day : HOME.units.days },
+      ...(c.hours > 0 ? [{ n: c.hours, unit: c.hours === 1 ? HOME.units.hr : HOME.units.hrs }] : []),
       { n: c.minutes, unit: HOME.units.min },
     ];
   const hours = c.days * 24 + c.hours;
@@ -230,25 +252,48 @@ export function countParts(at: number, now: number, withDays: boolean): CountPar
 
 export const partsAria = (parts: CountPart[]): string => parts.map((x) => `${x.n} ${x.unit}`).join(', ');
 
-/** The hero's right side before a live build: how long until it goes live, and when. */
-function goesLive(at: number, now: number): HeroRightVM {
-  const parts = countParts(at, now, true);
-  return { label: HOME.goesLive, icon: 'r2Jobs', parts, aria: partsAria(parts), foot: fmt.when(at) };
+/**
+ * D-286: the hero's right side before a session: what it counts to (its kind, week and title), "Starts in", the
+ * countdown, and when. It said only "Goes live in", beside a step of another week.
+ */
+function startsIn(s: Pick<CourseSession, 'start' | 'week' | 'title' | 'kind'>, now: number, rows: readonly WeekRow[] = []): HeroRightVM {
+  const parts = countParts(s.start, now, true);
+  const kind = s.kind === 'build' ? LABELS.nextBuild : HOME.officeHours;
+  // The week's title ("Leads That Pay"), as the cards and the sidebar name it; the session's own title without one.
+  const title = rows.find((r) => r.week === s.week)?.title ?? s.title;
+  return { target: `${kind} · ${LABELS.week} ${s.week} · ${title}`, label: HOME.startsIn, icon: 'r2Jobs', parts, aria: `${HOME.startsIn} ${partsAria(parts)}`, foot: fmt.when(s.start) };
 }
 
-function cards(rows: readonly WeekRow[], current: WeekRow | null, liveWeek: number | null): CardVM[] {
+/** D-286: before launch, how long until the course opens to them. */
+function courseOpens(at: number, now: number): HeroRightVM {
+  const parts = countParts(at, now, true);
+  return { label: HOME.courseOpensIn, icon: 'r2Jobs', parts, aria: `${HOME.courseOpensIn} ${partsAria(parts)}`, foot: fmt.when(at) };
+}
+
+/**
+ * The cards. D-286: each week's foot is its status from time as well as progress (`weekStatus`, the Schedule's): a week
+ * whose build is over reads Replay available or Build ended, a week past its due date reads Overdue since its date, a
+ * locked week Locked until its date. The builder's words for not started and built (`statusLabels`) still win where
+ * the status is just that.
+ */
+function cards(rows: readonly WeekRow[], sessions: readonly CourseSession[], current: WeekRow | null, liveWeek: number | null, now: number, v3: boolean): CardVM[] {
+  const nextId = nextSessionIdOf(sessions, now);
   return rows.map((r): CardVM => {
     const live = liveWeek === r.week;
+    const st = weekStatusOf(r, sessions, now, nextId);
+    const words = statusWords(st);
     const foot: CardVM['foot'] =
-      r.state === 'locked'
-        ? r.opensShort
-          ? { kind: 'text', text: r.opensShort }
-          : null
-        : r.state === 'built'
-          ? { kind: 'built', text: weekStatusText(r, 'built', LABELS.built) }
-          : r.state === 'in_progress'
-            ? { kind: 'bar', segs: segments(r.steps), text: `${r.done} of ${r.total}` }
-            : { kind: 'text', text: weekStatusText(r, 'not_started', LABELS.notStarted) };
+      st.kind === 'locked'
+        ? { kind: 'status', status: 'locked', icon: 'lock', text: words.label }
+        : st.kind === 'deployed'
+          ? { kind: 'built', text: v3 ? WEEK_STATUS.deployed : weekStatusText(r, 'built', LABELS.built) }
+          : st.kind === 'overdue'
+            ? { kind: 'status', status: 'overdue', icon: 'alert', text: words.label }
+            : r.done > 0
+              ? { kind: 'bar', segs: segments(r.steps), text: `${r.done} of ${r.total}` }
+              : st.kind === 'replay' || st.kind === 'ended' || st.kind === 'next'
+                ? { kind: 'status', status: st.kind, icon: words.icon === 'play' || words.icon === 'clock' ? words.icon : null, text: words.label }
+                : { kind: 'text', text: weekStatusText(r, 'not_started', LABELS.notStarted) };
     const said = foot ? foot.text : r.state === 'locked' ? LABELS.locked : '';
     return {
       key: `week:${r.week}`,
@@ -258,9 +303,9 @@ function cards(rows: readonly WeekRow[], current: WeekRow | null, liveWeek: numb
       icon: r.icon,
       tone: r.tone,
       href: r.href,
-      aria: said ? `${r.title}, ${said}` : r.title,
+      aria: said ? `${LABELS.week} ${r.week}, ${r.title}, ${said}` : `${LABELS.week} ${r.week}, ${r.title}`,
       locked: r.state === 'locked',
-      current: liveWeek === null && current?.week === r.week && r.state !== 'built',
+      current: liveWeek === null && current?.week === r.week && !r.deployed,
       live,
       foot,
       weekLabel: `${LABELS.week} ${r.week}`,
@@ -336,24 +381,36 @@ export function bannerVM(db: Pick<Db, 'announcements' | 'dismissed' | 'sessions'
   };
 }
 
-const RECENT_MS = 12 * 3600_000;
-
-/** The last live build that ended in the past 12 hours (and isn't live again), by the current portal's rule. */
+/**
+ * The last live build that has ended (and isn't live again), by the current portal's rule. D-286: it stays until the
+ * next session starts (it was 12 hours), so its replay link is there the morning after.
+ */
 export function recentVM(p: CoursePayload, rows: readonly WeekRow[], now: number): RecentVM | null {
   const s = p.sessions
-    .filter((x) => x.kind === 'build' && !x.live && sessionEndsAt(x) <= now && now - sessionEndsAt(x) < RECENT_MS)
+    .filter((x) => x.kind === 'build' && !x.live && sessionEndsAt(x) <= now)
     .sort((a, b) => a.start - b.start)
     .pop();
   if (!s) return null;
+  const end = sessionEndsAt(s);
+  if (p.sessions.some((x) => x.id !== s.id && (x.live || (x.start >= end && x.start <= now)))) return null;
   const href = rows.find((r) => r.week === s.week)?.href ?? learnSchedule();
   return sessionPhase(s, now) === 'replay'
     ? { state: 'replay', badge: LABELS.replayReady, title: s.title, note: REPLAY_NOTE, action: { label: LABELS.watchReplay, href } }
-    : { state: 'processing', badge: LABELS.sessionEnded, title: s.title, note: PROCESSING_NOTE, action: { label: LABELS.openKit, href } };
+    : { state: 'processing', badge: LABELS.sessionEnded, title: s.title, note: processingNote(s, end, now), action: { label: LABELS.openKit, href } };
 }
 
 /** The current portal's Session Card notes. */
 const REPLAY_NOTE = 'Chapters and a searchable transcript are up.';
 const PROCESSING_NOTE = 'Replay processing · usually within 2 hours';
+
+/**
+ * D-286: what a missing replay's note says by how long ago the session ended: the current portal's note for the first
+ * two hours, then Replay processing, and Replay not available yet once 48 hours have passed (`replayWait`).
+ */
+export function processingNote(s: Pick<CourseSession, 'start' | 'mins'>, end: number, now: number): string {
+  if (replayWait(s, now) === 'unavailable') return REPLAY_WAIT.unavailable;
+  return now - end < 2 * 3600_000 ? PROCESSING_NOTE : REPLAY_WAIT.processing;
+}
 
 /**
  * The post-cohort block, by the current portal's rule: the cohort has started and no session is still
@@ -384,13 +441,30 @@ function rewatchHref(p: CoursePayload, rows: readonly WeekRow[], now: number): s
   return (last && rows.find((r) => r.week === last.week && r.state !== 'locked')?.href) ?? learnSchedule();
 }
 
-function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort | undefined, now: number): Omit<HomeVM, 'greeting' | 'banner' | 'post' | 'recent'> {
+/**
+ * D-286: the week Home's hero is on. With LMS v3, a week is finished once it is deployed (the Schedule's and the
+ * sidebar's rule), so a week with every step done waits on "Mark as deployed" instead of the hero moving on. Without
+ * v3 there is no deploy, and every step done is finished, as before.
+ */
+export function homeWeek(rows: readonly WeekRow[], v3: boolean): WeekRow | null {
+  if (!v3) return currentWeek(rows);
+  const open = rows.filter((r) => r.state !== 'locked');
+  return open.find((r) => !r.deployed) ?? open[open.length - 1] ?? null;
+}
+
+function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort | undefined, now: number, v3: boolean): Omit<HomeVM, 'greeting' | 'banner' | 'post' | 'recent'> {
   // D-183: the session to join now: live (Go Live, or under way), else inside its 15-minute window.
   const live = joinableSession(p.sessions, now);
   const liveState = live && sessionPhase(live, now) === 'live' ? 'live' : 'ready';
   const nextBuild = upcomingSessions(p.sessions, now, 'build').find((s) => !s.live) ?? null;
-  const cur = currentWeek(rows);
+  const cur = homeWeek(rows, v3);
   const step = cur?.steps.find((s) => s.current) ?? null;
+  // D-286: the learner's week is past its due date and not done: the hero says so, and still names the next build.
+  const due = cur?.module?.dueAt ?? null;
+  const overdue =
+    cur && due !== null && weekOverdue({ locked: false, deployed: cur.deployed, done: cur.done, total: cur.total, dueAt: due, now })
+      ? `${HOME.overdueSince} ${fmt.when(due)}`
+      : undefined;
 
   let hero: HeroVM | null = null;
   if (live) {
@@ -410,22 +484,41 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
       right:
         liveState === 'live'
           ? { label: HOME.timeLeft, icon: 'r2Jobs', parts, aria: partsAria(parts), foot: `${HOME.ends} ${fmt.time(ends)}. ${HOME.replayAfter}` }
-          : goesLive(live.start, now),
+          : startsIn(live, now, rows),
     };
   } else if (cur && step && cur.open) {
     hero = {
       kind: 'step',
       tile: { icon: cur.icon, tone: cur.tone },
-      eyebrow: `${LABELS.upNext} · ${LABELS.step} ${step.n} of ${cur.total}`,
+      // D-286: "Week 0 · Up next · Step 1 of 8": the week, then the learner's one next step.
+      eyebrow: `${LABELS.week} ${cur.week} · ${LABELS.upNext} · ${LABELS.step} ${step.n} of ${cur.total}`,
       title: stepTitle(step),
       meta: stepMeta(step, cur.open.module.platform || null),
       segs: segments(cur.steps),
       labels: cur.steps.map((s) => s.step.ch || s.step.text),
       progressAria: `${cur.done} of ${cur.total} steps done. ${LABELS.step} ${step.n}, ${stepTitle(step)}, is next.`,
       doneText: `${cur.done} of ${cur.total} ${HOME.done}`,
-      primary: { label: `${HOME.continueStep} ${step.n}`, href: learnStep(cur.week, step.n) },
+      // D-286: "Start step 1" until a step is done, as the week page says it.
+      primary: { label: `${cur.done === 0 ? HOME.startStep : HOME.continueStep} ${step.n}`, href: learnStep(cur.week, step.n) },
       secondary: { label: `${HOME.seeAll} ${countWord(cur.total)} ${HOME.steps}`, href: cur.href },
-      right: nextBuild ? goesLive(nextBuild.start, now) : null,
+      right: nextBuild ? startsIn(nextBuild, now, rows) : null,
+      ...(overdue ? { overdue } : {}),
+    };
+  } else if (v3 && cur && cur.open && !cur.deployed && cur.total > 0 && cur.done >= cur.total) {
+    // D-286 (finding 6): every step done, not deployed. The week page holds "Mark as deployed"; Home points at it.
+    hero = {
+      kind: 'step',
+      tile: { icon: cur.icon, tone: cur.tone },
+      eyebrow: `${LABELS.week} ${cur.week} · ${HOME.allStepsDone}`,
+      title: `${HOME.markDeployed}: ${LABELS.week} ${cur.week}`,
+      meta: cur.title,
+      segs: segments(cur.steps),
+      labels: cur.steps.map((s) => s.step.ch || s.step.text),
+      progressAria: `${cur.done} of ${cur.total} steps done.`,
+      doneText: `${cur.done} of ${cur.total} ${HOME.done}`,
+      primary: { label: `${LABELS.open} ${LABELS.week} ${cur.week}`, href: cur.href },
+      secondary: { label: `${HOME.seeAll} ${countWord(cur.total)} ${HOME.steps}`, href: cur.href },
+      right: nextBuild ? startsIn(nextBuild, now, rows) : null,
     };
   } else if (nextBuild) {
     hero = {
@@ -435,11 +528,12 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
       meta: fmt.when(nextBuild.start),
       ics: icsEvents([nextBuild]),
       addLabel: LABELS.addToCalendar,
-      right: goesLive(nextBuild.start, now),
+      right: startsIn(nextBuild, now, rows),
     };
   }
 
-  const built = rows.filter((r) => r.state === 'built').length;
+  // D-286: with v3, "N deployed" (the Schedule's finished); without it, "N built" as before.
+  const built = rows.filter((r) => (v3 ? r.deployed : r.state === 'built')).length;
   const coming = upcomingSessions(p.sessions, now)
     .filter((s) => !s.live)
     .slice(0, 3);
@@ -452,9 +546,9 @@ function courseHome(p: CoursePayload, rows: readonly WeekRow[], cohort: Cohort |
     hero,
     employees: {
       heading: HOME.employees,
-      meta: built > 0 ? `${built} ${HOME.built}` : null,
+      meta: built > 0 ? `${built} ${v3 ? HOME.deployedWord : HOME.built}` : null,
       schedule: { label: LABELS.schedule, href: learnSchedule() },
-      cards: cards(rows, cur, live && liveState === 'live' ? live.week : null),
+      cards: cards(rows, p.sessions, cur, live && liveState === 'live' ? live.week : null, now, v3),
     },
     comingUp: coming.length
       ? { heading: HOME.comingUp, rows: coming.map(sessionRow), add: { label: addLabel(coming.length), ics: icsEvents(coming) } }
@@ -507,14 +601,19 @@ export function homeVM(
   now: number,
   db?: Pick<Db, 'announcements' | 'dismissed' | 'sessions'>,
   hires: readonly HireRow[] = [],
+  /** D-286: whether LMS v3 draws for this visit (`v3For`): a week is finished once deployed. */
+  opts: { v3?: boolean } = {},
 ): HomeVM {
+  const v3 = !!opts.v3;
   const hello = { greeting: greeting(name, now), banner: db ? bannerVM(db, me, now) : null, post: null, recent: null };
   if (load.kind === 'ready') {
     // R-5 Phase 4 (D-261): the viewer's own cohort; staff previewing have none.
     const cohort = me ? cohorts.find((c) => c.id === me.cohortId) : undefined;
     const modules = rows.map((r) => r.module).filter((m): m is NonNullable<typeof m> => !!m);
     const post = postVM(load.payload, cohort, modules, now, rows);
-    const home = courseHome(load.payload, rows, cohort, now);
+    // Without v3 there is no deploy: every step done is finished (`deployed` stands for built).
+    const view = v3 ? rows : rows.map((r) => ({ ...r, deployed: r.deployed || r.state === 'built' }));
+    const home = courseHome(load.payload, view, cohort, now, v3);
     // D-186: the non-course AI Employees' cards follow the course's weeks.
     const employees = home.employees && hires.length ? { ...home.employees, cards: [...home.employees.cards, ...hires.map(hireCard)] } : home.employees;
     return { ...hello, ...home, employees, post, recent: post ? null : recentVM(load.payload, rows, now) };
@@ -523,7 +622,7 @@ export function homeVM(
   if (load.kind === 'failed') return { ...hello, ...NO_COURSE, lede: COURSE_COPY.failed, library: null };
   if (load.kind === 'upcoming') {
     const welcome = { title: PRE_LAUNCH.title, starts: PRE_LAUNCH.starts(whenOf(load.opensAt)), support: PRE_LAUNCH.support, email: ACCELERATOR_SUPPORT_EMAIL, href: SUPPORT_HREF };
-    return { ...hello, ...NO_COURSE, library: null, hero: { kind: 'opens', right: goesLive(load.opensAt, now), welcome } };
+    return { ...hello, ...NO_COURSE, library: null, hero: { kind: 'opens', right: courseOpens(load.opensAt, now), welcome } };
   }
   return { ...hello, ...NO_COURSE };
 }

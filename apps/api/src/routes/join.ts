@@ -4,7 +4,7 @@
 //
 //   "`scopeSnapshot` blanks `session.zoom` for learners.
 //    `GET /api/sessions/:id/join` returns `{ url }` only if the learner can access the session's AI
-//    Employee and `joinMode(session, now) !== 'disabled'`. Otherwise it returns
+//    Employee and `currentJoinMode(session, now) !== 'disabled'`. Otherwise it returns
 //    `409 { error: 'Join opens 15 min before' }`.
 //    The web `JoinButton.onJoin` fetches this endpoint, then calls
 //    `window.open(url, '_blank', 'noopener')`."
@@ -31,7 +31,7 @@
 //   404  no such session, for this viewer    an unknown id AND a session in another cohort
 //   403  this viewer may not reach it        staff, an unaccepted invite, a tier that cannot
 //                                            access the session's AI Employee
-//   409  the window is shut                  `joinMode(session, now) === 'disabled'`
+//   409  the window is shut                  `currentJoinMode(session, now) === 'disabled'`
 //   200  `{ url }`                           the session's Zoom URL
 //
 // 404 FOR ANOTHER COHORT'S SESSION, AND IT IS THE SAME 404 BYTE FOR BYTE. `scopeForLearner` filters
@@ -97,7 +97,7 @@
 // traffic ever concentrates (134 learners clicking inside the same minute), the fix is a
 // `sessions`+`modules`+`users` read through the same codec, not a second decoder.
 
-import { canOpenModule, cohortView, joinMode, moduleForSession } from '@ai/core';
+import { canOpenModule, cohortView, currentJoinMode, moduleForSession } from '@ai/core';
 import { isCourseWeek } from '@ai/core/accelerator';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { requireSession, viewerOrThrow } from '../auth';
@@ -169,7 +169,7 @@ export function registerJoinRoute(app: FastifyInstance): void {
       // snapshot is drawn from. The same modules for a cohort with no stored run.
       const mine = cohortView(db, session.cohortId);
       const owner = moduleForSession(mine, session);
-      const planAt = joinMode(session, now) === 'disabled' ? now : now + JOIN_WINDOW_MS;
+      const planAt = currentJoinMode(session, now) === 'disabled' ? now : now + JOIN_WINDOW_MS;
       const course = owner && isCourseWeek(owner.id) ? await acceleratorAccess(getDb(), me.id, planAt) : undefined;
       if (course === false) {
         return reply.code(404).send({ error: `No session ${id}` });
@@ -191,9 +191,10 @@ export function registerJoinRoute(app: FastifyInstance): void {
         return reply.code(403).send({ error: TIER_REQUIRED });
       }
 
-      // The window. `clock.now()` so § 7.7's FIXED_NOW drives it, which is how Gate 8's "409 at
+      // The window (D-286: `currentJoinMode`, so a session staff ended has no Join, though its times are unchanged).
+      // `clock.now()` so § 7.7's FIXED_NOW drives it, which is how Gate 8's "409 at
       // 12:44 CT and 200 at 12:46 CT" is a test rather than a stopwatch.
-      if (joinMode(session, now) === 'disabled') {
+      if (currentJoinMode(session, now) === 'disabled') {
         return reply.code(409).send({ error: JOIN_WINDOW_SHUT });
       }
 

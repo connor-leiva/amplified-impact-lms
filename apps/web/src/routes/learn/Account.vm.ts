@@ -32,6 +32,8 @@ export const ACCOUNT = {
   lede: 'Your plan, your profile and your receipts.',
   /** The lede without receipts, for a viewer who has no billing to open (it is where the receipts are). */
   ledeNoBilling: 'Your plan and your profile.',
+  /** D-286: the owner's or staff's learner view, where there is no learner's account to show. */
+  notALearner: 'Your account page is for learners. Sign in as a learner to see a plan and a profile.',
   yourPlan: 'Your plan',
   manageBilling: 'Manage billing',
   seats: 'Seats',

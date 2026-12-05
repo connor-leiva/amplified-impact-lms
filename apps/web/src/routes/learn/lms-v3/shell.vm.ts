@@ -8,7 +8,7 @@ import type { Learner } from '@ai/core';
 import { joinableSession, progressOnModule, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
 import { calLinks } from '../../../components/calendar-links';
 import type { CourseSession } from '../../course/Course.vm';
-import { LABELS, weekOfPath } from '../learn.vm';
+import { LABELS, statusWords, weekOfPath, weekStatusOf } from '../learn.vm';
 import type { NavVM, SideVM, WeekRow } from '../learn.vm';
 import { learnHome, learnSchedule, learnSkills, learnVault, LEARN_ROOT } from '../routes';
 import type { CalItem } from './CalMenu';
@@ -64,11 +64,13 @@ export function currentOf(pathname: string): string | undefined {
 /**
  * A week's row in the nav. The mockup's rule (sample-data.js › week0): a check once the week is deployed; a ring and
  * "N of M" once a step is done (all eight done but not deployed is still "8 of 8"); otherwise nothing. A locked week
- * carries its lock (B-38).
+ * carries its lock (B-38). D-286: with the course's sessions, the row also carries the week's status from time as well
+ * as progress (`weekStatus`): Live now, Overdue, Next, Replay available or Build ended, as the Schedule's badge says it.
  */
-export function shellWeek(r: WeekRow, me: Learner | null): ShellWeek {
+export function shellWeek(r: WeekRow, me: Learner | null, sessions?: readonly CourseSession[], now?: number, nextId?: string | null): ShellWeek {
   const locked = r.state === 'locked';
   const deployed = !locked && !!progressOnModule(me, r.moduleId)?.deployedAt;
+  const st = sessions && now !== undefined ? statusWords(weekStatusOf({ ...r, deployed }, sessions, now, nextId)) : null;
   return {
     n: r.week,
     title: r.title,
@@ -77,6 +79,7 @@ export function shellWeek(r: WeekRow, me: Learner | null): ShellWeek {
     status: deployed ? 'done' : !locked && r.done > 0 ? 'progress' : 'idle',
     ...(locked ? {} : { done: r.done, total: r.total }),
     locked,
+    ...(st ? { badge: { kind: st.kind, label: st.label } } : {}),
   };
 }
 
@@ -189,7 +192,7 @@ export function shellProps(x: ShellInput): Shell {
     cohort: x.noCourse ? [x.programName ?? '', ''] : [side.program ?? '', side.cohortOnly ?? ''],
     nav: navRows,
     weeksLabel: SHELL_LABELS.weeks,
-    weeks: x.rows.map((r) => shellWeek(r, x.me)),
+    weeks: x.rows.map((r) => shellWeek(r, x.me, x.sessions, x.now, nextSessionOf(x.sessions, x.now)?.s.id ?? null)),
     next: nav.cohort ? shellNext(x.sessions, x.now, x.saveIcs) : null,
     account: { initials: fmt.initials(x.name), aria: LABELS.account, onClick: x.account.onClick, open: x.account.open },
     here: x.here,

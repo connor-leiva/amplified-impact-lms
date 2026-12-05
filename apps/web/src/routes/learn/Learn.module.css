@@ -413,6 +413,15 @@ button.b,
   background: var(--r2-infob);
   color: var(--r2-info);
 }
+/* D-286: an overdue week, and a week whose build ended with no replay yet. */
+.pl[data-tone='warn'] {
+  background: var(--r2-warnb);
+  color: var(--r2-warn);
+}
+.pl[data-tone='muted'] {
+  background: var(--r2-sub);
+  color: var(--r2-f2);
+}
 
 /* The live dot (`.st.ok.live`). */
 .st {
@@ -853,6 +862,10 @@ button.b,
 }
 .ost[data-tone='ok'] {
   color: var(--r2-ok);
+}
+/* D-286: an overdue week, on Home's hero and its card. */
+.ost[data-tone='warn'] {
+  color: var(--r2-warn);
 }
 .ost svg {
   width: 13px;

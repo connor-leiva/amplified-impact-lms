@@ -15,13 +15,13 @@ import {
   canAccess,
   fmt,
   hasOfficeHoursSeries,
-  joinMode,
+  currentJoinMode,
   moduleForSession,
   nextSession,
   sessionEnd,
   sessionEvent,
   sessionKind,
-  sessionState,
+  currentSessionState,
 } from '@ai/core';
 import type { Db, IcsEvent, IconName, Learner } from '@ai/core';
 import type { TokenGlyph, TokenTone } from '../../components/StatusToken';
@@ -142,7 +142,7 @@ export function sessionsVM(db: Db, user: Learner | null, now: number): SessionsV
     const m = moduleForSession(db, s);
     const locked = !!m && !canAccess(user, m);
     const isNext = !!next && next.id === s.id;
-    const st = sessionState(s, now);
+    const st = currentSessionState(s, now);
     const past = st === 'replay' || st === 'processing';
 
     const cal: SessionsRowAction = {
@@ -187,7 +187,7 @@ export function sessionsVM(db: Db, user: Learner | null, now: number): SessionsV
         : { kind: 'custom', tone: 'neutral', icon: 'ring', label: 'Scheduled' };
       if (isNext)
         join = {
-          mode: joinMode(s, now),
+          mode: currentJoinMode(s, now),
           hint: 'Opens 15 Min Before',
           url: s.zoom,
           toast: `Opening Zoom · ${s.zoom}`,

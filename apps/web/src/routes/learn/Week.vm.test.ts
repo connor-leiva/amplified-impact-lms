@@ -5,7 +5,7 @@ import { learnerOf } from '@ai/core/learner';
 import { weekRows } from './learn.vm';
 import { stepVM } from './Step.vm';
 import { stepsHeading, weekParam, weekVM } from './Week.vm';
-import { LEARNER_ID, prelaunchState } from './test/fixture';
+import { LEARNER_ID, learnState, prelaunchState } from './test/fixture';
 
 beforeEach(() => setViewerZone('America/Denver'));
 afterEach(() => setViewerZone(null));
@@ -25,13 +25,23 @@ describe('the week overview (D-177)', () => {
       pk: 'Week 0 · Due Mon, Nov 30 at 12:00 PM MT (1:00 PM CT)',
       hero: {
         kind: 'step',
-        eyebrow: 'Up next · Step 3 of 8',
+        // D-286: a week page names the week's next step; "Up next" is Home's.
+        eyebrow: 'This week’s next step · Step 3 of 8',
         title: 'Start Your Time Baseline',
         doneWhen: 'Done when: Six tasks timed per occurrence, or marked not done today',
         cta: { label: 'Continue step 3', href: '/learn/week/0/step/3' },
       },
       right: { done: 2, total: 8, ofTotal: 'of 8', foot: 'About 2 hrs 5 min left, due Nov 30' },
     });
+  });
+
+  it('D-286: past its due date the pill says Overdue since; nothing done reads Start step 1', () => {
+    const late = Date.parse('2026-12-04T22:55:00-06:00');
+    const fresh = learnState(late, false, {});
+    const vm = weekVM(fresh.payload, weekRows(fresh.payload, fresh.db, learnerOf(fresh.db, LEARNER_ID)), 0, late, files);
+    if (vm.kind !== 'open') throw new Error('not open');
+    expect(vm.pill).toEqual({ tone: 'warn', label: 'Overdue since Mon, Nov 30' });
+    expect(vm.hero).toMatchObject({ eyebrow: 'This week’s next step · Step 1 of 8', cta: { label: 'Start step 1' } });
   });
 
   it('lists the steps with who and time, done, up next or to do', () => {

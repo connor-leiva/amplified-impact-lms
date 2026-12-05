@@ -9,11 +9,12 @@
 // break moves with it; add one in the gap and the break is gone. The cohort's holiday note is what the
 // screen says about it (`holidayNote`).
 //
-// DATES ARE THE VIEWER'S. A session's day is its day where the viewer is (`viewerZone()`, as `fmt.*`
-// reads it), so a calendar cell and the session's own time line never disagree.
+// DATES ARE THE ONES `fmt.*` PRINTS. A session's day is its day in the zone `fmt.*` reads dates in (`dayZone()`: the
+// viewer's, or Mountain Time's in the learner portal with LMS v3 on, D-286), so a calendar cell, a month label and the
+// session's own time line never disagree.
 
 import type { CourseSessionRow } from './course';
-import { viewerZone } from './time';
+import { dayZone } from './time';
 import type { SessionType } from './types';
 
 /**
@@ -49,10 +50,10 @@ function partsFormatter(zone: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** The day `t` falls on in the viewer's zone. */
+/** The day `t` falls on in the zone dates are read in (`dayZone`). */
 export function civilDate(t: number): CivilDate {
   const p = Object.fromEntries(
-    partsFormatter(viewerZone())
+    partsFormatter(dayZone())
       .formatToParts(new Date(t))
       .map((x) => [x.type, x.value]),
   );

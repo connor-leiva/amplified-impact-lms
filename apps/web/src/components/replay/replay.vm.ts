@@ -6,7 +6,7 @@
 //
 // PURE: no React, no clock read, no DOM. `ui` is the screen's own player state.
 
-import { fmt, sessionFor, sessionState } from '@ai/core';
+import { currentSessionState, fmt, sessionFor } from '@ai/core';
 import type { AIEmployee, Db, IconName, Session } from '@ai/core';
 import type { Speed } from './engine';
 
@@ -86,7 +86,7 @@ export interface TranscriptLineVM {
 export interface ReplayVM {
   /** The AI Employee's session (its live build), or null for a self-paced one. */
   sess: Session | null;
-  sst: ReturnType<typeof sessionState>;
+  sst: ReturnType<typeof currentSessionState>;
   /** Whether there is a replay to play: a length, and the session's replay published to learners. */
   hasVid: boolean;
   player: ReplayPlayerVM;
@@ -110,7 +110,7 @@ export interface ReplayVM {
  */
 export function replayVM(db: Db, cohortId: string, done: readonly string[], m: AIEmployee, now: number, ui: ReplayUi, opts: ReplayOpts = {}): ReplayVM {
   const sess: Session | null = m.session ? sessionFor(db, cohortId, m.session) : null;
-  const sst = sess ? sessionState(sess, now) : 'none';
+  const sst = sess ? currentSessionState(sess, now) : 'none';
 
   // ---- player -------------------------------------------------------------------------------
   const { t, playing, speed, cc, q } = ui;
@@ -121,7 +121,10 @@ export function replayVM(db: Db, cohortId: string, done: readonly string[], m: A
   const durKnown = dur > 0;
   const unknown = hasVid && !durKnown;
   const steps = m.checklist;
-  const cur = steps.filter((s) => s.t <= t).pop();
+  // D-286: the chapter playing is the latest start at or before the playhead, and of steps that share it, the first
+  // (two steps at 0:00 read as Step 1, not Step 2).
+  const latest = steps.reduce((m, s) => (s.t <= t && s.t > m ? s.t : m), -1);
+  const cur = latest < 0 ? undefined : steps.find((s) => s.t === latest);
   const capLine = m.transcript.filter((x) => x[0] <= t && t - x[0] < 30).pop();
 
   const player: ReplayPlayerVM = {

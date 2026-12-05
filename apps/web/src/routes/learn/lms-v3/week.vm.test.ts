@@ -375,7 +375,8 @@ describe('D-234: a live week on the week page', () => {
     }
     // No link the learner can open: Replay processing, and no address (never the week's own page).
     const none = week1At(undefined).props.sessions?.[0];
-    expect(none?.state).toBe('processing');
+    // D-286: Dec 5 is past the 48-hour window: Replay not available yet.
+    expect(none?.state).toBe('unavailable');
     expect(none).not.toHaveProperty('replayHref');
     // The office hour after it has no replay: Session ended, no address.
     expect(week1At('https://cdn.example.com/r/week1.mp4').props.sessions?.[1]).toMatchObject({ state: 'ended' });
@@ -429,5 +430,50 @@ describe('D-273: the last week, and a skill’s line agreeing with the library',
       ['Agent 1:1 Prep', 'Opens Wed, Dec 2'],
       ['AI Brain Setup', 'Open now · Supporting'],
     ]);
+  });
+});
+
+// D-286: the header's badge is the week's status, a past build's tag says it ended, a passed due date says it was due,
+// and a past session's line keeps its day and clock.
+describe('D-286: the week page reads time as well as progress', () => {
+  const FRI = Date.parse('2026-12-04T22:55:00-06:00');
+  const weekAt = (n: number, now: number, progress: Record<number, string[]> = {}) => {
+    const st = learnState(now, false, progress);
+    const me = learnerOf(st.db, LEARNER_ID);
+    const rows = weekRows(st.payload, st.db, me);
+    const r = rows.find((x) => x.week === n)!;
+    return weekProps({ p: st.payload, rows, r, me, checks: me?.checks ?? [], build: null, fileUrl: () => null, download: () => undefined, onViewPrompt: () => undefined, now });
+  };
+
+  it('Week 0 past its due date: Overdue since Mon, Nov 30, and "Was due" on its tag', () => {
+    const w0 = weekAt(0, FRI);
+    expect(w0.badge).toEqual({ kind: 'overdue', label: 'Overdue since Mon, Nov 30', icon: 'flag' });
+    expect(w0.tags.at(-1)).toEqual({ icon: 'cal', label: 'Was due Mon, Nov 30, 1:00 PM CT' });
+  });
+
+  it('Week 1 after its build: Build ended on the badge and the tag, each past session with its clock', () => {
+    const w1 = weekAt(1, FRI);
+    expect(w1.badge).toEqual({ kind: 'ended', label: 'Build ended', icon: 'clock' });
+    expect(w1.tags[0]).toEqual({ icon: 'radio', label: 'Live build Wed, Dec 2, 1:00 PM CT · Ended' });
+    expect(w1.sessions?.map((x) => [x.state, x.past, x.when])).toEqual([
+      // D-286: 57 hours after the build ended, past the 48-hour window.
+      ['unavailable', true, 'Wed, Dec 2 · 1:00 PM CT'],
+      ['ended', true, 'Thu, Dec 3 · 1:00 PM CT'],
+    ]);
+  });
+
+  it('Week 1 while its build is live: Live now', () => {
+    expect(weekAt(1, Date.parse('2026-12-02T19:10:00Z')).badge).toEqual({ kind: 'live', label: 'Live now' });
+  });
+
+  it('a week done before its due date is never overdue, and Deployed reads Deployed', () => {
+    const all = { 0: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] };
+    expect(weekAt(0, FRI, all).badge?.kind).toBe('progress');
+    expect(weekAt(0, FRI, all).tags.at(-1)!.label).toMatch(/^Due /);
+  });
+
+  it('the hero names the week’s own next step, not Home’s "Up next"', async () => {
+    const { WEEK_LABELS } = await import('./week.vm');
+    expect(WEEK_LABELS.upNext).toBe('This week’s next step');
   });
 });

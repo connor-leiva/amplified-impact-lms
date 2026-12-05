@@ -15,14 +15,17 @@ import { countWord, duration, minutesInAll, minutesLeft, upcomingSessions } from
 import type { LearnerStep } from '@ai/core/learner';
 import { COPY, opensText, skillVM } from '../course/Course.vm';
 import type { CoursePayload } from '../course/Course.vm';
-import { LABELS, addLabel, icsEvents, kitRow, segments, sessionRow, skillRow, stepMeta, stepRowMeta, stepTitle } from './learn.vm';
-import type { KitRowVM, Seg, SessionRowVM, Tone, WeekRow } from './learn.vm';
+import { LABELS, addLabel, icsEvents, kitRow, segments, sessionRow, skillRow, stepMeta, stepRowMeta, stepTitle, weekPill } from './learn.vm';
+import type { KitRowVM, Seg, SessionRowVM, Tone, WeekPill, WeekRow } from './learn.vm';
 import { learnHome, learnSkills, learnStep } from './routes';
 
 export const WEEK = {
   stepsDone: 'Steps done',
   doneWhen: 'Done when:',
   continueStep: 'Continue step',
+  startStep: 'Start step',
+  /** D-286: the hero's eyebrow on a week page: the learner's next step in this week ("Up next" is Home's). */
+  thisWeeksNext: 'This week’s next step',
   steps: 'steps',
   step: 'step',
   inAll: 'in all',
@@ -40,7 +43,7 @@ export const WEEK = {
   built: 'What it built',
 } as const;
 
-export type Pill = { tone: 'ip' | 'done' | 'open'; label: string };
+export type Pill = WeekPill;
 
 export interface StepRowVM {
   n: number;
@@ -112,9 +115,13 @@ export interface LockedWeekVM {
 
 export type WeekVM = OpenWeekVM | LockedWeekVM | { kind: 'missing'; text: string; href: string };
 
-/** A week's pill: only three ever show (the mockup's rule): Open, In progress, Done. */
-const pillOf = (r: WeekRow): Pill =>
-  r.state === 'built' ? { tone: 'done', label: LABELS.done } : r.state === 'in_progress' ? { tone: 'ip', label: LABELS.inProgress } : { tone: 'open', label: LABELS.open };
+/**
+ * A week's pill: the mockup's Open, In progress and Done, and D-286's words from time (`weekPill`, the Schedule's):
+ * Overdue since, Replay available, Build ended. Without the clock, progress alone.
+ */
+const pillOf = (r: WeekRow, p: CoursePayload, now?: number): Pill =>
+  (now === undefined ? null : weekPill(r, p.sessions, now)) ??
+  (r.state === 'built' ? { tone: 'done', label: LABELS.done } : r.state === 'in_progress' ? { tone: 'ip', label: LABELS.inProgress } : { tone: 'open', label: LABELS.open });
 
 /** "Due Mon, Nov 30 at 12:00 PM MT", in the viewer's zone first. */
 const dueLine = (t: number): string => `${WEEK.due} ${fmt.day(t)} ${WEEK.at} ${fmt.time(t)}`;
@@ -188,7 +195,7 @@ function runCta(w: NonNullable<WeekRow['open']>, skills: readonly KitRowVM[]): {
   return row?.href ? { label, href: row.href, external: row.external } : { label, href: learnSkills(), external: false };
 }
 
-function openWeek(p: CoursePayload, r: WeekRow, fileUrl: (id: string) => string | null, checks: readonly ChecklistMark[]): OpenWeekVM {
+function openWeek(p: CoursePayload, r: WeekRow, fileUrl: (id: string) => string | null, checks: readonly ChecklistMark[], now?: number): OpenWeekVM {
   const w = r.open!;
   const platform = w.module.platform || null;
   const step = r.steps.find((s) => s.current) ?? null;
@@ -209,16 +216,17 @@ function openWeek(p: CoursePayload, r: WeekRow, fileUrl: (id: string) => string 
     title: r.title,
     tile: { icon: r.icon, tone: r.tone },
     lede: r.outcome,
-    pill: pillOf(r),
+    pill: pillOf(r, p, now),
     pk: [`${LABELS.week} ${r.week}`, due ? dueLine(due) : null].filter((x): x is string => !!x).join(' · '),
     hero: step
       ? {
           kind: 'step',
-          eyebrow: `${LABELS.upNext} · ${LABELS.step} ${step.n} of ${r.total}`,
+          eyebrow: `${WEEK.thisWeeksNext} · ${LABELS.step} ${step.n} of ${r.total}`,
           title: stepTitle(step),
           meta: stepMeta(step, platform),
           doneWhen: step.step.doneWhen ? `${WEEK.doneWhen} ${step.step.doneWhen}` : null,
-          cta: { label: `${WEEK.continueStep} ${step.n}`, href: learnStep(r.week, step.n) },
+          // D-286: Start step N until a step of the week is done.
+          cta: { label: `${r.done === 0 ? WEEK.startStep : WEEK.continueStep} ${step.n}`, href: learnStep(r.week, step.n) },
         }
       : { kind: 'built', eyebrow: LABELS.built, title: r.title, outputs: w.module.outputs.filter((o) => o.trim() !== ''), cta: runCta(w, skillRows) },
     right: {
@@ -282,5 +290,5 @@ export function weekParam(param: string | undefined): number | null {
 export function weekVM(p: CoursePayload, rows: readonly WeekRow[], week: number | null, now: number, fileUrl: (id: string) => string | null, checks: readonly ChecklistMark[] = []): WeekVM {
   const r = week === null ? undefined : rows.find((x) => x.week === week);
   if (!r) return { kind: 'missing', text: WEEK.notFound, href: learnHome() };
-  return r.state === 'locked' ? lockedWeek(p, r, now) : openWeek(p, r, fileUrl, checks);
+  return r.state === 'locked' ? lockedWeek(p, r, now) : openWeek(p, r, fileUrl, checks, now);
 }

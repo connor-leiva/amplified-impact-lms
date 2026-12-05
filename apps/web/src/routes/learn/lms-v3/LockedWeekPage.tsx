@@ -35,7 +35,7 @@ export function LockedWeekPage({ week, now = Date.now }: { week: LockedWeekProps
           ])}
         </nav>
         <header className="wk-head aim-rise" style={{ '--i': 0 } as MotionStyle}>
-          <p className="wk-eyebrow">{`Week ${week.n} `}<span className="wk-open" data-s="locked"><Icon name="lock" size={12} />Locked</span></p>
+          <p className="wk-eyebrow">{`Week ${week.n} `}<span className="wk-open" data-s="locked"><Icon name="lock" size={12} />{week.lockedLabel ?? 'Locked'}</span></p>
           <h1 className="wk-h1">{week.title}</h1>
           <p className="wk-purpose">{week.outcome}</p>
         </header>
@@ -49,8 +49,9 @@ export function LockedWeekPage({ week, now = Date.now }: { week: LockedWeekProps
             </div>
           </div>
           <div className="wk-prog">
-            <p className="wk-prog-l"><Icon name="clock" />Opens in</p>
-            <p className="sc-count">{countdown(mins).map(([n, u]) => <span key={u}><b>{n}</b>{u}</span>)}</p>
+            {/* D-286: past its opening (the course not asked again yet), "Opening now", never "Opens in 0 min". */}
+            <p className="wk-prog-l"><Icon name="clock" />{mins > 0 ? 'Opens in' : 'Opening now'}</p>
+            {mins > 0 ? <p className="sc-count">{countdown(mins).map(([n, u]) => <span key={u}><b>{n}</b>{u}</span>)}</p> : null}
           </div>
         </section>
         <section className="aim-rise" style={{ '--i': 2 } as MotionStyle} aria-labelledby="lk-h">

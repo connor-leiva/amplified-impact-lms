@@ -27,7 +27,7 @@ import {
   meetsLine,
   programWeeks,
   runRows,
-  sessionState,
+  currentSessionState,
   shapeLine,
   slotLine,
   weekOpensLine,
@@ -456,7 +456,7 @@ export function scheduleVM(db: Db, cohortId: string, now: number): ScheduleVM | 
   const nextId = live ? (ses.find((s) => s.live || s.start + s.mins * 60_000 > now)?.id ?? null) : null;
   const out: ScheduleRowVM[] = ses.map((s) => {
     const w = s.moduleId ? byModule.get(s.moduleId) : undefined;
-    const st = sessionState(s, now);
+    const st = currentSessionState(s, now);
     const primary =
       st === 'live'
         ? { label: 'End Session', mutation: 'endSession' as const }

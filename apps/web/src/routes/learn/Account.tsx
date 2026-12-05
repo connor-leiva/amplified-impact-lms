@@ -283,11 +283,31 @@ export function Account({ vm }: { vm: AccountVM }) {
   );
 }
 
-export function Component() {
-  const { course, db, viewer } = useLearn();
+/** D-286: the owner's or staff's learner view has no learner: a plain line, not a profile of empty boxes. */
+export function NotALearner() {
+  return (
+    <div className={s.pg}>
+      <div className={s.phd}>
+        <div className={s.pht}>
+          <h1 className={s.h0}>{ACCOUNT.title}</h1>
+          <p className={s.lede}>{ACCOUNT.notALearner}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Mounted only for a learner, so `/api/skills` and `/api/me/sms` are asked only for one. */
+function LearnerAccount({ me }: { me: NonNullable<ReturnType<typeof learnerOf>> }) {
+  const { course, db } = useLearn();
   const read = useAccount();
-  const me = learnerOf(db, viewer.actor.kind === 'learner' ? viewer.actor.userId : null);
   return <Account vm={accountVM(read, db, me, course)} />;
+}
+
+export function Component() {
+  const { db, viewer } = useLearn();
+  const me = learnerOf(db, viewer.actor.kind === 'learner' ? viewer.actor.userId : null);
+  return me ? <LearnerAccount me={me} /> : <NotALearner />;
 }
 
 export default Component;

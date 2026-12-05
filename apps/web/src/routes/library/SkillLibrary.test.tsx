@@ -170,6 +170,13 @@ describe('the skill library screen', () => {
     expect(screen.getByRole('link', { name: COPY.signIn })).toHaveAttribute('href', '/sign-in');
   });
 
+  it('D-286: a signed-in account that isn’t a learner (a 403) reads that the library is for learners, not that it failed', async () => {
+    fetchMock.mockResolvedValue(answer(403, { error: 'The skill library is for learners.' }));
+    render(<SkillLibrary />, { wrapper: MemoryRouter });
+    expect(await screen.findByText(COPY.refused)).toBeInTheDocument();
+    expect(screen.queryByText(COPY.failed)).toBeNull();
+  });
+
   it('offers a Grok Bot template’s one file as a Grok Bot download (D-100)', async () => {
     fetchMock.mockResolvedValue(
       answer(200, {

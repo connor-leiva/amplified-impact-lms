@@ -10,7 +10,7 @@ import { homeVM } from './Home.vm';
 import { hireRows } from './Hire.vm';
 import { weekVM } from './Week.vm';
 import { weekContentVM } from './WeekContent.vm';
-import { LEARNER_ID, LIVE_NOW, learnState } from './test/fixture';
+import { LEARNER_ID, LIVE_NOW, PRELAUNCH_NOW, learnState } from './test/fixture';
 
 beforeEach(() => setViewerZone('America/Denver'));
 afterEach(() => setViewerZone(null));
@@ -64,17 +64,20 @@ describe('the builder and the week page are one source (D-213)', () => {
   });
 
   it('a week’s status labels name its state on Home’s week cards and in the sidebar (D-217)', () => {
-    const st = learnState(LIVE_NOW, false, { 0: ['c1'] }, 15, (d) => {
-      d.modules.find((x) => x.id === 'accelerator-week-1')!.course!.statusLabels = { not_started: 'ZSnotStartedS', built: 'ZSbuiltS' };
+    // D-286: on Home a week's card reads time as well as progress, so the builder's "not started" words show while the
+    // week is just that: open, nothing done, not next, not over and not overdue (Week 0 before launch).
+    const st = learnState(PRELAUNCH_NOW, true, {}, 15, (d) => {
+      for (const id of ['accelerator-week-0', 'accelerator-week-1'])
+        d.modules.find((x) => x.id === id)!.course!.statusLabels = { not_started: 'ZSnotStartedS', built: 'ZSbuiltS' };
     });
     const me = learnerOf(st.db, LEARNER_ID);
     const rows = weekRows(st.payload, st.db, me);
-    const home = JSON.stringify(homeVM({ kind: 'ready', payload: st.payload }, rows, st.db.cohorts, me, 'Jamie', LIVE_NOW, st.db, hireRows(st.db, me, LIVE_NOW)));
+    const home = JSON.stringify(homeVM({ kind: 'ready', payload: st.payload }, rows, st.db.cohorts, me, 'Jamie', PRELAUNCH_NOW, st.db, hireRows(st.db, me, PRELAUNCH_NOW)));
     const side = JSON.stringify(navVM(st.payload, rows, '/learn'));
     expect(home).toContain('ZSnotStartedS');
     expect(side).toContain('ZSnotStartedS');
-    const w1 = rows.find((r) => r.week === 1)!;
-    expect(weekStatusText(w1, 'built', 'Built')).toBe('ZSbuiltS');
+    const w0 = rows.find((r) => r.week === 0)!;
+    expect(weekStatusText(w0, 'built', 'Built')).toBe('ZSbuiltS');
     expect(weekStatusText({ open: null }, 'built', 'Built')).toBe('Built');
   });
 });

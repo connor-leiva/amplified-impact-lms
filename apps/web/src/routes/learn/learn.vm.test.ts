@@ -54,6 +54,19 @@ describe('the learner shell’s view-model (D-177)', () => {
     expect(navVM(payload, rows, '/learn').vault).toMatchObject({ locked: true, title: 'Opens Wed, Dec 2 · 12:00 PM MT' });
   });
 
+  it('D-286: with the clock, an open week reads its status from time: Overdue since its due date, Replay available, Next', () => {
+    const now = Date.parse('2026-12-04T22:55:00-06:00');
+    const { payload, db } = learnState(now, false, {});
+    const rows = weekRows(payload, db, learnerOf(db, LEARNER_ID));
+    const timed = navVM(payload, rows, '/learn', [], undefined, now).employees!.rows;
+    expect(timed[0]!.status).toEqual({ kind: 'open', text: 'Overdue since Mon, Nov 30' });
+    expect(['Replay available', 'Build ended']).toContain(timed[1]!.status!.text);
+    // Week 2 is still locked: its lock and date, never Upcoming.
+    expect(timed[2]!.status).toEqual({ kind: 'opens', text: 'Opens Dec 9' });
+    // Without the clock: the progress words alone, as before.
+    expect(navVM(payload, rows, '/learn').employees!.rows[0]!.status).toEqual({ kind: 'open', text: 'Not started' });
+  });
+
   it('reads built, not started and an open vault once the course is live', () => {
     const { payload, db } = liveState();
     const rows = weekRows(payload, db, learnerOf(db, LEARNER_ID));

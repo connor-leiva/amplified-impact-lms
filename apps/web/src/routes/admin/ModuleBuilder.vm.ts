@@ -20,7 +20,7 @@ import {
   fromAdminLocal,
   savedStepIds,
   sessionFor,
-  sessionState,
+  currentSessionState,
   sortedModules,
   toAdminLocal,
 } from '@ai/core';
@@ -332,7 +332,7 @@ export function moduleBuilderVM(db: Db, d: AIEmployee, now: number, ui: ModuleBu
   // D-265: the builder previews against the cohort it is handed (the admin's own), no longer December's by id.
   const sess = d.session ? sessionFor(db, cohortId, d.session) : null;
   const clash = d.session ? db.modules.find((x) => x.id !== d.id && x.session === d.session) : null;
-  const sst = sess ? sessionState(sess, now) : 'none';
+  const sst = sess ? currentSessionState(sess, now) : 'none';
 
   const replayToast =
     sess && sst !== 'replay'
@@ -515,7 +515,7 @@ export function builderR2VM(db: Db, d: AIEmployee, ui: { dirty: boolean; saved: 
     session: sess
       ? {
           title: `Session ${sess.n} · ${sess.title}`,
-          when: `${adminWhen(sess.start)}${sessionState(sess, now) === 'replay' ? ' · Replay ready' : ''}`,
+          when: `${adminWhen(sess.start)}${currentSessionState(sess, now) === 'replay' ? ' · Replay ready' : ''}`,
         }
       : null,
     opens:

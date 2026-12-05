@@ -4,6 +4,8 @@
 // Then the nine weeks by month; each week carries its sessions, and its status on the right: the progress bar for
 // the week in progress, Deployed, Live now, Next (the week of the next session), or Upcoming. A session's line shows
 // its day until it starts, then "Live now", then "Replay processing", then a Watch replay link.
+// D-286: the status also reads time (Overdue, Locked until, Replay available, Build ended), and a past session's line
+// keeps its day and clock before "Ended", "Replay processing" or Watch replay.
 // Motion (Amplified Impact Motion v1): labels roll, the calendar panel unfolds (14), week 0's bar fills over 720 ms.
 //
 // Props
@@ -12,6 +14,7 @@
 //   now        () => ms, defaults to Date.now (tests pin the clock)
 // D-225: `handoff/lms-v3/src/SchedulePage.jsx`, converted to TSX and nothing else.
 import './schedule-join.css';
+import './week-status.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { IconSprite, Icon } from './Icons';
@@ -81,17 +84,35 @@ function NextHero({ next, now }: { next: ScheduleNext; now: () => number }) {
 }
 
 const OVER: Record<string, string> = { processing: 'Replay processing', ended: 'Session ended' };
+// D-286: a past session keeps its day and clock (`past`, which only the LMS sets), then says it ended, or links its
+// replay. Without `past` the line is the package's.
+const PAST: Record<string, string> = { processing: 'Replay processing', unavailable: 'Replay not available yet', ended: 'Ended' };
 /** A session's line ends with its day, or with what it is doing now. s.state: sessionState() or the LMS's own. */
 export function SessionWhen({ s }: { s: ScheduleSession }) {
   if (s.state === 'live') return <span className="sc-when" data-s="live">Live now</span>;
+  if (s.past && s.when && (s.state === 'replay' || PAST[s.state!]))
+    return s.state === 'replay'
+      ? <span className="sc-when">{`${s.when} · `}<a className="sc-replay" href={s.replayHref} onClick={stop(s.replayHref)}>Watch replay</a></span>
+      : <span className="sc-when" data-s="over">{`${s.when} · ${PAST[s.state!]}`}</span>;
   if (s.state === 'replay') return <a className="sc-replay" href={s.replayHref} onClick={stop(s.replayHref)}>Watch replay</a>;
   if (OVER[s.state!]) return <span className="sc-when">{OVER[s.state!]}</span>;
   return s.when ? <span className="sc-when">{s.when}</span> : null;
 }
 
+/** D-286: a week's status on the right of its row (and under its title on a phone): the words, and an icon with them. */
+function Badge({ b }: { b: NonNullable<ScheduleWeekRow['badge']> }) {
+  const s = b.kind === 'upcoming' ? 'waiting' : b.kind;
+  return <span className="wk-st" data-s={s}>{b.icon ? <Icon name={b.icon} size={12} /> : null}{b.label}</span>;
+}
+
 function WeekRow({ r }: { r: ScheduleWeekRow }) {
+  // D-286: the week's status from time as well as progress. Deployed and the progress bar as before; then Live now,
+  // Overdue, Locked until its date, Next, Replay available, Build ended, or Upcoming (a future week that isn't next).
+  const b = r.badge;
   const side = r.status === 'done' ? <span className="wk-st" data-s="done"><Icon name="check" />Deployed</span>
+    : b && (b.kind === 'live' || b.kind === 'overdue') ? <Badge b={b} />
     : r.status === 'progress' ? <><span className="sc-bar" style={{ '--v': r.done! / r.total! } as MotionStyle} />{`${r.done} of ${r.total} done`}</>
+    : b ? <Badge b={b} />
     : r.live ? <span className="wk-st" data-s="live">Live now</span>
     : r.next ? <span className="wk-st" data-s="next">Next</span> : <span className="wk-st" data-s="waiting">Upcoming</span>;
   return (

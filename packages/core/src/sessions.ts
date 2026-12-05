@@ -83,6 +83,27 @@ export const sessionState = (s: SessionTiming | null | undefined, now: number, f
 };
 
 /**
+ * D-286: a session's state with End Session read in. End Session leaves the session's times alone (it used to move the
+ * start back, which rewrote the schedule) and sets its replay to `processing`, so a session staff are not running that
+ * has a replay state is over, even inside its scheduled window or before its start. `sessionState` stays the
+ * reference's own rule (the differential tests pin it); every screen and route that must see End Session reads this.
+ */
+export const currentSessionState = (s: SessionTiming | null | undefined, now: number, forceLive?: boolean) => {
+  const st = sessionState(s, now, forceLive);
+  if (s && !s.live && !forceLive && s.replay && (st === 'live' || st === 'upcoming')) return s.replay === 'ready' ? ('replay' as const) : ('processing' as const);
+  return st;
+};
+
+/** D-286: `joinMode` with End Session read in (`currentSessionState`): an ended session has no Join, whatever its times. */
+export const currentJoinMode = (s: SessionTiming | null | undefined, now: number) => {
+  if (!s) return 'disabled' as const;
+  const st = currentSessionState(s, now);
+  if (st === 'live') return 'live' as const;
+  if (st === 'upcoming' && s.start - now <= 15 * 60000) return 'ready' as const;
+  return 'disabled' as const;
+};
+
+/**
  * A learner's sessions: their own cohort's, the ones whose AI Employee they can open. R-5 Phase 4 (D-261): no viewer is
  * in no cohort, so it lists none; the reference fell back to `dec26` there, which only a viewer with no learner row
  * (the admin's sample session, whose time is all it reads) ever reached.
@@ -111,22 +132,18 @@ export const joinMode = (s: SessionTiming | null | undefined, now: number) => {
 };
 
 // ---------- Cohort week math ----------
-/** The CST Monday 00:00 of the week `t` falls in. The reference's own expression, for any instant. */
-const mondayOf = (t: number): number => {
-  const dow = (new Date(t - 6 * 3600e3).getUTCDay() + 6) % 7;
-  return t - dow * 86400e3 - ((t - 6 * 3600e3) % 86400e3);
-};
-
 /**
- * The course week of a cohort with an office-hours series (D-110): the latest build week whose Monday
- * has arrived. A holiday break with no build does not count as a week, so cohort one's Jan 6 build is
- * Week 4, not the sixth Monday since Dec 2. Before the first build's week it is 0, and after the
- * cohort's end it is past `weeks`.
+ * The course week of a cohort with an office-hours series (D-110): the latest build whose start has passed (or that
+ * staff put live early). D-286 (Connor, Dec 4, 2026, "one meaning per word"): a week is the calendar's week once its
+ * live build starts, which is also when it opens, so the sidebar's "Week N of M" never names a week that is still
+ * locked. It was the latest build week whose Monday had arrived, by a fixed UTC-6 offset (an hour off in daylight
+ * time), which named Week 2 from Monday while Week 2 stayed locked until its Wednesday build. A holiday break with no
+ * build still does not count as a week. Before the first build it is 0, and after the cohort's end it is past `weeks`.
  */
 const courseWeek = (co: Cohort, sessions: readonly Session[], now: number): number => {
   if (now > co.end) return (co.weeks || 6) + 1;
   const builds = sessions.filter((s) => s.cohortId === co.id && sessionKind(s) === 'build');
-  return builds.reduce((w, s) => (mondayOf(s.start) <= now ? Math.max(w, s.n) : w), 0);
+  return builds.reduce((w, s) => (s.start <= now || s.live ? Math.max(w, s.n) : w), 0);
 };
 
 // Fixed 6-hour CST offset, Monday-anchored. Ported literally; do not refactor the expression.

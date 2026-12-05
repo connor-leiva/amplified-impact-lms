@@ -32,6 +32,7 @@ import {
   STAFF_TEAM,
   cleanPost,
   cleanThread,
+  communityWeeks,
   excerptOf,
   mayDeletePost,
   mayEditPost,
@@ -122,8 +123,12 @@ async function memberOf(req: FastifyRequest, now: number, cohortForStaff?: strin
   // dates, the cohort's own (a test account's early access is its own, and opens more).
   const snapshot = await loadDb(getDb());
   const weeks = courseWeekModules(cohortView(snapshot, cohortId));
-  const open = weeks.filter((m) => weekOpenFor(m, now, entry ?? { open: true, preview: false }));
-  const spaces = spacesFor(open.map((m) => ({ week: m.course.week, title: m.course.title })));
+  // D-286: and the next week, so its space is there before it opens.
+  const open = communityWeeks(
+    weeks.map((m) => ({ week: m.course.week, title: m.course.title, m })),
+    (w) => weekOpenFor(w.m, now, entry ?? { open: true, preview: false }),
+  );
+  const spaces = spacesFor(open);
   const allSpaces = spacesFor(weeks.map((m) => ({ week: m.course.week, title: m.course.title })));
   return { id: viewer.user.id, staff, cohortId, spaces, allSpaces, viewer };
 }

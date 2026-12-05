@@ -20,6 +20,17 @@ export function spacesFor(openWeeks: readonly { week: number; title: string }[])
   ];
 }
 
+/**
+ * D-286: the weeks a learner's Community has a space for: every week open to them, plus the next one, so the space for
+ * the week coming up is there before it opens (Week 2 while Weeks 0 and 1 are open). `weeks` in course order.
+ */
+export function communityWeeks<W extends { week: number }>(weeks: readonly W[], isOpen: (w: W) => boolean): W[] {
+  const sorted = [...weeks].sort((a, b) => a.week - b.week);
+  const open = sorted.filter(isOpen);
+  const next = sorted.find((w) => !isOpen(w) && (open.length === 0 || w.week > open[open.length - 1]!.week));
+  return next ? [...open, next] : open;
+}
+
 /** The drawer's limits (the mockup's `maxLength`s), enforced again here. */
 export const THREAD_TITLE_MIN = 3;
 export const THREAD_TITLE_MAX = 140;
