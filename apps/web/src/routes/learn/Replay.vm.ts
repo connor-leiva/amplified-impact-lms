@@ -66,6 +66,18 @@ export interface ReplayWho {
   cohortId?: string;
 }
 
+/**
+ * D-286: the cohort the course's sessions are in, for a viewer with no learner row and no preview cohort (the owner's
+ * or staff's learner view), so the player names its session ("Session 1") instead of a dash. Null with none.
+ */
+export const courseCohortOf = (db: Pick<Db, 'sessions'>, sessions: readonly { id: string }[]): string | null => {
+  for (const c of sessions) {
+    const row = db.sessions.find((s) => s.id === c.id);
+    if (row?.cohortId) return row.cohortId;
+  }
+  return null;
+};
+
 /** Whose sessions a replay reads: the learner's own cohort, else the cohort the preview names, else none. */
 const cohortOfWho = (who: ReplayWho): string => who.me?.cohortId ?? who.cohortId ?? '';
 

@@ -70,7 +70,7 @@ export const HOME = {
   questions: 'Questions? Email support',
   // D-187: today's Dashboard quick link's own name (D-10), now to the address the builder sets.
   community: 'Cohort Community',
-  units: { days: 'days', hrs: 'hrs', hr: 'hr', min: 'min' },
+  units: { days: 'days', day: 'day', hrs: 'hrs', hr: 'hr', min: 'min' },
 } as const;
 
 export interface CountPart {
@@ -234,10 +234,11 @@ export const greeting = (name: string, now: number): string => {
 
 export function countParts(at: number, now: number, withDays: boolean): CountPart[] {
   const c = countdown(at, now);
+  // D-286: "1 day", "1 hr", and no "0 hrs" between a day count and the minutes.
   if (withDays && c.days > 0)
     return [
-      { n: c.days, unit: HOME.units.days },
-      { n: c.hours, unit: HOME.units.hrs },
+      { n: c.days, unit: c.days === 1 ? HOME.units.day : HOME.units.days },
+      ...(c.hours > 0 ? [{ n: c.hours, unit: c.hours === 1 ? HOME.units.hr : HOME.units.hrs }] : []),
       { n: c.minutes, unit: HOME.units.min },
     ];
   const hours = c.days * 24 + c.hours;

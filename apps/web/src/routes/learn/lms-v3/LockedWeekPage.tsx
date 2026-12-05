@@ -49,8 +49,9 @@ export function LockedWeekPage({ week, now = Date.now }: { week: LockedWeekProps
             </div>
           </div>
           <div className="wk-prog">
-            <p className="wk-prog-l"><Icon name="clock" />Opens in</p>
-            <p className="sc-count">{countdown(mins).map(([n, u]) => <span key={u}><b>{n}</b>{u}</span>)}</p>
+            {/* D-286: past its opening (the course not asked again yet), "Opening now", never "Opens in 0 min". */}
+            <p className="wk-prog-l"><Icon name="clock" />{mins > 0 ? 'Opens in' : 'Opening now'}</p>
+            {mins > 0 ? <p className="sc-count">{countdown(mins).map(([n, u]) => <span key={u}><b>{n}</b>{u}</span>)}</p> : null}
           </div>
         </section>
         <section className="aim-rise" style={{ '--i': 2 } as MotionStyle} aria-labelledby="lk-h">

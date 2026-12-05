@@ -279,7 +279,8 @@ describe('Join, Go Live and the past sessions on the Schedule (D-183)', () => {
 
   it('the 1-hour reminder lands on its session: within the hour it is the Schedule hero, whatever its type, and Join opens there at start-15m @parity:M-2', () => {
     const OH1 = Date.parse('2026-12-03T19:00:00Z');
-    expect(schedule(at(OH1 - 61 * MIN)).hero!.title).toBe('Lead Source Review Live Build');
+    // D-286: the hero is the next session of any kind, as v3's and the top bar's (was the next live build until the hour).
+    expect(schedule(at(OH1 - 61 * MIN)).hero).toMatchObject({ title: 'Map Your Spend Office Hours', join: null });
     expect(schedule(at(OH1 - 60 * MIN)).hero).toMatchObject({ title: 'Map Your Spend Office Hours', join: null });
     expect(schedule(at(OH1 - 10 * MIN)).hero).toMatchObject({ title: 'Map Your Spend Office Hours', join: { state: 'ready', joinLabel: 'Join' } });
   });

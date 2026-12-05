@@ -114,6 +114,14 @@ describe('the Skill Library (D-179)', () => {
     expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/sign-in');
   });
 
+  it('D-286: says the library is for learners when the API refuses a signed-in account that isn’t one (a 403)', async () => {
+    state.skills = { kind: 'staff' };
+    at('/learn/skills');
+    expect(await screen.findByText('The skill library is for learners.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText("Your skills didn't load. Refresh the page to try again.")).toBeNull();
+  });
+
   it('redirects to / when the flag is off', async () => {
     at('/learn/skills', false);
     expect(await screen.findByText('the portal')).toBeInTheDocument();

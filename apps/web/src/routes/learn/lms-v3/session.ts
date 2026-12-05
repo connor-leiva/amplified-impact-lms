@@ -18,7 +18,15 @@ export const sessionEnd = (x: Pick<SessionTiming, 'start' | 'minutes'>): number 
 export const sessionMode = (x: Pick<SessionTiming, 'start' | 'joinBefore'>, t: number): SessionMode => (t >= Date.parse(x.start) ? 'live' : Math.floor((Date.parse(x.start) - t) / 60000) < x.joinBefore ? 'join' : 'wait');
 /** A session's line on the Schedule: 'wait' | 'join' | 'live' | 'processing' | 'replay' | 'ended'. */
 export const sessionState = (x: SessionTiming, t: number): SessionState => (t >= sessionEnd(x) ? (x.replayAt ? (t >= Date.parse(x.replayAt) ? 'replay' : 'processing') : 'ended') : sessionMode(x, t));
-/** Minutes -> [[11, 'days'], [21, 'hr']] | [[3, 'hr'], [0, 'min']] | [[9, 'min']] */
-export const countdown = (mins: number): [number, string][] => { const m = Math.max(0, mins), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? [[d, d === 1 ? 'day' : 'days'], [h, 'hr']] : h ? [[h, 'hr'], [m % 60, 'min']] : [[m, 'min']]; };
+/**
+ * Minutes -> [[11, 'days'], [21, 'hr']] | [[4, 'days']] | [[3, 'hr'], [0, 'min']] | [[9, 'min']]. The package's units
+ * ("hr", as the session lengths say "1 hr 30 min"); D-286: never "0 hr" beside a day count.
+ */
+export const countdown = (mins: number): [number, string][] => {
+  const m = Math.max(0, mins), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  const day: [number, string] = [d, d === 1 ? 'day' : 'days'];
+  if (d) return h ? [day, [h, 'hr']] : [day];
+  return h ? [[h, 'hr'], [m % 60, 'min']] : [[m, 'min']];
+};
 /** 1 -> "Add to calendar", 2 -> "Add both to calendar", 3+ -> "Add all to calendar" (the LMS's addLabel) */
 export const addLabel = (n: number): string => (n === 1 ? 'Add to calendar' : n === 2 ? 'Add both to calendar' : 'Add all to calendar');

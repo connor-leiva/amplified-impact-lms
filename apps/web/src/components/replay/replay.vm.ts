@@ -121,7 +121,10 @@ export function replayVM(db: Db, cohortId: string, done: readonly string[], m: A
   const durKnown = dur > 0;
   const unknown = hasVid && !durKnown;
   const steps = m.checklist;
-  const cur = steps.filter((s) => s.t <= t).pop();
+  // D-286: the chapter playing is the latest start at or before the playhead, and of steps that share it, the first
+  // (two steps at 0:00 read as Step 1, not Step 2).
+  const latest = steps.reduce((m, s) => (s.t <= t && s.t > m ? s.t : m), -1);
+  const cur = latest < 0 ? undefined : steps.find((s) => s.t === latest);
   const capLine = m.transcript.filter((x) => x[0] <= t && t - x[0] < 30).pop();
 
   const player: ReplayPlayerVM = {

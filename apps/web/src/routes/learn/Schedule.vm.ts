@@ -13,7 +13,7 @@
 
 import { fmt, withCentralTime } from '@ai/core';
 import type { Cohort, IconName, IcsEvent, SessionType } from '@ai/core';
-import { countWord, currentWeek, duration, joinableSession, liveSessionAt, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
+import { countWord, currentWeek, duration, liveSessionAt, sessionEndsAt, sessionPhase } from '@ai/core/learner';
 import { scheduleIcsPath } from '@ai/core/cohort-learner';
 import { replayWait } from '@ai/core/week-status';
 import { sessionReplaySource } from '../../components/replay/source';
@@ -353,22 +353,14 @@ function weekItem(r: WeekRow, own: readonly CourseSession[], nowWeek: number | n
   };
 }
 
-const HOUR = 3600_000;
-
 /**
- * The session the hero shows (D-183): the one to join now (live, or inside its 15-minute window), else one
- * starting within the hour (the 1-hour reminder's, so the reminder's link lands on it and its Join appears
- * here when the window opens), else the next live build, else the next session.
+ * The session the hero shows (D-183): the one to join now (live, or inside its 15-minute window), else the next
+ * session. D-286: the same rule as the v3 Schedule's hero, the top bar and the "Next" chip (`nextSessionIdOf`), so a
+ * staff preview (this page) and a learner (v3) agree; it no longer skips office hours for the next live build.
  */
 export function heroSession(sessions: readonly CourseSession[], now: number): CourseSession | null {
-  const ahead = upcomingSessions(sessions, now).filter((s) => !s.live);
-  return (
-    joinableSession(sessions, now) ??
-    ahead.find((s) => s.start - now <= HOUR) ??
-    ahead.find((s) => s.kind === 'build') ??
-    ahead[0] ??
-    null
-  );
+  const id = nextSessionIdOf(sessions, now);
+  return id === null ? null : (sessions.find((s) => s.id === id) ?? null);
 }
 
 function hero(p: CoursePayload, rows: readonly WeekRow[], now: number): HeroVM | null {

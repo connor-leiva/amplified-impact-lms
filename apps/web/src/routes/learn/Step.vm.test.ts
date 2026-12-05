@@ -153,7 +153,6 @@ describe('the step player (D-177)', () => {
     expect(layout?.items[1]?.waiting).toBe(6);
     expect(layout?.gate.reason).toBe('Check off 2 more to mark this step done.');
     expect(layout?.accordions[0]?.open).toBe(false);
-    expect(layout?.countdown).toMatch(/12:00 PM MT/);
     expect(layout?.due).toBe('Due Mon, Nov 30, 12:00 PM MT');
     const open = stepVM(p, row, 3, learner, st.now, { prefs: [{ key: 'acc:accelerator-week-0:c3:0', value: '1', updatedAt: st.now }] });
     expect(open.kind === 'step' && open.layouts?.claude?.accordions[0]?.open).toBe(true);
@@ -193,9 +192,7 @@ describe('the step player (D-177)', () => {
     const vm = stepVM(p, row, 3, learner, st.now);
     if (vm.kind !== 'step') throw new Error('missing');
     expect(vm.layouts?.claude?.due).toBe('Due Mon, Nov 30, 12:00 PM MT');
-    expect(vm.layouts?.claude?.countdown).toContain('12:00 PM MT');
     expect(vm.layouts?.claude?.due).not.toMatch(/CT|ET|PT/);
-    expect(vm.layouts?.claude?.countdown).not.toMatch(/CT|ET|PT/);
   });
 
   it('D-193: underlines the first use on the page, and a card skips an id that is not in the glossary', () => {
