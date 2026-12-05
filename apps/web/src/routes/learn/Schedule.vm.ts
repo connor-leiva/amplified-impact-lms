@@ -30,8 +30,8 @@ import type { ScheduleBreak } from '@ai/core/schedule';
 import type { CoursePayload, CourseSession } from '../course/Course.vm';
 import { HOME, countParts, partsAria } from './Home.vm';
 import type { HeroRightVM } from './Home.vm';
-import { LABELS, dateTile, icsEvents, joinVM } from './learn.vm';
-import type { DateTileVM, JoinVM, Tone, WeekRow } from './learn.vm';
+import { LABELS, dateTile, icsEvents, joinVM, nextSessionIdOf, weekPill } from './learn.vm';
+import type { DateTileVM, JoinVM, Tone, WeekPill, WeekRow } from './learn.vm';
 import { learnSchedule, learnWeek } from './routes';
 
 /** Generic chrome, from the mockup. Never a week's or a session's words. */
@@ -43,8 +43,10 @@ export const SCHEDULE = {
   startsIn: 'Starts in',
   seeBuild: 'See what you’ll build',
   joinOpens: 'Join opens 15 minutes before',
-  now: 'Now',
-  selfPaced: 'Self-paced, before the first build',
+  // D-286: the group of self-paced weeks with no due date. Its note said "before the first build", which went false
+  // once the first build ran; a week with a due date now sits under its due date's month.
+  before: 'Before the cohort',
+  selfPacedNote: 'Self-paced',
   selfPacedDue: 'Self-paced, due',
   owner: 'Owner',
   operator: 'AI Implementer',
@@ -128,7 +130,8 @@ export interface WeekItemVM {
   icon: IconName;
   tone: Tone;
   title: string;
-  pill: { tone: 'open' | 'ip' | 'done'; label: string } | null;
+  /** D-286: `warn` an overdue week, `muted` a week whose build ended with no replay yet. */
+  pill: WeekPill | null;
   line: string;
   lines: SessionLineVM[];
   locked: boolean;
@@ -266,14 +269,7 @@ function breakText(
   };
 }
 
-const pillOf = (r: WeekRow): WeekItemVM['pill'] =>
-  r.state === 'locked'
-    ? null
-    : r.state === 'built'
-      ? { tone: 'done', label: LABELS.done }
-      : r.state === 'in_progress'
-        ? { tone: 'ip', label: LABELS.inProgress }
-        : { tone: 'open', label: LABELS.open };
+const pillOf = weekPill;
 
 /** D-183: a past session's state, as the current portal's Sessions page writes it. */
 function pastState(s: CourseSession, now: number): Pick<SessionLineVM, 'badge' | 'extra'> {
@@ -287,9 +283,9 @@ function pastState(s: CourseSession, now: number): Pick<SessionLineVM, 'badge' |
   };
 }
 
-function weekItem(r: WeekRow, own: readonly CourseSession[], nowWeek: number | null, now: number, next: CourseSession | null): WeekItemVM {
+function weekItem(r: WeekRow, own: readonly CourseSession[], nowWeek: number | null, now: number, next: CourseSession | null, all: readonly CourseSession[] = own): WeekItemVM {
   const anchor = own.find((s) => typeOf(s) === 'live_build') ?? own[0] ?? null;
-  const pill = pillOf(r);
+  const pill = pillOf(r, all, now, nextSessionIdOf(all, now));
   const join = own.map((s) => joinVM(s, now)).find((j): j is JoinVM => !!j) ?? null;
   const replayed = own.find((s) => typeOf(s) === 'live_build' && sessionPhase(s, now) === 'replay') ?? null;
   const mine = next && !join && own.some((s) => s.id === next.id) && sessionPhase(next, now) === 'upcoming' ? next : null;
@@ -399,13 +395,16 @@ function weeksView(
   for (const s of [...p.sessions].sort((a, b) => a.start - b.start))
     byWeek.set(s.week, [...(byWeek.get(s.week) ?? []), s]);
 
+  // D-286: a self-paced week with a due date is dated by it (Week 0 sits under November, its due month); one with
+  // neither sessions nor a due date goes in "Before the cohort".
   const selfPaced: WeekItemVM[] = [];
   const dated: { at: number; item: WeekItemVM | BreakItemVM }[] = [];
   for (const r of rows) {
     const own = byWeek.get(r.week) ?? [];
-    const item = weekItem(r, own, nowWeek, now, next);
-    if (!own.length) selfPaced.push(item);
-    else dated.push({ at: (own.find((s) => typeOf(s) === 'live_build') ?? own[0]!).start, item });
+    const item = weekItem(r, own, nowWeek, now, next, p.sessions);
+    if (own.length) dated.push({ at: (own.find((s) => typeOf(s) === 'live_build') ?? own[0]!).start, item });
+    else if (r.module?.dueAt != null) dated.push({ at: r.module.dueAt, item });
+    else selfPaced.push(item);
   }
   breaks.forEach((b, i) =>
     dated.push({
@@ -416,7 +415,7 @@ function weeksView(
   dated.sort((a, b) => a.at - b.at);
 
   const groups: GroupVM[] = selfPaced.length
-    ? [{ key: 'now', label: SCHEDULE.now, meta: SCHEDULE.selfPaced, items: selfPaced }]
+    ? [{ key: 'before', label: SCHEDULE.before, meta: SCHEDULE.selfPacedNote, items: selfPaced }]
     : [];
   for (const d of dated) {
     const c = civilDate(d.at);

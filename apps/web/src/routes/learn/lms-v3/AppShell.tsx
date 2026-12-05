@@ -22,6 +22,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode, TransitionEvent } from 'react';
 import { Icon } from './Icons';
+import './week-status.css';
 import { CalMenu } from './CalMenu';
 import type { CalItem } from './CalMenu';
 import { RollLabel, isReducedMotion } from '@brand/ai-motion';
@@ -30,7 +31,8 @@ import { sessionMode } from './session';
 import type { SessionMode } from './session';
 
 // D-225: `handoff/lms-v3/src/components/AppShell.jsx`, converted to TSX and nothing else.
-export interface ShellWeek { n: number; title: string; href: string; id?: string; status?: 'idle' | 'progress' | 'done'; done?: number; total?: number; locked?: boolean }
+// D-286: `badge`, the week's status from time as well as progress (the Schedule's words), when the LMS hands it in.
+export interface ShellWeek { n: number; title: string; href: string; id?: string; status?: 'idle' | 'progress' | 'done'; done?: number; total?: number; locked?: boolean; badge?: { kind: string; label: string } }
 export interface ShellNext { label: string; title: string; when: string; time?: string; where?: string; start: string; minutes?: number; joinBefore: number; joinHref?: string; calendar: CalItem[]; mode?: SessionMode }
 export interface Shell {
   homeHref: string;
@@ -53,9 +55,19 @@ const cssMs = (v: string) => parseFloat(cssVar(v));
 const MOVERS = '.sh-side .sh-link>svg:first-child,.sh-wn';   // what keeps its identity across the two layouts
 
 function WeekStat({ w }: { w: ShellWeek }) {
-  if (w.locked) return <span className="sh-stat" data-s="locked"><Icon name="lock" size={12} /><span className="wk-sr">Locked</span></span>;
+  // D-286: a locked week's words say when it opens ("Locked until Wed, Dec 9"); the lock stays its mark.
+  if (w.locked) return <span className="sh-stat" data-s="locked" title={w.badge?.label}><Icon name="lock" size={12} /><span className="wk-sr">{w.badge?.label ?? 'Locked'}</span></span>;
   if (w.status === 'done') return <span className="sh-stat" data-s="done"><Icon name="check" /></span>;
-  if (w.status !== 'progress') return null;
+  // D-286: Live now and Overdue are said in words; Replay available and Build ended carry an icon with their words.
+  const b = w.badge;
+  if (b?.kind === 'live') return <span className="sh-stat" data-s="live">{b.label}</span>;
+  if (b?.kind === 'overdue') return <span className="sh-stat" data-s="overdue" title={b.label}><Icon name="flag" size={12} />Overdue<span className="wk-sr">{b.label.replace(/^Overdue/, '')}</span></span>;
+  if (w.status !== 'progress') {
+    if (b?.kind === 'next') return <span className="sh-stat" data-s="next">{b.label}</span>;
+    if (b?.kind === 'replay') return <span className="sh-stat" data-s="replay" title={b.label}><Icon name="video" size={12} /><span className="wk-sr">{b.label}</span></span>;
+    if (b?.kind === 'ended') return <span className="sh-stat" data-s="ended" title={b.label}><Icon name="clock" size={12} /><span className="wk-sr">{b.label}</span></span>;
+    return null;
+  }
   return (
     <span className="sh-stat">
       <svg className="sh-ring" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" /><circle cx="7" cy="7" r="5.5" pathLength="1" style={{ '--v': (w.done ?? 0) / (w.total ?? 1) } as MotionStyle} /></svg>

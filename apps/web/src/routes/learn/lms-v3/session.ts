@@ -10,7 +10,8 @@ export interface SessionTiming {
   replayAt?: string | null;
 }
 export type SessionMode = 'wait' | 'join' | 'live';
-export type SessionState = SessionMode | 'processing' | 'replay' | 'ended';
+// D-286: 'unavailable', a live build's replay still missing 48 hours after it ended ("Replay not available yet").
+export type SessionState = SessionMode | 'processing' | 'replay' | 'ended' | 'unavailable';
 
 export const sessionEnd = (x: Pick<SessionTiming, 'start' | 'minutes'>): number => Date.parse(x.start) + x.minutes * 60000;
 /** The next session's mode: 'wait' (Add to calendar) | 'join' (the join window is open) | 'live'. */

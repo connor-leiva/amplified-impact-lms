@@ -145,10 +145,12 @@ describe('Home (D-177)', () => {
     const hero = screen.getByRole('region', { name: 'Start Your Time Baseline' });
     expect(within(hero).getByRole('link', { name: /Continue step 3/ })).toHaveAttribute('href', '/learn/week/0/step/3');
     expect(within(hero).getByRole('link', { name: 'See all eight steps' })).toHaveAttribute('href', '/learn/week/0');
-    expect(within(hero).getByRole('timer')).toHaveAccessibleName('13 days, 22 hrs, 0 min');
+    expect(within(hero).getByRole('timer')).toHaveAccessibleName('Starts in 13 days, 22 hrs, 0 min');
+    // D-286: the countdown names its target.
+    expect(hero).toHaveTextContent('Next live build · Week 1 · Map Your Spend Live Build');
     const cards = screen.getByRole('region', { name: 'Your AI employees' });
-    expect(within(cards).getByRole('link', { name: 'Foundations, 2 of 8' })).toHaveAttribute('href', '/learn/week/0');
-    expect(within(cards).getByRole('link', { name: 'Where the Money Goes, Opens Nov 29' })).toBeInTheDocument();
+    expect(within(cards).getByRole('link', { name: 'Week 0, Foundations, 2 of 8' })).toHaveAttribute('href', '/learn/week/0');
+    expect(within(cards).getByRole('link', { name: 'Week 1, Where the Money Goes, Locked until Sun, Nov 29' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Coming up' })).toHaveTextContent('Map Your Spend Office Hours');
     expect(screen.getByRole('region', { name: 'Your cohort' })).toHaveTextContent('15in your cohort');
   });

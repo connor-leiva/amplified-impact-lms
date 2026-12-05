@@ -8,13 +8,13 @@ import { duration, progressOnModule, sessionPhase } from '@ai/core/learner';
 import type { CourseSession } from '../../course/Course.vm';
 import { sessionReplaySource } from '../../../components/replay/source';
 import type { ReplaySource } from '../../../components/replay/source';
-import { LABELS, dateTile } from '../learn.vm';
-import type { WeekRow } from '../learn.vm';
+import { LABELS, dateTile, statusWords, weekStatusOf } from '../learn.vm';
+import type { WeekRow, WeekStatusText } from '../learn.vm';
 import { SCHEDULE, typeOf } from '../Schedule.vm';
 import type { ScheduleVM, WeekItemVM } from '../Schedule.vm';
 import { learnSchedule, learnWeek } from '../routes';
 import { JOIN_BEFORE_MIN, calendarOf, learnJoin, nextSessionOf } from './shell.vm';
-import type { ScheduleNext, ScheduleProps, ScheduleSession, ScheduleWeekRow } from './types';
+import type { ScheduleNext, ScheduleProps, ScheduleSession, ScheduleWeekRow, StatusBadge } from './types';
 import type { SessionState } from './session';
 
 /** The mockup's words for the Schedule that today's view-model doesn't hold. */
@@ -41,6 +41,9 @@ export function lineState(s: CourseSession, now: number): SessionState {
   if (phase === 'replay' && sessionReplaySource(s.replayUrl)) return 'replay';
   return typeOf(s) === 'live_build' ? 'processing' : 'ended';
 }
+
+/** D-286: a line state that means the session is over. */
+export const isPastState = (state: SessionState): boolean => state === 'replay' || state === 'processing' || state === 'ended' || state === 'unavailable';
 
 /** D-277: the query that opens the replay drawer on the week page and the Schedule, and deep-links to it. */
 export const REPLAY_PARAM = 'replay';
@@ -132,11 +135,18 @@ export function scheduleNext(
   };
 }
 
+/** D-286: a status's icon in the v3 sprite (it has no alert or play: a flag and the video camera stand in). */
+const V3_ICON: Record<NonNullable<WeekStatusText['icon']>, string> = { check: 'check', alert: 'flag', lock: 'lock', play: 'video', clock: 'clock' };
+
+/** D-286: a week's status as the v3 badge draws it. */
+export const badgeOf = (t: WeekStatusText): StatusBadge => ({ kind: t.kind, label: t.label, ...(t.icon ? { icon: V3_ICON[t.icon] } : {}) });
+
 /** A week's row (B-08): its date tile (Week 0's is its due day), the outcome, its sessions, and its status. */
 function weekRow(
   it: WeekItemVM,
   r: WeekRow | undefined,
   own: readonly CourseSession[],
+  all: readonly CourseSession[],
   me: Learner | null,
   heroId: string | null,
   now: number,
@@ -157,6 +167,8 @@ function weekRow(
         // goal-planning as well as live builds. A past session keeps its replay or ended line.
         const waiting = state === 'wait';
         const open = state === 'join' || state === 'live';
+        // D-286: a past session keeps its day and clock on its line.
+        const past = isPastState(state);
         return {
           icon: s.kind === 'build' ? 'radio' : 'users',
           title: s.title?.trim() || SCHEDULE.type[typeOf(s)],
@@ -166,6 +178,7 @@ function weekRow(
           when: fmt.when(s.start),
           id: s.id,
           state,
+          ...(past ? { past } : {}),
           // D-277: Watch replay opens the replay drawer on this page, never the week's page.
           ...(state === 'replay' ? { replayHref: replayHrefOf(learnSchedule(), s.id) } : {}),
           ...(waiting || open ? { where: LABELS.zoom } : {}),
@@ -177,6 +190,8 @@ function weekRow(
   const locked = r?.state === 'locked';
   const deployed = !!r && !locked && !!progressOnModule(me, r.moduleId)?.deployedAt;
   const done = r && !locked ? r.done : 0;
+  // D-286: the badge reads time as well as progress (`weekStatus`): a week whose sessions are over is never Upcoming.
+  const st = r ? weekStatusOf({ ...r, deployed }, all, now, heroId) : null;
   return {
     week: it.week,
     title: r?.title ?? it.title,
@@ -186,8 +201,10 @@ function weekRow(
     sessions,
     status: deployed ? 'done' : done > 0 ? 'progress' : 'idle',
     ...(r && !locked ? { done: r.done, total: r.total } : {}),
-    next: own.some((s) => s.id === heroId),
-    live: sessions.some((x) => x.state === 'live'),
+    next: st?.kind === 'next',
+    live: st?.kind === 'live',
+    ...(locked ? { locked: true } : {}),
+    ...(st ? { badge: badgeOf(statusWords(st)) } : {}),
   };
 }
 
@@ -225,6 +242,7 @@ export function scheduleProps(x: ScheduleInput): (ScheduleProps & { next: Schedu
               it,
               x.rows.find((r) => r.week === it.week),
               byWeek.get(it.week) ?? [],
+              x.sessions,
               x.me,
               heroId,
               x.now,

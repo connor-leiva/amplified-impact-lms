@@ -20,6 +20,9 @@ import { duration, joinableSession, progressOnModule, sessionEndsAt, sessionPhas
 import { viewWeekModules } from '@ai/core/cohort-learner';
 import { acceleratorModuleId } from '@ai/core/accelerator';
 import type { LearnerStep, WeekState } from '@ai/core/learner';
+import { weekStatus } from '@ai/core/week-status';
+import type { WeekStatus, WeekStatusKind } from '@ai/core/week-status';
+import { sessionReplaySource } from '../../components/replay/source';
 import { guideHref, inLibrary, opensText } from '../course/Course.vm';
 import type { CoursePayload, CourseSession } from '../course/Course.vm';
 import { learnHome, learnSchedule, learnSkill, learnSkills, learnStep, learnTeam, learnVault, learnWeek } from './routes';
@@ -115,6 +118,101 @@ export interface WeekRow {
    * cohort with no stored run, December today), which the learner's progress, checks and video marks are keyed by.
    */
   moduleId: string;
+  /** D-286: the learner marked the week deployed (`Progress.deployedAt`). Never on a locked week. */
+  deployed: boolean;
+}
+
+// --- a week's status, from time as well as progress (D-286) --------------------------------------
+
+/** D-286 (Connor, Dec 4, 2026): the words for a week's status, the same on every surface. */
+export const WEEK_STATUS = {
+  deployed: 'Deployed',
+  progress: 'In progress',
+  live: 'Live now',
+  next: 'Next',
+  replay: 'Replay available',
+  ended: 'Build ended',
+  overdueSince: 'Overdue since',
+  overdue: 'Overdue',
+  lockedUntil: 'Locked until',
+  locked: 'Locked',
+  upcoming: 'Upcoming',
+  /** D-286: a week page's own first step not done ("Up next" is Home's, the learner's next step). */
+  thisWeeksNext: 'This week’s next step',
+} as const;
+
+/**
+ * D-286: the calendar's next session, the one "Next" means: the one to join now (live or inside its window), else the
+ * soonest still to come that staff haven't put live. The top bar's and the Schedule hero's rule (`nextSessionOf`).
+ */
+export function nextSessionIdOf(sessions: readonly CourseSession[], now: number): string | null {
+  return (joinableSession(sessions, now) ?? upcomingSessions(sessions, now).find((x) => !x.live))?.id ?? null;
+}
+
+/** D-286: a week's status for this learner (`weekStatus` in `@ai/core/week-status`), from its row and the course's sessions. */
+export function weekStatusOf(r: WeekRow, sessions: readonly CourseSession[], now: number, nextId: string | null = nextSessionIdOf(sessions, now)): WeekStatus {
+  const own = sessions.filter((s) => s.week === r.week);
+  return weekStatus({
+    locked: r.state === 'locked',
+    opensAt: r.locked?.opensAt ?? null,
+    deployed: r.deployed,
+    done: r.done,
+    total: r.total,
+    // Watch replay needs a recording this learner can open (`lineState`'s rule, D-277).
+    sessions: own.map((s) => ({ ...s, replayOpen: !!sessionReplaySource(s.replayUrl) })),
+    nextSessionId: nextId,
+    dueAt: r.module?.dueAt ?? null,
+    now,
+  });
+}
+
+/** D-286: a status as a surface writes it: its words, and the icon that goes with them (never colour alone). */
+export interface WeekStatusText {
+  kind: WeekStatusKind;
+  label: string;
+  icon: 'check' | 'alert' | 'lock' | 'play' | 'clock' | null;
+}
+
+/** A week's pill (the Schedule's rows and the week page's header). */
+export type WeekPill = { tone: 'open' | 'ip' | 'done' | 'warn' | 'muted'; label: string };
+
+/**
+ * D-286: a week's pill from time as well as progress (`weekStatus`): an overdue week says since when, a week whose
+ * sessions are over says Replay available or Build ended. A week ahead keeps "Open"; built and in progress as before.
+ * Null for a locked week.
+ */
+export function weekPill(r: WeekRow, sessions: readonly CourseSession[], now: number, nextId: string | null = nextSessionIdOf(sessions, now)): WeekPill | null {
+  if (r.state === 'locked') return null;
+  if (r.state === 'built') return { tone: 'done', label: LABELS.done };
+  const st = weekStatusOf(r, sessions, now, nextId);
+  if (st.kind === 'overdue') return { tone: 'warn', label: statusWords(st).label };
+  if (r.state === 'in_progress') return { tone: 'ip', label: LABELS.inProgress };
+  if (st.kind === 'replay') return { tone: 'done', label: statusWords(st).label };
+  if (st.kind === 'ended') return { tone: 'muted', label: statusWords(st).label };
+  return { tone: 'open', label: LABELS.open };
+}
+
+export function statusWords(st: WeekStatus): WeekStatusText {
+  switch (st.kind) {
+    case 'deployed':
+      return { kind: st.kind, label: WEEK_STATUS.deployed, icon: 'check' };
+    case 'progress':
+      return { kind: st.kind, label: WEEK_STATUS.progress, icon: null };
+    case 'live':
+      return { kind: st.kind, label: WEEK_STATUS.live, icon: null };
+    case 'next':
+      return { kind: st.kind, label: WEEK_STATUS.next, icon: null };
+    case 'replay':
+      return { kind: st.kind, label: WEEK_STATUS.replay, icon: 'play' };
+    case 'ended':
+      return { kind: st.kind, label: WEEK_STATUS.ended, icon: 'clock' };
+    case 'overdue':
+      return { kind: st.kind, label: st.dueAt != null ? `${WEEK_STATUS.overdueSince} ${fmt.day(st.dueAt)}` : WEEK_STATUS.overdue, icon: 'alert' };
+    case 'locked':
+      return { kind: st.kind, label: st.opensAt != null ? `${WEEK_STATUS.lockedUntil} ${fmt.day(st.opensAt)}` : WEEK_STATUS.locked, icon: 'lock' };
+    default:
+      return { kind: 'upcoming', label: WEEK_STATUS.upcoming, icon: null };
+  }
 }
 
 /** Every week of the course, in order, each with this learner's place in it. */
@@ -151,6 +249,7 @@ export function weekRows(p: CoursePayload, db: Pick<Db, 'modules'>, me: Learner 
         locked: w,
         module,
         moduleId,
+        deployed: false,
       };
     }
     const steps = weekSteps(w, module, progressOnModule(me, moduleId));
@@ -171,6 +270,7 @@ export function weekRows(p: CoursePayload, db: Pick<Db, 'modules'>, me: Learner 
       locked: null,
       module,
       moduleId,
+      deployed: !!progressOnModule(me, moduleId)?.deployedAt,
     };
   });
 }
@@ -317,8 +417,24 @@ function vaultOpens(p: CoursePayload, opensAt: number): string | null {
  * The shell's nav. D-186: `hires` are the non-course AI Employees' rows (`Hire.vm.ts` `hireNav`), listed in
  * the AI employees group after the course's weeks, for a learner in the course.
  */
-export function navVM(p: CoursePayload | null, rows: readonly WeekRow[], pathname: string, hires: readonly NavEmployeeVM[] = [], opensAt: number = COURSE_OPENS_AT): NavVM {
+export function navVM(
+  p: CoursePayload | null,
+  rows: readonly WeekRow[],
+  pathname: string,
+  hires: readonly NavEmployeeVM[] = [],
+  opensAt: number = COURSE_OPENS_AT,
+  /** D-286: the clock, for each open week's status from time as well as progress. Absent: progress alone, as before. */
+  now?: number,
+): NavVM {
   const on = weekOfPath(pathname);
+  const sessions = p?.sessions ?? [];
+  const nextId = now === undefined ? null : nextSessionIdOf(sessions, now);
+  // D-286: Live now, Overdue since, Next, Replay available and Build ended win over the progress words.
+  const timed = (r: WeekRow): string | null => {
+    if (now === undefined) return null;
+    const st = weekStatusOf(r, sessions, now, nextId);
+    return st.kind === 'live' || st.kind === 'overdue' || st.kind === 'next' || st.kind === 'replay' || st.kind === 'ended' ? statusWords(st).label : null;
+  };
   return {
     cohort: p !== null,
     home: { label: LABELS.home, href: learnHome(), active: pathname === learnHome() || pathname === `${learnHome()}/` },
@@ -337,9 +453,11 @@ export function navVM(p: CoursePayload | null, rows: readonly WeekRow[], pathnam
                   : null
                 : r.state === 'built'
                   ? { kind: 'built', text: weekStatusText(r, 'built', LABELS.built) }
-                  : r.state === 'in_progress'
-                    ? { kind: 'ring', text: `${r.done} of ${r.total}`, ratio: r.total ? r.done / r.total : 0 }
-                    : { kind: 'open', text: weekStatusText(r, 'not_started', LABELS.notStarted) };
+                  : timed(r) !== null
+                    ? { kind: 'open', text: timed(r)! }
+                    : r.state === 'in_progress'
+                      ? { kind: 'ring', text: `${r.done} of ${r.total}`, ratio: r.total ? r.done / r.total : 0 }
+                      : { kind: 'open', text: weekStatusText(r, 'not_started', LABELS.notStarted) };
             return {
               key: `week:${r.week}`,
               week: r.week,

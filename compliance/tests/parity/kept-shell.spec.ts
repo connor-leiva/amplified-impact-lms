@@ -232,21 +232,24 @@ test.describe('learner parity: Home (KEPT)', () => {
   }) => {
     const page = await openWorld(browser, '/learn');
     const hero = page.getByRole('region', { name: 'Fill In Your Intake and Name Your Operator' });
-    await expect(hero.getByRole('link', { name: 'Continue step 1' })).toHaveAttribute('href', '/learn/week/0/step/1');
+    // D-286: nothing done yet reads Start step 1 (Continue step N once a step is done).
+    await expect(hero.getByRole('link', { name: 'Start step 1' })).toHaveAttribute('href', '/learn/week/0/step/1');
     await expect(hero.getByRole('img', { name: /0 of 8 steps done/ })).toBeVisible();
     const cards = page.getByRole('region', { name: 'Your AI employees' });
-    // One card per course week (Week 0 to 8): open ones say their state, locked ones their opening date.
+    // One card per course week (Week 0 to 8), each with its status from time and progress (D-286): open ones say
+    // Overdue, Replay available and the like, locked ones Locked until their opening date.
     await expect(
       cards.getByRole('link', {
-        name: /^(Foundations|Where the Money Goes|Leads That Pay|Numbers on the 5th|Protect the Pipeline|Coach from Evidence|Delegate an Outcome|Make the Workflow Repeatable|Sustain and Expand),/,
+        name: /^Week \d, (Foundations|Where the Money Goes|Leads That Pay|Numbers on the 5th|Protect the Pipeline|Coach from Evidence|Delegate an Outcome|Make the Workflow Repeatable|Sustain and Expand),/,
       }),
     ).toHaveCount(9);
-    await expect(cards.getByRole('link', { name: 'Where the Money Goes, Not started' })).toHaveAttribute(
+    await expect(cards.getByRole('link', { name: 'Week 0, Foundations, Overdue since Mon, Nov 30' })).toHaveAttribute('href', '/learn/week/0');
+    await expect(cards.getByRole('link', { name: 'Week 1, Where the Money Goes, Replay available' })).toHaveAttribute(
       'href',
       '/learn/week/1',
     );
     await expect(
-      cards.getByRole('link', { name: 'Leads That Pay, Opens Dec 9' }).getByRole('img', { name: 'Locked' }),
+      cards.getByRole('link', { name: 'Week 2, Leads That Pay, Locked until Wed, Dec 9' }).getByRole('img', { name: 'Locked' }),
     ).toBeVisible();
     await expect(cards.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/learn/schedule');
     await page.context().close();
@@ -366,7 +369,8 @@ test.describe('learner parity: a week and the step player (KEPT)', () => {
     await page.getByRole('navigation', { name: 'Where the Money Goes steps' }).getByRole('link', { name: /^Step 1,/ }).click();
     await expect(page).toHaveURL(/\/learn\/week\/1\/step\/1/);
     await visit(page, '/learn/week/1');
-    await expect(page.getByRole('link', { name: 'Continue step 1' })).toHaveAttribute('href', '/learn/week/1/step/1');
+    // D-286: no step of Week 1 is done yet, so its hero reads Start step 1.
+    await expect(page.getByRole('link', { name: 'Start step 1' })).toHaveAttribute('href', '/learn/week/1/step/1');
     await page.context().close();
   });
 

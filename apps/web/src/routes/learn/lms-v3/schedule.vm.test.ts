@@ -87,8 +87,9 @@ describe('scheduleProps', () => {
 
   it('groups as today’s view-model does, with the break, and Week 0 first with its due tile and its two lines (B-08)', () => {
     const p = props(prelaunchState())!;
-    expect(p.groups.map((g) => g.label)).toEqual(['Now', 'December 2026', 'January 2027', 'February 2027']);
-    expect(p.groups[0]!.note).toBe('Self-paced, before the first build');
+    // D-286: Week 0 sits under its due date's month, not a "Now · before the first build" group that goes stale.
+    expect(p.groups.map((g) => g.label)).toEqual(['November 2026', 'December 2026', 'January 2027', 'February 2027']);
+    expect(p.groups[0]!.note).toBeUndefined();
     const w0 = weekRowsOf(p)[0]!;
     expect(w0).toMatchObject({
       week: 0,
@@ -111,7 +112,9 @@ describe('scheduleProps', () => {
 
   it('a week’s sessions: radio for a build, people otherwise, and every session with its time (D-273)', () => {
     const w1 = weekRowsOf(props(prelaunchState())!).find((r) => r.week === 1)!;
-    expect(w1).toMatchObject({ tile: ['Wed', '2'], next: true, status: 'idle', live: false });
+    // D-286: a locked week shows its lock and opening date, even when it holds the next session.
+    expect(w1).toMatchObject({ tile: ['Wed', '2'], next: false, status: 'idle', live: false, locked: true });
+    expect(w1.badge).toEqual({ kind: 'locked', label: expect.stringMatching(/^Locked until [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+$/), icon: 'lock' });
     expect(w1.sessions[0]).toMatchObject({
       icon: 'radio',
       title: 'Map Your Spend Live Build',
@@ -293,5 +296,61 @@ describe('D-277: Watch replay opens the replay drawer on the Schedule', () => {
   it('the drawer’s address keeps a page’s own query', () => {
     expect(replayHrefOf('/learn/week/1', 'dec26-s1')).toBe('/learn/week/1?replay=dec26-s1');
     expect(replayHrefOf('/learn/schedule?view=weeks', 'a b')).toBe('/learn/schedule?view=weeks&replay=a%20b');
+  });
+
+  // D-286: each week's status from time as well as progress, at the moments Connor named (Dec 4, 2026).
+  describe('a week’s status reads time (D-286)', () => {
+    const FRI = Date.parse('2026-12-04T22:55:00-06:00');
+    const LIVE = Date.parse('2026-12-09T12:30:00-07:00');
+    const AFTER = Date.parse('2026-12-10T15:00:00-07:00');
+    const badges = (p: NonNullable<ReturnType<typeof props>>) => Object.fromEntries(weekRowsOf(p).map((r) => [r.week, r.badge]));
+    const withReplay = (st: LearnState): LearnState => ({
+      ...st,
+      payload: { ...st.payload, sessions: st.payload.sessions.map((x) => (x.week === 1 ? { ...x, replay: 'ready' as const, replayUrl: ZOOM } : x)) },
+    });
+
+    it('Fri, Dec 4, 10:55 PM CT, nothing done: Week 0 Overdue since its due date, Week 1 Build ended, Week 2 Locked until its build', () => {
+      const b = badges(props(learnState(FRI, false, {}))!);
+      expect(b[0]).toEqual({ kind: 'overdue', label: `Overdue since ${fmt.day(Date.parse('2026-11-30T19:00:00Z'))}`, icon: 'flag' });
+      expect(b[1]).toEqual({ kind: 'ended', label: 'Build ended', icon: 'clock' });
+      expect(b[2]).toMatchObject({ kind: 'locked', label: expect.stringMatching(/^Locked until /) });
+      // No past week says Upcoming.
+      expect(b[0]!.kind).not.toBe('upcoming');
+      expect(b[1]!.kind).not.toBe('upcoming');
+    });
+
+    it('with Week 1’s replay published to this learner: Replay available', () => {
+      expect(badges(props(withReplay(learnState(FRI, false, {})))!)[1]).toEqual({ kind: 'replay', label: 'Replay available', icon: 'video' });
+    });
+
+    it('a past session’s line keeps its day and clock', () => {
+      const w1 = weekRowsOf(props(withReplay(learnState(FRI, false, {})))!).find((r) => r.week === 1)!;
+      expect(w1.sessions.map((x) => [x.state, x.past, x.when])).toEqual([
+        ['replay', true, fmt.when(B1)],
+        ['replay', true, fmt.when(Date.parse('2026-12-03T19:00:00Z'))],
+      ]);
+    });
+
+    it('Wed, Dec 9, 12:30 PM MT: Week 2 is Live now', () => {
+      const p = props(learnState(LIVE, false, {}))!;
+      expect(badges(p)[2]).toEqual({ kind: 'live', label: 'Live now' });
+      expect(weekRowsOf(p).find((r) => r.week === 2)).toMatchObject({ live: true });
+    });
+
+    it('Thu, Dec 10, 3 PM MT: Week 2’s build and Thursday office hours are over; its Friday office hours make it Next', () => {
+      const st = learnState(AFTER, false, {});
+      expect(badges(props(st)!)[2]).toEqual({ kind: 'next', label: 'Next' });
+      expect(badges(props(st)!)[3]!.kind).toBe('locked');
+      // Without the Friday office hours, every session of Week 2 is over: Build ended.
+      const noFri = { ...st, payload: { ...st.payload, sessions: st.payload.sessions.filter((x) => x.id !== 'dec26-fri-oh2') } };
+      expect(badges(props(noFri)!)[2]).toEqual({ kind: 'ended', label: 'Build ended', icon: 'clock' });
+    });
+
+    it('a week with steps done keeps the progress bar after its build; an overdue one says so even in progress', () => {
+      const p = props(learnState(FRI, false, { 0: ['c1'], 1: ['c1'] }))!;
+      const [w0, w1] = weekRowsOf(p);
+      expect(w0).toMatchObject({ status: 'progress', badge: { kind: 'overdue' } });
+      expect(w1).toMatchObject({ status: 'progress', badge: { kind: 'progress' } });
+    });
   });
 });

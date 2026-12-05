@@ -81,13 +81,14 @@ describe('the Schedule (D-180)', () => {
 });
 
 describe('the weeks view (D-180)', () => {
-  it('opens with the self-paced week, then a group per month, the break where the builds stop', () => {
+  it('opens with the self-paced week under its due month, then a group per month, the break where the builds stop', () => {
     const vm = schedule(prelaunchState());
     expect(vm.weeks.heading).toBe('Nine weeks');
     expect(
       vm.weeks.groups.map((g) => [g.label, g.meta, g.items.map((i) => (i.kind === 'week' ? i.week : 'break'))]),
     ).toEqual([
-      ['Now', 'Self-paced, before the first build', [0]],
+      // D-286: Week 0 sits under its due date's month (Mon, Nov 30), not a "Now" group that goes stale.
+      ['November 2026', null, [0]],
       ['December 2026', null, [1, 2, 3, 'break']],
       ['January 2027', null, [4, 5, 6, 7]],
       ['February 2027', null, [8]],
@@ -321,5 +322,23 @@ describe('Join, Go Live and the past sessions on the Schedule (D-183)', () => {
   it('draws no past state before the course has run', () => {
     expect(weekItems(schedule(prelaunchState())).flatMap((w) => w.lines).every((l) => l.badge === null)).toBe(true);
     expect(PRELAUNCH_NOW).toBeLessThan(S1);
+  });
+});
+
+// D-286: a self-paced week with no due date and no sessions goes in "Before the cohort"; an overdue week's pill says so.
+describe('the weeks view reads time (D-286)', () => {
+  it('"Before the cohort" for a self-paced week with no due date', () => {
+    const st = learnState(PRELAUNCH_NOW, true, { 0: ['c1', 'c2'] }, 15, (d) => {
+      delete d.modules.find((x) => x.id === 'accelerator-week-0')!.dueAt;
+    });
+    const g = schedule(st).weeks.groups[0]!;
+    expect([g.label, g.meta, g.items.map((i) => (i.kind === 'week' ? i.week : 'break'))]).toEqual(['Before the cohort', 'Self-paced', [0]]);
+  });
+
+  it('pills: Overdue since its due date, Build ended once its sessions are over, never Open for a past week', () => {
+    const FRI = Date.parse('2026-12-04T22:55:00-06:00');
+    const items = weekItems(schedule(learnState(FRI, false, {})));
+    expect(items[0]!.pill).toEqual({ tone: 'warn', label: expect.stringMatching(/^Overdue since Mon, Nov 30$/) });
+    expect(items[1]!.pill).toEqual({ tone: 'muted', label: 'Build ended' });
   });
 });

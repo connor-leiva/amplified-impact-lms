@@ -15,6 +15,7 @@ import { StepList } from './StepList';
 import { Kit } from './Kit';
 import { Reference } from './Reference';
 import { SessionWhen } from './SchedulePage';
+import './week-status.css';
 import type { MotionStyle } from '@brand/ai-motion';
 import type { WeekLabels, WeekProps } from './types';
 
@@ -45,7 +46,10 @@ export function WeekPage({ week, labels, onDeploy, pinned }: { week: WeekProps; 
           ])}
         </nav>
         <header className="wk-head aim-rise" style={{ '--i': 0 } as MotionStyle}>
-          <p className="wk-eyebrow">{`Week ${week.n} `}{week.open && <span className="wk-open">{labels.open}</span>}</p>
+          {/* D-286: the week's status in place of a blanket "Open": Overdue since, Replay available, Next, Live now, and so on. */}
+          <p className="wk-eyebrow">{`Week ${week.n} `}{week.badge
+            ? <span className="wk-open" data-s={week.badge.kind}>{week.badge.icon ? <Icon name={week.badge.icon} size={12} /> : null}{week.badge.label}</span>
+            : week.open && <span className="wk-open">{labels.open}</span>}</p>
           <h1 className="wk-h1">{week.title}</h1>
           <p className="wk-q">{week.question}</p>
           <p className="wk-purpose">{week.purpose}</p>

@@ -48,6 +48,8 @@ export interface WeekProps {
   n: number;
   title: string;
   open: boolean;
+  /** D-286: the header's badge, the week's status (the Schedule's words). Absent: the package's "Open". */
+  badge?: StatusBadge;
   question: string;
   purpose: string;
   crumbs: { label: string; href?: string }[];
@@ -76,6 +78,8 @@ export interface WeekSession {
   tile: [string, string];
   state?: SessionState;
   replayHref?: string;
+  /** D-286: as `ScheduleSession.past`. */
+  past?: boolean;
 }
 
 /** The chrome words (sample-data.js › sampleLabels). */
@@ -109,6 +113,8 @@ export interface ScheduleSession {
   id?: string;
   state?: SessionState;
   replayHref?: string;
+  /** D-286: the session is over; its line keeps its day and clock before Ended, Replay processing or Watch replay. */
+  past?: boolean;
   /** "Zoom", on a session that can still be joined. */
   where?: string;
   /** "Join opens 15 minutes before." while the window is shut. */
@@ -132,7 +138,18 @@ export interface ScheduleWeekRow {
   total?: number;
   next?: boolean;
   locked?: boolean;
+  /**
+   * D-286: the week's status from time as well as progress (`weekStatus`), with its words and icon. The right-hand
+   * badge draws it; `status` still keys the row's tint (`progress` for a week with steps done).
+   */
+  badge?: StatusBadge;
   break?: undefined;
+}
+/** D-286: a week's status as a badge: its kind (the CSS key), its words and its icon (a v3 sprite name, or none). */
+export interface StatusBadge {
+  kind: 'deployed' | 'live' | 'locked' | 'overdue' | 'progress' | 'next' | 'replay' | 'ended' | 'upcoming';
+  label: string;
+  icon?: string;
 }
 export type ScheduleRow = ScheduleWeekRow | { break: string; text: string };
 
@@ -171,6 +188,8 @@ export interface LockedWeekProps {
   question: string;
   opens: string;
   opensAt: string;
+  /** D-286: the badge's words, "Locked until Wed, Dec 9". Absent: the package's "Locked". */
+  lockedLabel?: string;
   sessions: { title: string; kind: string; when: string; tile: [string, string] }[];
   calendarHref: string;
   back: { label: string; href: string };

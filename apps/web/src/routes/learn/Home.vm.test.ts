@@ -28,7 +28,8 @@ describe('Home (D-177)', () => {
     expect(vm.lede).toBe('Pre-launch preview: Week 0 is open now, and each week opens on the date shown.');
     expect(vm.hero).toMatchObject({
       kind: 'step',
-      eyebrow: 'Up next · Step 3 of 8',
+      // D-286: the week first, then the learner's next step.
+      eyebrow: 'Week 0 · Up next · Step 3 of 8',
       title: 'Start Your Time Baseline',
       meta: '20 min, over two weeks · Claude or ChatGPT · Owner',
       segs: ['d', 'd', 'c', '', '', '', '', ''],
@@ -37,7 +38,13 @@ describe('Home (D-177)', () => {
       secondary: { label: 'See all eight steps', href: '/learn/week/0' },
     });
     if (vm.hero?.kind !== 'step') throw new Error('no step hero');
-    expect(vm.hero.right).toMatchObject({ label: 'Goes live in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' });
+    // D-286: the countdown names its target and says "Starts in".
+    expect(vm.hero.right).toMatchObject({
+      target: 'Next live build · Week 1 · Map Your Spend Live Build',
+      label: 'Starts in',
+      foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)',
+    });
+    expect(vm.hero.overdue).toBeUndefined();
     expect(vm.hero.right!.parts).toEqual([
       { n: 13, unit: 'days' },
       { n: 22, unit: 'hrs' },
@@ -49,9 +56,9 @@ describe('Home (D-177)', () => {
     const vm = home(prelaunchState());
     const cards = vm.employees!.cards;
     expect(cards).toHaveLength(9);
-    expect(cards[0]).toMatchObject({ title: 'Foundations', current: true, locked: false, foot: { kind: 'bar', text: '2 of 8' }, weekLabel: 'Week 0', aria: 'Foundations, 2 of 8' });
-    // D-249: Week 1 opens Sun, Nov 29, three days before its live build.
-    expect(cards[1]).toMatchObject({ title: 'Where the Money Goes', current: false, locked: true, foot: { kind: 'text', text: 'Opens Nov 29' }, weekLabel: 'Week 1' });
+    expect(cards[0]).toMatchObject({ title: 'Foundations', current: true, locked: false, foot: { kind: 'bar', text: '2 of 8' }, weekLabel: 'Week 0', aria: 'Week 0, Foundations, 2 of 8' });
+    // D-249: Week 1 opens Sun, Nov 29, three days before its live build. D-286: a locked week says "Locked until".
+    expect(cards[1]).toMatchObject({ title: 'Where the Money Goes', current: false, locked: true, foot: { kind: 'status', status: 'locked', icon: 'lock', text: 'Locked until Sun, Nov 29' }, weekLabel: 'Week 1' });
     expect(vm.employees!.meta).toBeNull();
   });
 
@@ -60,16 +67,16 @@ describe('Home (D-177)', () => {
     const vm = home(learnState(at, true, { 0: ['c1', 'c2'] }));
     expect(vm.lede).toBe('Pre-launch preview: Week 0 is open now, and each week opens on the date shown.');
     expect(vm.employees!.cards[1]).toMatchObject({ title: 'Where the Money Goes', locked: false, weekLabel: 'Week 1' });
-    expect(vm.employees!.cards[2]).toMatchObject({ locked: true, foot: { kind: 'text', text: 'Opens Dec 9' } });
+    expect(vm.employees!.cards[2]).toMatchObject({ locked: true, foot: { kind: 'status', text: 'Locked until Wed, Dec 9' } });
     if (vm.hero?.kind !== 'step') throw new Error('no step hero');
-    expect(vm.hero.right).toMatchObject({ label: 'Goes live in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' });
+    expect(vm.hero.right).toMatchObject({ label: 'Starts in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' });
     expect(vm.hero.right!.parts).toEqual([
       { n: 3, unit: 'days' },
       { n: 0, unit: 'hrs' },
       { n: 0, unit: 'min' },
     ]);
     // A minute before, it is still locked, with its date.
-    expect(home(learnState(at - 60_000, true, { 0: ['c1', 'c2'] })).employees!.cards[1]).toMatchObject({ locked: true, foot: { kind: 'text', text: 'Opens Nov 29' } });
+    expect(home(learnState(at - 60_000, true, { 0: ['c1', 'c2'] })).employees!.cards[1]).toMatchObject({ locked: true, foot: { kind: 'status', text: 'Locked until Sun, Nov 29' } });
   });
 
   it('lists what is coming up and the cohort, with real counts only', () => {
@@ -123,7 +130,9 @@ describe('Home (D-177)', () => {
     expect(homeVM({ kind: 'paused' }, [], [], null, 'Pat Lee', PRELAUNCH_NOW)).toMatchObject({ lede: COURSE_COPY.paused, cohort: null, employees: null });
     expect(homeVM({ kind: 'failed' }, [], [], null, 'Pat Lee', PRELAUNCH_NOW)).toMatchObject({ lede: COURSE_COPY.failed, library: null });
     const up = homeVM({ kind: 'upcoming', opensAt: Date.parse('2026-12-02T19:00:00Z') }, [], [], null, 'Pat Lee', PRELAUNCH_NOW);
-    expect(up.hero).toMatchObject({ kind: 'opens', right: { label: 'Goes live in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' } });
+    // D-286: before launch the countdown is the course's: "Course opens in", never "Goes live in".
+    expect(up.hero).toMatchObject({ kind: 'opens', right: { label: 'Course opens in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' } });
+    if (up.hero?.kind === 'opens') expect(up.hero.right.target).toBeUndefined();
   });
 });
 
@@ -140,7 +149,7 @@ describe('Home: Join, Go Live and the in-app announcement (D-183)', () => {
   it('Home hero Join enabled at start-15m, absent at start-16m @parity:D-2 @parity:A-8', () => {
     expect(home(at(S1 - 16 * MIN)).hero).toMatchObject({ kind: 'step' });
     const vm = home(at(S1 - 15 * MIN));
-    expect(vm.hero).toMatchObject({ kind: 'live', state: 'ready', eyebrow: 'Starting soon · Week 1', sessionId: 'dec26-s1', joinLabel: 'Join the live build', right: { label: 'Goes live in' } });
+    expect(vm.hero).toMatchObject({ kind: 'live', state: 'ready', eyebrow: 'Starting soon · Week 1', sessionId: 'dec26-s1', joinLabel: 'Join the live build', right: { label: 'Starts in', target: 'Next live build · Week 1 · Map Your Spend Live Build' } });
     // Not live yet, so no card is marked live.
     expect(vm.employees!.cards.some((c) => c.live)).toBe(false);
   });
@@ -238,7 +247,7 @@ describe('Home: Join, Go Live and the in-app announcement (D-183)', () => {
     const up = homeVM({ kind: 'upcoming', opensAt: Date.parse('2026-12-02T19:00:00Z') }, [], [], null, 'Pat Lee', PRELAUNCH_NOW);
     expect(up.hero).toMatchObject({
       kind: 'opens',
-      right: { label: 'Goes live in' },
+      right: { label: 'Course opens in' },
       welcome: {
         title: 'You’re in the Amplified AI Accelerator.',
         starts: 'Live sessions start Wednesday, Dec 2, at 12:00 PM MT (1:00 PM CT). Your course and your skills open then.',
@@ -278,5 +287,56 @@ describe('the Cohort Community link (D-187)', () => {
     expect(home(withCommunity('')).cohort!.community).toBeNull();
     expect(home(withCommunity('javascript:alert(1)')).cohort!.community).toBeNull();
     expect(home(withCommunity('/community')).cohort!.community).toBeNull();
+  });
+});
+
+// D-286: Home at the moments Connor named (Dec 4, 2026), and with LMS v3's deployed rule.
+describe('Home reads time as well as progress (D-286)', () => {
+  const FRI = Date.parse('2026-12-04T22:55:00-06:00');
+  const vmAt = (st: LearnState, v3 = true) => {
+    const me = learnerOf(st.db, LEARNER_ID);
+    return homeVM({ kind: 'ready', payload: st.payload }, weekRows(st.payload, st.db, me), st.db.cohorts, me, me!.name, st.now, st.db, [], { v3 });
+  };
+
+  it('Fri, Dec 4, 10:55 PM CT at step 1 of 8: Week 0 Overdue in the hero, the countdown names the Week 2 build, Start step 1', () => {
+    const vm = vmAt(learnState(FRI, false, {}));
+    expect(vm.hero).toMatchObject({
+      kind: 'step',
+      eyebrow: 'Week 0 · Up next · Step 1 of 8',
+      primary: { label: 'Start step 1', href: '/learn/week/0/step/1' },
+      overdue: 'Overdue since Mon, Nov 30 · 12:00 PM MT (1:00 PM CT)',
+      right: { target: 'Next live build · Week 2 · Lead Source Review Live Build', label: 'Starts in', foot: 'Wed, Dec 9 · 12:00 PM MT (1:00 PM CT)' },
+    });
+    if (vm.hero?.kind !== 'step') throw new Error('no step hero');
+    expect(vm.hero.right!.parts).toEqual([
+      { n: 4, unit: 'days' },
+      { n: 14, unit: 'hrs' },
+      { n: 5, unit: 'min' },
+    ]);
+    const cards = vm.employees!.cards;
+    expect(cards[0]!.foot).toEqual({ kind: 'status', status: 'overdue', icon: 'alert', text: 'Overdue since Mon, Nov 30' });
+    expect(cards[1]!.foot).toEqual({ kind: 'status', status: 'ended', icon: 'clock', text: 'Build ended' });
+    expect(cards[2]!.foot).toMatchObject({ kind: 'status', status: 'locked' });
+  });
+
+  it('Week 1’s replay published to this learner: its card says Replay available', () => {
+    const st = learnState(FRI, false, {});
+    const sessions = st.payload.sessions.map((x) => (x.week === 1 ? { ...x, replay: 'ready' as const, replayUrl: 'https://us02web.zoom.us/rec/share/x' } : x));
+    expect(vmAt({ ...st, payload: { ...st.payload, sessions } }).employees!.cards[1]!.foot).toEqual({ kind: 'status', status: 'replay', icon: 'play', text: 'Replay available' });
+  });
+
+  it('with v3, all steps done but not deployed: the hero points at Mark as deployed, and the week isn’t counted', () => {
+    const vm = vmAt(learnState(FRI, false, { 0: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] }));
+    expect(vm.hero).toMatchObject({ kind: 'step', eyebrow: 'Week 0 · All steps done', title: 'Mark as deployed: Week 0', primary: { href: '/learn/week/0' } });
+    expect(vm.employees!.meta).toBeNull();
+    // Without v3 there is no deploy: every step done is built, and the hero moves on.
+    const v2 = vmAt(learnState(FRI, false, { 0: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] }), false);
+    expect(v2.employees!.meta).toBe('1 built');
+    expect(v2.hero).toMatchObject({ eyebrow: expect.stringMatching(/^Week 1 · Up next/) });
+  });
+
+  it('Continue step N once a step is done', () => {
+    const vm = vmAt(learnState(FRI, false, { 0: ['c1'] }));
+    expect(vm.hero).toMatchObject({ primary: { label: 'Continue step 2' } });
   });
 });
