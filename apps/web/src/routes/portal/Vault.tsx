@@ -10,6 +10,9 @@ import { vaultVM } from './Vault.vm';
 import type { VaultRow, VaultTabId } from './Vault.vm';
 import s from './Vault.module.css';
 
+/** D-286: what a signed-in account that isn't a learner sees here (the owner's or staff's learner view). */
+const VAULT_STAFF = 'The vault is for learners.';
+
 // Resource & Compliance Vault — SCREENS § 3.5, reference `Portal Vault.dc.html`.
 // Markup only: every string, count, order and tone comes from `vaultVM`.
 //
@@ -104,7 +107,21 @@ export function Component() {
 
   const actor = viewer.actor;
   const user = actor.kind === 'learner' ? db.users.find((u) => u.id === actor.userId) : undefined;
-  if (!user) return null;
+  // D-286: the owner's or staff's learner view has no learner to show: say so, never a blank page.
+  if (!user)
+    return (
+      <div className={s.page}>
+        <div className={s.header}>
+          <div>
+            <h1 className={s.h1}>Resource & Compliance Vault</h1>
+          </div>
+        </div>
+        <div className={s.nothingYet} role="status">
+          <Icon name="archive" size={20} strokeWidth={1.8} />
+          <p>{VAULT_STAFF}</p>
+        </div>
+      </div>
+    );
 
   const vm = vaultVM(db, user, now, { tab, q, cat, type });
 

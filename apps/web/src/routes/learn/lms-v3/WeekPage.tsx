@@ -7,7 +7,7 @@
 //   labels     chrome words (sample-data.js › sampleLabels)
 //   onDeploy   (on) => void   persist "Mark as deployed" / Undo. The UI updates first.
 // D-225: `handoff/lms-v3/src/WeekPage.jsx`, converted to TSX and nothing else.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { IconSprite, Icon } from './Icons';
 import { Hero } from './Hero';
@@ -22,6 +22,8 @@ import type { WeekLabels, WeekProps } from './types';
 // D-252: `pinned` (Week 0's "How the LMS Works" card) sits above the Hero. Absent, the page is the package's as before.
 export function WeekPage({ week, labels, onDeploy, pinned }: { week: WeekProps; labels: WeekLabels; onDeploy?: (on: boolean) => void; pinned?: ReactNode }) {
   const [deployed, setDeployed] = useState(!!week.deployed);
+  // D-286: a deploy or an undo from elsewhere (another device, staff) shows without a reload.
+  useEffect(() => setDeployed(!!week.deployed), [week.deployed]);
   const [live, setLive] = useState('');
   const steps = week.steps;
   // "Up next" is the first step that isn't done. A waiting step (one of its boxes needs another step first) is still a

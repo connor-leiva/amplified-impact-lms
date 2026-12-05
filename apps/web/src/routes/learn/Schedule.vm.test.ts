@@ -279,7 +279,8 @@ describe('Join, Go Live and the past sessions on the Schedule (D-183)', () => {
 
   it('the 1-hour reminder lands on its session: within the hour it is the Schedule hero, whatever its type, and Join opens there at start-15m @parity:M-2', () => {
     const OH1 = Date.parse('2026-12-03T19:00:00Z');
-    expect(schedule(at(OH1 - 61 * MIN)).hero!.title).toBe('Lead Source Review Live Build');
+    // D-286: the hero is the next session of any kind, as v3's and the top bar's (was the next live build until the hour).
+    expect(schedule(at(OH1 - 61 * MIN)).hero).toMatchObject({ title: 'Map Your Spend Office Hours', join: null });
     expect(schedule(at(OH1 - 60 * MIN)).hero).toMatchObject({ title: 'Map Your Spend Office Hours', join: null });
     expect(schedule(at(OH1 - 10 * MIN)).hero).toMatchObject({ title: 'Map Your Spend Office Hours', join: { state: 'ready', joinLabel: 'Join' } });
   });
@@ -294,12 +295,20 @@ describe('Join, Go Live and the past sessions on the Schedule (D-183)', () => {
     const ended = schedule(
       at(early + 30 * MIN, (d) => {
         const s = sessionIn(d, 'dec26-s1');
-        Object.assign(s, { live: false, start: early + 30 * MIN - s.mins * MIN, replay: 'processing', attended: 12 });
+        // D-286: End Session leaves the start alone; staff record attendance themselves.
+        Object.assign(s, { live: false, replay: 'processing', attended: 12 });
       }),
     );
     expect(ended.hero!.join).toBeNull();
     expect(week1(ended).join).toBeNull();
     expect(week1(ended).lines[0]).toMatchObject({ badge: { tone: 'neutral', label: 'Replay Processing' }, extra: '12 attended live' });
+  });
+
+  it('D-286: Replay Processing for 48 hours after a build ends, then Replay Not Available Yet', () => {
+    const end = S1 + 90 * MIN;
+    const badge = (t: number) => week1(schedule(at(t, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'processing' })))).lines[0]!.badge;
+    expect(badge(end + 47 * 3600_000)).toEqual({ tone: 'neutral', label: 'Replay Processing' });
+    expect(badge(end + 48 * 3600_000)).toEqual({ tone: 'neutral', label: 'Replay Not Available Yet' });
   });
 
   it('a published replay reads Replay Ready with Watch Replay to the week’s player; an office hour’s Recording Posted @parity:S-3 @parity:S-4 @parity:C-3', () => {
@@ -317,6 +326,23 @@ describe('Join, Go Live and the past sessions on the Schedule (D-183)', () => {
     expect(weekItems(vm).find((w) => w.week === 2)!.watch).toBeNull();
     // Nothing on a session still to come.
     expect(weekItems(vm).find((w) => w.week === 2)!.lines.every((l) => l.badge === null && l.extra === null)).toBe(true);
+  });
+
+  it('D-286: the calendar marks a past session Ended, or Watch replay to the week’s replay drawer; one ahead stays as it was', () => {
+    const ZOOM = 'https://us02web.zoom.us/rec/share/week-one-build';
+    const vm = schedule(
+      at(Date.parse('2026-12-05T19:00:00Z'), (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'ready', replayUrl: ZOOM, replayVisibility: 'published' })),
+      'calendar',
+    );
+    const events = vm.calendar.months.flatMap((m) => m.rows.flat().flatMap((c) => c.events)).filter((e) => e.kind === 'session');
+    const ev = (id: string) => events.find((e) => e.kind === 'session' && e.id === id)!;
+    expect(ev('dec26-s1')).toMatchObject({ past: true, label: 'Live build · Watch replay', href: '/learn/week/1?replay=dec26-s1' });
+    expect(ev('dec26-oh1')).toMatchObject({ past: true, label: 'Office hours · Ended', href: '/learn/week/1' });
+    expect(ev('dec26-s2')).not.toHaveProperty('past');
+    expect(ev('dec26-s2')).toMatchObject({ label: 'Live build', href: '/learn/week/2' });
+    // The phone's list says the same.
+    const items = vm.calendar.agenda.flatMap((g) => g.items).filter((i) => i.kind === 'session');
+    expect(items.find((i) => i.kind === 'session' && i.id === 'dec26-oh1')).toMatchObject({ past: true, meta: expect.stringMatching(/ · Ended$/) });
   });
 
   it('draws no past state before the course has run', () => {

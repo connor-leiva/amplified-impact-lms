@@ -15,8 +15,9 @@ import type { ReplaySource } from '../../components/replay/source';
 import type { ReplayUi, ReplayVM } from '../../components/replay/replay.vm';
 import type { CoursePayload, CourseSession } from '../course/Course.vm';
 import { sessionPhase } from '@ai/core/learner';
+import { replayWait } from '@ai/core/week-status';
 import { replayVisibleTo } from '@ai/core/scope';
-import { LABELS, joinNow } from './learn.vm';
+import { LABELS, REPLAY_WAIT, joinNow } from './learn.vm';
 import type { JoinVM, WeekRow } from './learn.vm';
 
 /** The player's chrome: the current portal's AI Employee page's own labels. */
@@ -64,6 +65,18 @@ export interface ReplayWho {
    */
   cohortId?: string;
 }
+
+/**
+ * D-286: the cohort the course's sessions are in, for a viewer with no learner row and no preview cohort (the owner's
+ * or staff's learner view), so the player names its session ("Session 1") instead of a dash. Null with none.
+ */
+export const courseCohortOf = (db: Pick<Db, 'sessions'>, sessions: readonly { id: string }[]): string | null => {
+  for (const c of sessions) {
+    const row = db.sessions.find((s) => s.id === c.id);
+    if (row?.cohortId) return row.cohortId;
+  }
+  return null;
+};
 
 /** Whose sessions a replay reads: the learner's own cohort, else the cohort the preview names, else none. */
 const cohortOfWho = (who: ReplayWho): string => who.me?.cohortId ?? who.cohortId ?? '';
@@ -121,7 +134,10 @@ export function weekSessionVM(own: readonly CourseSession[], m: AIEmployee | und
   // Ended (by its times, or by End Session, read as the join route reads it), its replay not up yet.
   const s = r.sess ? (own.find((x) => x.id === r.sess!.id) ?? r.sess) : null;
   if (s && (r.sst === 'processing' || sessionPhase(s, now) === 'processing'))
-    return { kind: 'processing', badge: LABELS.replayProcessing, title: s.title, when: fmt.when(s.start), note: REPLAY.processing };
+    // D-286: Replay Processing for 48 hours after the build ends, then Replay Not Available Yet.
+    return replayWait(s, now) === 'unavailable'
+      ? { kind: 'processing', badge: LABELS.replayNotYet, title: s.title, when: fmt.when(s.start), note: REPLAY_WAIT.unavailable }
+      : { kind: 'processing', badge: LABELS.replayProcessing, title: s.title, when: fmt.when(s.start), note: REPLAY.processing };
   return null;
 }
 

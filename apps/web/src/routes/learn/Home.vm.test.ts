@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setViewerZone } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import { COPY as COURSE_COPY } from '../course/Course.vm';
-import { greeting, homeVM } from './Home.vm';
+import { countParts, greeting, homeVM } from './Home.vm';
 import { weekRows } from './learn.vm';
 import { LEARNER_ID, PRELAUNCH_NOW, asShell, learnState, liveState, prelaunchState, sessionIn } from './test/fixture';
 import type { LearnState } from './test/fixture';
@@ -72,7 +72,12 @@ describe('Home (D-177)', () => {
     expect(vm.hero.right).toMatchObject({ label: 'Starts in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' });
     expect(vm.hero.right!.parts).toEqual([
       { n: 3, unit: 'days' },
-      { n: 0, unit: 'hrs' },
+      { n: 0, unit: 'min' },
+    ]);
+    // D-286: no "0 hrs" between the days and the minutes, and one day or one hour is singular.
+    expect(countParts(at + 86_400_000 + 3_600_000, at, true)).toEqual([
+      { n: 1, unit: 'day' },
+      { n: 1, unit: 'hr' },
       { n: 0, unit: 'min' },
     ]);
     // A minute before, it is still locked, with its date.
@@ -228,7 +233,7 @@ describe('Home: Join, Go Live and the in-app announcement (D-183)', () => {
     expect(withReplay.post!.rewatch).toEqual({ label: 'Rewatch Any Session', href: '/learn/week/7' });
   });
 
-  it('for 12 hours after a build: Replay Ready with Watch Replay, or Session Ended with Open the Build Kit @parity:D-4 @parity:C-3', () => {
+  it('after a build, until the next session starts (D-286): Replay Ready with Watch Replay, or Session Ended with Open the Build Kit @parity:D-4 @parity:C-3', () => {
     const S1END = S1 + 90 * MIN;
     const processing = full(at(S1END + 60 * MIN, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'processing' })));
     expect(processing.recent).toEqual({
@@ -240,7 +245,10 @@ describe('Home: Join, Go Live and the in-app announcement (D-183)', () => {
     });
     const ready = full(at(S1END + 3 * 3600_000, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'ready' })));
     expect(ready.recent).toMatchObject({ state: 'replay', badge: 'Replay Ready', action: { label: 'Watch Replay', href: '/learn/week/1' } });
-    expect(full(at(S1END + 13 * 3600_000)).recent).toBeNull();
+    // D-286: still there the morning after (it was gone at 12 hours), with the note past the first two hours.
+    expect(full(at(S1END + 13 * 3600_000, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'processing' }))).recent).toMatchObject({ state: 'processing', note: 'Replay processing' });
+    // Gone once the next session (Thursday's office hours, 22.5 hours after the build) starts.
+    expect(full(at(S1END + 23 * 3600_000)).recent).toBeNull();
   });
 
   it('before the course opens: the pre-launch welcome beside the countdown @parity:K-14 @parity:G-7', () => {

@@ -15,12 +15,15 @@ export type SkillsLoad =
   | { kind: 'ready'; payload: SkillsPayload }
   /** Not signed in, or no API (the fixture build). */
   | { kind: 'signed-out' }
+  /** D-286: signed in, but not as a learner (the owner's or staff's learner view): the API answers 403. */
+  | { kind: 'staff' }
   | { kind: 'failed' };
 
 export async function fetchSkills(): Promise<Exclude<SkillsLoad, { kind: 'loading' }>> {
   try {
     const res = await fetch('/api/skills', { credentials: 'include', headers: { accept: 'application/json' } });
     if (res.status === 401 || res.status === 404) return { kind: 'signed-out' };
+    if (res.status === 403) return { kind: 'staff' };
     if (!res.ok) return { kind: 'failed' };
     const body = (await res.json()) as Partial<SkillsPayload>;
     return { kind: 'ready', payload: { ...body, skills: body.skills ?? [] } };

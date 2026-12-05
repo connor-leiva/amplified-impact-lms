@@ -294,7 +294,8 @@ test.describe('learner parity: Home (KEPT)', () => {
 
   test('the hero counts down to the next live build, with its date @parity:D-7', async ({ browser }) => {
     const page = await openWorld(browser, '/learn');
-    await expect(page.getByRole('timer', { name: '5 days, 1 hrs, 59 min' })).toBeVisible();
+    // D-286: one hour is "1 hr" (was "1 hrs").
+    await expect(page.getByRole('timer', { name: '5 days, 1 hr, 59 min' })).toBeVisible();
     await expect(page.getByRole('main').getByText('Wed, Dec 9 · 12:00 PM MT (1:00 PM CT)').first()).toBeVisible();
     await page.context().close();
   });

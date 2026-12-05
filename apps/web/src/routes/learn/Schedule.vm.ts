@@ -13,8 +13,10 @@
 
 import { fmt, withCentralTime } from '@ai/core';
 import type { Cohort, IconName, IcsEvent, SessionType } from '@ai/core';
-import { countWord, currentWeek, duration, joinableSession, liveSessionAt, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
+import { countWord, currentWeek, duration, liveSessionAt, sessionEndsAt, sessionPhase } from '@ai/core/learner';
 import { scheduleIcsPath } from '@ai/core/cohort-learner';
+import { replayWait } from '@ai/core/week-status';
+import { sessionReplaySource } from '../../components/replay/source';
 import {
   buildBreaks,
   civilDate,
@@ -39,6 +41,9 @@ export const SCHEDULE = {
   view: 'View',
   weeks: 'Weeks',
   calendar: 'Calendar',
+  /** D-286: a past session on the calendar. */
+  ended: 'Ended',
+  watchReplay: 'Watch replay',
   next: 'Next',
   startsIn: 'Starts in',
   seeBuild: 'See what you’ll build',
@@ -177,6 +182,8 @@ export interface CalEventVM {
   kind: 'session';
   id: string;
   dot: Dot;
+  /** D-286: the session is over; the cell draws it dimmed, its label ending in Ended or Watch replay. */
+  past?: boolean;
   label: string;
   title: string;
   aria: string;
@@ -207,6 +214,8 @@ export interface MonthVM {
 export interface AgendaSessionVM {
   kind: 'session';
   id: string;
+  /** D-286: as `CalEventVM.past`. */
+  past?: boolean;
   tile: DateTileVM;
   title: string;
   meta: string;
@@ -278,7 +287,13 @@ function pastState(s: CourseSession, now: number): Pick<SessionLineVM, 'badge' |
     return { badge: phase === 'replay' ? { tone: 'ok', label: LABELS.recordingPosted } : null, extra: null };
   const past = phase === 'replay' || phase === 'processing';
   return {
-    badge: phase === 'replay' ? { tone: 'ok', label: LABELS.replayReady } : phase === 'processing' ? { tone: 'neutral', label: LABELS.replayProcessing } : null,
+    // D-286: Replay Processing for 48 hours after the build ends, then Replay Not Available Yet.
+    badge:
+      phase === 'replay'
+        ? { tone: 'ok', label: LABELS.replayReady }
+        : phase === 'processing'
+          ? { tone: 'neutral', label: replayWait(s, now) === 'unavailable' ? LABELS.replayNotYet : LABELS.replayProcessing }
+          : null,
     extra: past && s.attended ? `${fmt.num(s.attended)} ${LABELS.attendedLive}` : null,
   };
 }
@@ -338,22 +353,14 @@ function weekItem(r: WeekRow, own: readonly CourseSession[], nowWeek: number | n
   };
 }
 
-const HOUR = 3600_000;
-
 /**
- * The session the hero shows (D-183): the one to join now (live, or inside its 15-minute window), else one
- * starting within the hour (the 1-hour reminder's, so the reminder's link lands on it and its Join appears
- * here when the window opens), else the next live build, else the next session.
+ * The session the hero shows (D-183): the one to join now (live, or inside its 15-minute window), else the next
+ * session. D-286: the same rule as the v3 Schedule's hero, the top bar and the "Next" chip (`nextSessionIdOf`), so a
+ * staff preview (this page) and a learner (v3) agree; it no longer skips office hours for the next live build.
  */
 export function heroSession(sessions: readonly CourseSession[], now: number): CourseSession | null {
-  const ahead = upcomingSessions(sessions, now).filter((s) => !s.live);
-  return (
-    joinableSession(sessions, now) ??
-    ahead.find((s) => s.start - now <= HOUR) ??
-    ahead.find((s) => s.kind === 'build') ??
-    ahead[0] ??
-    null
-  );
+  const id = nextSessionIdOf(sessions, now);
+  return id === null ? null : (sessions.find((s) => s.id === id) ?? null);
 }
 
 function hero(p: CoursePayload, rows: readonly WeekRow[], now: number): HeroVM | null {
@@ -428,6 +435,17 @@ function weeksView(
   return { heading: `${cap(n)} ${SCHEDULE.weeks_}`, groups };
 }
 
+/**
+ * D-286: a session that is over, as the calendar marks it: Watch replay, to the week's replay drawer, when a recording
+ * this learner can open is published; otherwise Ended. Null while it is still to come or under way.
+ */
+function pastOf(s: CourseSession, now: number): { word: string; href: string } | null {
+  const phase = sessionPhase(s, now);
+  if (phase !== 'replay' && phase !== 'processing') return null;
+  if (phase === 'replay' && sessionReplaySource(s.replayUrl)) return { word: SCHEDULE.watchReplay, href: `${learnWeek(s.week)}?replay=${encodeURIComponent(s.id)}` };
+  return { word: SCHEDULE.ended, href: learnWeek(s.week) };
+}
+
 /** The calendar: a month grid per month of the schedule (desk), and every session as a list (phone). */
 function calendarView(
   p: CoursePayload,
@@ -438,16 +456,19 @@ function calendarView(
   const sessions = [...p.sessions].sort((a, b) => a.start - b.start);
   const onDay = new Map<string, (CalEventVM | CalBreakVM)[]>();
   const add = (k: string, e: CalEventVM | CalBreakVM) => onDay.set(k, [...(onDay.get(k) ?? []), e]);
-  for (const s of sessions)
+  for (const s of sessions) {
+    const over = pastOf(s, now);
     add(dayKey(civilDate(s.start)), {
       kind: 'session',
       id: s.id,
       dot: dotOf(s),
-      label: SCHEDULE.type[typeOf(s)],
+      ...(over ? { past: true } : {}),
+      label: over ? `${SCHEDULE.type[typeOf(s)]} · ${over.word}` : SCHEDULE.type[typeOf(s)],
       title: s.title,
-      aria: `${s.title}, ${fmt.day(s.start)}, ${fmt.time(s.start)}`,
-      href: learnWeek(s.week),
+      aria: `${s.title}, ${fmt.day(s.start)}, ${fmt.time(s.start)}${over ? `, ${over.word}` : ''}`,
+      href: over?.href ?? learnWeek(s.week),
     });
+  }
   const only = breaks.length === 1;
   breaks.forEach((b, i) =>
     b.skipped.forEach((t, j) =>
@@ -478,15 +499,16 @@ function calendarView(
 
   const dated: { at: number; item: AgendaSessionVM | BreakItemVM }[] = sessions.map((s) => ({
     at: s.start,
-    item: {
-      kind: 'session',
+    item: ((over) => ({
+      kind: 'session' as const,
       id: s.id,
+      ...(over ? { past: true } : {}),
       tile: dateTile(s.start),
       title: s.title,
-      meta: sessionMeta(s),
-      href: learnWeek(s.week),
+      meta: over ? `${sessionMeta(s)} · ${over.word}` : sessionMeta(s),
+      href: over?.href ?? learnWeek(s.week),
       join: joinVM(s, now),
-    },
+    }))(pastOf(s, now)),
   }));
   breaks.forEach((b, i) =>
     dated.push({ at: b.skipped[0]!, item: { kind: 'break', key: `break${i}`, ...breakText(b, note, only) } }),

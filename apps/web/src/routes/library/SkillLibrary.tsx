@@ -49,6 +49,8 @@ export const COPY = {
   unavailable: 'The skill library opens when you sign in.',
   signIn: 'Sign In',
   failed: "Your skills didn't load. Refresh the page to try again.",
+  /** D-286: a signed-in account that isn't a learner (the owner's or staff's learner view). SkillGuide's words. */
+  refused: 'The skill library is for learners.',
   /** The owner's way into Stripe's billing portal (cards, invoices, cancelling). */
   billing: 'Manage Billing',
   /**
@@ -266,6 +268,7 @@ type Load =
       buyer: boolean;
     }
   | { kind: 'signed-out' }
+  | { kind: 'refused' }
   | { kind: 'failed' };
 
 /** An AI Accelerator plan, by the plans `/api/skills` reports: only the AI Accelerator is a `cohort` plan. */
@@ -276,6 +279,7 @@ async function loadSkills(): Promise<Load> {
   try {
     const res = await fetch('/api/skills', { credentials: 'include', headers: { accept: 'application/json' } });
     if (res.status === 401 || res.status === 404) return { kind: 'signed-out' };
+    if (res.status === 403) return { kind: 'refused' };
     if (!res.ok) return { kind: 'failed' };
     const body = (await res.json()) as {
       skills?: LibrarySkill[];
@@ -617,6 +621,10 @@ export function Component({ framed = false }: { framed?: boolean } = {}) {
           <a className={s.primary} href="/sign-in">
             {COPY.signIn}
           </a>
+        </div>
+      ) : load.kind === 'refused' ? (
+        <div className={s.status}>
+          <p>{COPY.refused}</p>
         </div>
       ) : load.kind === 'failed' ? (
         <div className={s.status} role="alert">

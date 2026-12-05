@@ -244,6 +244,15 @@ describe('D-277: Watch replay opens the replay drawer on the Schedule', () => {
     asShell(learnState(DEC5, false, { 0: ['c1'] }, 15, (d) => edit(sessionIn(d, 'dec26-s1'))));
   const line = (st: LearnState) => weekRowsOf(props(st)!).find((r) => r.week === 1)!.sessions[0]!;
 
+  it('D-286: Replay processing for 48 hours after the build ends, then Replay not available yet', () => {
+    const end = Date.parse('2026-12-02T20:30:00Z');
+    const lineAt = (now: number) =>
+      weekRowsOf(props(asShell(learnState(now, false, { 0: ['c1'] }, 15, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'processing' }))))!).find((r) => r.week === 1)!.sessions[0]!;
+    expect(lineAt(end + 3600_000).state).toBe('processing');
+    expect(lineAt(end + 47 * 3600_000).state).toBe('processing');
+    expect(lineAt(end + 48 * 3600_000).state).toBe('unavailable');
+  });
+
   it('an HLS manifest, an uploaded recording and a file each play in the drawer', () => {
     for (const [url, kind, src] of [
       ['https://stream.example.com/r/week1.m3u8', 'hls', 'https://stream.example.com/r/week1.m3u8'],
@@ -279,7 +288,8 @@ describe('D-277: Watch replay opens the replay drawer on the Schedule', () => {
     ]) {
       const st = at(edit);
       const l = line(st);
-      expect(l.state).toBe('processing');
+      // D-286: Dec 5 is 68 hours after the build ended, past the 48-hour window: Replay not available yet.
+      expect(l.state).toBe('unavailable');
       expect(l).not.toHaveProperty('replayHref');
       expect(replayTargetOf(st.payload.sessions, 'dec26-s1', st.now)).toBeNull();
       expect(JSON.stringify(props(st))).not.toContain(ZOOM);

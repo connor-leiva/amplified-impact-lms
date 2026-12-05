@@ -77,6 +77,9 @@ export function learnerRoutes(enabled: boolean, { gate = false }: LearnerRouteOp
         { path: 'team', lazy: () => import('./Team') },
         { path: 'vault', lazy: () => import('../portal/Vault') },
         { path: 'employees/:id', lazy: () => import('./Hire') },
+        // D-286: the old names for the Skill Library and the Vault go to them, not quietly to Home.
+        { path: 'library', element: <Navigate to={learnSkills()} replace /> },
+        { path: 'resources', element: <Navigate to={learnVault()} replace /> },
         { path: '*', element: <Navigate to={LEARN_ROOT} replace /> },
       ],
     },

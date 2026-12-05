@@ -237,6 +237,11 @@ a.wr:hover {
 .calDt {
   overflow: hidden;
 }
+/* D-286: the month stays out of the page's rise (Learn.module.css § `.pg > *`). Clipped (`overflow: hidden`) and
+   lifted onto its own layer by the rise, the grid could be left unpainted: in the DOM, with nothing on screen. */
+section.calDt {
+  animation: none;
+}
 .calg {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -323,6 +328,11 @@ a.wr:hover {
   border: 1px dashed var(--r2-line2);
   color: var(--r2-f2);
   cursor: default;
+}
+/* D-286: a session that is over: the cell's quiet surface and secondary text, its label saying Ended or Watch replay. */
+.ev[data-past='true'] {
+  background: var(--r2-sub);
+  color: var(--r2-f2);
 }
 a.ev:hover {
   filter: brightness(0.97);
