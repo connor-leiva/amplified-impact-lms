@@ -13,7 +13,7 @@
 
 import { fmt, withCentralTime } from '@ai/core';
 import type { Cohort, IconName, IcsEvent, SessionType } from '@ai/core';
-import { countWord, currentWeek, duration, joinableSession, liveSessionAt, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
+import { countWord, currentWeek, duration, liveSessionAt, sessionEndsAt, sessionPhase } from '@ai/core/learner';
 import { scheduleIcsPath } from '@ai/core/cohort-learner';
 import { replayWait } from '@ai/core/week-status';
 import { sessionReplaySource } from '../../components/replay/source';
