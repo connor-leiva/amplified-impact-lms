@@ -45,6 +45,7 @@ import {
   type Screen,
 } from './content';
 import { shareImageTags } from '../site/share';
+import { SMS_OPTIN, smsConsentParts } from '@ai/core/sms-consent';
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -490,6 +491,11 @@ function waitlistField(
   );
 }
 
+/** D-286: the shared consent words, with "Privacy Policy" and "Terms" as links (each in a new tab). */
+function smsLabel(text: string): string {
+  return inline(smsConsentParts(text).map((part): Inline => (part.href === null ? part.text : { link: part.text, href: part.href })));
+}
+
 /**
  * The December waitlist, on the design's dark card.
  *
@@ -500,7 +506,8 @@ function waitlistField(
  * form-level error carries its text in the markup.
  *
  * The SMS box is unchecked and optional, and its label is the consent itself, stored word for word
- * by the API (D-034). The honeypot is off-screen rather than `display: none`, which form-filling
+ * by the API (D-034): since D-286 the one box every form that collects a number shows, with its
+ * "Privacy Policy" and "Terms" links, and a hidden `smsVersion` naming the words this page showed. The honeypot is off-screen rather than `display: none`, which form-filling
  * bots know to skip, and `aria-hidden` with `tabindex="-1"` so no person ever lands in it.
  */
 function waitlist(): string {
@@ -513,7 +520,8 @@ function waitlist(): string {
     waitlistField('phone', f.phone, 'type="tel" autocomplete="tel" maxlength="24" inputmode="tel"'),
     waitlistField('brokerage', f.brokerage, 'type="text" autocomplete="organization" maxlength="120"'),
     `<div class="wl-sms"><input id="waitlist-sms" name="smsConsent" type="checkbox" value="on">` +
-      `<label for="waitlist-sms">${esc(w.sms)}</label></div>`,
+      `<label for="waitlist-sms">${smsLabel(w.sms)}</label>` +
+      `<input type="hidden" name="smsVersion" value="${esc(SMS_OPTIN.version)}"></div>`,
     `<div class="field-website" aria-hidden="true">`,
     `<label for="waitlist-website">${esc(HONEYPOT_LABEL)}</label>`,
     `<input id="waitlist-website" name="website" type="text" tabindex="-1" autocomplete="off">`,

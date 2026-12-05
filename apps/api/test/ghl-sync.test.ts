@@ -208,7 +208,9 @@ describe('the GHL sync job @g9', () => {
     expect((await claimDueRows(db, NOW + LEASE_MS)).map((r) => r.id)).toEqual(['wl1']);
   });
 
-  it('puts a number in the CRM only for the sign-ups that consented to texts (D-034)', async () => {
+  it('never puts a number or sms-consent in the CRM from here, consented or not (D-034, D-286)', async () => {
+    // D-286: a ticked box is its own row in `sms_form_consents`, and only jobs/ghl-sms.ts copies it, to
+    // Amplified Impact's own location alone. This loop, on whatever location is configured, sends neither.
     await insert(
       signUp('wl1', 'yes@example.com', NOW - 2000, { phone: '+18605550001', smsConsent: true, smsConsentAt: NOW - 2000, smsConsentText: 'I agree to receive texts.' }),
       signUp('wl2', 'no@example.com', NOW - 1000, { phone: '+18605550002' }),
@@ -216,10 +218,10 @@ describe('the GHL sync job @g9', () => {
     const ghl = fakeGhl();
     await runGhlSync({ db: await testDatabase(), config, fetch: ghl.fetch, log: capture() });
 
-    expect(ghl.upserts['yes@example.com']!.phone).toBe('+18605550001');
+    expect(ghl.upserts['yes@example.com']).not.toHaveProperty('phone');
     expect(ghl.upserts['no@example.com']).not.toHaveProperty('phone');
-    expect(ghl.tagsSent[0]).toContain('sms-consent');
-    expect(ghl.tagsSent[1]).not.toContain('sms-consent');
+    expect(ghl.tagsSent).toHaveLength(2);
+    for (const tags of ghl.tagsSent) expect(tags).not.toContain('sms-consent');
   });
 
   it("tags each row by its form: the kit's sign-ups get the kit's tag, never the waitlist's (D-038)", async () => {

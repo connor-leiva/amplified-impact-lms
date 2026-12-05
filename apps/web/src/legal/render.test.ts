@@ -72,8 +72,9 @@ const read = (path: string) => readFileSync(resolve(HERE, path), 'utf8');
 
 // --- The form's words, typed out: the oracle `CONSENT` is held to -----------------------------------
 
+/** D-286: the one SMS box on every form that collects a number. */
 const SMS_LABEL =
-  "Text me about the December agent track and other programs from Amplified Impact, LLC at the number above. Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out or HELP for help.";
+  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
 const JOIN_LINE =
   'By joining, you agree to our Terms of Service and Privacy Policy and to emails about the December agent track and other programs from Amplified Impact, LLC. Unsubscribe anytime.';
 const GUIDES_LINE =

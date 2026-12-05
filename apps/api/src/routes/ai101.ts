@@ -100,9 +100,17 @@
 // records WHICH version of those it agreed to (`terms_version`). Texts are separate: the page's SMS
 // box is unchecked and optional, and only a ticked box with a valid mobile number records
 // `sms_consent`, together with its proof: the time and the exact words the visitor saw
-// (`SMS_CONSENT_TEXT`, a copy of the page's label that a test holds equal). The database refuses a
-// "yes" without all three (`ai101_waitlist_sms_consent_proof`). A number given without the box is
-// kept, but never texted: the GoHighLevel sync sends a number only with consent (D-033).
+// (`SMS_CONSENT_TEXT`). The database refuses a "yes" without all three
+// (`ai101_waitlist_sms_consent_proof`). A number given without the box is kept, but never texted.
+//
+// D-286: the box is the one every form that collects a number shows (`SMS_OPTIN` in
+// @ai/core/sms-consent, /learn/account's since D-285): the same words, the same two links and the same
+// version. The page sends that version back with the box (`smsVersion`), and a ticked box naming
+// any other is refused (a tab opened before the words changed), so a consent is never stored under
+// words the visitor did not see. Each ticked box is also recorded in `sms_form_consents` with its
+// proof, its form (`SMS_FORMS`) and its page, and jobs/ghl-sms.ts copies that row, the
+// number and `sms-consent`, to Amplified Impact's own GoHighLevel location only. The waitlist's own
+// GoHighLevel sync no longer sends a number or `sms-consent` (jobs/ghl-sync.ts).
 //
 // ================================================================================================
 // TEAM SIZE AND THE DECEMBER BOX (D-046)
@@ -126,8 +134,10 @@ import { isJsonContentType, JSON_CONTENT_TYPE, queueMailTask, requireSameOrigin 
 import { skillGuidePath } from '@ai/core/skill-guides';
 import { FREE_GUIDED_PAGES } from '../billing/self-serve';
 import { AUTH_REQUEST_MAX, AUTH_REQUEST_WINDOW, issueSignInLink } from './auth';
+import { SMS_FORMS, SMS_OPTIN, smsConsentProof } from '@ai/core/sms-consent';
+import type { SmsForm } from '@ai/core/sms-consent';
 import { getDb } from '../db/client';
-import { ai101Waitlist } from '../db/schema';
+import { ai101Waitlist, smsFormConsents } from '../db/schema';
 import { clock, randomIds } from '../lib/clock';
 import { SPRINT_ICS, SPRINT_ICS_PATH } from './ai101-calendar';
 
@@ -194,8 +204,11 @@ interface SignUpForm {
   source: string;
   joined: string;
   error: string;
-  /** Whether the page shows the SMS box. A form that does not cannot record SMS consent. */
-  sms: boolean;
+  /**
+   * The SMS box, when the page shows it (D-286): which form it is, for the consent's `source_form`, and the
+   * page it is on, for its `source_url`. Null when it does not: such a form cannot record SMS consent.
+   */
+  sms: { form: SmsForm; page: string } | null;
   /**
    * Whether the page asks the team size (required) and shows the December box (D-046): /retool's
    * alone. A form that does not cannot record either, by `sms`'s rule.
@@ -211,7 +224,7 @@ const SIGN_UP_FORMS: readonly SignUpForm[] = [
     source: WAITLIST_SOURCE,
     joined: WAITLIST_JOINED_LOCATION,
     error: WAITLIST_ERROR_LOCATION,
-    sms: true,
+    sms: { form: SMS_FORMS.ai101Waitlist, page: AI101_PATH },
     team: false,
     label: 'ai101 waitlist',
   },
@@ -222,7 +235,7 @@ const SIGN_UP_FORMS: readonly SignUpForm[] = [
     source: 'cohort-waitlist',
     joined: '/offer#waitlist-joined',
     error: '/offer#waitlist-error',
-    sms: false,
+    sms: null,
     team: false,
     label: 'cohort waitlist',
   },
@@ -234,7 +247,7 @@ const SIGN_UP_FORMS: readonly SignUpForm[] = [
     source: slug,
     joined: guideJoinedLocation(slug),
     error: guideErrorLocation(slug),
-    sms: false,
+    sms: null,
     // The team-owner talk's page (D-046) is the only form that asks. See the header.
     team: slug === 'retool',
     label: slug,
@@ -258,6 +271,8 @@ export const WAITLIST_ERRORS = {
   phone: 'Enter a valid mobile number.',
   brokerage: 'Enter a brokerage name under 120 characters.',
   teamSize: 'Choose your team size.',
+  // D-286: a ticked box from a page showing older words (`SMS_FIELD.stale`, /learn/account's own).
+  smsConsent: 'This page is out of date. Reload it and try again.',
 } as const;
 
 /** The SMS box ticked with no number: refused against the phone field, in the page's words. */
@@ -267,12 +282,10 @@ export type WaitlistField = keyof typeof WAITLIST_ERRORS;
 
 /**
  * The SMS checkbox's label, word for word: what a visitor who ticks it agreed to, stored with the
- * sign-up as the proof carriers ask for. A second copy of `PAGE.waitlist.sms` in the web app's
- * `content.ts` (the API cannot import the web app's source); `test/ai101.test.ts` holds them equal,
- * so an edit to one without the other fails the build rather than storing words nobody saw.
+ * sign-up as the proof carriers ask for. D-286: the one box every form shows (`SMS_OPTIN.text` from
+ * @ai/core/sms-consent), which the page draws from the same constant, so the two cannot drift.
  */
-export const SMS_CONSENT_TEXT =
-  "Text me about the December agent track and other programs from Amplified Impact, LLC at the number above. Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out or HELP for help.";
+export const SMS_CONSENT_TEXT: string = SMS_OPTIN.text;
 
 /**
  * The version of the Terms of Service and Privacy Policy a sign-up agrees to by joining: their
@@ -322,6 +335,8 @@ const waitlistBody = z.object({
   phone: text,
   brokerage: text,
   smsConsent: consent,
+  // D-286: the version of the box's words the page showed (`SMS_OPTIN.version`), sent with the box.
+  smsVersion: text,
   // /retool's two (D-046). Only a form with `team` keeps them; see the header.
   teamSize: text,
   decemberInterest: consent,
@@ -424,6 +439,10 @@ export function validateWaitlist(input: WaitlistInput, options: { team?: boolean
   const smsConsent = ticked(input.smsConsent);
   if (smsConsent && phone === null) {
     return { kind: 'invalid', field: 'phone', error: WAITLIST_PHONE_FOR_TEXTS };
+  }
+  // D-286: a ticked box counts only for the words on screen now. An unticked one needs no version.
+  if (smsConsent && (input.smsVersion ?? '').trim() !== SMS_OPTIN.version) {
+    return { kind: 'invalid', field: 'smsConsent', error: WAITLIST_ERRORS.smsConsent };
   }
 
   const brokerage = (input.brokerage ?? '').trim();
@@ -557,25 +576,60 @@ function bodyKind(contentType: string | undefined): 'json' | 'form' | null {
  * first id, `wl<now>0`. Nothing compares these ids, and a pinned clock (the http-mode suites run
  * under one) would turn the second sign-up into a primary-key violation.
  */
-async function insertSignUp(entry: WaitlistEntry, source: string): Promise<{ duplicate: boolean }> {
+async function insertSignUp(
+  entry: WaitlistEntry,
+  source: string,
+  sms: { form: SmsForm; sourceUrl: string } | null,
+): Promise<{ duplicate: boolean }> {
   const now = clock.now();
-  const inserted = await getDb()
-    .insert(ai101Waitlist)
-    .values({
-      id: randomIds()('wl'),
-      ...entry,
-      // The SMS proof, all of it or none of it (the table's CHECK refuses a "yes" without it).
-      smsConsentAt: entry.smsConsent ? now : null,
-      smsConsentText: entry.smsConsent ? SMS_CONSENT_TEXT : null,
-      termsVersion: TERMS_VERSION,
-      source,
-      createdAt: now,
-    })
-    // The pair the unique index is on, named rather than left bare: a bare `do nothing` would also
-    // swallow a primary-key collision, which is a bug to hear about rather than a duplicate.
-    .onConflictDoNothing({ target: [ai101Waitlist.email, ai101Waitlist.source] })
-    .returning({ id: ai101Waitlist.id });
-  return { duplicate: inserted.length === 0 };
+  return getDb().transaction(async (tx) => {
+    const inserted = await tx
+      .insert(ai101Waitlist)
+      .values({
+        id: randomIds()('wl'),
+        ...entry,
+        // The SMS proof, all of it or none of it (the table's CHECK refuses a "yes" without it).
+        smsConsentAt: entry.smsConsent ? now : null,
+        smsConsentText: entry.smsConsent ? SMS_CONSENT_TEXT : null,
+        termsVersion: TERMS_VERSION,
+        source,
+        createdAt: now,
+      })
+      // The pair the unique index is on, named rather than left bare: a bare `do nothing` would also
+      // swallow a primary-key collision, which is a bug to hear about rather than a duplicate.
+      .onConflictDoNothing({ target: [ai101Waitlist.email, ai101Waitlist.source] })
+      .returning({ id: ai101Waitlist.id });
+    // D-286: a ticked box is a consent whether or not this address was already on the list, so it is
+    // recorded either way, with its proof, for GoHighLevel's guarded copy (jobs/ghl-sms.ts).
+    if (entry.smsConsent && entry.phone !== null && sms !== null) {
+      await tx.insert(smsFormConsents).values({
+        ...smsConsentProof(entry.phone, { now, sourceUrl: sms.sourceUrl, termsVersion: TERMS_VERSION }, sms.form),
+        email: entry.email,
+        name: entry.firstName,
+      });
+    }
+    return { duplicate: inserted.length === 0 };
+  });
+}
+
+/**
+ * The page a sign-up form is on, as origin and path (D-286): the origin the browser says it posted from
+ * (`requireSameOrigin` has already refused any other), or else this request's own, and the form's page. A
+ * form lives on exactly one page, so the path is known; the origin tells www from learn.
+ */
+export function signUpPage(req: Pick<FastifyRequest, 'headers' | 'protocol'>, page: string): string {
+  const origin = typeof req.headers.origin === 'string' && req.headers.origin !== '' && req.headers.origin !== 'null' ? req.headers.origin : null;
+  const own = `${req.protocol}://${req.headers.host ?? 'localhost'}`;
+  for (const base of [origin, own]) {
+    if (base === null) continue;
+    try {
+      const url = new URL(page, base);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return `${url.origin}${url.pathname}`;
+    } catch {
+      // A malformed Origin or Host: try the next.
+    }
+  }
+  return page;
 }
 
 /**
@@ -639,14 +693,14 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
           if (!parsed.success) {
             return reply.code(400).send({
               error:
-                'Expected a JSON body of { firstName, email, phone?, brokerage?, smsConsent?, teamSize?, decemberInterest?, website?, src? }.',
+                'Expected a JSON body of { firstName, email, phone?, brokerage?, smsConsent?, smsVersion?, teamSize?, decemberInterest?, website?, src? }.',
             });
           }
 
           // A page with no SMS box cannot record SMS consent or a number, whatever the request says: the
           // stored consent would be words that visitor never saw (D-038). And by the same rule, a page
           // that does not ask the team size or show the December box cannot record either (D-046).
-          const withSms = signUp.sms ? parsed.data : { ...parsed.data, phone: undefined, smsConsent: undefined };
+          const withSms = signUp.sms ? parsed.data : { ...parsed.data, phone: undefined, smsConsent: undefined, smsVersion: undefined };
           const input = signUp.team ? withSms : { ...withSms, teamSize: undefined, decemberInterest: undefined };
           const verdict = validateWaitlist(input, { team: signUp.team });
           if (verdict.kind === 'spam') {
@@ -656,7 +710,8 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
           if (verdict.kind === 'invalid') return refused(verdict.field, verdict.error);
 
           try {
-            const { duplicate } = await insertSignUp(verdict.entry, signUp.source);
+            const sms = signUp.sms ? { form: signUp.sms.form, sourceUrl: signUpPage(req, signUp.sms.page) } : null;
+            const { duplicate } = await insertSignUp(verdict.entry, signUp.source, sms);
             // Whether texts were agreed to, never the number itself. The team size and the December
             // box (D-046) are a bucket and a yes or no, which identify nobody.
             req.log.info(

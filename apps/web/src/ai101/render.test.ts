@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAGE, UI, type Inline } from './content';
 import type * as Content from './content';
 import { esc, highlightPlaceholders, inline, renderAi101Body, renderAi101Head } from './render';
+import { SMS_OPTIN } from '@ai/core/sms-consent';
 
 // /ai101's markup contract (DECISIONS.md D-028, D-032 and D-034), checked on the parsed DOM rather
 // than on the string: what matters is what a browser builds from the bytes, and the HTML parser has
@@ -209,14 +210,20 @@ const OFF_SITE_URLS = new Set([
   'https://claude.ai/settings/design-systems',
   'https://claude.ai/settings/capabilities',
   GOOGLE_CALENDAR,
+  // D-286: the SMS box's links, the same on every form that shows it.
+  'https://www.amplifiedimpact.io/privacy',
+  'https://www.amplifiedimpact.io/terms',
 ]);
 
-/** Who the waitlist's consent names (Connor, 2026-10-08): the email line and the SMS box both. */
+/** Who the waitlist's email line names (Connor, 2026-10-08, D-041). */
 const SENDERS = 'Amplified Impact, LLC';
 
-/** The SMS box's label, word for word: the API stores exactly this as the proof of consent. */
+/**
+ * The SMS box's label, word for word (D-286): the one box every form that collects a number shows, typed out
+ * here as the oracle. The API stores exactly this as the proof of consent.
+ */
 const SMS_CONSENT =
-  "Text me about the December agent track and other programs from Amplified Impact, LLC at the number above. Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out or HELP for help.";
+  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
 
 /** The line under the button: joining is the Terms, the Privacy Policy and the email consent. */
 const LEGAL_LINE =
@@ -975,7 +982,10 @@ describe('links', () => {
       ['Copy Instructions & Open Claude', 'https://claude.ai/projects', '_blank'],
       ['Apple or Outlook', '/ai101/carousel-sprint.ics', null],
       ['Google Calendar', GOOGLE_CALENDAR, '_blank'],
-      // In a new tab, so reading them never loses what was typed into the form.
+      // In a new tab, so reading them never loses what was typed into the form. D-286: the SMS box's two,
+      // at the addresses every form's box links to, then the legal line's two.
+      ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy', '_blank'],
+      ['Terms', 'https://www.amplifiedimpact.io/terms', '_blank'],
       ['Terms of Service', '/terms', '_blank'],
       ['Privacy Policy', '/privacy', '_blank'],
     ]);
@@ -1194,6 +1204,7 @@ describe('the waitlist form', () => {
       'phone',
       'brokerage',
       'smsConsent',
+      'smsVersion',
       'website',
     ]);
   });
@@ -1231,26 +1242,35 @@ describe('the waitlist form', () => {
     const label = labelOf(box)!;
     expect(text(label)).toBe(PAGE.waitlist.sms);
     expect(text(label)).toBe(SMS_CONSENT);
-    // The label is only the words: nothing in it to tap but the box.
-    expect(label.children).toHaveLength(0);
+    expect(text(label)).toBe(SMS_OPTIN.text);
+    // D-286: the only tags in it are its two links, each in a new tab, so reading them keeps the form.
+    expect(Array.from(label.children).map((a) => [a.tagName, text(a), attr(a, 'href'), attr(a, 'target'), attr(a, 'rel')])).toEqual([
+      ['A', 'Privacy Policy', 'https://www.amplifiedimpact.io/privacy', '_blank', 'noopener'],
+      ['A', 'Terms', 'https://www.amplifiedimpact.io/terms', '_blank', 'noopener'],
+    ]);
+  });
+
+  it('sends the version of the words it shows, beside the box (D-286)', () => {
+    const version = form.querySelector('input[name="smsVersion"]')!;
+    expect(attr(version, 'type')).toBe('hidden');
+    expect(attr(version, 'value')).toBe(SMS_OPTIN.version);
+    expect(version.parentElement).toBe(form.querySelector('input[name="smsConsent"]')!.parentElement);
   });
 
   it('names who may text, and says what carriers require', () => {
     const consent = text(labelOf(form.querySelector('input[name="smsConsent"]')!));
-    // Amplified Impact, LLC alone (D-041): no person, and no other company.
+    // Amplified Impact alone (D-041): no person, and no other company.
     expect(consent).not.toMatch(/Spring|Connor/);
     for (const words of [
-      'Amplified Impact, LLC',
-      'automated technology',
-      "Consent isn't required to join or to buy anything.",
-      'Message frequency varies.',
+      'from Amplified Impact at the number provided.',
+      'Consent is not a condition of purchase.',
+      'Msg frequency varies.',
       'Msg & data rates may apply',
       'Reply STOP to opt out',
       'HELP for help',
     ]) {
       expect(consent, words).toContain(words);
     }
-    expect(consent).toContain(`from ${SENDERS} at the number above.`);
   });
 
   it('puts the legal line under the button: joining is the Terms, the Privacy Policy and email from the same senders', () => {

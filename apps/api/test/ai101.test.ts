@@ -27,13 +27,14 @@ import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { build, cspScriptHashes } from '../src/app';
 import type { App, BuildOptions } from '../src/app';
-import { ai101Waitlist } from '../src/db/schema';
+import { ai101Waitlist, smsFormConsents } from '../src/db/schema';
 import {
   ai101Location,
   etagMatches,
   normalizePhone,
   pageEtag,
   SMS_CONSENT_TEXT,
+  signUpPage,
   TEAM_SIZES,
   TERMS_VERSION,
   validateWaitlist,
@@ -537,7 +538,7 @@ describe('the waitlist never logs a name or an address (D-028) @g9', () => {
   it('not on success, a duplicate or a honeypot @g9', async () => {
     const lines: string[] = [];
     await logged(lines);
-    const body = { ...valid, firstName: NAME, email: ADDRESS, phone: '(860) 555-0199', smsConsent: true };
+    const body = { ...valid, firstName: NAME, email: ADDRESS, phone: '(860) 555-0199', smsConsent: true, smsVersion: 'sms-optin-v1' };
     expect((await postJson(body)).statusCode).toBe(201);
     expect((await postJson(body)).statusCode).toBe(201);
     expect((await postJson({ ...body, website: 'x' })).statusCode).toBe(201);
@@ -586,10 +587,14 @@ describe('the waitlist never logs a name or an address (D-028) @g9', () => {
 
 /**
  * The SMS box's label, typed out: the oracle both copies (the API's `SMS_CONSENT_TEXT`, stored with
- * every "yes", and the page's `PAGE.waitlist.sms`, which the visitor reads) are held to.
+ * every "yes", and the page's `PAGE.waitlist.sms`, which the visitor reads) are held to. D-286: the one
+ * box every form shows, Connor's wording, the same as /learn/account's (D-285).
  */
 const SMS_WORDS =
-  "Text me about the December agent track and other programs from Amplified Impact, LLC at the number above. Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out or HELP for help.";
+  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
+/** The version of those words the page sends with a ticked box. */
+const V = 'sms-optin-v1';
+const formConsents = async () => (await testDatabase()).select().from(smsFormConsents).orderBy(smsFormConsents.id);
 
 describe('the waitlist records consent (D-034) @g9', () => {
   beforeEach(async () => {
@@ -604,7 +609,7 @@ describe('the waitlist records consent (D-034) @g9', () => {
   });
 
   it('a ticked box with a number stores the consent and its proof: the number, the time, the words @g9', async () => {
-    const res = await postJson({ ...valid, phone: '(860) 555-1234', smsConsent: true });
+    const res = await postJson({ ...valid, phone: '(860) 555-1234', smsConsent: true, smsVersion: V });
     expect(res.statusCode).toBe(201);
     expect(await rows()).toEqual([
       expect.objectContaining({
@@ -660,14 +665,95 @@ describe('the waitlist records consent (D-034) @g9', () => {
   });
 
   it('the no-JS form: a ticked box posts "on" and is stored; ticked with no number goes back to the error line @g9', async () => {
-    const ok = await postForm({ ...valid, phone: '+1 860 555 1234', smsConsent: 'on' });
+    const ok = await postForm({ ...valid, phone: '+1 860 555 1234', smsConsent: 'on', smsVersion: V });
     expect(ok.statusCode).toBe(303);
     expect(ok.headers.location).toBe('/ai101#waitlist-joined');
-    const bad = await postForm({ ...valid, email: 'other@example.com', smsConsent: 'on' });
+    const bad = await postForm({ ...valid, email: 'other@example.com', smsConsent: 'on', smsVersion: V });
     expect(bad.headers.location).toBe('/ai101#waitlist-error');
     expect(await rows()).toEqual([
       expect.objectContaining({ email: 'pat@example.com', phone: '+18605551234', smsConsent: true, smsConsentText: SMS_WORDS }),
     ]);
+  });
+
+  it('D-286: a ticked box is also a form consent, with its proof, the form and the page it was on @g9', async () => {
+    expect((await postJson({ ...valid, phone: '(860) 555-1234', smsConsent: true, smsVersion: V })).statusCode).toBe(201);
+    expect(await formConsents()).toEqual([
+      expect.objectContaining({
+        email: 'pat@example.com',
+        name: 'Pat',
+        phone: '+18605551234',
+        consentAt: NOW,
+        consentText: SMS_WORDS,
+        consentTextVersion: V,
+        termsVersion: '2026-12-04',
+        sourceForm: 'ai101-waitlist',
+        sourceUrl: 'http://localhost/ai101',
+        ghlSyncedAt: null,
+        ghlAttempts: 0,
+      }),
+    ]);
+  });
+
+  it('D-286: the page is the origin the browser posted from, so www and learn are told apart @g9', async () => {
+    const www = 'https://www.amplifiedimpact.io';
+    // Production's own origin is `APP_URL`'s; an injected request is plain http on its own Host.
+    const before = process.env.APP_URL;
+    process.env.APP_URL = www;
+    let res;
+    try {
+      res = await postJson({ ...valid, phone: '8605551234', smsConsent: true, smsVersion: V }, { origin: www });
+    } finally {
+      if (before === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = before;
+    }
+    expect(res.statusCode).toBe(201);
+    expect((await formConsents()).map((r) => r.sourceUrl)).toEqual(['https://www.amplifiedimpact.io/ai101']);
+    // With no Origin (curl), the request's own host; never a query string.
+    expect(signUpPage({ headers: { host: 'learn.amplifiedimpact.io' }, protocol: 'https' }, '/ai101')).toBe('https://learn.amplifiedimpact.io/ai101');
+    expect(signUpPage({ headers: { origin: www, host: 'x' }, protocol: 'http' }, '/ai101')).toBe('https://www.amplifiedimpact.io/ai101');
+  });
+
+  it('D-286: an unticked box, or a number alone, records no form consent @g9', async () => {
+    expect((await postJson({ ...valid, phone: '860-555-1234', smsVersion: V })).statusCode).toBe(201);
+    expect((await postJson({ ...valid, email: 'kim@example.com', smsConsent: false })).statusCode).toBe(201);
+    expect(await formConsents()).toEqual([]);
+  });
+
+  it('D-286: a ticked box from a page with other words is refused, and nothing is stored @g9', async () => {
+    for (const smsVersion of [undefined, '', 'sms-optin-v0', 'v1']) {
+      const res = await postJson({ ...valid, phone: '8605551234', smsConsent: true, ...(smsVersion === undefined ? {} : { smsVersion }) });
+      expect(res.statusCode, String(smsVersion)).toBe(400);
+      expect(res.json()).toEqual({ error: 'This page is out of date. Reload it and try again.', field: 'smsConsent' });
+    }
+    // The no-JS form lands back on the page's error line.
+    const form = await postForm({ ...valid, phone: '8605551234', smsConsent: 'on' });
+    expect(form.headers.location).toBe('/ai101#waitlist-error');
+    expect(await rows()).toEqual([]);
+    expect(await formConsents()).toEqual([]);
+    // Unticked, the version does not matter: consent is never needed to join.
+    expect((await postJson({ ...valid, phone: '8605551234', smsConsent: false, smsVersion: 'old' })).statusCode).toBe(201);
+  });
+
+  it('D-286: someone already on the list who ticks the box now still has that consent recorded @g9', async () => {
+    expect((await postJson({ ...valid, phone: '8605551234' })).statusCode).toBe(201);
+    expect((await postJson({ ...valid, phone: '8605559876', smsConsent: true, smsVersion: V })).statusCode).toBe(201);
+    expect((await rows()).map((r) => r.smsConsent)).toEqual([false]);
+    expect((await formConsents()).map((r) => r.phone)).toEqual(['+18605559876']);
+  });
+
+  it('D-286: the no-JS form records the form consent too @g9', async () => {
+    expect((await postForm({ ...valid, phone: '+1 860 555 1234', smsConsent: 'on', smsVersion: V })).headers.location).toBe('/ai101#waitlist-joined');
+    expect(await formConsents()).toEqual([expect.objectContaining({ phone: '+18605551234', sourceForm: 'ai101-waitlist', consentTextVersion: V })]);
+  });
+
+  it('D-286: the database refuses a form consent with a number that is not E.164, or without its proof @g9', async () => {
+    const db = await testDatabase();
+    const proof = { email: 'pat@example.com', phone: '+18605551234', consentAt: NOW, consentText: SMS_WORDS, consentTextVersion: V, sourceForm: 'ai101-waitlist', sourceUrl: 'http://localhost/ai101' };
+    await expect(db.insert(smsFormConsents).values({ ...proof, phone: '8605551234' })).rejects.toThrow();
+    for (const key of ['consentText', 'consentTextVersion', 'sourceForm', 'sourceUrl'] as const) {
+      await expect(db.insert(smsFormConsents).values({ ...proof, [key]: null as never }), key).rejects.toThrow();
+    }
+    await expect(db.insert(smsFormConsents).values(proof)).resolves.toBeDefined();
   });
 
   it('the database itself refuses a "yes" without its proof @g9', async () => {
@@ -843,9 +929,19 @@ describe('validateWaitlist and etagMatches (D-028) @g9', () => {
     }
   });
 
+  it('D-286: a ticked box needs the current words\' version, after the phone checks; an unticked one needs none @g9', () => {
+    const stale = { kind: 'invalid', field: 'smsConsent', error: 'This page is out of date. Reload it and try again.' };
+    expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: true })).toEqual(stale);
+    expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: true, smsVersion: 'sms-optin-v0' })).toEqual(stale);
+    expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: true, smsVersion: ` ${V} ` }).kind).toBe('valid');
+    // The number is asked about first, in the page's words.
+    expect(validateWaitlist({ ...valid, smsConsent: true })).toEqual({ kind: 'invalid', field: 'phone', error: 'Add your mobile number to get texts.' });
+    expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: false }).kind).toBe('valid');
+  });
+
   it('counts the SMS box as ticked only for true, "on" or "true" @g9', () => {
     const sms = (smsConsent: unknown) => {
-      const v = validateWaitlist({ ...valid, phone: '8605551234', smsConsent: smsConsent as never });
+      const v = validateWaitlist({ ...valid, phone: '8605551234', smsConsent: smsConsent as never, smsVersion: V });
       return v.kind === 'valid' ? v.entry.smsConsent : v;
     };
     expect(sms(true)).toBe(true);

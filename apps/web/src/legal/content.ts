@@ -20,6 +20,8 @@
 // When the words change in a way a reader would care about, change `LEGAL_VERSION` and `EFFECTIVE`
 // too. The waitlist can record the version a visitor agreed to.
 
+import { SMS_OPTIN } from '@ai/core/sms-consent';
+
 /** The version string shown on both pages. A date, so a record of "agreed to 2026-10-08" reads. */
 export const LEGAL_VERSION = '2026-12-04';
 
@@ -71,11 +73,11 @@ export const SMS_SUPPORT_EMAIL = 'connor@amplifiedimpact.io';
  * same commit.
  */
 export const CONSENT = {
-  /** The label of the optional, unchecked SMS checkbox. */
-  sms:
-    `Text me about the December agent track and other programs from ${SENDERS} at the number above. ` +
-    `Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. ` +
-    `Msg & data rates may apply. Reply STOP to opt out or HELP for help.`,
+  /**
+   * The label of the optional, unchecked SMS checkbox: since D-286 the one box every form that collects a
+   * number shows (/ai101's waitlist and /learn/account), in the shared words of `@ai/core/sms-consent`.
+   */
+  sms: SMS_OPTIN.text,
   /** The line under the Join button. */
   join:
     `By joining, you agree to our Terms of Service and Privacy Policy and to emails about the December ` +

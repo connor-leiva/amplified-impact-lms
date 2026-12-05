@@ -844,6 +844,13 @@ function fieldError(body: unknown): { field: WlField; message: string } | null {
   return { field: match, message: typeof error === 'string' && error ? error : fallback };
 }
 
+/** D-286: the API's message when the SMS box's words have changed since this page loaded, else null. */
+function staleConsent(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const { field, error } = body as { field?: unknown; error?: unknown };
+  return field === 'smsConsent' && typeof error === 'string' && error ? error : null;
+}
+
 function initWaitlist(doc: Document): void {
   const section = doc.getElementById('waitlist');
   const joined = doc.getElementById('waitlist-joined');
@@ -899,11 +906,11 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
 
   // `role="alert"` announces a change of content, not of visibility, so the text is emptied and put
   // back a beat later.
-  const showFormError = () => {
+  const showFormError = (message: string = UI.errors.generic) => {
     formError.setAttribute('data-shown', '');
     formError.textContent = '';
     setTimeout(() => {
-      formError.textContent = UI.errors.generic;
+      formError.textContent = message;
     }, ANNOUNCE_DELAY_MS);
   };
   const hideFormError = () => formError.removeAttribute('data-shown');
@@ -958,6 +965,8 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         // Omitted rather than empty when there is none: the API decides what an empty one means.
         phone: values.phone === '' ? undefined : values.phone,
         smsConsent: sms,
+        // D-286: the version of the consent words this page showed, with a ticked box only.
+        ...(sms ? { smsVersion: value('smsVersion') } : {}),
         // The honeypot goes up as typed: the API, not the page, decides what a filled one means.
         website: value('website'),
         src: src === null ? undefined : src,
@@ -971,6 +980,9 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         if (res.status !== 400) return failed();
         return res.json().then((body: unknown) => {
           const named = fieldError(body);
+          // D-286: words this tab showed are no longer the current ones: the API says to reload.
+          const stale = staleConsent(body);
+          if (stale) return showFormError(stale);
           if (!named) return failed();
           setFieldError(named.field, named.message);
           control(named.field)?.focus();

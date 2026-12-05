@@ -1,7 +1,7 @@
 // D-285: the learner's SMS opt-in. The words are Connor's, verbatim (the scope change that put offers in the
 // campaign); a save is decided here for the API and the form alike.
 import { describe, expect, it } from 'vitest';
-import { NO_SMS_CONSENT, SMS_FIELD, SMS_OPTIN, formatSmsPhone, normalizeSmsPhone, smsConsentChange } from '../src/sms-consent';
+import { NO_SMS_CONSENT, SMS_FIELD, SMS_FORMS, SMS_OPTIN, formatSmsPhone, normalizeSmsPhone, smsConsentChange, smsConsentParts, smsConsentProof } from '../src/sms-consent';
 import type { SmsConsentState } from '../src/sms-consent';
 
 /** Connor's wording, typed out: the oracle `SMS_OPTIN.text` is held to. */
@@ -30,6 +30,40 @@ describe('the consent words (D-285)', () => {
     }
     expect(SMS_OPTIN.text).not.toMatch(/—/);
     expect(SMS_OPTIN.version).toBe('sms-optin-v1');
+  });
+});
+
+describe('every form shows the same box (D-286)', () => {
+  it('names each form that collects a number, the Account page first', () => {
+    expect(SMS_FORMS).toEqual({ learnAccount: 'learn-account-profile', ai101Waitlist: 'ai101-waitlist' });
+    expect(SMS_OPTIN.form).toBe(SMS_FORMS.learnAccount);
+  });
+
+  it('splits the words into text and the two links, which join back into the words exactly', () => {
+    const parts = smsConsentParts();
+    expect(parts.map((p) => p.text).join('')).toBe(CONNOR_TEXT);
+    expect(parts.filter((p) => p.href !== null)).toEqual([
+      { text: 'Privacy Policy', href: 'https://www.amplifiedimpact.io/privacy' },
+      { text: 'Terms', href: 'https://www.amplifiedimpact.io/terms' },
+    ]);
+    expect(parts.at(-1)).toEqual({ text: '.', href: null });
+  });
+
+  it('keeps words with no links whole', () => {
+    expect(smsConsentParts('No links here.', [{ text: 'Terms', href: 'https://x.example' }])).toEqual([{ text: 'No links here.', href: null }]);
+  });
+
+  it('builds the same proof for any form: the words, their version, the policy version, the form and the page', () => {
+    const page = 'https://www.amplifiedimpact.io/ai101';
+    expect(smsConsentProof('+18015550134', { now: T0, sourceUrl: page, termsVersion: '2026-12-04' }, SMS_FORMS.ai101Waitlist)).toEqual({
+      phone: '+18015550134',
+      consentAt: T0,
+      consentText: CONNOR_TEXT,
+      consentTextVersion: 'sms-optin-v1',
+      termsVersion: '2026-12-04',
+      sourceForm: 'ai101-waitlist',
+      sourceUrl: page,
+    });
   });
 });
 

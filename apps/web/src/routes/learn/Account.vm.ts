@@ -21,7 +21,7 @@ import { fmt } from '@ai/core';
 import type { Db, Learner } from '@ai/core';
 import { dateYear, dayYear, monthYear } from '@ai/core/learner';
 import { BILLING_TZ, PLAN_KINDS, PLAN_NAMES } from '@ai/core/offer';
-import { SMS_FIELD, SMS_OPTIN, SMS_PHONE_MAX, formatSmsPhone } from '@ai/core/sms-consent';
+import { SMS_FIELD, SMS_PHONE_MAX, formatSmsPhone, smsConsentParts } from '@ai/core/sms-consent';
 import type { PlanKind } from '@ai/core/offer';
 import type { CourseSession } from '../course/Course.vm';
 import type { CourseLoad } from './data';
@@ -273,23 +273,11 @@ function seatsVM(db: Pick<Db, 'teams' | 'users'>, me: Learner | null): SeatsVM |
   };
 }
 
-/** The consent words as runs of text and links: "Privacy Policy" and "Terms" link to their pages, in that order. */
-export function consentParts(
-  text: string = SMS_OPTIN.text,
-  links: readonly { text: string; href: string }[] = SMS_OPTIN.links,
-): { text: string; href: string | null }[] {
-  const parts: { text: string; href: string | null }[] = [];
-  let rest = text;
-  for (const link of links) {
-    const at = rest.indexOf(link.text);
-    if (at < 0) continue;
-    if (at > 0) parts.push({ text: rest.slice(0, at), href: null });
-    parts.push({ text: link.text, href: link.href });
-    rest = rest.slice(at + link.text.length);
-  }
-  if (rest) parts.push({ text: rest, href: null });
-  return parts;
-}
+/**
+ * The consent words as runs of text and links: "Privacy Policy" and "Terms" link to their pages, in that order.
+ * The shared helper (D-286), so every form that shows the box draws the same words and links.
+ */
+export const consentParts = smsConsentParts;
 
 /** What the learner's record says, in a line: opted in (where and since when), opted out (since when), or nothing. */
 export function smsStatus(sms: Pick<SmsRead, 'phone' | 'consent' | 'consentAt' | 'optedOutAt'>): string | null {

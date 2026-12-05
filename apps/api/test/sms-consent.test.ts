@@ -8,13 +8,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
 import { seedProduction } from '@ai/core/seed/curriculum';
-import { SMS_OPTIN, SMS_OPTIN_TEXT } from '@ai/core/sms-consent';
+import { SMS_FORMS, SMS_OPTIN, SMS_OPTIN_TEXT, smsConsentProof } from '@ai/core/sms-consent';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { smsConsentEvents, smsConsents, users } from '../src/db/schema';
-import { BACKOFF_MS, SYSTEMIC_PAUSE_MS } from '../src/jobs/ghl-sync';
+import { ai101Waitlist, smsConsentEvents, smsConsents, smsFormConsents, users } from '../src/db/schema';
+import { BACKOFF_MS, SYSTEMIC_PAUSE_MS, runGhlSync } from '../src/jobs/ghl-sync';
 import type { GhlSyncLog } from '../src/jobs/ghl-sync';
-import { SMS_GHL_LOCATION, claimDueSms, runGhlSmsSync } from '../src/jobs/ghl-sms';
+import { SMS_GHL_LOCATION, claimDueFormSms, claimDueSms, runGhlSmsSync } from '../src/jobs/ghl-sms';
 import { syncStamp } from '../src/integrations/ghl';
 import type { GhlConfig } from '../src/integrations/ghl';
 import { TERMS_VERSION } from '../src/routes/ai101';
@@ -292,5 +292,154 @@ describe('the GoHighLevel copy (D-285)', () => {
     await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log: capture() });
     expect(crm.tagsOf('pat@example.com')).toEqual([]);
     expect(await row()).toMatchObject({ ghlSyncedAt: NOW });
+  });
+});
+
+// D-286: the consents given on public sign-up forms (the /ai101 waitlist), copied by the same guarded loop.
+describe('the GoHighLevel copy of a form consent (D-286)', () => {
+  const FORM_PAGE = 'https://www.amplifiedimpact.io/ai101';
+  /** A ticked box on the /ai101 waitlist, as the route records it. */
+  const formConsent = async (email = 'sam@example.com', phone = '+18605550101', at = NOW, name: string | null = 'Sam') => {
+    const [r] = await (await testDatabase())
+      .insert(smsFormConsents)
+      .values({ ...smsConsentProof(phone, { now: at, sourceUrl: FORM_PAGE, termsVersion: TERMS_VERSION }, SMS_FORMS.ai101Waitlist), email, name })
+      .returning();
+    return r!;
+  };
+  const formRows = async () => (await testDatabase()).select().from(smsFormConsents).orderBy(asc(smsFormConsents.id));
+
+  it('a ticked box on /ai101: the number and `sms-consent` in Amplified Impact’s location, contacts only; marked synced', async () => {
+    await formConsent();
+    const crm = fakeCrm();
+    const log = capture();
+    const run = await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log });
+    expect(run).toMatchObject({ ran: true, claimed: 1, synced: 1, created: 1, failed: 0 });
+    expect(crm.phoneOf('sam@example.com')).toBe('+18605550101');
+    expect(crm.tagsOf('sam@example.com')).toEqual(['sms-consent']);
+    expect(crm.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /contacts/upsert', 'POST /contacts/c-1/tags']);
+    expect(crm.calls[0]!.body).toMatchObject({ locationId: SMS_GHL_LOCATION, email: 'sam@example.com', firstName: 'Sam', phone: '+18605550101' });
+    expect(crm.calls.every((c) => c.path.startsWith('/contacts/'))).toBe(true);
+    expect(await formRows()).toEqual([expect.objectContaining({ ghlContactId: 'c-1', ghlSyncedAt: NOW, ghlError: null, ghlSyncStamp: syncStamp(config), ghlAttempts: 1 })]);
+    // Done: the next tick claims nothing, and no line of the log names the visitor or their number.
+    expect(await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log })).toMatchObject({ claimed: 0 });
+    expect(log.lines.join('\n')).not.toMatch(/sam@example|Sam|555|8605550101/);
+  });
+
+  it('end to end: the waitlist sync sends the name and tags but never the number or `sms-consent`; only this loop does', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/ai101/waitlist',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost' },
+      payload: { firstName: 'Sam', email: 'sam@example.com', brokerage: 'Northline', phone: '(860) 555-0101', smsConsent: true, smsVersion: SMS_OPTIN.version, website: '' },
+    });
+    expect(res.statusCode).toBe(201);
+    const crm = fakeCrm();
+    const otherLocation = { ...config, locationId: 'someOtherLocation123' };
+    // The waitlist's own loop, on whatever location is configured: the contact, no number, no SMS tag.
+    await runGhlSync({ db: await testDatabase(), config: otherLocation, fetch: crm.fetch, log: capture() });
+    expect(crm.calls.length).toBeGreaterThan(0);
+    expect(crm.phoneOf('sam@example.com')).toBeUndefined();
+    expect(crm.tagsOf('sam@example.com')).not.toContain('sms-consent');
+    // The guarded loop, on any other location: nothing at all.
+    const before = crm.calls.length;
+    expect(await runGhlSmsSync({ db: await testDatabase(), config: otherLocation, fetch: crm.fetch, log: capture() })).toMatchObject({ ran: false });
+    expect(crm.calls.length).toBe(before);
+    // On Amplified Impact's own location: the number and the tag.
+    const own = fakeCrm();
+    expect(await runGhlSmsSync({ db: await testDatabase(), config, fetch: own.fetch, log: capture() })).toMatchObject({ synced: 1 });
+    expect(own.phoneOf('sam@example.com')).toBe('+18605550101');
+    expect(own.tagsOf('sam@example.com')).toEqual(['sms-consent']);
+    expect((await (await testDatabase()).select().from(ai101Waitlist)).map((r) => r.smsConsent)).toEqual([true]);
+  });
+
+  it('copies only to Amplified Impact’s own location: any other gets no call, the form consents wait, and the count says so', async () => {
+    await formConsent();
+    await formConsent('lee@example.com', '+18605550102', NOW + 1);
+    for (const locationId of ['loc-abc', 'someOtherLocation123']) {
+      const crm = fakeCrm();
+      const log = capture();
+      const run = await runGhlSmsSync({ db: await testDatabase(), config: { ...config, locationId }, fetch: crm.fetch, log });
+      expect(run).toEqual({ ran: false, claimed: 0, synced: 0, created: 0, failed: 0, gaveUp: 0 });
+      expect(crm.calls).toEqual([]);
+      expect(log.lines).toEqual([expect.stringMatching(/^warn SMS consents were not copied: .* \{"waiting":2\}$/)]);
+    }
+    expect((await formRows()).map((r) => [r.ghlSyncedAt, r.ghlAttempts])).toEqual([[null, 0], [null, 0]]);
+  });
+
+  it('an opt-out on /learn/account after the form consent withdraws it: marked done with no call, the tag never added', async () => {
+    // Pat ticked the box on /ai101, then opted in and out on their Account page.
+    await formConsent('Pat@Example.com', '+18015550134', NOW - 120_000, 'Pat');
+    setNow(NOW - 60_000);
+    await optIn();
+    setNow(NOW);
+    await optOut(pat, '');
+    const crm = fakeCrm();
+    const run = await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log: capture() });
+    expect(run).toMatchObject({ claimed: 2, failed: 0 });
+    // The learner's own row is copied (an opt-out); the form consent is never sent.
+    expect(crm.tagsOf('pat@example.com')).toEqual([]);
+    expect(crm.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/tags'))).toEqual([]);
+    expect(crm.phoneOf('pat@example.com')).toBeUndefined();
+    expect(await formRows()).toEqual([expect.objectContaining({ ghlSyncedAt: NOW, ghlContactId: null, ghlError: null })]);
+  });
+
+  it('a form consent after the opt-out is a new yes, and is copied', async () => {
+    await optIn();
+    setNow(NOW + 60_000);
+    await optOut(pat, '');
+    await formConsent('pat@example.com', '+18015550134', NOW + 120_000, 'Pat');
+    setNow(NOW + 180_000);
+    const crm = fakeCrm();
+    await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log: capture() });
+    expect(crm.tagsOf('pat@example.com')).toEqual(['sms-consent']);
+    expect(crm.phoneOf('pat@example.com')).toBe('+18015550134');
+  });
+
+  it('a refused request backs off and is retried, then gives up after the last attempt; the consent stays on record', async () => {
+    await formConsent();
+    const crm = fakeCrm({ upsert: 422 });
+    const log = capture();
+    expect(await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log })).toMatchObject({ claimed: 1, synced: 0, failed: 1 });
+    expect(await formRows()).toEqual([expect.objectContaining({ ghlSyncedAt: null, ghlAttempts: 1, ghlError: 'upsert:rejected:422', ghlNextAttemptAt: NOW + BACKOFF_MS[0]! })]);
+    // Not due before the backoff.
+    expect(await claimDueFormSms(await testDatabase(), NOW + BACKOFF_MS[0]! - 1)).toEqual([]);
+    expect(log.lines.join('\n')).not.toMatch(/sam@example|8605550101/);
+    // Due again after it, and through then.
+    setNow(NOW + BACKOFF_MS[0]!);
+    const ok = fakeCrm();
+    expect(await runGhlSmsSync({ db: await testDatabase(), config, fetch: ok.fetch, log })).toMatchObject({ synced: 1 });
+    expect(ok.tagsOf('sam@example.com')).toEqual(['sms-consent']);
+    expect(await formRows()).toEqual([expect.objectContaining({ phone: '+18605550101', consentTextVersion: SMS_OPTIN.version })]);
+  });
+
+  it('GHL down pauses the pass without spending the rows’ retries, and the next ones wait too', async () => {
+    await formConsent();
+    await formConsent('lee@example.com', '+18605550102', NOW + 1);
+    const crm = fakeCrm({ upsert: 503 });
+    const run = await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log: capture() });
+    expect(run.paused).toMatchObject({ kind: 'server', status: 503, rowsDeferred: 2 });
+    expect(crm.calls).toHaveLength(1);
+    expect((await formRows()).map((r) => [r.ghlAttempts, r.ghlNextAttemptAt, r.ghlError])).toEqual([
+      [0, NOW + SYSTEMIC_PAUSE_MS, 'upsert:server:503'],
+      [0, NOW + SYSTEMIC_PAUSE_MS, 'upsert:server:503'],
+    ]);
+  });
+
+  it('a pause in the learners’ pass leaves the form consents untouched for the next tick', async () => {
+    await optIn();
+    await formConsent();
+    const crm = fakeCrm({ upsert: 503 });
+    const run = await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log: capture() });
+    expect(run.paused).toMatchObject({ kind: 'server', rowsDeferred: 1 });
+    expect(crm.calls).toHaveLength(1);
+    expect(await formRows()).toEqual([expect.objectContaining({ ghlAttempts: 0, ghlNextAttemptAt: null, ghlSyncedAt: null, ghlError: null })]);
+  });
+
+  it('a consent with no name is copied by its email and number alone', async () => {
+    await formConsent('anon@example.com', '+447700900123', NOW, null);
+    const crm = fakeCrm();
+    expect(await runGhlSmsSync({ db: await testDatabase(), config, fetch: crm.fetch, log: capture() })).toMatchObject({ synced: 1 });
+    expect(crm.calls[0]!.body).toMatchObject({ email: 'anon@example.com', phone: '+447700900123' });
+    expect(crm.calls[0]!.body).not.toHaveProperty('firstName');
   });
 });

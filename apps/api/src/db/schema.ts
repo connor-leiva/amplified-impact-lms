@@ -478,6 +478,27 @@ export const smsConsentEvents = pgTable('sms_consent_events', {
   check('sms_consent_events_kind', sql`${t.kind} in ('opt_in', 'opt_out', 'phone')`),
 ]);
 
+// D-286: an SMS consent given on a public sign-up form (the December waitlist on /ai101 today), where the
+// person has no account, so it cannot be an `sms_consents` row (keyed by the learner). One row per box checked
+// and submitted, appended and never edited except for the GoHighLevel queue columns: every row IS a consent,
+// so its proof is NOT NULL rather than checked. The same words, version and fields as `sms_consents`
+// (`smsConsentProof` in @ai/core/sms-consent), plus who it is: the address and first name the form took. An
+// unchecked box writes nothing here and withdraws nothing. jobs/ghl-sms.ts copies each row to GoHighLevel, to
+// Amplified Impact's own location only, with the same queue as `sms_consents`.
+export const smsFormConsents = pgTable('sms_form_consents', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  email: text('email').notNull(), name: text('name'), phone: text('phone').notNull(),
+  consentAt: ts('consent_at').notNull(), consentText: text('consent_text').notNull(), consentTextVersion: text('consent_text_version').notNull(),
+  termsVersion: text('terms_version'), sourceForm: text('source_form').notNull(), sourceUrl: text('source_url').notNull(),
+  ghlContactId: text('ghl_contact_id'), ghlSyncedAt: ts('ghl_synced_at'),
+  ghlAttempts: integer('ghl_attempts').notNull().default(0), ghlNextAttemptAt: ts('ghl_next_attempt_at'), ghlError: text('ghl_error'),
+  ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'),
+}, (t) => [
+  index('sms_form_consents_email_idx').on(t.email, t.consentAt),
+  // E.164 as `normalizeSmsPhone` writes it, as on `sms_consents`.
+  check('sms_form_consents_phone_e164', sql`${t.phone} ~ '^[+][0-9]{8,15}$'`),
+]);
+
 export const stripeEvents = pgTable('stripe_events', {
   id: text('id').primaryKey(), type: text('type').notNull(),
   receivedAt: ts('received_at').notNull(), processedAt: ts('processed_at'), error: text('error'),

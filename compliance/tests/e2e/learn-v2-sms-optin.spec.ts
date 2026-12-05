@@ -21,8 +21,8 @@ import { planReleaseV1 } from '../../../packages/core/seed/release-plan-v1';
  *   opt-in     a number and a checked box, saved: what is sent, and the confirmation the learner sees.
  *
  * `SMS_OPTIN_SHOTS=1` also writes the screenshots the Twilio campaign review asks for (the blank form and
- * the submitted state, at a desk and on a phone) to docs/sms/optin/. Off by default, so a test run never
- * writes into the repository.
+ * the submitted state, at a desk and on a phone) to docs/sms/optin/learn-account-*.png (D-286 named each form's
+ * own). Off by default, so a test run never writes into the repository.
  */
 
 const NOW = '2026-12-04T10:00:00-07:00';
@@ -48,7 +48,7 @@ const password = { hasPassword: true, changedAt: Date.parse('2026-11-12T16:00:00
 const NOTHING = { phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' };
 
 const SHOTS = process.env.SMS_OPTIN_SHOTS === '1';
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/sms/optin/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../../../docs/sms/optin/learn-account-${name}.png`, import.meta.url));
 
 interface Opened {
   page: Page;
