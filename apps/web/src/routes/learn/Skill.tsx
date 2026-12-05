@@ -462,6 +462,12 @@ export function Component({ slug: given }: { slug?: string } = {}) {
         </div>
       </Status>
     );
+  if (skills.kind === 'staff')
+    return (
+      <Status title={LIB.title}>
+        <p className={`${s.p} ${l.status}`}>{LIBRARY.refused}</p>
+      </Status>
+    );
   if (skills.kind === 'failed' || !vm)
     return (
       <Status title={LIB.title}>

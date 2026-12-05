@@ -15,7 +15,7 @@ import { useLearn } from './data';
 import { weekRows } from './learn.vm';
 import { Replay } from './Replay';
 import type { SeekRef } from './Replay';
-import { stepLiveVM, weekLiveVM } from './Replay.vm';
+import { courseCohortOf, stepLiveVM, weekLiveVM } from './Replay.vm';
 import type { ReplayWho, WeekSessionVM } from './Replay.vm';
 import { JoinStrip } from './parts';
 import s from './Learn.module.css';
@@ -25,7 +25,9 @@ function useLive() {
   const me = learnerOf(db, viewer.actor.kind === 'learner' ? viewer.actor.userId : null);
   const payload = course.kind === 'ready' ? course.payload : null;
   const rows = useMemo(() => (payload ? weekRows(payload, db, me) : []), [payload, db, me]);
-  const who: ReplayWho = { db, me, ...(previewCohortId ? { cohortId: previewCohortId } : {}) };
+  // D-286: with no learner and no preview, the cohort of the course's own sessions.
+  const cohortId = previewCohortId ?? (me ? null : courseCohortOf(db, payload?.sessions ?? []));
+  const who: ReplayWho = { db, me, ...(cohortId ? { cohortId } : {}) };
   return { payload, rows, who, now };
 }
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setViewerZone } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import { COPY as COURSE_COPY } from '../course/Course.vm';
-import { greeting, homeVM } from './Home.vm';
+import { countParts, greeting, homeVM } from './Home.vm';
 import { weekRows } from './learn.vm';
 import { LEARNER_ID, PRELAUNCH_NOW, asShell, learnState, liveState, prelaunchState, sessionIn } from './test/fixture';
 import type { LearnState } from './test/fixture';
@@ -72,7 +72,12 @@ describe('Home (D-177)', () => {
     expect(vm.hero.right).toMatchObject({ label: 'Starts in', foot: 'Wed, Dec 2 · 12:00 PM MT (1:00 PM CT)' });
     expect(vm.hero.right!.parts).toEqual([
       { n: 3, unit: 'days' },
-      { n: 0, unit: 'hrs' },
+      { n: 0, unit: 'min' },
+    ]);
+    // D-286: no "0 hrs" between the days and the minutes, and one day or one hour is singular.
+    expect(countParts(at + 86_400_000 + 3_600_000, at, true)).toEqual([
+      { n: 1, unit: 'day' },
+      { n: 1, unit: 'hr' },
       { n: 0, unit: 'min' },
     ]);
     // A minute before, it is still locked, with its date.

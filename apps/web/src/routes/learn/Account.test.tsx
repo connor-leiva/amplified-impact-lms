@@ -139,6 +139,16 @@ describe('the Account page (D-178)', () => {
     expect(screen.getByLabelText('Full name')).toHaveValue('Dana Ross');
   });
 
+  it('D-286: the owner’s or staff’s learner view says the page is for learners, with no empty profile boxes', async () => {
+    const st = accountState();
+    use({ ...st, viewer: { ...st.viewer, actor: { kind: 'staff', staffId: 'st_owner' } } as Viewer });
+    at('/learn/account');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByText('Your account page is for learners. Sign in as a learner to see a plan and a profile.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Full name')).toBeNull();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+  });
+
   it('on a phone, the same page inside the shell’s phone frame', async () => {
     setWidth(390);
     at('/learn/account');

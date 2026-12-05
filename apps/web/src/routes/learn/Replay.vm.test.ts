@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setViewerZone, toVtt } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import { weekRows } from './learn.vm';
-import { idleUi, stepLiveVM, weekLiveVM, weekReplay, withTranscript } from './Replay.vm';
+import { courseCohortOf, idleUi, stepLiveVM, weekLiveVM, weekReplay, withTranscript } from './Replay.vm';
 import { LEARNER_ID, asShell, learnState, sessionIn } from './test/fixture';
 import type { LearnState } from './test/fixture';
 
@@ -63,7 +63,8 @@ describe('the week’s live session (D-183)', () => {
     expect(r.rail.map((c) => c.done)).toEqual(m.checklist.map((_, i) => i === 0));
     expect(r.railTitle).toBe('Chapters');
     const later = weekReplay(who(x), m, x.now, { ...idleUi(1200), playing: true, speed: 1.5 });
-    expect(later.player).toMatchObject({ time: '20:00', speedLabel: '1.5×', playTitle: 'Pause', chapter: 'Step 4 · Submit for a Live Read' });
+    // D-286: Steps 3 and 4 both start at 10:00 in the seed; the chapter is the first of them (was the last, Step 4).
+    expect(later.player).toMatchObject({ time: '20:00', speedLabel: '1.5×', playTitle: 'Pause', chapter: 'Step 3 · Read Your Six Lines' });
   });
 
   it('the transcript: searchable, a line seeks; from the stored WebVTT when there is one @parity:E-5 @parity:E-4', () => {
@@ -229,5 +230,32 @@ describe('replay visibility in a locked week (D-187)', () => {
   it('Hidden: never; and a locked week never says Replay Processing', () => {
     expect(live(lockedWith({ replay: 'ready', replayVisibility: 'hidden' }), 2)).toBeNull();
     expect(live(lockedWith({ replay: 'processing', replayVisibility: 'published' }), 2)).toBeNull();
+  });
+});
+
+describe('the replay player names its step and its session (D-286, walkthrough 11)', () => {
+  const week1 = (x: LearnState) => x.db.modules.find((m) => m.id === 'accelerator-week-1')!;
+
+  it('two steps that start at 0:00 read as Step 1, not Step 2; a later playhead reads the first step at that start', () => {
+    const x = published((d) => {
+      const m = d.modules.find((mm) => mm.id === 'accelerator-week-1')!;
+      m.checklist.forEach((s, i) => (s.t = [0, 0, 600, 600, 3000, 4800][i] ?? 4800));
+    });
+    const m = week1(x);
+    const first = weekReplay(who(x), m, x.now, { ...idleUi(), t: 0 });
+    expect(first.player.chapter).toBe(`Step 1 · ${m.checklist[0]!.ch}`);
+    expect(first.rail.filter((c) => c.active).map((c) => c.n)).toEqual([1]);
+    const tenMin = weekReplay(who(x), m, x.now, { ...idleUi(), t: 700 });
+    expect(tenMin.player.chapter).toBe(`Step 3 · ${m.checklist[2]!.ch}`);
+  });
+
+  it('the owner’s or staff’s learner view (no learner row) reads the course’s cohort, so the player says Session 1', () => {
+    const x = published();
+    const staff = { db: x.db, me: null };
+    expect(weekReplay(staff, week1(x), x.now, idleUi()).player.n).toBe('–');
+    const cohortId = courseCohortOf(x.db, x.payload.sessions)!;
+    expect(cohortId).toBe('dec26');
+    expect(weekReplay({ ...staff, cohortId }, week1(x), x.now, idleUi()).player.n).toBe(1);
+    expect(courseCohortOf(x.db, [])).toBeNull();
   });
 });

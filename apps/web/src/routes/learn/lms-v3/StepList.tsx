@@ -64,7 +64,7 @@ export function StepList({ week, view, labels }: { week: WeekProps; view: WeekVi
           const st = s.status === 'done' ? 'done' : i === view.nextI ? 'next' : s.status;
           const show = role === 'all' || (s.who as string[]).includes(role);
           if (!show) return <li key={s.n} hidden />;
-          const label = st === 'waiting' ? `${labels.waitingOn} ${s.waitsOn}` : labels[ST_LABEL[st]!];
+          const label = st === 'waiting' ? `${labels.waitingOn} ${s.waitsOn}${s.waitsOnTitle ? `: ${s.waitsOnTitle}` : ''}` : labels[ST_LABEL[st]!];
           return (
             <li key={keyOf(s.n)} {...rise()}>
               <a className="wk-step" data-s={st} data-n={s.n} href={s.href} onClick={s.href === '#' ? (e: MouseEvent) => e.preventDefault() : undefined} aria-current={st === 'next' ? 'step' : undefined}>

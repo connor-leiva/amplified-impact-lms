@@ -438,7 +438,7 @@ export function weekProps(x: WeekInput): WeekProps {
       minutes: s.step.mins || 0,
       doneWhen: s.step.doneWhen ?? '',
       status: st.status,
-      ...(st.waitsOn !== null ? { waitsOn: st.waitsOn } : {}),
+      ...(st.waitsOn !== null ? { waitsOn: st.waitsOn, ...(r.steps[st.waitsOn - 1] ? { waitsOnTitle: stepTitle(r.steps[st.waitsOn - 1]!) } : {}) } : {}),
     };
   });
   const mins = (role?: StepRole) => steps.filter((s) => !role || isRole(s, role)).reduce((a, s) => a + s.minutes, 0);
