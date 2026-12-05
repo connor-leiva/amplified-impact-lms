@@ -75,6 +75,8 @@ const PUBLIC_PREFIX = exactPaths(
   [
     'AI101', 'ai-101', ...Object.values(GUIDE_ALIASES).flatMap((aliases) => (aliases ?? []).map((a) => a.slice(1))), 'terms', 'privacy',
     'offer', 'forum', 'offer/welcome', 'agreement',
+    // D-288: the AI Accelerator's pre-checkout page, exact like /offer/welcome.
+    'offer/checkout',
     // The sales pages (D-111), from `/pricing` on: exact, so `/pricing/x` and `/pricingx` stay off them.
     ...Object.keys(SALES_PAGES).map((path) => path.slice(1)),
   ],

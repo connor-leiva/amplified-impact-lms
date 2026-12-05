@@ -6,6 +6,10 @@
 //   GET  /pricing                    → Programs and Pricing (D-111), filled the same way, plus the
 //                                      founding countdown and the Accelerator's seats left
 //   GET  /offer/welcome              → after Stripe: the plan, when the login arrives, the intake form
+//   GET  /offer/checkout             → the AI Accelerator's pre-checkout page (D-288), posting to
+//   POST /api/offer/checkout           /api/offer/checkout: before its two Payment
+//                                      Links, the name, email, optional number and two SMS boxes
+//                                      (routes/offer-checkout.ts)
 //   GET  /api/offer                  → the same facts as JSON: carts, live prices, founding, seats
 //   GET  /api/offer/order-status     → `{ status, plan }` for a `session_id`, nothing personal
 //   POST /api/checkout               → 410: the site's own checkout is retired (D-104)
@@ -15,7 +19,8 @@
 //
 // EVERY PLAN IS BOUGHT THROUGH ITS STRIPE PAYMENT LINK (D-104). Ampy made the links and sets their
 // URLs in Railway (`paymentLinkEnv` on each cart); their terms checkbox is the agreement's acceptance,
-// which the webhook records. The page shows a cart's link while it sells: not after founding closes
+// which the webhook records. D-288: the AI Accelerator's two buy buttons go to its pre-checkout page first
+// (`checkoutHref`), which sends the buyer on to the same Payment Link. The page shows a cart's link while it sells: not after founding closes
 // (the AI Accelerator and the Team Plan, Nov 30 at 11:59 PM Mountain), not once the Accelerator's 15
 // seats are sold (both of its links, counted together), and not while `OFFER_OPEN` is off.
 //
@@ -75,6 +80,8 @@ import type { BillingLog } from '../billing/provision';
 import { cohortSeatsSold } from '../billing/provision';
 import { absolute } from '../email/templates/links';
 import { checkoutPasswordUser } from './password';
+import { checkoutHref, isCheckoutCart } from '@ai/core/offer-checkout';
+import { registerOfferCheckout } from './offer-checkout';
 
 export const OFFER_PATH = '/offer';
 export const FORUM_PATH = '/forum';
@@ -101,6 +108,8 @@ export type SalesPath = keyof typeof SALES_PAGES;
 export interface OfferPages {
   offer?: string | null;
   welcome?: string | null;
+  /** D-288: the AI Accelerator's pre-checkout page; missing or null answers 404. */
+  checkout?: string | null;
   /** The sales pages by path; one that is missing or null answers 404. */
   sales?: Partial<Record<SalesPath, string | null>>;
 }
@@ -208,8 +217,9 @@ export function offerValues(f: OfferFill): Record<string, string> {
   };
   for (const id of CART_IDS) {
     values[`state:${id}`] = states[id];
-    // A link shows only while it sells: a closed, sold-out or unset one is an empty href the page hides.
-    values[`link:${id}`] = states[id] === 'link' ? (linkOf(f.config, sale, id) ?? '') : '';
+    // A link shows only while it sells: a closed, sold-out or unset one is an empty href the page hides. The AI
+    // Accelerator's two go to its pre-checkout page (D-288), which sends the buyer on to the same Payment Link.
+    values[`link:${id}`] = states[id] === 'link' ? (isCheckoutCart(id) ? checkoutHref(id) : (linkOf(f.config, sale, id) ?? '')) : '';
   }
   return values;
 }
@@ -414,6 +424,18 @@ export async function registerOfferRoutes(app: FastifyInstance, options: OfferRo
     });
   }
 
+  // D-288: the AI Accelerator's pre-checkout page, in front of the Payment Link the cohort on sale sells, while it sells.
+  await registerOfferCheckout(app, {
+    page: options.pages?.checkout ?? null,
+    database: options.database,
+    now,
+    fill: fillTokens,
+    linkFor: async (cart) => {
+      const { sale, sold } = await saleNow();
+      return cartStates(config, now(), sold, sale)[cart] === 'link' ? linkOf(config, sale, cart) : null;
+    },
+  });
+
   // The welcome page's calendar files (Ampy's offer-pages brief): the Accelerator's builds and the
   // office hours every plan is invited to, built from the cohort's sessions as the database holds
   // them (D-173). One small read, cached an hour by the browser, so, like the sprint's file, no rate
@@ -566,6 +588,8 @@ export async function registerOfferRoutes(app: FastifyInstance, options: OfferRo
             currency: priceOf(key)?.currency ?? null,
             interval: priceOf(key)?.interval ?? null,
           })),
+          // The link itself, unchanged (December's golden pins this answer). D-288: a page that draws a buy button
+          // for one of the AI Accelerator's two carts points it at the pre-checkout page (`checkoutHref`) instead.
           paymentLink: linkOf(config, sale, id),
         };
       }),

@@ -538,7 +538,7 @@ describe('the waitlist never logs a name or an address (D-028) @g9', () => {
   it('not on success, a duplicate or a honeypot @g9', async () => {
     const lines: string[] = [];
     await logged(lines);
-    const body = { ...valid, firstName: NAME, email: ADDRESS, phone: '(860) 555-0199', smsConsent: true, smsVersion: 'sms-optin-v1' };
+    const body = { ...valid, firstName: NAME, email: ADDRESS, phone: '(860) 555-0199', smsConsent: true, smsMarketing: true, smsVersion: 'sms-optin-v2' };
     expect((await postJson(body)).statusCode).toBe(201);
     expect((await postJson(body)).statusCode).toBe(201);
     expect((await postJson({ ...body, website: 'x' })).statusCode).toBe(201);
@@ -551,6 +551,7 @@ describe('the waitlist never logs a name or an address (D-028) @g9', () => {
     // Nor the number (D-034): only whether texts were agreed to.
     expect(log).not.toMatch(/555.?0199/);
     expect(log).toContain('"sms":true');
+    expect(log).toContain('"smsMarketing":true');
   });
 
   it('not when the insert fails, where drizzle puts every parameter in the message @g9', async () => {
@@ -586,14 +587,16 @@ describe('the waitlist never logs a name or an address (D-028) @g9', () => {
 // ================================================================================================
 
 /**
- * The SMS box's label, typed out: the oracle both copies (the API's `SMS_CONSENT_TEXT`, stored with
- * every "yes", and the page's `PAGE.waitlist.sms`, which the visitor reads) are held to. D-287: the one
- * box every form shows, Connor's wording, the same as /learn/account's (D-285).
+ * The two SMS boxes' labels, typed out: the oracles both copies (the API's `SMS_CONSENT_TEXT`, stored with
+ * every box 1 "yes", and the page's `PAGE.waitlist.sms`, which the visitor reads) are held to. D-288: the two
+ * boxes every form shows, Connor's wording, the same as /learn/account's.
  */
 const SMS_WORDS =
-  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
+  'Yes, text me session reminders, replay links, and program updates from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.';
+const MARKETING_WORDS =
+  'Yes, also text me occasional offers and promotions from Amplified Impact. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase.';
 /** The version of those words the page sends with a ticked box. */
-const V = 'sms-optin-v1';
+const V = 'sms-optin-v2';
 const formConsents = async () => (await testDatabase()).select().from(smsFormConsents).orderBy(smsFormConsents.id);
 
 describe('the waitlist records consent (D-034) @g9', () => {
@@ -604,8 +607,8 @@ describe('the waitlist records consent (D-034) @g9', () => {
 
   it('stores the words a visitor sees on the page, exactly @g9', () => {
     expect(SMS_CONSENT_TEXT).toBe(SMS_WORDS);
-    expect(WEB_PAGE.waitlist.sms).toBe(SMS_WORDS);
-    expect(TERMS_VERSION).toBe('2026-12-04');
+    expect(WEB_PAGE.waitlist.sms).toEqual({ program: SMS_WORDS, marketing: MARKETING_WORDS, footer: 'See our Privacy Policy and Terms.' });
+    expect(TERMS_VERSION).toBe('2026-12-05');
   });
 
   it('a ticked box with a number stores the consent and its proof: the number, the time, the words @g9', async () => {
@@ -618,7 +621,7 @@ describe('the waitlist records consent (D-034) @g9', () => {
         smsConsent: true,
         smsConsentAt: NOW,
         smsConsentText: SMS_WORDS,
-        termsVersion: '2026-12-04',
+        termsVersion: '2026-12-05',
       }),
     ]);
   });
@@ -631,7 +634,7 @@ describe('the waitlist records consent (D-034) @g9', () => {
         smsConsent: false,
         smsConsentAt: null,
         smsConsentText: null,
-        termsVersion: '2026-12-04',
+        termsVersion: '2026-12-05',
       }),
     ]);
   });
@@ -639,7 +642,7 @@ describe('the waitlist records consent (D-034) @g9', () => {
   it('no number and no box: email consent and the Terms only @g9', async () => {
     expect((await postJson({ ...valid, phone: '', smsConsent: false })).statusCode).toBe(201);
     expect(await rows()).toEqual([
-      expect.objectContaining({ phone: null, smsConsent: false, smsConsentAt: null, smsConsentText: null, termsVersion: '2026-12-04' }),
+      expect.objectContaining({ phone: null, smsConsent: false, smsConsentAt: null, smsConsentText: null, termsVersion: '2026-12-05' }),
     ]);
   });
 
@@ -675,17 +678,23 @@ describe('the waitlist records consent (D-034) @g9', () => {
     ]);
   });
 
-  it('D-287: a ticked box is also a form consent, with its proof, the form and the page it was on @g9', async () => {
+  it('D-287, D-288: each submission is one form row: each box ticked or not, with its own words, the form and the page @g9', async () => {
     expect((await postJson({ ...valid, phone: '(860) 555-1234', smsConsent: true, smsVersion: V })).statusCode).toBe(201);
     expect(await formConsents()).toEqual([
       expect.objectContaining({
         email: 'pat@example.com',
         name: 'Pat',
         phone: '+18605551234',
+        programConsent: true,
+        programConsentText: SMS_WORDS,
+        marketingConsent: false,
+        marketingConsentText: null,
         consentAt: NOW,
-        consentText: SMS_WORDS,
         consentTextVersion: V,
-        termsVersion: '2026-12-04',
+        checkoutRef: null,
+        cart: null,
+        orderId: null,
+        termsVersion: '2026-12-05',
         sourceForm: 'ai101-waitlist',
         sourceUrl: 'http://localhost/ai101',
         ghlSyncedAt: null,
@@ -713,17 +722,32 @@ describe('the waitlist records consent (D-034) @g9', () => {
     expect(signUpPage({ headers: { origin: www, host: 'x' }, protocol: 'http' }, '/ai101')).toBe('https://www.amplifiedimpact.io/ai101');
   });
 
-  it('D-287: an unticked box, or a number alone, records no form consent @g9', async () => {
+  it('D-288: box 2 alone is its own consent: the form row has box 2’s words, and the waitlist row no box 1 @g9', async () => {
+    expect((await postJson({ ...valid, phone: '(860) 555-1234', smsConsent: false, smsMarketing: true, smsVersion: V })).statusCode).toBe(201);
+    expect(await formConsents()).toEqual([
+      expect.objectContaining({ programConsent: false, programConsentText: null, marketingConsent: true, marketingConsentText: MARKETING_WORDS, consentTextVersion: V }),
+    ]);
+    expect(await rows()).toEqual([expect.objectContaining({ smsConsent: false, smsConsentText: null })]);
+    // Ticked with no number: refused against the phone field, like box 1.
+    expect((await postJson({ ...valid, email: 'kim@example.com', smsMarketing: true, smsVersion: V })).json()).toEqual({ error: 'Add your mobile number to get texts.', field: 'phone' });
+  });
+
+  it('D-287, D-288: an unticked box, or a number alone, is a row with no consent: never a "yes" @g9', async () => {
     expect((await postJson({ ...valid, phone: '860-555-1234', smsVersion: V })).statusCode).toBe(201);
     expect((await postJson({ ...valid, email: 'kim@example.com', smsConsent: false })).statusCode).toBe(201);
-    expect(await formConsents()).toEqual([]);
+    expect((await formConsents()).map((r) => [r.email, r.phone, r.programConsent, r.marketingConsent, r.programConsentText, r.marketingConsentText])).toEqual([
+      ['pat@example.com', '+18605551234', false, false, null, null],
+      ['kim@example.com', null, false, false, null, null],
+    ]);
   });
 
   it('D-287: a ticked box from a page with other words is refused, and nothing is stored @g9', async () => {
-    for (const smsVersion of [undefined, '', 'sms-optin-v0', 'v1']) {
-      const res = await postJson({ ...valid, phone: '8605551234', smsConsent: true, ...(smsVersion === undefined ? {} : { smsVersion }) });
-      expect(res.statusCode, String(smsVersion)).toBe(400);
-      expect(res.json()).toEqual({ error: 'This page is out of date. Reload it and try again.', field: 'smsConsent' });
+    for (const smsVersion of [undefined, '', 'sms-optin-v0', 'sms-optin-v1', 'v2']) {
+      for (const box of [{ smsConsent: true }, { smsMarketing: true }]) {
+        const res = await postJson({ ...valid, phone: '8605551234', ...box, ...(smsVersion === undefined ? {} : { smsVersion }) });
+        expect(res.statusCode, String(smsVersion)).toBe(400);
+        expect(res.json()).toEqual({ error: 'This page is out of date. Reload it and try again.', field: 'smsConsent' });
+      }
     }
     // The no-JS form lands back on the page's error line.
     const form = await postForm({ ...valid, phone: '8605551234', smsConsent: 'on' });
@@ -738,7 +762,10 @@ describe('the waitlist records consent (D-034) @g9', () => {
     expect((await postJson({ ...valid, phone: '8605551234' })).statusCode).toBe(201);
     expect((await postJson({ ...valid, phone: '8605559876', smsConsent: true, smsVersion: V })).statusCode).toBe(201);
     expect((await rows()).map((r) => r.smsConsent)).toEqual([false]);
-    expect((await formConsents()).map((r) => r.phone)).toEqual(['+18605559876']);
+    expect((await formConsents()).map((r) => [r.phone, r.programConsent])).toEqual([
+      ['+18605551234', false],
+      ['+18605559876', true],
+    ]);
   });
 
   it('D-287: the no-JS form records the form consent too @g9', async () => {
@@ -746,14 +773,28 @@ describe('the waitlist records consent (D-034) @g9', () => {
     expect(await formConsents()).toEqual([expect.objectContaining({ phone: '+18605551234', sourceForm: 'ai101-waitlist', consentTextVersion: V })]);
   });
 
-  it('D-287: the database refuses a form consent with a number that is not E.164, or without its proof @g9', async () => {
+  it('D-287, D-288: the database refuses a form row with a number that is not E.164, a "yes" without its number or words, or a missing proof field @g9', async () => {
     const db = await testDatabase();
-    const proof = { email: 'pat@example.com', phone: '+18605551234', consentAt: NOW, consentText: SMS_WORDS, consentTextVersion: V, sourceForm: 'ai101-waitlist', sourceUrl: 'http://localhost/ai101' };
+    const proof = {
+      email: 'pat@example.com',
+      phone: '+18605551234',
+      programConsent: true,
+      programConsentText: SMS_WORDS,
+      consentAt: NOW,
+      consentTextVersion: V,
+      sourceForm: 'ai101-waitlist',
+      sourceUrl: 'http://localhost/ai101',
+    };
     await expect(db.insert(smsFormConsents).values({ ...proof, phone: '8605551234' })).rejects.toThrow();
-    for (const key of ['consentText', 'consentTextVersion', 'sourceForm', 'sourceUrl'] as const) {
+    await expect(db.insert(smsFormConsents).values({ ...proof, phone: null })).rejects.toThrow();
+    await expect(db.insert(smsFormConsents).values({ ...proof, programConsentText: null })).rejects.toThrow();
+    await expect(db.insert(smsFormConsents).values({ ...proof, marketingConsent: true })).rejects.toThrow();
+    await expect(db.insert(smsFormConsents).values({ ...proof, checkoutRef: 'pck_x' })).rejects.toThrow();
+    for (const key of ['consentTextVersion', 'sourceForm', 'sourceUrl'] as const) {
       await expect(db.insert(smsFormConsents).values({ ...proof, [key]: null as never }), key).rejects.toThrow();
     }
     await expect(db.insert(smsFormConsents).values(proof)).resolves.toBeDefined();
+    await expect(db.insert(smsFormConsents).values({ ...proof, phone: null, programConsent: false, programConsentText: null })).resolves.toBeDefined();
   });
 
   it('the database itself refuses a "yes" without its proof @g9', async () => {
@@ -844,6 +885,7 @@ describe('validateWaitlist and etagMatches (D-028) @g9', () => {
         phone: null,
         brokerage: null,
         smsConsent: false,
+        smsMarketing: false,
         teamSize: null,
         decemberInterest: false,
         src: 'qr',
@@ -860,6 +902,7 @@ describe('validateWaitlist and etagMatches (D-028) @g9', () => {
         phone: null,
         brokerage: null,
         smsConsent: false,
+        smsMarketing: false,
         teamSize: '51+',
         decemberInterest: true,
         src: null,
@@ -937,6 +980,10 @@ describe('validateWaitlist and etagMatches (D-028) @g9', () => {
     // The number is asked about first, in the page's words.
     expect(validateWaitlist({ ...valid, smsConsent: true })).toEqual({ kind: 'invalid', field: 'phone', error: 'Add your mobile number to get texts.' });
     expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: false }).kind).toBe('valid');
+    // D-288: box 2 by the same rules.
+    expect(validateWaitlist({ ...valid, phone: '8605551234', smsMarketing: true })).toEqual(stale);
+    expect(validateWaitlist({ ...valid, smsMarketing: 'on', smsVersion: V })).toEqual({ kind: 'invalid', field: 'phone', error: 'Add your mobile number to get texts.' });
+    expect(validateWaitlist({ ...valid, phone: '8605551234', smsMarketing: 'on', smsVersion: V })).toMatchObject({ kind: 'valid', entry: { smsConsent: false, smsMarketing: true } });
   });
 
   it('counts the SMS box as ticked only for true, "on" or "true" @g9', () => {

@@ -1622,11 +1622,13 @@ describe('the waitlist', () => {
     expect(form().noValidate).toBe(true);
   });
 
-  it('starts with the SMS box unticked, whatever was saved', async () => {
+  it('starts with both SMS boxes unticked, whatever was saved', async () => {
     save({ i: 11, app: 'chatgpt', brokerage: 'eXp Realty' });
     await boot();
-    expect(input('smsConsent').type).toBe('checkbox');
-    expect(input('smsConsent').checked).toBe(false);
+    for (const box of ['smsConsent', 'smsMarketing']) {
+      expect(input(box).type).toBe('checkbox');
+      expect(input(box).checked).toBe(false);
+    }
   });
 
   it('shows the inline errors, marks the fields and focuses the first, without posting', async () => {
@@ -1700,6 +1702,18 @@ describe('the waitlist', () => {
     expect(document.activeElement).toBe(input('phone'));
   });
 
+  it('asks for a number when box 2 alone is ticked without one (D-288)', async () => {
+    const fetch = api();
+    await boot();
+    fill({ firstName: 'Ada', email: 'ada@example.com' });
+    input('smsMarketing').click();
+    submit();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(errorOf('phone')).toBe(ERRORS.phoneForTexts);
+    input('smsMarketing').click();
+    expect(errorOf('phone')).toBe('');
+  });
+
   it('says the number is invalid, rather than missing, when the box is ticked with a bad one', async () => {
     api();
     await boot();
@@ -1754,11 +1768,21 @@ describe('the waitlist', () => {
       brokerage: 'eXp Realty',
       phone: '(860) 555-1234',
       smsConsent: true,
+      smsMarketing: false,
       // D-287: the version of the words the box showed, sent with a ticked box only.
       smsVersion: SMS_OPTIN.version,
       website: '',
       src: 'qr',
     });
+  });
+
+  it('sends each box as ticked: box 2 alone is box 2 alone, with the version (D-288)', async () => {
+    const fetch = api({ status: 201, body: { ok: true } });
+    await boot();
+    fill({ firstName: 'Ada', email: 'ada@example.com', phone: '860 555 1234' });
+    input('smsMarketing').click();
+    submit();
+    expect(sent(fetch)).toMatchObject({ smsConsent: false, smsMarketing: true, smsVersion: SMS_OPTIN.version });
   });
 
   it('sends smsConsent false, no phone and no src when there are none, and a filled honeypot as typed', async () => {
@@ -1771,6 +1795,7 @@ describe('the waitlist', () => {
       email: 'ada@example.com',
       brokerage: '',
       smsConsent: false,
+      smsMarketing: false,
       website: 'http://spam.example',
     });
   });
@@ -1780,7 +1805,8 @@ describe('the waitlist', () => {
     await boot();
     fill({ firstName: 'Ada', email: 'ada@example.com', phone: '860 555 1234' });
     submit();
-    expect(sent(fetch)).toMatchObject({ phone: '860 555 1234', smsConsent: false });
+    expect(sent(fetch)).toMatchObject({ phone: '860 555 1234', smsConsent: false, smsMarketing: false });
+    expect(sent(fetch)).not.toHaveProperty('smsVersion');
   });
 
   it('on success, shows "You\'re on the list." and focuses it', async () => {

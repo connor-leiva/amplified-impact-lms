@@ -604,6 +604,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/offer', methods: 'GET, HEAD', guard: 'page' },
   { path: '/forum', methods: 'GET, HEAD', guard: 'page' },
   { path: '/offer/welcome', methods: 'GET, HEAD', guard: 'page' },
+  // D-288: the AI Accelerator's pre-checkout page, public like /offer, in front of its two Payment Links.
+  { path: '/offer/checkout', methods: 'GET, HEAD', guard: 'page' },
   // The welcome page's calendar files: the Accelerator's builds, and office hours for every plan.
   { path: '/calendar/builds.ics', methods: 'GET, HEAD', guard: 'page' },
   { path: '/calendar/office-hours.ics', methods: 'GET, HEAD', guard: 'page' },
@@ -627,6 +629,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/offer/order-status', methods: 'GET, HEAD', guard: 'open' },
   { path: '/api/checkout', methods: 'POST', guard: 'open' },
   { path: '/api/offer/waitlist', methods: 'POST', guard: 'open' },
+  // D-288: the pre-checkout page's form, open like the waitlist: same-origin check, its own limit, a honeypot.
+  { path: '/api/offer/checkout', methods: 'POST', guard: 'open' },
   { path: '/api/stripe/webhook', methods: 'POST', guard: 'open' },
   // D-263: Resend's delivery events, signed with RESEND_WEBHOOK_SECRET instead of a session.
   { path: '/api/webhooks/resend', methods: 'POST', guard: 'open' },
@@ -722,6 +726,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/insights/:cohortId/videos', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/insights/:cohortId/time', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/insights/user/:userId/timeline', methods: 'GET, HEAD', guard: 'session' },
+  // D-288: the SMS tick-rate report (ops.read).
+  { path: '/api/console/sms/opt-ins', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/notes', methods: 'GET, HEAD, POST', guard: 'session' },
   { path: '/api/console/notes/:id/delete', methods: 'POST', guard: 'session' },
   { path: '/api/console/search', methods: 'GET, HEAD', guard: 'session' },
@@ -1308,6 +1314,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/console/insights/:cohortId/videos': () => app.inject({ method: 'GET', url: '/api/console/insights/dec26/videos' }),
           '/api/console/insights/:cohortId/time': () => app.inject({ method: 'GET', url: '/api/console/insights/dec26/time' }),
           '/api/console/insights/user/:userId/timeline': () => app.inject({ method: 'GET', url: '/api/console/insights/user/u_priya/timeline' }),
+          '/api/console/sms/opt-ins': () => app.inject({ method: 'GET', url: '/api/console/sms/opt-ins' }),
           '/api/console/users/audiences': () => app.inject({ method: 'GET', url: '/api/console/users/audiences' }),
           '/api/console/groups/:groupId': () => app.inject({ method: 'GET', url: '/api/console/groups/utah-life' }),
           '/api/console/groups/:groupId/addresses': () =>
@@ -1583,6 +1590,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           ['/api/offer/order-status', app.inject({ method: 'GET', url: '/api/offer/order-status?session_id=cs_test_nonexistent0' })],
           ['/api/checkout', app.inject({ method: 'POST', url: '/api/checkout', payload: { cart: 'library', website: 'x' } })],
           ['/api/offer/waitlist', app.inject({ method: 'POST', url: '/api/offer/waitlist', payload: { firstName: 'Probe', email: 'probe@example.test', website: 'x' } })],
+          // D-288: the pre-checkout form with a filled honeypot (no row), answered with a redirect, never a 401.
+          ['/api/offer/checkout', app.inject({ method: 'POST', url: '/api/offer/checkout', payload: 'cart=cohort-full&name=Probe&email=probe%40example.test&website=x', headers: { 'content-type': 'application/x-www-form-urlencoded' } })],
           ['/api/stripe/webhook', app.inject({ method: 'POST', url: '/api/stripe/webhook', payload: '{}', headers: { 'content-type': 'application/json' } })],
           // D-263: Resend's webhook, unsigned: refused for its signature (or 503 with no secret), never for a session.
           ['/api/webhooks/resend', app.inject({ method: 'POST', url: '/api/webhooks/resend', payload: '{}', headers: { 'content-type': 'application/json' } })],
@@ -1607,6 +1616,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
             '/forum',
             '/offer',
             '/offer/welcome',
+            '/offer/checkout',
             '/calendar/builds.ics',
             '/calendar/office-hours.ics',
             '/calendar/schedule.ics',
@@ -1680,12 +1690,14 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // "N failed"). 118 with R-5 Phase 9's Overview read (D-270). 119 with the cohort observer addresses (D-271).
     // 120 with a learner's team role, changed by staff from the person page.
     // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
-    // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285).
-    expect(EXECUTED.unauthenticated).toBe(130);
+    // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285). 131 with the
+    // SMS tick-rate report (D-288).
+    expect(EXECUTED.unauthenticated).toBe(131);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
-    expect(EXECUTED.exempt).toBe(7 + GUIDE_SLUGS.length + 5 + 5 + 1);
+    // And the AI Accelerator's pre-checkout form (D-288).
+    expect(EXECUTED.exempt).toBe(7 + GUIDE_SLUGS.length + 5 + 5 + 1 + 1);
     const total = Object.values(EXECUTED).reduce((a, b) => a + b, 0);
     // The + 1: the AI Accelerator's course route (D-110), probed unauthenticated. The + 7: D-132's
     // password routes, two probed unauthenticated and five as exempt. The + 2: the CRM sync log and its
@@ -1720,7 +1732,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // writes (D-279), probed unauthenticated. And + 1 for Never Clicked's read (D-280), probed unauthenticated. And + 1 for
     // the merged watch rows' read (D-281), probed unauthenticated. And + 1 for Time's read (D-282), probed unauthenticated.
     // And + 1 for the learner timeline's read (D-283), probed unauthenticated. And + 1 for the learner's SMS opt-in
-    // (D-285), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1);
+    // (D-285), probed unauthenticated. And + 1 for the pre-checkout form (D-288), probed as exempt, and + 1 for the SMS
+    // tick-rate report (D-288), probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1);
   });
 });

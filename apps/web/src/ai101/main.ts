@@ -916,9 +916,9 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
   const hideFormError = () => formError.removeAttribute('data-shown');
 
   // An error clears as soon as its field is edited; the next submit re-checks everything. Ticking or
-  // unticking the SMS box re-opens the phone question.
+  // unticking either SMS box re-opens the phone question.
   for (const name of WL_FIELDS) control(name)?.addEventListener('input', () => setFieldError(name, ''));
-  input('smsConsent')?.addEventListener('change', () => setFieldError('phone', ''));
+  for (const box of ['smsConsent', 'smsMarketing']) input(box)?.addEventListener('change', () => setFieldError('phone', ''));
 
   let busy = false;
 
@@ -934,7 +934,10 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
       brokerage: value('brokerage').trim(),
       teamSize: value('teamSize').trim(),
     };
-    const sms = input('smsConsent')?.checked === true;
+    // D-288: box 1 (reminders and updates) and box 2 (offers and promotions); either one needs the number.
+    const program = input('smsConsent')?.checked === true;
+    const marketing = input('smsMarketing')?.checked === true;
+    const sms = program || marketing;
     const errors = validate(values, sms, team);
     for (const name of WL_FIELDS) setFieldError(name, errors[name] ?? '');
     const firstInvalid = WL_FIELDS.filter((name) => errors[name])[0];
@@ -964,7 +967,9 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         ...(team ? { teamSize: values.teamSize, decemberInterest: input('decemberInterest')?.checked === true } : {}),
         // Omitted rather than empty when there is none: the API decides what an empty one means.
         phone: values.phone === '' ? undefined : values.phone,
-        smsConsent: sms,
+        smsConsent: program,
+        // D-288: box 2, sent only from a page that shows it, so every other form's body is unchanged.
+        ...(input('smsMarketing') ? { smsMarketing: marketing } : {}),
         // D-287: the version of the consent words this page showed, with a ticked box only.
         ...(sms ? { smsVersion: value('smsVersion') } : {}),
         // The honeypot goes up as typed: the API, not the page, decides what a filled one means.

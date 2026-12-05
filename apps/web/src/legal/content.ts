@@ -23,10 +23,10 @@
 import { SMS_OPTIN } from '@ai/core/sms-consent';
 
 /** The version string shown on both pages. A date, so a record of "agreed to 2026-10-08" reads. */
-export const LEGAL_VERSION = '2026-12-04';
+export const LEGAL_VERSION = '2026-12-05';
 
 /** When these words take effect, as a machine date and as the page shows it. */
-export const EFFECTIVE = { iso: '2026-12-04', label: 'December 4, 2026' } as const;
+export const EFFECTIVE = { iso: '2026-12-05', label: 'December 5, 2026' } as const;
 
 /**
  * True until a person has reviewed the pages and filled every placeholder. While true, both pages
@@ -74,10 +74,11 @@ export const SMS_SUPPORT_EMAIL = 'connor@amplifiedimpact.io';
  */
 export const CONSENT = {
   /**
-   * The label of the optional, unchecked SMS checkbox: since D-287 the one box every form that collects a
-   * number shows (/ai101's waitlist and /learn/account), in the shared words of `@ai/core/sms-consent`.
+   * The two optional, unchecked SMS checkboxes every form that collects a number shows (/ai101's waitlist,
+   * /learn/account and the AI Accelerator's pre-checkout page), program texts first, and the line under both
+   * (D-288), in the shared words of `@ai/core/sms-consent`. Until D-288 one box held both kinds of text.
    */
-  sms: SMS_OPTIN.text,
+  sms: { program: SMS_OPTIN.program, marketing: SMS_OPTIN.marketing, footer: SMS_OPTIN.footer },
   /** The line under the Join button. */
   join:
     `By joining, you agree to our Terms of Service and Privacy Policy and to emails about the December ` +
@@ -518,12 +519,13 @@ export const TERMS: LegalDoc = {
     },
     {
       // D-284: the A2P 10DLC campaign package's Section 7, with Connor's changes: the program keeps its name
-      // (`SMS_PROGRAM`) and its offers and promotions, and HELP's email is `SMS_SUPPORT_EMAIL` alone.
+      // (`SMS_PROGRAM`) and its offers and promotions, and HELP's email is `SMS_SUPPORT_EMAIL` alone. D-288: two
+      // separate opt-ins, program texts and offers, because a carrier will not register one box for both.
       id: 'text-messages',
       heading: '19. Text Message Program',
       blocks: [
         {
-          p: 'Texts are optional. You receive them only if you opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You do not have to agree to texts to buy or use the Services.',
+          p: 'Texts are optional. There are two separate opt-ins, each an optional SMS box that is unchecked by default: one for session reminders, replay links, and program updates, and one for occasional offers and promotions. You receive each kind of text only if you check its box and provide a mobile number. You can choose either, both, or neither. You do not have to agree to texts to buy or use the Services.',
         },
         {
           ul: [
@@ -531,7 +533,7 @@ export const TERMS: LegalDoc = {
             [{ strong: 'Sender:' }, ' Amplified Impact.'],
             [
               { strong: 'What we send:' },
-              ' Session reminders, replay links, and updates, plus texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Some texts are marketing, including occasional offers and promotions. Texts may be sent using automated technology.',
+              ' If you opt in to program texts, session reminders, replay links, and program updates. If you also opt in to offers, occasional offers and promotions about our programs, events, and resources, including programs and events we offer with our Affiliated Companies. We send offers and promotions only to people who checked that box. Texts may be sent using automated technology.',
             ],
             [{ strong: 'How often:' }, ' Message frequency varies.'],
             [{ strong: 'Cost:' }, ' Msg & data rates may apply. Your mobile plan decides what you pay.'],
@@ -539,7 +541,7 @@ export const TERMS: LegalDoc = {
               { strong: 'To stop:' },
               ' Reply ',
               { strong: 'STOP' },
-              ' to any text. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way. We may send one final text to confirm you are opted out.',
+              ' to any text to stop all texts from us. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way. To stop only offers and promotions, uncheck that box in your account settings or tell us. We may send one final text to confirm you are opted out.',
             ],
             [{ strong: 'For help:' }, ' Reply ', { strong: 'HELP' }, ` to any text, or email ${SMS_SUPPORT_EMAIL}.`],
             [{ strong: 'Carriers:' }, ' Wireless carriers are not liable for any delayed or undelivered messages.'],
@@ -924,16 +926,16 @@ export const PRIVACY: LegalDoc = {
     },
     {
       // D-284: the A2P 10DLC campaign package's Section 6, keeping the offers and promotions (Connor's change),
-      // with HELP's email `SMS_SUPPORT_EMAIL` alone.
+      // with HELP's email `SMS_SUPPORT_EMAIL` alone. D-288: two separate opt-ins, as Terms Section 19 says.
       id: 'text-messages',
       heading: '6. Text Messages',
       blocks: [
         {
-          p: 'Texts are optional. We text only people who opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You never have to agree to texts to buy or use the Services.',
+          p: 'Texts are optional. We offer two separate opt-ins, each an optional SMS box that is unchecked by default: one for session reminders, replay links, and program updates, and one for occasional offers and promotions. We text only people who check a box and provide a mobile number, and we send each kind of text only to people who checked its box. You never have to agree to texts to buy or use the Services.',
         },
         {
           p: [
-            'Texts come from Amplified Impact. If you opt in, we may send session reminders, replay links, and updates, plus texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Some texts are marketing, including occasional offers and promotions. Message frequency varies. Msg & data rates may apply. Reply ',
+            'Texts come from Amplified Impact. If you opt in to program texts, we may send session reminders, replay links, and program updates. If you also opt in to offers, we may send occasional offers and promotions about our programs, events, and resources, including programs and events we offer with our Affiliated Companies. Message frequency varies. Msg & data rates may apply. Reply ',
             { strong: 'STOP' },
             ' to opt out or ',
             { strong: 'HELP' },
@@ -943,7 +945,7 @@ export const PRIVACY: LegalDoc = {
           ],
         },
         {
-          p: 'We use your mobile number and text consent only to send the texts you agreed to, keep a record of your consent and any opt-out, and run our text program. If you give us a mobile number without opting in to texts, we do not send texts to it.',
+          p: 'We use your mobile number and text consents only to send the texts you agreed to, keep a record of each consent and any opt-out, and run our text program. If you give us a mobile number without opting in to texts, we do not send texts to it.',
         },
         {
           p: `${SMS_SHARING} Text messaging originator opt-in data and consent will not be shared with any third parties, except the aggregators and providers that deliver our text messages. ${SMS_NO_SELL}`,

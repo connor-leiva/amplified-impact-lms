@@ -1,71 +1,97 @@
-// The SMS opt-in (D-285, D-287): the optional mobile number and the one consent box, unchecked by default, for
-// the "Amplified Impact Updates" text program (session reminders, replay links, updates, and occasional offers
-// and promotions; Terms Section 19 and Privacy Section 6). Every form that collects a number shows this box:
-// /learn/account's Profile card (D-285) and the December waitlist on /ai101 (D-287), each named in `SMS_FORMS`.
+// The SMS opt-in (D-285, D-287, D-288): the optional mobile number and TWO consent boxes, each unchecked by default
+// and never required, for the "Amplified Impact Updates" text program (Terms Section 19, Privacy Section 6). Every
+// form that collects a number shows the two boxes, reminders first: /learn/account's Profile card (D-285), the
+// December waitlist on /ai101 (D-287) and the AI Accelerator's pre-checkout page (D-288), each named in `SMS_FORMS`.
 //
-// ONE COPY OF THE WORDS. The web form shows `SMS_OPTIN.text` and the API stores the same constant as the
-// consent's proof, so the language on record is the language on screen by construction. The form sends
-// back only `SMS_OPTIN.version`; a save that names another version is refused (the page is out of date),
-// never stored under words the learner did not see.
+// TWO BOXES (D-288). Twilio refused the one combined box (error 30913: marketing and informational consent must
+// be separate), so Connor split it: box 1 (`program`) is session reminders, replay links and program updates;
+// box 2 (`marketing`) is occasional offers and promotions. Each is its own consent with its own proof, its own
+// opt-out and its own GoHighLevel tag, and neither depends on the other.
 //
-// PURE. No clock, no fetch, no database: `smsConsentChange` decides what a save does, and the API and the
-// form both run it. The rules, from the campaign package's Section 5 and Connor's scope change (Dec 4, 2026):
+// ONE COPY OF THE WORDS. The forms show `SMS_OPTIN.program`, `SMS_OPTIN.marketing` and `SMS_OPTIN.footer`, and the
+// API stores the same constants as each consent's proof, so the language on record is the language on screen by
+// construction. A form sends back only `SMS_OPTIN.version`; a ticked box naming another version is refused (the
+// page is out of date), never stored under words the person did not see.
 //
-//   - One box. Consent is optional. It is never required to sign up, buy, enroll or use the program, and
-//     nothing else on the page depends on it.
-//   - The box counts only with a number: checked with no number is refused against the phone field.
-//   - Consent is recorded only when the box is actively checked and saved: the time, the words, their
+// PURE. No clock, no fetch, no database: `smsConsentChange` decides what a save on /learn/account does and
+// `smsFormRecord` what a public form records; the API and the forms run the same functions. The rules, from the
+// campaign package's Section 5, Connor's scope change (Dec 4, 2026) and the split (Dec 5, 2026):
+//
+//   - Two boxes. Each is optional. Neither is ever required to sign up, buy, enroll or use the program, and
+//     nothing else on the page depends on them.
+//   - A box counts only with a number: a ticked box with no number is refused against the phone field.
+//   - A consent is recorded only when its box is actively ticked and saved: the time, that box's words, their
 //     version, the Terms/Privacy version, the form and the page.
-//   - Unchecking it (or clearing the number) opts out: consent is cleared and the time is recorded.
-//     The last consent's proof stays on the row, since it covers any text sent before the opt-out.
+//   - Unticking a box on /learn/account opts out of that box alone: its consent is cleared and the time is
+//     recorded. Its last consent's proof stays on the row, since it covers any text sent before the opt-out.
+//   - A consent given under the one-box words (`sms-optin-v1`, D-285 and D-287) stays what it was: a consent to
+//     reminders and updates, recorded as box 1 with the v1 words as its proof. It is never read as box 2.
+
+/** Box 1, verbatim: Connor's wording for the informational program (Dec 5, 2026). No links. */
+export const SMS_PROGRAM_TEXT =
+  'Yes, text me session reminders, replay links, and program updates from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.';
+
+/** Box 2, verbatim: Connor's wording for offers and promotions (Dec 5, 2026). No links. */
+export const SMS_MARKETING_TEXT =
+  'Yes, also text me occasional offers and promotions from Amplified Impact. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase.';
+
+/** Under both boxes, verbatim. "Privacy Policy" and "Terms" are links (`SMS_OPTIN.links`). */
+export const SMS_OPTIN_FOOTER = 'See our Privacy Policy and Terms.';
+
+/** The two boxes, in the order every form shows them: reminders first. */
+export const SMS_BOXES = ['program', 'marketing'] as const;
+export type SmsBox = (typeof SMS_BOXES)[number];
 
 /**
- * The checkbox's words, verbatim: Connor's wording from the scope change that put marketing and offers in the
- * campaign (Dec 4, 2026). "Privacy Policy" and "Terms" are links (`SMS_OPTIN.links`); the rest is plain text.
- */
-export const SMS_OPTIN_TEXT =
-  'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
-
-/**
- * Every form that shows the box, by the id its consents record as their source (`source_form`). A new form
- * that collects a number gets an id here and shows the same box, with the same words and links.
+ * Every form that shows the boxes, by the id its consents record as their source (`source_form`). A new form
+ * that collects a number gets an id here and shows the same two boxes, with the same words and links.
  */
 export const SMS_FORMS = {
   /** /learn/account's Profile card (D-285), for signed-in learners. */
   learnAccount: 'learn-account-profile',
   /** The December waitlist on /ai101 (D-287), public. */
   ai101Waitlist: 'ai101-waitlist',
+  /** The page before each AI Accelerator Payment Link (D-288), public. */
+  acceleratorCheckout: 'accelerator-checkout',
 } as const;
 export type SmsForm = (typeof SMS_FORMS)[keyof typeof SMS_FORMS];
 
+/** The one-box wording's version (D-285, D-287): what consents recorded before the split name. Never shown again. */
+export const SMS_OPTIN_V1 = 'sms-optin-v1';
+
 export const SMS_OPTIN = {
   /**
-   * Bumped whenever `text` changes in any way, so each stored consent names the words it agreed to. v1 is the
-   * first wording that ships (the text above); the package's wording in this PR's first draft never shipped.
+   * Bumped whenever any of the words change in any way, so each stored consent names the words it agreed to.
+   * v1 was the one combined box; v2 is the two boxes and the footer below.
    */
-  version: 'sms-optin-v1',
-  text: SMS_OPTIN_TEXT,
+  version: 'sms-optin-v2',
+  program: SMS_PROGRAM_TEXT,
+  marketing: SMS_MARKETING_TEXT,
+  footer: SMS_OPTIN_FOOTER,
   /** The form `smsConsentChange` saves for: the learner's Account page, its Profile card. */
   form: SMS_FORMS.learnAccount,
-  /** The words inside `text` the form draws as links, in the order they appear, and where each goes. */
+  /** The words inside `footer` the forms draw as links, in the order they appear, and where each goes. */
   links: [
     { text: 'Privacy Policy', href: 'https://www.amplifiedimpact.io/privacy' },
     { text: 'Terms', href: 'https://www.amplifiedimpact.io/terms' },
   ],
 } as const;
 
-/** A run of the consent words: plain text, or one of the linked phrases with its address. */
+/** A box's words, exactly as the forms show them. */
+export const smsBoxText = (box: SmsBox): string => SMS_OPTIN[box];
+
+/** A run of the footer's words: plain text, or one of the linked phrases with its address. */
 export interface SmsConsentPart {
   text: string;
   href: string | null;
 }
 
 /**
- * The consent words as runs of text and links, for any form to draw: "Privacy Policy" and "Terms" link to their
- * pages, in that order. Joined back together, the runs are `text` exactly.
+ * The footer as runs of text and links, for any form to draw: "Privacy Policy" and "Terms" link to their pages,
+ * in that order. Joined back together, the runs are `text` exactly.
  */
 export function smsConsentParts(
-  text: string = SMS_OPTIN.text,
+  text: string = SMS_OPTIN.footer,
   links: readonly { text: string; href: string }[] = SMS_OPTIN.links,
 ): SmsConsentPart[] {
   const parts: SmsConsentPart[] = [];
@@ -113,25 +139,30 @@ export function formatSmsPhone(e164: string): string {
   return us ? `(${us[1]}) ${us[2]}-${us[3]}` : e164;
 }
 
-/** What is on record for one learner. Every instant is epoch ms. */
-export interface SmsConsentState {
-  /** E.164, or null. Kept with or without consent; it reaches GoHighLevel only with consent. */
-  phone: string | null;
+/** One box's record for one learner. Every instant is epoch ms. */
+export interface SmsBoxRecord {
   consent: boolean;
-  /** The last consent's proof: when, the words and their version, the policy version, the form and page. */
+  /** The last consent's proof: when, the box's words and their version, the policy version, the form and page. */
   consentAt: number | null;
   consentText: string | null;
   consentTextVersion: string | null;
   termsVersion: string | null;
   sourceForm: string | null;
   sourceUrl: string | null;
-  /** When consent was last withdrawn, and how (this form's id; a later STOP reply would name its own). */
+  /** When this box's consent was last withdrawn, and how (this form's id; a later STOP reply would name its own). */
   optedOutAt: number | null;
   optOutSource: string | null;
 }
 
-export const NO_SMS_CONSENT: SmsConsentState = {
-  phone: null,
+/** What is on record for one learner: the number, and each box on its own. */
+export interface SmsConsentState {
+  /** E.164, or null. Kept with or without consent; it reaches GoHighLevel only with a consent. */
+  phone: string | null;
+  program: SmsBoxRecord;
+  marketing: SmsBoxRecord;
+}
+
+export const NO_SMS_BOX: SmsBoxRecord = {
   consent: false,
   consentAt: null,
   consentText: null,
@@ -143,10 +174,13 @@ export const NO_SMS_CONSENT: SmsConsentState = {
   optOutSource: null,
 };
 
-/** What the form sends: the number as typed, the box, and the version of the words it showed. */
+export const NO_SMS_CONSENT: SmsConsentState = { phone: null, program: NO_SMS_BOX, marketing: NO_SMS_BOX };
+
+/** What a form sends: the number as typed, each box, and the version of the words it showed. */
 export interface SmsConsentInput {
   phone: string;
-  consent: boolean;
+  program: boolean;
+  marketing: boolean;
   version: string | null;
 }
 
@@ -158,18 +192,21 @@ export interface SmsConsentContext {
   termsVersion: string | null;
 }
 
-/** An entry in the append-only history: a consent given, a consent withdrawn, or a number changed. */
+/** An entry in the append-only history: a box's consent given or withdrawn, or the number changed (no box). */
 export type SmsConsentEvent = 'opt_in' | 'opt_out' | 'phone';
+export interface SmsConsentStep {
+  kind: SmsConsentEvent;
+  box: SmsBox | null;
+}
 
 export type SmsConsentChange =
   | { kind: 'invalid'; field: 'phone' | 'consent'; error: string }
   | { kind: 'unchanged'; state: SmsConsentState }
-  /** `ghl`: whether GoHighLevel's copy changes (an opt-in or an opt-out), so the sync must run again. */
-  | { kind: 'changed'; state: SmsConsentState; event: SmsConsentEvent; ghl: boolean };
+  /** `ghl`: whether GoHighLevel's copy changes (any opt-in or opt-out), so the sync must run again. */
+  | { kind: 'changed'; state: SmsConsentState; steps: SmsConsentStep[]; ghl: boolean };
 
-/** A consent's proof: the number, when, the words and their version, the policy version, the form and the page. */
-export interface SmsConsentProof {
-  phone: string;
+/** One box's consent proof: when, its words and their version, the policy version, the form and the page. */
+export interface SmsBoxProof {
   consentAt: number;
   consentText: string;
   consentTextVersion: string;
@@ -178,15 +215,11 @@ export interface SmsConsentProof {
   sourceUrl: string;
 }
 
-/**
- * The proof of a consent given now on `form`, at `phone` (E.164). One builder for every form, so each records the
- * same words, the same version and the same fields, whichever table keeps them.
- */
-export function smsConsentProof(phone: string, ctx: SmsConsentContext, form: SmsForm): SmsConsentProof {
+/** The proof of `box` ticked now on `form`. One builder for every form and both boxes. */
+export function smsBoxProof(box: SmsBox, ctx: SmsConsentContext, form: SmsForm): SmsBoxProof {
   return {
-    phone,
     consentAt: ctx.now,
-    consentText: SMS_OPTIN.text,
+    consentText: smsBoxText(box),
     consentTextVersion: SMS_OPTIN.version,
     termsVersion: ctx.termsVersion,
     sourceForm: form,
@@ -194,32 +227,85 @@ export function smsConsentProof(phone: string, ctx: SmsConsentContext, form: Sms
   };
 }
 
-/** What one save does to what is on record. */
-export function smsConsentChange(prev: SmsConsentState | null, input: SmsConsentInput, ctx: SmsConsentContext): SmsConsentChange {
-  const was = prev ?? NO_SMS_CONSENT;
+/** What a form's number and boxes come to, before anything is stored. */
+export type SmsBoxesVerdict =
+  | { kind: 'invalid'; field: 'phone' | 'consent'; error: string }
+  | { kind: 'valid'; phone: string | null; program: boolean; marketing: boolean };
+
+/**
+ * The rules every form shares: a typed number must be a real one; a ticked box needs a number; a ticked box counts
+ * only for the words on screen now. Nothing ticked needs no number and no version, so a person can always go on.
+ */
+export function smsBoxesVerdict(input: SmsConsentInput): SmsBoxesVerdict {
   const typed = input.phone.trim();
   const phone = typed === '' ? null : normalizeSmsPhone(typed);
   if (typed !== '' && phone === null) return { kind: 'invalid', field: 'phone', error: SMS_FIELD.invalid };
-  if (input.consent && phone === null) return { kind: 'invalid', field: 'phone', error: SMS_FIELD.needed };
-  if (input.consent && input.version !== SMS_OPTIN.version) return { kind: 'invalid', field: 'consent', error: SMS_FIELD.stale };
+  const any = input.program || input.marketing;
+  if (any && phone === null) return { kind: 'invalid', field: 'phone', error: SMS_FIELD.needed };
+  if (any && input.version !== SMS_OPTIN.version) return { kind: 'invalid', field: 'consent', error: SMS_FIELD.stale };
+  return { kind: 'valid', phone, program: input.program, marketing: input.marketing };
+}
 
-  // `phone !== null` is already true here for a checked box (refused above otherwise); said again for the types.
-  if (input.consent && phone !== null) {
-    // Already opted in at this number: the proof on record stands, and nothing is written.
-    if (was.consent && was.phone === phone) return { kind: 'unchanged', state: was };
-    return {
-      kind: 'changed',
-      event: 'opt_in',
-      ghl: true,
-      state: { ...smsConsentProof(phone, ctx, SMS_OPTIN.form), consent: true, optedOutAt: null, optOutSource: null },
-    };
-  }
+/**
+ * What a public form records for one submission (D-288): one row, whatever was ticked, so the boxes' tick rates
+ * have their denominator. Each ticked box carries its own words; the time, version, policy, form and page are
+ * the submission's. Nothing ticked records no consent at all.
+ */
+export interface SmsFormRecord {
+  phone: string | null;
+  programConsent: boolean;
+  marketingConsent: boolean;
+  programConsentText: string | null;
+  marketingConsentText: string | null;
+  consentAt: number;
+  consentTextVersion: string;
+  termsVersion: string | null;
+  sourceForm: SmsForm;
+  sourceUrl: string;
+}
 
-  if (was.consent) {
-    // Withdrawn: cleared, with the time. The last consent's proof stays (it covers what was already sent).
-    return { kind: 'changed', event: 'opt_out', ghl: true, state: { ...was, phone, consent: false, optedOutAt: ctx.now, optOutSource: SMS_OPTIN.form } };
+export function smsFormRecord(boxes: { phone: string | null; program: boolean; marketing: boolean }, ctx: SmsConsentContext, form: SmsForm): SmsFormRecord {
+  // A box with no number is no consent: `smsBoxesVerdict` refuses it first, and this does not trust that alone.
+  const program = boxes.program && boxes.phone !== null;
+  const marketing = boxes.marketing && boxes.phone !== null;
+  return {
+    phone: boxes.phone,
+    programConsent: program,
+    marketingConsent: marketing,
+    programConsentText: program ? SMS_OPTIN.program : null,
+    marketingConsentText: marketing ? SMS_OPTIN.marketing : null,
+    consentAt: ctx.now,
+    consentTextVersion: SMS_OPTIN.version,
+    termsVersion: ctx.termsVersion,
+    sourceForm: form,
+    sourceUrl: ctx.sourceUrl,
+  };
+}
+
+/** What one save on /learn/account does to what is on record, box by box. */
+export function smsConsentChange(prev: SmsConsentState | null, input: SmsConsentInput, ctx: SmsConsentContext): SmsConsentChange {
+  const was = prev ?? NO_SMS_CONSENT;
+  const verdict = smsBoxesVerdict(input);
+  if (verdict.kind === 'invalid') return verdict;
+  const { phone } = verdict;
+
+  const steps: SmsConsentStep[] = [];
+  const next: SmsConsentState = { phone, program: was.program, marketing: was.marketing };
+  for (const box of SMS_BOXES) {
+    const before = was[box];
+    if (verdict[box] && phone !== null) {
+      // Already opted in to this box at this number: the proof on record stands, and nothing is written.
+      if (before.consent && was.phone === phone) continue;
+      next[box] = { ...smsBoxProof(box, ctx, SMS_OPTIN.form), consent: true, optedOutAt: null, optOutSource: null };
+      steps.push({ kind: 'opt_in', box });
+    } else if (before.consent) {
+      // Withdrawn: cleared, with the time. The last consent's proof stays (it covers what was already sent).
+      next[box] = { ...before, consent: false, optedOutAt: ctx.now, optOutSource: SMS_OPTIN.form };
+      steps.push({ kind: 'opt_out', box });
+    }
   }
+  if (steps.length) return { kind: 'changed', state: next, steps, ghl: true };
   if (was.phone === phone) return { kind: 'unchanged', state: was };
   // A number with no consent: kept on the row, and never sent anywhere.
-  return { kind: 'changed', event: 'phone', ghl: false, state: { ...was, phone } };
+  return { kind: 'changed', state: next, steps: [{ kind: 'phone', box: null }], ghl: false };
 }

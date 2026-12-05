@@ -99,8 +99,14 @@ export function srcTag(src: string | null | undefined): string {
   return SRC_TAGS[src.trim().toLowerCase()] ?? 'src-other';
 }
 
-/** On a contact who consented to texts, and only then. SMS workflows filter on it. */
+/**
+ * On a contact who consented to texts, and only then. SMS workflows filter on it. Since D-288 it is box 1's
+ * alone: session reminders, replay links and program updates.
+ */
 export const SMS_CONSENT_TAG = 'sms-consent';
+
+/** D-288: box 2's own tag, on a contact who consented to offers and promotions by text, and only then. */
+export const SMS_MARKETING_TAG = 'sms-marketing-consent';
 
 /**
  * /retool's team sizes (D-046; `TEAM_SIZES` in routes/ai101.ts) and the tag each one becomes. An
@@ -477,40 +483,68 @@ export async function syncLoginContact(contact: LoginContact, options: SyncOptio
   return upsertAndTag(upsertBody, [LMS_LOGGED_IN_TAG], options);
 }
 
-// --- D-285: a learner's SMS opt-in from /learn/account ----------------------------------------------------
+// --- D-285, D-288: an SMS opt-in, box by box -------------------------------------------------------------
 
-/** The learner as the SMS queue reads them: their account's address and name, and what is on record now. */
+/** What one box's tag should do on the contact: put on (a consent), taken off (an opt-out), or left as it is. */
+export type SmsTagAction = 'add' | 'remove' | 'leave';
+
+/** Each box's tag, in the order the forms show the boxes. */
+export const SMS_BOX_TAGS = { program: SMS_CONSENT_TAG, marketing: SMS_MARKETING_TAG } as const;
+
+/** The person as the SMS queue reads them: their address and name, the number on record, and each box's action. */
 export interface SmsContact {
   email: string;
   name: string | null;
-  /** E.164, or null. Sent only when `smsConsent` is true, as everywhere else here (D-034). */
+  /** E.164, or null. Sent only with an `add` (a consent), as everywhere else here (D-034). */
   phone: string | null;
-  smsConsent: boolean;
+  /** Box 1: `sms-consent`. */
+  program: SmsTagAction;
+  /** Box 2: `sms-marketing-consent`. */
+  marketing: SmsTagAction;
 }
 
 /**
- * An opt-in: the contact's number in the upsert, then `sms-consent` added (the union, as every tag here).
- * An opt-out: the contact found by its address (the upsert carries no number and no tags, so it changes
- * neither), then `sms-consent` removed if it has it, so no SMS workflow filtering on the tag reaches them.
- * Nothing here starts, edits or publishes a workflow, and the number it last sent stays on the contact:
- * clearing it could blank a number the contact gave somewhere else.
+ * One contact, both boxes. The upsert carries the number only when a box is being added (a consent), and then
+ * each added box's tag is added (the union, as every tag here). A box being removed (an opt-out) has its tag
+ * taken off if the contact has it, so no SMS workflow filtering on the tag reaches them; a box left alone is not
+ * touched either way. Nothing here starts, edits or publishes a workflow, and the number it last sent stays on the
+ * contact: clearing it could blank a number the contact gave somewhere else.
  */
 export async function syncSmsContact(contact: SmsContact, options: SyncOptions): Promise<GhlResult> {
-  const base: Record<string, unknown> = { locationId: options.config.locationId, email: contact.email, ...nameParts(contact.name) };
-  if (isTextable(contact)) return upsertAndTag({ ...base, phone: contact.phone }, [SMS_CONSENT_TAG], options);
+  const phone = contact.phone?.trim() || null;
+  const tagsFor = (action: SmsTagAction) =>
+    (Object.keys(SMS_BOX_TAGS) as (keyof typeof SMS_BOX_TAGS)[]).filter((box) => contact[box] === action).map((box) => SMS_BOX_TAGS[box]);
+  // A tag goes on only with the number it is for: a box with no number is no consent.
+  const adds = phone === null ? [] : tagsFor('add');
+  const removes = tagsFor('remove');
 
-  const upserted = await call('/contacts/upsert', base, options);
+  const upsertBody: Record<string, unknown> = { locationId: options.config.locationId, email: contact.email, ...nameParts(contact.name) };
+  if (adds.length) upsertBody.phone = phone;
+  const upserted = await call('/contacts/upsert', upsertBody, options);
   if (!upserted.ok) return { ok: false, kind: upserted.kind, step: 'upsert', ...statusOf(upserted) };
   const body = asRecord(upserted.body);
   const record = asRecord(body?.contact) ?? body;
   const contactId = typeof record?.id === 'string' && record.id !== '' ? record.id : null;
   if (!contactId) return { ok: false, kind: 'malformed', step: 'upsert' };
   const created = body?.new === true;
-  if (asTags(record?.tags).includes(SMS_CONSENT_TAG)) {
-    const removed = await call(`/contacts/${encodeURIComponent(contactId)}/tags`, { tags: [SMS_CONSENT_TAG] }, options, 'DELETE');
+  const before = asTags(record?.tags);
+  const tagsPath = `/contacts/${encodeURIComponent(contactId)}/tags`;
+
+  let tagsDropped: string[] = [];
+  if (adds.length) {
+    const tagged = await call(tagsPath, { tags: [...new Set([...before, ...adds])] }, options);
+    if (!tagged.ok) return { ok: false, kind: tagged.kind, step: 'tags', ...statusOf(tagged) };
+    // As in `upsertAndTag`: no list in the response is nothing to check against, not a dropped tag.
+    const afterRaw = asRecord(tagged.body)?.tags;
+    const after = new Set(asTags(afterRaw));
+    tagsDropped = Array.isArray(afterRaw) ? before.filter((t) => !after.has(t)) : [];
+  }
+  const present = removes.filter((t) => before.includes(t));
+  if (present.length) {
+    const removed = await call(tagsPath, { tags: present }, options, 'DELETE');
     if (!removed.ok) return { ok: false, kind: removed.kind, step: 'tags', ...statusOf(removed) };
   }
-  return { ok: true, contactId, created, tagsDropped: [] };
+  return { ok: true, contactId, created, tagsDropped };
 }
 
 /** "Pat Q. Buyer" as GHL's first and last name. Nothing at all for no name: an empty one would blank it. */

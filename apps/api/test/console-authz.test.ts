@@ -92,7 +92,8 @@ type RouteName =
   | 'insightsClicks'
   | 'insightsVideos'
   | 'insightsTime'
-  | 'insightsTimeline';
+  | 'insightsTimeline'
+  | 'smsOptIns';
 
 // PR 4 (D-163): Billing, read-only, every route `billing.read`.
 // R-5 Phase 8 (D-269): Revenue › Summary and the sidebar's "N failed", billing.read too (no new capability).
@@ -231,6 +232,8 @@ const ROUTES: Record<RouteName, Route> = {
   insightsVideos: { path: CONSOLE_PATHS.insightsVideos, url: '/api/console/insights/dec26/videos', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsVideos}` },
   insightsTime: { path: CONSOLE_PATHS.insightsTime, url: '/api/console/insights/dec26/time?range=7d', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsTime}` },
   insightsTimeline: { path: CONSOLE_PATHS.insightsTimeline, url: '/api/console/insights/user/u_priya/timeline', method: 'GET', route: `GET ${CONSOLE_PATHS.insightsTimeline}` },
+  // D-288: the SMS tick-rate report, ops.read (Owner, Admin).
+  smsOptIns: { path: CONSOLE_PATHS.smsOptIns, url: CONSOLE_PATHS.smsOptIns, method: 'GET', route: `GET ${CONSOLE_PATHS.smsOptIns}` },
   usage: { path: CONSOLE_PATHS.usage, url: `${CONSOLE_PATHS.usage}?from=2026-11-24&to=2026-12-07`, method: 'GET', route: `GET ${CONSOLE_PATHS.usage}` },
   // PR 8 (D-167). INC-0001 (below) is open: acknowledged first, then resolved, then noted.
   incidents: { path: CONSOLE_PATHS.incidents, url: `${CONSOLE_PATHS.incidents}?status=open`, method: 'GET', route: `GET ${CONSOLE_PATHS.incidents}` },
@@ -352,7 +355,8 @@ const PERSONAS: { name: string; userId: string | null; staff: boolean }[] = [
 
 // Spec § 5, by hand. `me` answers any staff member (with an empty list for Instructor and Content
 // Editor) and refuses a learner; `audit` is audit.read (Owner, Admin, Support); `export` is export
-// (Owner, Admin); `roles` is ops.read (Owner, Admin); `preview` and `change` are roles.write (the Owner).
+// (Owner, Admin); `roles` is ops.read (Owner, Admin), as is the SMS tick-rate report (`smsOptIns`, D-288); `preview`
+// and `change` are roles.write (the Owner).
 // PR 2: workspaces and users are workspaces.read and users.read, notes are written with notes.write
 // and read with the target's read capability, a password reset is user.password_reset (all three
 // Console roles; a learner's here), search is console.view: Owner, Admin and Support. The users
@@ -429,16 +433,16 @@ const INFRA = (read: number, flip: number, check: number, test: number = read) =
 });
 const EXPECT: Record<string, Record<RouteName, number>> = {
   anon: {
-    me: 401, audit: 401, export: 401, roles: 401, ...ALL(401), usersExport: 401, notesCreate: 401, noteDelete: 401, learnerRole: 401,
+    me: 401, audit: 401, export: 401, roles: 401, smsOptIns: 401, ...ALL(401), usersExport: 401, notesCreate: 401, noteDelete: 401, learnerRole: 401,
     masqueradeStart: 401, masqueradeCurrent: 401, masqueradeExtend: 401, masqueradeExit: 401, masqueradeSessions: 401, preview: 401, change: 401, ...ACT(401), ...OPS(401), ...INS(401), ...EU(401, 401), ...INC(401, 401, 401), ...INFRA(401, 401, 401), ...COMP(401, 401), ...PPL(401, 401, 401, 401, 401), staffPreview: 401, staffChange: 401,
   },
-  learner: { me: 403, audit: 403, export: 403, roles: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
-  'team owner': { me: 403, audit: 403, export: 403, roles: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
-  Instructor: { me: 200, audit: 403, export: 403, roles: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
-  'Content Editor': { me: 200, audit: 403, export: 403, roles: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
-  Support: { me: 200, audit: 200, export: 403, roles: 403, ...ALL(200), notesCreate: 201, usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(200), ...EU(200, 403), ...INC(200, 201, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(200, 404, 403, 403, 403), staffPreview: 403, staffChange: 403 },
-  Admin: { me: 200, audit: 200, export: 200, roles: 200, ...ALL(200), notesCreate: 201, usersExport: 200, noteDelete: 403, learnerRole: 200, ...MQ(201, 409, 200), preview: 403, change: 403, ...ACT(200), ...OPS(200), ...INS(200), ...EU(200, 200), ...INC(200, 201, 200), ...INFRA(200, 403, 200), ...COMP(200, 400), ...PPL(200, 404, 400, 422, 404), staffPreview: 403, staffChange: 403 },
-  Owner: { me: 200, audit: 200, export: 200, roles: 200, ...ALL(200), notesCreate: 201, usersExport: 200, noteDelete: 200, learnerRole: 200, ...MQ(201, 409, 200), preview: 200, change: 403, ...ACT(200), ...OPS(200), ...INS(200), ...EU(200, 200), ...INC(200, 201, 200), ...INFRA(200, 200, 200), ...COMP(200, 400), ...PPL(200, 404, 400, 422, 404), staffPreview: 200, staffChange: 403 },
+  learner: { me: 403, audit: 403, export: 403, roles: 403, smsOptIns: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
+  'team owner': { me: 403, audit: 403, export: 403, roles: 403, smsOptIns: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
+  Instructor: { me: 200, audit: 403, export: 403, roles: 403, smsOptIns: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
+  'Content Editor': { me: 200, audit: 403, export: 403, roles: 403, smsOptIns: 403, ...ALL(403), usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(403), ...EU(403, 403), ...INC(403, 403, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(403, 403, 403, 403, 403), staffPreview: 403, staffChange: 403 },
+  Support: { me: 200, audit: 200, export: 403, roles: 403, smsOptIns: 403, ...ALL(200), notesCreate: 201, usersExport: 403, noteDelete: 403, learnerRole: 403, ...MQ(403, 403, 403), preview: 403, change: 403, ...ACT(403), ...OPS(403), ...INS(200), ...EU(200, 403), ...INC(200, 201, 403), ...INFRA(403, 403, 403), ...COMP(403, 403), ...PPL(200, 404, 403, 403, 403), staffPreview: 403, staffChange: 403 },
+  Admin: { me: 200, audit: 200, export: 200, roles: 200, smsOptIns: 200, ...ALL(200), notesCreate: 201, usersExport: 200, noteDelete: 403, learnerRole: 200, ...MQ(201, 409, 200), preview: 403, change: 403, ...ACT(200), ...OPS(200), ...INS(200), ...EU(200, 200), ...INC(200, 201, 200), ...INFRA(200, 403, 200), ...COMP(200, 400), ...PPL(200, 404, 400, 422, 404), staffPreview: 403, staffChange: 403 },
+  Owner: { me: 200, audit: 200, export: 200, roles: 200, smsOptIns: 200, ...ALL(200), notesCreate: 201, usersExport: 200, noteDelete: 200, learnerRole: 200, ...MQ(201, 409, 200), preview: 200, change: 403, ...ACT(200), ...OPS(200), ...INS(200), ...EU(200, 200), ...INC(200, 201, 200), ...INFRA(200, 200, 200), ...COMP(200, 400), ...PPL(200, 404, 400, 422, 404), staffPreview: 200, staffChange: 403 },
 };
 
 /** A 403 that is not the capability's: the Owner's change with no real token. */

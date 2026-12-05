@@ -7,16 +7,18 @@
 // same confirmation, the same words). Amounts, receipts and the card stay in Stripe's portal. The name,
 // email and role read only.
 //
-// D-285: the one write. Below the profile's fields, an optional mobile number and one SMS consent box,
-// unchecked unless the learner is opted in now, with Connor's words ("Privacy Policy" and "Terms" linked), and
-// a Save. Nothing else on the page, or in the app, depends on it. A save goes to `PUT /api/me/sms`; the box
-// counts only with a number (`smsConsentChange` in @ai/core/sms-consent, run here first and on the server).
+// D-285: the one write. Below the profile's fields, an optional mobile number and, since D-288, two SMS consent
+// boxes (reminders and program updates first, then offers and promotions), each unchecked unless the learner is
+// opted in to it now, in Connor's words, the line under both ("Privacy Policy" and "Terms" linked), and a Save.
+// Nothing else on the page, or in the app, depends on it. A save goes to `PUT /api/me/sms`; a box counts only
+// with a number (`smsBoxesVerdict` in @ai/core/sms-consent here first, `smsConsentChange` on the server).
 
 import { Fragment, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { SMS_OPTIN, formatSmsPhone, smsConsentChange } from '@ai/core/sms-consent';
+import { SMS_OPTIN, formatSmsPhone, smsBoxesVerdict } from '@ai/core/sms-consent';
+import type { SmsBox } from '@ai/core/sms-consent';
 import { learnerOf } from '@ai/core/learner';
 import { Icon } from '../../components/Icon';
 import { useToaster } from '../../components/primitives/Toaster';
@@ -75,12 +77,15 @@ function Field({ id, label, value, hint, type, autoComplete }: { id: string; lab
   );
 }
 
-/** D-285: the number, the consent box and Save. The box is the learner's to check; nothing checks it for them. */
+/** D-285, D-288: the number, the two boxes and Save. Each box is the learner's to check; nothing checks one for them. */
 function SmsForm({ vm }: { vm: SmsVM }) {
   const qc = useQueryClient();
   const uid = useId();
   const [phone, setPhone] = useState(vm.phone.value);
-  const [consent, setConsent] = useState(vm.consent.checked);
+  const [ticked, setTicked] = useState<Record<SmsBox, boolean>>(() => ({
+    program: vm.boxes.find((b) => b.box === 'program')?.checked ?? false,
+    marketing: vm.boxes.find((b) => b.box === 'marketing')?.checked ?? false,
+  }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field: 'phone' | 'consent' | null } | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -91,14 +96,14 @@ function SmsForm({ vm }: { vm: SmsVM }) {
     if (busy) return;
     setSaved(null);
     // The same rule as the server's, first, so a missing or mistyped number is said without a round trip.
-    const check = smsConsentChange(null, { phone, consent, version: SMS_OPTIN.version }, { now: 0, sourceUrl: '', termsVersion: null });
+    const check = smsBoxesVerdict({ phone, program: ticked.program, marketing: ticked.marketing, version: SMS_OPTIN.version });
     if (check.kind === 'invalid') {
       setError({ text: check.error, field: check.field });
       return;
     }
     setBusy(true);
     setError(null);
-    const r = await saveSms({ phone, consent }, window.location.href);
+    const r = await saveSms({ phone, consent: ticked.program, marketing: ticked.marketing }, window.location.href);
     setBusy(false);
     if (r.kind === 'refused') {
       setError({ text: r.error, field: r.field });
@@ -106,7 +111,7 @@ function SmsForm({ vm }: { vm: SmsVM }) {
     }
     qc.setQueryData<AccountRead>(ACCOUNT_KEY, (old) => (old ? { ...old, sms: r.sms } : old));
     setPhone(r.sms.phone ? formatSmsPhone(r.sms.phone) : '');
-    setConsent(r.sms.consent);
+    setTicked({ program: r.sms.consent, marketing: r.sms.marketing });
     setSaved([ACCOUNT.saved, smsStatus(r.sms)].filter(Boolean).join(' '));
   }
 
@@ -137,19 +142,27 @@ function SmsForm({ vm }: { vm: SmsVM }) {
           ) : null}
         </div>
       </div>
-      <div className={a.opt}>
-        <input
-          id={`${uid}-consent`}
-          className={a.box}
-          type="checkbox"
-          checked={consent}
-          onChange={(e) => {
-            setConsent(e.target.checked);
-            if (error?.field === 'phone') setError(null);
-          }}
-        />
-        <label htmlFor={`${uid}-consent`} className={a.optText}>
-          {vm.consent.parts.map((p, i) =>
+      <div className={a.opts}>
+        {vm.boxes.map((b) => (
+          <div className={a.opt} key={b.box} data-sms-box={b.box}>
+            <input
+              id={`${uid}-${b.box}`}
+              className={a.box}
+              type="checkbox"
+              checked={ticked[b.box]}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setTicked((t) => ({ ...t, [b.box]: on }));
+                if (error?.field === 'phone') setError(null);
+              }}
+            />
+            <label htmlFor={`${uid}-${b.box}`} className={a.optText}>
+              {b.text}
+            </label>
+          </div>
+        ))}
+        <p className={a.optNote}>
+          {vm.footer.map((p, i) =>
             p.href ? (
               <a key={i} className={a.optLink} href={p.href} target="_blank" rel="noreferrer">
                 {p.text}
@@ -158,7 +171,7 @@ function SmsForm({ vm }: { vm: SmsVM }) {
               <Fragment key={i}>{p.text}</Fragment>
             ),
           )}
-        </label>
+        </p>
       </div>
       <div className={a.act}>
         <button type="submit" className={`${s.b} ${s.bp}`} disabled={busy} aria-busy={busy || undefined}>

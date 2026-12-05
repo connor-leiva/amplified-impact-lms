@@ -103,6 +103,12 @@
   flex-direction: column;
   gap: 16px;
 }
+/* D-288: the two boxes, reminders first, and the line under both. */
+.opts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .opt {
   display: flex;
   gap: 10px;
@@ -121,6 +127,13 @@
   line-height: 1.5;
   color: var(--r2-ink);
   cursor: pointer;
+}
+.optNote {
+  margin: 0;
+  padding-left: 28px;
+  font-size: var(--r2-t);
+  line-height: 1.5;
+  color: var(--r2-ink);
 }
 .optLink {
   color: var(--r2-for);
@@ -152,6 +165,9 @@
 @media (max-width: 767px) {
   .opt {
     gap: 12px;
+  }
+  .optNote {
+    padding-left: 34px;
   }
   .box {
     width: 22px;

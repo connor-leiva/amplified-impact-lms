@@ -125,18 +125,19 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // D-285: a learner's SMS opt-in (what is on record now) and every change to it, appended. Not `Db` records.
   smsConsents: {
     table: 'sms_consents',
-    columns: ['confirmation_sent_at', 'consent_at', 'consent_text', 'consent_text_version', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'opt_out_source', 'opted_out_at', 'phone', 'revision', 'sms_consent', 'source_form', 'source_url', 'terms_version', 'updated_at', 'user_id'],
+    // D-288: box 2's own consent, proof and opt-out (`marketing_*`, 0055) beside box 1's original columns.
+    columns: ['confirmation_sent_at', 'consent_at', 'consent_text', 'consent_text_version', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'marketing_consent', 'marketing_consent_at', 'marketing_consent_text', 'marketing_consent_text_version', 'marketing_opt_out_source', 'marketing_opted_out_at', 'marketing_source_form', 'marketing_source_url', 'marketing_terms_version', 'opt_out_source', 'opted_out_at', 'phone', 'revision', 'sms_consent', 'source_form', 'source_url', 'terms_version', 'updated_at', 'user_id'],
     gate: 9,
   },
   smsConsentEvents: {
     table: 'sms_consent_events',
-    columns: ['at', 'consent_text', 'consent_text_version', 'id', 'kind', 'phone', 'source', 'source_url', 'terms_version', 'user_id'],
+    columns: ['at', 'box', 'consent_text', 'consent_text_version', 'id', 'kind', 'phone', 'source', 'source_url', 'terms_version', 'user_id'],
     gate: 9,
   },
-  // D-287: an SMS consent given on a public sign-up form (the /ai101 waitlist), one row per box checked.
+  // D-287, D-288: one submission of a public form with the two SMS boxes (the /ai101 waitlist, the pre-checkout page).
   smsFormConsents: {
     table: 'sms_form_consents',
-    columns: ['consent_at', 'consent_text', 'consent_text_version', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'name', 'phone', 'source_form', 'source_url', 'terms_version'],
+    columns: ['cart', 'checkout_ref', 'consent_at', 'consent_text_version', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'marketing_consent', 'marketing_consent_text', 'name', 'order_id', 'phone', 'program_consent', 'program_consent_text', 'source_form', 'source_url', 'terms_version'],
     gate: 9,
   },
   // D-148: access groups (the Utah Life team) and the addresses whose owners have followed a link
@@ -443,6 +444,7 @@ const EPOCH_COLUMNS: [string, string][] = [
   // D-285: a learner's SMS consent (when given, withdrawn, confirmed and last changed), its GHL copy, and its history.
   ['smsConsents', 'consentAt'], ['smsConsents', 'optedOutAt'], ['smsConsents', 'confirmationSentAt'], ['smsConsents', 'updatedAt'],
   ['smsConsents', 'ghlSyncedAt'], ['smsConsents', 'ghlNextAttemptAt'], ['smsConsents', 'ghlLastAttemptAt'],
+  ['smsConsents', 'marketingConsentAt'], ['smsConsents', 'marketingOptedOutAt'],
   ['smsConsentEvents', 'at'],
   // D-287: when a form's box was checked, and its GHL copy.
   ['smsFormConsents', 'consentAt'], ['smsFormConsents', 'ghlSyncedAt'], ['smsFormConsents', 'ghlNextAttemptAt'], ['smsFormConsents', 'ghlLastAttemptAt'],
@@ -894,8 +896,12 @@ describe('unique indexes @g9', () => {
     ],
     // D-285: one learner's SMS consent history, in time order. What is on record now is its primary key.
     smsConsentEvents: [{ name: 'sms_consent_events_user_idx', unique: false, columns: ['user_id', 'at'] }],
-    // D-287: one address's form consents, in time order.
-    smsFormConsents: [{ name: 'sms_form_consents_email_idx', unique: false, columns: ['email', 'consent_at'] }],
+    // D-287: one address's form consents, in time order. D-288: one pre-checkout's Payment Link reference, which the
+    // webhook finds it by.
+    smsFormConsents: [
+      { name: 'sms_form_consents_email_idx', unique: false, columns: ['email', 'consent_at'] },
+      { name: 'sms_form_consents_checkout_ref_idx', unique: true, columns: ['checkout_ref'] },
+    ],
     // D-236: a week's seat cards, for staff. A team's own is its primary key.
     teamSeatCards: [{ name: 'team_seat_cards_module_idx', unique: false, columns: ['module_id'] }],
     // One open purchase per buyer and skill, one row per Checkout Session, and refunds found by payment intent.

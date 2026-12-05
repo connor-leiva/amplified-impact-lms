@@ -6,6 +6,11 @@
 // out together at 15 seats; a cart with no Payment Link "opens soon") and /pricing shows the button
 // only for `link`. The homepage reads the same answer and shows the same thing, with one more guard: a
 // buy button needs an `https:` link, so a misconfigured value can never become a `javascript:` href.
+//
+// D-288: the AI Accelerator's two carts sell through their pre-checkout page (`checkoutHref`), which sends the
+// buyer on to the same Payment Link. Their button points there, and only while the API names a valid link.
+
+import { checkoutHref, isCheckoutCart } from '@ai/core/offer-checkout';
 
 export type CartState = 'link' | 'soon' | 'closed' | 'soldout';
 
@@ -69,7 +74,8 @@ export function cartView(facts: OfferFacts, cartId: string): { state: CartState;
   if (!facts.open || !cart) return { state: 'soon', href: null };
   if (cart.state === 'link') {
     const href = safeLink(cart.paymentLink);
-    return href ? { state: 'link', href } : { state: 'soon', href: null };
+    if (!href) return { state: 'soon', href: null };
+    return { state: 'link', href: isCheckoutCart(cart.id) ? checkoutHref(cart.id) : href };
   }
   if (cart.state === 'closed' || cart.state === 'soldout') return { state: cart.state, href: null };
   return { state: 'soon', href: null };

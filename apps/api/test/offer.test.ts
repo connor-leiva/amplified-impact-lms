@@ -17,7 +17,7 @@ import Stripe from 'stripe';
 import { eq } from 'drizzle-orm';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { accounts, orders, plans, skills, stripeEvents, users, teams } from '../src/db/schema';
+import { accounts, orders, plans, skills, smsFormConsents, stripeEvents, users, teams } from '../src/db/schema';
 import { AGREEMENT_VERSION } from '../src/billing/agreement';
 import {
   AGENT_PLAN_FIRST_CHARGE_AT,
@@ -81,6 +81,15 @@ const PRICING_PAGE = [
   '<p class="countdown">%%countdown%%</p><p class="seats">%%seats-left%% of %%seats-total%%</p><p class="closes">%%founding-closes%%</p>',
   '<li id="accelerator" data-state="%%state:cohort-full%%"><a href="%%link:cohort-full%%">x</a><a href="%%link:cohort-two-pay%%">y</a></li>',
   '<li id="team-plan" data-state="%%state:agents-upto15%%"><a href="%%link:agents-upto15%%">z</a></li><p class="call">%%team-call%%</p></body></html>',
+].join('');
+/** D-288: the pre-checkout page's tokens and the ids the API marks after a refusal (the built page has the same). */
+const CHECKOUT_PAGE = [
+  '<!doctype html><html lang="en"><head><title>Before You Pay</title></head><body data-cart="%%checkout-cart%%">',
+  '<p class="co-plan-option">%%checkout-option%%</p><form id="checkout-form" method="post" action="/api/offer/checkout">',
+  '<p class="co-error" id="co-error" role="alert">%%checkout-error%%</p><input type="hidden" name="cart" value="%%checkout-cart%%" />',
+  '<input id="co-name" name="name" value="%%checkout-name%%" /><input id="co-email" name="email" value="%%checkout-email%%" />',
+  '<input id="co-phone" name="phone" value="%%checkout-phone%%" /><input id="co-sms" name="smsConsent" type="checkbox" value="on" />',
+  '<input id="co-sms-marketing" name="smsMarketing" type="checkbox" value="on" /></form></body></html>',
 ].join('');
 const WELCOME_PAGE =
   '<!doctype html><html><body data-state="%%welcome-state%%" data-product="%%product%%"><h1>%%plan-name%%</h1><p class="paid">%%paid-line%%</p><p>%%login%%</p><a href="%%intake-url%%">i</a><a class="pw" href="%%set-password%%">p</a></body></html>';
@@ -223,7 +232,7 @@ async function fresh(config: Partial<OfferConfig> = {}): Promise<App> {
   app = await build({
     logger: false,
     offer: {
-      pages: { offer: OFFER_PAGE, welcome: WELCOME_PAGE, sales: { '/pricing': PRICING_PAGE } },
+      pages: { offer: OFFER_PAGE, welcome: WELCOME_PAGE, checkout: CHECKOUT_PAGE, sales: { '/pricing': PRICING_PAGE } },
       config: { ...CONFIG, ...config },
       stripe: stub.client,
       verify: stripeVerifier(),
@@ -337,7 +346,8 @@ describe('the offer pages (D-075, D-104)', () => {
     const offer = await app.inject({ method: 'GET', url: '/offer' });
     expect(offer.statusCode).toBe(200);
     expect(offer.body).toContain('data-offer="links" data-founding="open"');
-    expect(offer.body).toContain('<li data-state="link"><a href="https://buy.stripe.com/test_cohort_full">x</a><a href="https://buy.stripe.com/test_cohort_two">y</a></li>');
+    // D-288: the AI Accelerator's two buttons go to its pre-checkout page, which sends the buyer on to the link.
+    expect(offer.body).toContain('<li data-state="link"><a href="/offer/checkout?cart=cohort-full">x</a><a href="/offer/checkout?cart=cohort-two-pay">y</a></li>');
     expect(offer.body).toContain('<p class="call">mailto:support@amplifiedimpact.io held</p>');
     expect(offer.body).toContain('<p class="closes">Monday, November 30 at 11:59 PM Mountain</p>');
     expect(offer.body).not.toContain('%%');
@@ -386,7 +396,7 @@ describe('the offer pages (D-075, D-104)', () => {
     expect(page.body).toContain('data-founding="open" data-seats="left"');
     expect(page.body).toContain('<p class="countdown">16 days left</p><p class="seats">15 of 15</p>');
     expect(page.body).toContain('<p class="closes">Monday, November 30 at 11:59 PM Mountain</p>');
-    expect(page.body).toContain('<li id="accelerator" data-state="link"><a href="https://buy.stripe.com/test_cohort_full">x</a><a href="https://buy.stripe.com/test_cohort_two">y</a></li>');
+    expect(page.body).toContain('<li id="accelerator" data-state="link"><a href="/offer/checkout?cart=cohort-full">x</a><a href="/offer/checkout?cart=cohort-two-pay">y</a></li>');
     // An unset Payment Link "opens soon", with no href to follow.
     expect(page.body).toContain('<li id="team-plan" data-state="soon"><a href="">z</a></li>');
     expect(page.body).toContain('<p class="call">mailto:support@amplifiedimpact.io</p>');
@@ -434,6 +444,9 @@ describe('the offer pages (D-075, D-104)', () => {
     expect(year).toMatchObject({ plan: 'membership', option: 'year_upfront', name: 'Amplified Insiders', state: 'link', paymentLink: 'https://buy.stripe.com/test_insiders_year' });
     expect(year.prices[0]).toEqual({ lookupKey: 'membership_year_upfront', amount: 199700, currency: 'usd', interval: null });
     expect(body.carts.find((c: { id: string }) => c.id === 'agents-upto15').state).toBe('soon');
+    // D-288: the API still names the AI Accelerator's two Payment Links (December's golden pins this answer); the
+    // pages point those buttons at the pre-checkout page instead.
+    expect(body.carts.filter((c: { plan: string }) => c.plan === 'cohort').every((c: { paymentLink: string }) => c.paymentLink.startsWith('https://buy.stripe.com/'))).toBe(true);
   });
 
   it('the welcome page waits for the webhook, then confirms the plan and links the intake form', async () => {
@@ -450,6 +463,157 @@ describe('the offer pages (D-075, D-104)', () => {
     expect(status.json()).toEqual({ status: 'paid', plan: 'membership', name: 'Amplified Insiders' });
     const unknown = await app.inject({ method: 'GET', url: '/offer/welcome?session_id=nope' });
     expect(unknown.body).toContain('data-state="unknown"');
+  });
+});
+
+describe('the AI Accelerator pre-checkout page (D-288)', () => {
+  beforeEach(async () => void (await fresh()));
+
+  const FORM = { 'content-type': 'application/x-www-form-urlencoded', origin: ORIGIN };
+  const post = (fields: Record<string, string>) =>
+    app.inject({ method: 'POST', url: '/api/offer/checkout', payload: new URLSearchParams(fields).toString(), headers: FORM });
+  const rows = async () => (await db()).select().from(smsFormConsents);
+  const BASE = { cart: 'cohort-full', name: 'Pat Buyer', email: 'Pat@Example.com', smsVersion: 'sms-optin-v2' };
+
+  it('serves the page for each cart while it sells, with form-action widened to Stripe on this page alone', async () => {
+    for (const [cart, option] of [
+      ['cohort-full', 'Paid in Full'],
+      ['cohort-two-pay', 'Two Payments'],
+    ] as const) {
+      const page = await app.inject({ method: 'GET', url: `/offer/checkout?cart=${cart}` });
+      expect(page.statusCode).toBe(200);
+      expect(page.body).toContain(`data-cart="${cart}"`);
+      expect(page.body).toContain(`<p class="co-plan-option">${option}</p>`);
+      expect(page.body).toContain(`<input type="hidden" name="cart" value="${cart}" />`);
+      expect(page.body).toContain('<p class="co-error" id="co-error" role="alert"></p>');
+      expect(page.body).not.toContain('%%');
+      expect(page.body).not.toMatch(/checked/);
+      expect(page.headers['cache-control']).toBe('no-store');
+      expect(page.headers['referrer-policy']).toBe('same-origin');
+      const formAction = String(page.headers['content-security-policy']).split(';').find((d) => d.trim().startsWith('form-action'))!;
+      expect(formAction.trim()).toBe("form-action 'self' https://buy.stripe.com https://checkout.stripe.com");
+    }
+    // Every other page keeps the policy as it is.
+    expect(String((await app.inject({ method: 'GET', url: '/offer' })).headers['content-security-policy'])).not.toContain('stripe.com');
+  });
+
+  it('sends a cart it does not sell, or none, to Programs and Pricing', async () => {
+    for (const url of ['/offer/checkout', '/offer/checkout?cart=insiders-year', '/offer/checkout?cart=nope']) {
+      const res = await app.inject({ method: 'GET', url });
+      expect([res.statusCode, res.headers.location], url).toEqual([302, '/pricing']);
+    }
+    process.env.FIXED_NOW = '2026-12-01T07:00:00Z';
+    const closed = await app.inject({ method: 'GET', url: '/offer/checkout?cart=cohort-full' });
+    expect([closed.statusCode, closed.headers.location]).toEqual([302, '/pricing']);
+    const late = await post(BASE);
+    expect([late.statusCode, late.headers.location]).toEqual([303, '/pricing']);
+    expect(await rows()).toEqual([]);
+  });
+
+  it('goes on to the Payment Link with no number and no box, recording the submission with its reference', async () => {
+    const res = await post(BASE);
+    expect(res.statusCode).toBe(303);
+    const to = new URL(String(res.headers.location));
+    expect(`${to.origin}${to.pathname}`).toBe('https://buy.stripe.com/test_cohort_full');
+    const ref = to.searchParams.get('client_reference_id')!;
+    expect(ref).toMatch(/^pck_[0-9a-f]{32}$/);
+    expect(to.searchParams.get('prefilled_email')).toBe('pat@example.com');
+    expect([...to.searchParams.keys()]).toEqual(['client_reference_id', 'prefilled_email']);
+    const [row] = await rows();
+    expect(row).toMatchObject({
+      email: 'pat@example.com',
+      name: 'Pat Buyer',
+      phone: null,
+      programConsent: false,
+      marketingConsent: false,
+      programConsentText: null,
+      marketingConsentText: null,
+      consentAt: NOW_MS,
+      consentTextVersion: 'sms-optin-v2',
+      termsVersion: '2026-12-05',
+      sourceForm: 'accelerator-checkout',
+      sourceUrl: 'http://localhost/offer/checkout',
+      checkoutRef: ref,
+      cart: 'cohort-full',
+      orderId: null,
+    });
+    // An unticked box needs no words' version, and neither does a submission with none.
+    const bare = await post({ cart: 'cohort-two-pay', name: 'Sam', email: 'sam@example.com' });
+    expect(String(bare.headers.location)).toMatch(/^https:\/\/buy\.stripe\.com\/test_cohort_two\?client_reference_id=pck_/);
+    expect(await rows()).toHaveLength(2);
+  });
+
+  it('records each box on its own, with its own words', async () => {
+    await post({ ...BASE, phone: '801-555-0134', smsConsent: 'on' });
+    await post({ ...BASE, phone: '801-555-0134', smsMarketing: 'on' });
+    await post({ ...BASE, phone: '801-555-0134', smsConsent: 'on', smsMarketing: 'on' });
+    const got = (await rows()).map((r) => [r.phone, r.programConsent, r.marketingConsent, r.programConsentText !== null, r.marketingConsentText !== null]);
+    expect(got).toEqual([
+      ['+18015550134', true, false, true, false],
+      ['+18015550134', false, true, false, true],
+      ['+18015550134', true, true, true, true],
+    ]);
+    const [, , both] = await rows();
+    expect(both!.programConsentText).toBe(
+      'Yes, text me session reminders, replay links, and program updates from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.',
+    );
+    expect(both!.marketingConsentText).toBe(
+      'Yes, also text me occasional offers and promotions from Amplified Impact. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase.',
+    );
+  });
+
+  it('a box without a number, a bad number or a bad email comes back as the page, with what was typed and why; nothing is stored', async () => {
+    const noPhone = await post({ ...BASE, smsMarketing: 'on' });
+    expect(noPhone.statusCode).toBe(422);
+    expect(noPhone.body).toContain('<p class="co-error" id="co-error" role="alert">Add your mobile number to get texts.</p>');
+    expect(noPhone.body).toContain('<input id="co-phone" aria-invalid="true" aria-describedby="co-error" name="phone" value="" />');
+    expect(noPhone.body).toContain('<input id="co-sms-marketing" checked name="smsMarketing"');
+    expect(noPhone.body).toContain('<input id="co-sms" name="smsConsent"');
+    expect(noPhone.body).toContain('value="Pat Buyer"');
+    expect(noPhone.body).toContain('value="Pat@Example.com"');
+    expect(String(noPhone.headers['content-security-policy'])).toContain('https://buy.stripe.com');
+    const badPhone = await post({ ...BASE, phone: '555-01', smsConsent: 'on' });
+    expect([badPhone.statusCode, badPhone.body.includes('Enter a valid mobile number.')]).toEqual([422, true]);
+    expect(badPhone.body).toContain('<input id="co-sms" checked name="smsConsent"');
+    const badEmail = await post({ ...BASE, email: 'nope' });
+    expect(badEmail.statusCode).toBe(422);
+    expect(badEmail.body).toContain('Enter a valid email address.');
+    expect(badEmail.body).toContain('<input id="co-email" aria-invalid="true"');
+    const noName = await post({ ...BASE, name: ' ' });
+    expect([noName.statusCode, noName.body.includes('Enter your full name.')]).toEqual([422, true]);
+    const stale = await post({ ...BASE, phone: '8015550134', smsConsent: 'on', smsVersion: 'sms-optin-v1' });
+    expect([stale.statusCode, stale.body.includes('This page is out of date. Reload it and try again.')]).toEqual([422, true]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it('sends a filled honeypot on to Stripe and stores nothing; refuses a foreign origin and a JSON body', async () => {
+    const bot = await post({ ...BASE, website: 'http://spam.example' });
+    expect([bot.statusCode, bot.headers.location]).toEqual([303, 'https://buy.stripe.com/test_cohort_full']);
+    const foreign = await app.inject({ method: 'POST', url: '/api/offer/checkout', payload: new URLSearchParams(BASE).toString(), headers: { ...FORM, origin: 'https://evil.example' } });
+    expect(foreign.statusCode).toBe(403);
+    const json = await app.inject({ method: 'POST', url: '/api/offer/checkout', payload: JSON.stringify(BASE), headers: { 'content-type': 'application/json', origin: ORIGIN } });
+    expect(json.statusCode).toBe(415);
+    expect(await rows()).toEqual([]);
+  });
+
+  it('the webhook links the order to the page\'s row by its reference, and the order is made as any Payment Link order is', async () => {
+    const res = await post({ ...BASE, phone: '8015550134', smsConsent: 'on' });
+    const ref = new URL(String(res.headers.location)).searchParams.get('client_reference_id')!;
+    const order = await buy('cohort-full', { email: 'pat@example.com' }, { client_reference_id: ref });
+    expect(order).toMatchObject({ plan: 'cohort', option: 'full', origin: 'payment_link', status: 'paid', email: 'pat@example.com' });
+    expect(order.id).toMatch(/^ord/);
+    const [row] = await rows();
+    expect(row!.orderId).toBe(order.id);
+    // A retried event, or a second session with the same reference, never moves the link.
+    await buy('cohort-full', { email: 'other@example.com' }, { client_reference_id: ref, customer: 'cus_2' });
+    expect((await rows())[0]!.orderId).toBe(order.id);
+    // An unknown `pck_` reference links nothing and changes nothing about the order.
+    const stray = await buy('cohort-two-pay', { email: 'stray@example.com' }, { client_reference_id: 'pck_00000000000000000000000000000000', customer: 'cus_3' });
+    expect(stray).toMatchObject({ plan: 'cohort', option: 'two_pay', status: 'paid' });
+    // An expired session with a `pck_` reference finds no order and is ignored, as before.
+    const expired = await deliver('checkout.session.expired', { ...linkSession('cohort-full'), client_reference_id: ref });
+    expect(expired.statusCode).toBe(200);
+    expect((await orderRows()).find((o) => o.id === order.id)!.status).toBe('paid');
   });
 });
 
@@ -933,13 +1097,13 @@ describe('www routing (D-075, D-051)', () => {
       logger: false,
       marketingPage: '<!doctype html><title>Holding</title>',
       legalPages: { agreement: '<!doctype html><title>Agreement</title>' },
-      offer: { pages: { offer: OFFER_PAGE, welcome: WELCOME_PAGE, sales: { '/pricing': PRICING_PAGE, '/team-build': PRICING_PAGE, '/teams': PRICING_PAGE, '/agents': PRICING_PAGE, '/free': PRICING_PAGE, '/about': PRICING_PAGE, '/insiders': PRICING_PAGE } }, config: CONFIG, stripe: stub.client, verify: stripeVerifier(), prices: createPriceCache(() => stub.client) },
+      offer: { pages: { offer: OFFER_PAGE, welcome: WELCOME_PAGE, checkout: CHECKOUT_PAGE, sales: { '/pricing': PRICING_PAGE, '/team-build': PRICING_PAGE, '/teams': PRICING_PAGE, '/agents': PRICING_PAGE, '/free': PRICING_PAGE, '/about': PRICING_PAGE, '/insiders': PRICING_PAGE } }, config: CONFIG, stripe: stub.client, verify: stripeVerifier(), prices: createPriceCache(() => stub.client) },
     });
     const get = (url: string) => app.inject({ method: 'GET', url, headers: { host: 'www.amplifiedimpact.io' } });
-    for (const url of ['/offer', '/forum', '/offer?cart=library', '/offer/welcome?session_id=cs_test_session0001', '/agreement', '/pricing', '/pricing?ref=ig', '/team-build', '/team-build?src=ig', '/teams', '/agents', '/free', '/about', '/insiders']) {
+    for (const url of ['/offer', '/forum', '/offer?cart=library', '/offer/welcome?session_id=cs_test_session0001', '/offer/checkout?cart=cohort-full', '/agreement', '/pricing', '/pricing?ref=ig', '/team-build', '/team-build?src=ig', '/teams', '/agents', '/free', '/about', '/insiders']) {
       expect((await get(url)).statusCode, url).toBe(200);
     }
-    for (const url of ['/offer/', '/Offer', '/offer.html', '/offer/welcome/x', '/forum/', '/FORUM', '/agreement/', '/pricing.html', '/pricing/x', '/Pricing', '/team-build.html', '/team-build/x', '/Team-Build', '/teams.html', '/teams/x', '/team', '/agents.html', '/agents/x', '/agent', '/free.html', '/about.html', '/About']) {
+    for (const url of ['/offer/', '/Offer', '/offer.html', '/offer/welcome/x', '/offer/checkout/', '/offer/checkout/x', '/offer-checkout.html', '/forum/', '/FORUM', '/agreement/', '/pricing.html', '/pricing/x', '/Pricing', '/team-build.html', '/team-build/x', '/Team-Build', '/teams.html', '/teams/x', '/team', '/agents.html', '/agents/x', '/agent', '/free.html', '/about.html', '/About']) {
       const res = await get(url);
       expect([302, 404], url).toContain(res.statusCode);
       expect(res.body, url).not.toContain('data-offer');

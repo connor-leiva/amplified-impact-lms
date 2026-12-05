@@ -103,14 +103,17 @@
 // (`SMS_CONSENT_TEXT`). The database refuses a "yes" without all three
 // (`ai101_waitlist_sms_consent_proof`). A number given without the box is kept, but never texted.
 //
-// D-287: the box is the one every form that collects a number shows (`SMS_OPTIN` in
-// @ai/core/sms-consent, /learn/account's since D-285): the same words, the same two links and the same
-// version. The page sends that version back with the box (`smsVersion`), and a ticked box naming
-// any other is refused (a tab opened before the words changed), so a consent is never stored under
-// words the visitor did not see. Each ticked box is also recorded in `sms_form_consents` with its
-// proof, its form (`SMS_FORMS`) and its page, and jobs/ghl-sms.ts copies that row, the
-// number and `sms-consent`, to Amplified Impact's own GoHighLevel location only. The waitlist's own
-// GoHighLevel sync no longer sends a number or `sms-consent` (jobs/ghl-sync.ts).
+// D-287, D-288: the boxes are the two every form that collects a number shows (`SMS_OPTIN` in
+// @ai/core/sms-consent, /learn/account's since D-285): box 1 (`smsConsent`: reminders, replay links and
+// program updates) and box 2 (`smsMarketing`: offers and promotions), each unchecked and optional, with the
+// same words, the same two links under them and the same version. The page sends that version back with a
+// ticked box (`smsVersion`), and a ticked box naming any other is refused (a tab opened before the words
+// changed), so a consent is never stored under words the visitor did not see. Every submission of the
+// waitlist is also one row in `sms_form_consents` (`smsFormRecord`): each box ticked or not, with its own
+// words when ticked, the form (`SMS_FORMS`) and its page, and jobs/ghl-sms.ts copies a row with a consent,
+// the number and each ticked box's tag, to Amplified Impact's own GoHighLevel location only. The waitlist's
+// own row keeps box 1 in its `sms_consent` columns, as before the split; box 2 is in `sms_form_consents`
+// alone. The waitlist's own GoHighLevel sync sends neither (jobs/ghl-sync.ts).
 //
 // ================================================================================================
 // TEAM SIZE AND THE DECEMBER BOX (D-046)
@@ -134,7 +137,7 @@ import { isJsonContentType, JSON_CONTENT_TYPE, queueMailTask, requireSameOrigin 
 import { skillGuidePath } from '@ai/core/skill-guides';
 import { FREE_GUIDED_PAGES } from '../billing/self-serve';
 import { AUTH_REQUEST_MAX, AUTH_REQUEST_WINDOW, issueSignInLink } from './auth';
-import { SMS_FORMS, SMS_OPTIN, smsConsentProof } from '@ai/core/sms-consent';
+import { SMS_FORMS, SMS_OPTIN, smsFormRecord } from '@ai/core/sms-consent';
 import type { SmsForm } from '@ai/core/sms-consent';
 import { getDb } from '../db/client';
 import { ai101Waitlist, smsFormConsents } from '../db/schema';
@@ -271,27 +274,28 @@ export const WAITLIST_ERRORS = {
   phone: 'Enter a valid mobile number.',
   brokerage: 'Enter a brokerage name under 120 characters.',
   teamSize: 'Choose your team size.',
-  // D-287: a ticked box from a page showing older words (`SMS_FIELD.stale`, /learn/account's own).
+  // D-287: a ticked box (either one, D-288) from a page showing older words (`SMS_FIELD.stale`, /learn/account's own).
   smsConsent: 'This page is out of date. Reload it and try again.',
 } as const;
 
-/** The SMS box ticked with no number: refused against the phone field, in the page's words. */
+/** An SMS box ticked with no number: refused against the phone field, in the page's words. */
 export const WAITLIST_PHONE_FOR_TEXTS = 'Add your mobile number to get texts.';
 
 export type WaitlistField = keyof typeof WAITLIST_ERRORS;
 
 /**
- * The SMS checkbox's label, word for word: what a visitor who ticks it agreed to, stored with the
- * sign-up as the proof carriers ask for. D-287: the one box every form shows (`SMS_OPTIN.text` from
- * @ai/core/sms-consent), which the page draws from the same constant, so the two cannot drift.
+ * Box 1's label, word for word: what a visitor who ticks it agreed to, stored on the waitlist row as the
+ * proof carriers ask for. D-288: box 1 of the two every form shows (`SMS_OPTIN.program` from
+ * @ai/core/sms-consent), which the page draws from the same constant, so the two cannot drift. Box 2's words
+ * are recorded in `sms_form_consents` only.
  */
-export const SMS_CONSENT_TEXT: string = SMS_OPTIN.text;
+export const SMS_CONSENT_TEXT: string = SMS_OPTIN.program;
 
 /**
  * The version of the Terms of Service and Privacy Policy a sign-up agrees to by joining: their
  * effective date. Change it when either page changes in substance.
  */
-export const TERMS_VERSION = '2026-12-04';
+export const TERMS_VERSION = '2026-12-05';
 
 /**
  * /retool's team-size choices (D-046), exactly as its `<select>` posts them: the only values the
@@ -335,7 +339,9 @@ const waitlistBody = z.object({
   phone: text,
   brokerage: text,
   smsConsent: consent,
-  // D-287: the version of the box's words the page showed (`SMS_OPTIN.version`), sent with the box.
+  // D-288: box 2, offers and promotions.
+  smsMarketing: consent,
+  // D-287: the version of the boxes' words the page showed (`SMS_OPTIN.version`), sent with a ticked box.
   smsVersion: text,
   // /retool's two (D-046). Only a form with `team` keeps them; see the header.
   teamSize: text,
@@ -353,8 +359,10 @@ export interface WaitlistEntry {
   /** E.164, or null when none was given. */
   phone: string | null;
   brokerage: string | null;
-  /** True only for a ticked box WITH a valid number. */
+  /** Box 1 (reminders and updates): true only when ticked WITH a valid number. */
   smsConsent: boolean;
+  /** Box 2 (offers and promotions, D-288): true only when ticked WITH a valid number. */
+  smsMarketing: boolean;
   /** One of `TEAM_SIZES` from a form that asks it (/retool, D-046); null from every other form. */
   teamSize: string | null;
   /** The December box (D-046): true only when ticked on a form that shows it. */
@@ -437,11 +445,12 @@ export function validateWaitlist(input: WaitlistInput, options: { team?: boolean
     return { kind: 'invalid', field: 'phone', error: WAITLIST_ERRORS.phone };
   }
   const smsConsent = ticked(input.smsConsent);
-  if (smsConsent && phone === null) {
+  const smsMarketing = ticked(input.smsMarketing);
+  if ((smsConsent || smsMarketing) && phone === null) {
     return { kind: 'invalid', field: 'phone', error: WAITLIST_PHONE_FOR_TEXTS };
   }
   // D-287: a ticked box counts only for the words on screen now. An unticked one needs no version.
-  if (smsConsent && (input.smsVersion ?? '').trim() !== SMS_OPTIN.version) {
+  if ((smsConsent || smsMarketing) && (input.smsVersion ?? '').trim() !== SMS_OPTIN.version) {
     return { kind: 'invalid', field: 'smsConsent', error: WAITLIST_ERRORS.smsConsent };
   }
 
@@ -462,6 +471,7 @@ export function validateWaitlist(input: WaitlistInput, options: { team?: boolean
       phone,
       brokerage: brokerage === '' ? null : brokerage,
       smsConsent,
+      smsMarketing,
       teamSize: team ? teamSize : null,
       decemberInterest: team ? ticked(input.decemberInterest) : false,
       src: SRC.test(src) ? src : null,
@@ -582,12 +592,14 @@ async function insertSignUp(
   sms: { form: SmsForm; sourceUrl: string } | null,
 ): Promise<{ duplicate: boolean }> {
   const now = clock.now();
+  // Box 2 has no column on the waitlist row: it is recorded in `sms_form_consents` below (D-288).
+  const { smsMarketing, ...row } = entry;
   return getDb().transaction(async (tx) => {
     const inserted = await tx
       .insert(ai101Waitlist)
       .values({
         id: randomIds()('wl'),
-        ...entry,
+        ...row,
         // The SMS proof, all of it or none of it (the table's CHECK refuses a "yes" without it).
         smsConsentAt: entry.smsConsent ? now : null,
         smsConsentText: entry.smsConsent ? SMS_CONSENT_TEXT : null,
@@ -599,11 +611,13 @@ async function insertSignUp(
       // swallow a primary-key collision, which is a bug to hear about rather than a duplicate.
       .onConflictDoNothing({ target: [ai101Waitlist.email, ai101Waitlist.source] })
       .returning({ id: ai101Waitlist.id });
-    // D-287: a ticked box is a consent whether or not this address was already on the list, so it is
-    // recorded either way, with its proof, for GoHighLevel's guarded copy (jobs/ghl-sms.ts).
-    if (entry.smsConsent && entry.phone !== null && sms !== null) {
+    // D-287, D-288: every submission of a form with the boxes is one row, whether or not this address was
+    // already on the list: a ticked box is a new yes, and an unticked one counts toward the tick rate. A row
+    // with a consent is copied by GoHighLevel's guarded loop (jobs/ghl-sms.ts).
+    if (sms !== null) {
+      const boxes = { phone: entry.phone, program: entry.smsConsent, marketing: smsMarketing };
       await tx.insert(smsFormConsents).values({
-        ...smsConsentProof(entry.phone, { now, sourceUrl: sms.sourceUrl, termsVersion: TERMS_VERSION }, sms.form),
+        ...smsFormRecord(boxes, { now, sourceUrl: sms.sourceUrl, termsVersion: TERMS_VERSION }, sms.form),
         email: entry.email,
         name: entry.firstName,
       });
@@ -693,14 +707,14 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
           if (!parsed.success) {
             return reply.code(400).send({
               error:
-                'Expected a JSON body of { firstName, email, phone?, brokerage?, smsConsent?, smsVersion?, teamSize?, decemberInterest?, website?, src? }.',
+                'Expected a JSON body of { firstName, email, phone?, brokerage?, smsConsent?, smsMarketing?, smsVersion?, teamSize?, decemberInterest?, website?, src? }.',
             });
           }
 
           // A page with no SMS box cannot record SMS consent or a number, whatever the request says: the
           // stored consent would be words that visitor never saw (D-038). And by the same rule, a page
           // that does not ask the team size or show the December box cannot record either (D-046).
-          const withSms = signUp.sms ? parsed.data : { ...parsed.data, phone: undefined, smsConsent: undefined, smsVersion: undefined };
+          const withSms = signUp.sms ? parsed.data : { ...parsed.data, phone: undefined, smsConsent: undefined, smsMarketing: undefined, smsVersion: undefined };
           const input = signUp.team ? withSms : { ...withSms, teamSize: undefined, decemberInterest: undefined };
           const verdict = validateWaitlist(input, { team: signUp.team });
           if (verdict.kind === 'spam') {
@@ -719,6 +733,7 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
                 src: verdict.entry.src,
                 duplicate,
                 sms: verdict.entry.smsConsent,
+                smsMarketing: verdict.entry.smsMarketing,
                 team: verdict.entry.teamSize,
                 december: verdict.entry.decemberInterest,
               },
