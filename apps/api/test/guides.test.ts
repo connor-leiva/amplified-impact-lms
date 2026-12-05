@@ -273,7 +273,7 @@ describe.each(GUIDE_SLUGS)('POST /api/%s · the opt-in (D-038, D-039) @g9', (slu
     expect(await rows()).toEqual([
       expect.objectContaining({ phone: null, smsConsent: false, smsConsentAt: null, smsConsentText: null }),
     ]);
-    // D-286: nor a form consent, even with the current words' version.
+    // D-287: nor a form consent, even with the current words' version.
     expect(await (await testDatabase()).select().from(smsFormConsents)).toEqual([]);
     // Not even a number that would be refused on the waitlist turns into an error here.
     expect(

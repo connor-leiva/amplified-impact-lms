@@ -11,7 +11,7 @@ import type { CourseKitItem, OpenCourseWeek } from '@ai/core/course';
 import type { CourseSkill } from '@ai/core/course-types';
 import type { CoursePayload, CourseSession } from '../../course/Course.vm';
 import { inLibrary } from '../../course/Course.vm';
-import { dateTile, linkedRoutes, skillRow as todaySkillRow, stepTitle } from '../learn.vm';
+import { WEEK_STATUS, dateTile, linkedRoutes, skillRow as todaySkillRow, statusWords, stepTitle, weekStatusOf } from '../learn.vm';
 import type { WeekRow } from '../learn.vm';
 import { learnSkills, learnStep, learnWeek } from '../routes';
 import { weekStepStatuses } from '../Week.vm';
@@ -20,7 +20,8 @@ import { crumbsVM, playbookSection, sampleSection, seatSection } from '../WeekCo
 import type { BuildKitVM, SectionVM } from '../WeekContent.vm';
 import { guidePageOf, skillIdOfPage } from '@ai/core/skill-guides';
 import { hrs } from './Hero';
-import { SCHEDULE_V3, lineState, replayHrefOf } from './schedule.vm';
+import { SCHEDULE_V3, badgeOf, isPastState, lineState, replayHrefOf } from './schedule.vm';
+import { sessionOver, weekOverdue } from '@ai/core/week-status';
 import { lockLine } from '../Library.vm';
 import type { SkillsPayload } from '../Library.vm';
 import type { KitAct, KitRow, LockedWeekProps, RefBlock, WeekLabels, WeekProps, WeekSession, WeekStep } from './types';
@@ -28,7 +29,8 @@ import type { KitAct, KitRow, LockedWeekProps, RefBlock, WeekLabels, WeekProps, 
 /** The mockup's chrome words for the week page (handoff/lms-v3/src/sample-data.js › sampleLabels). */
 export const WEEK_LABELS: WeekLabels = {
   open: 'Open',
-  upNext: 'Up next',
+  // D-286: "Up next" is Home's (the learner's one next step); a week page names its own first step not done.
+  upNext: WEEK_STATUS.thisWeeksNext,
   doneWhen: 'Done when',
   deployedWhen: 'Deployed when',
   start: 'Start',
@@ -60,6 +62,9 @@ export const WEEK_LABELS: WeekLabels = {
 /** The rest of the mockup's words: tags, roles, kit groups, Reference accordions and their terms. */
 export const WEEK_V3 = {
   selfPaced: 'Self-paced',
+  /** D-286: a past build's tag, and a due date that passed with the week not done. */
+  ended: 'Ended',
+  wasDue: 'Was due',
   owners: 'Owners',
   operators: 'AI Implementers',
   ownersAndOperators: 'Owners and AI Implementers',
@@ -178,9 +183,11 @@ export function weekSessionsOf(sessions: readonly CourseSession[], week: number,
 }
 
 /** D-234's line state, and D-277's Watch replay: the replay drawer on this week's page, never a link back to it. */
-function lineOf(s: CourseSession, week: number, now: number): Pick<WeekSession, 'state' | 'replayHref'> {
+function lineOf(s: CourseSession, week: number, now: number): Pick<WeekSession, 'state' | 'replayHref' | 'past'> {
   const state = lineState(s, now);
-  return state === 'replay' ? { state, replayHref: replayHrefOf(learnWeek(week), s.id) } : { state };
+  // D-286: a past session keeps its day and clock on its line ("Wed, Dec 2 · 12:00 PM MT / 1:00 PM CT · Ended").
+  const past = isPastState(state) ? { past: true } : {};
+  return state === 'replay' ? { state, replayHref: replayHrefOf(learnWeek(week), s.id), ...past } : { state, ...past };
 }
 
 /** A file type as its kit button says it. */
@@ -431,7 +438,7 @@ export function weekProps(x: WeekInput): WeekProps {
       minutes: s.step.mins || 0,
       doneWhen: s.step.doneWhen ?? '',
       status: st.status,
-      ...(st.waitsOn !== null ? { waitsOn: st.waitsOn } : {}),
+      ...(st.waitsOn !== null ? { waitsOn: st.waitsOn, ...(r.steps[st.waitsOn - 1] ? { waitsOnTitle: stepTitle(r.steps[st.waitsOn - 1]!) } : {}) } : {}),
     };
   });
   const mins = (role?: StepRole) => steps.filter((s) => !role || isRole(s, role)).reduce((a, s) => a + s.minutes, 0);
@@ -443,29 +450,36 @@ export function weekProps(x: WeekInput): WeekProps {
     .split(/(?<=\.)\s+/)
     .slice(1)
     .join(' ');
-  const due = r.module?.dueAt;
+  const due = r.module?.dueAt ?? null;
   const next = x.rows.find((o) => o.week === r.week + 1);
   const instructor = p.course.intro.instructor;
   // D-234: a live week's first tag is its live build ("Live build Wed, Dec 2, 1:00 PM CT", as the due tag reads)
   // where a self-paced week's is "Self-paced".
   const build = p.sessions.filter((s) => s.week === r.week && s.kind === 'build').sort((a, b) => a.start - b.start)[0];
   const sessions = weekSessionsOf(p.sessions, r.week, x.now, true);
+  const deployed = !!progressOnModule(x.me, r.moduleId)?.deployedAt;
+  // D-286: the header's badge is the week's status (the Schedule's), in place of a blanket "Open".
+  const badge = badgeOf(statusWords(weekStatusOf({ ...r, deployed }, p.sessions, x.now)));
+  // D-286: a build that is over says so on its tag; a due date that passed with the week not done says it was due.
+  const buildState = build && sessionOver(build, x.now) ? (lineState(build, x.now) === 'replay' ? WEEK_STATUS.replay : WEEK_V3.ended) : null;
+  const overdue = !!due && weekOverdue({ locked: false, deployed, done: r.done, total: r.total, dueAt: due, now: x.now });
   return {
     n: r.week,
     title: r.title,
     open: true,
+    badge,
     question: w.question,
     purpose: r.outcome,
     crumbs: crumbsVM(r.title, r.week).map((c) => (c.href ? { label: c.label, href: c.href } : { label: c.label })),
     tags: [
       build
-        ? { icon: 'radio', label: `${SCHEDULE_V3.liveBuild} ${fmt.day(build.start)}, ${fmt.time(build.start)}` }
+        ? { icon: 'radio', label: `${SCHEDULE_V3.liveBuild} ${fmt.day(build.start)}, ${fmt.time(build.start)}${buildState ? ` · ${buildState}` : ''}` }
         : { icon: 'clock', label: WEEK_V3.selfPaced },
       {
         icon: 'users',
         label: owners && operators ? WEEK_V3.ownersAndOperators : owners ? WEEK_V3.owners : WEEK_V3.operators,
       },
-      ...(due ? [{ icon: 'cal', label: `${WEEK_V3.due} ${fmt.day(due)}, ${fmt.time(due)}` }] : []),
+      ...(due ? [{ icon: 'cal', label: `${overdue ? WEEK_V3.wasDue : WEEK_V3.due} ${fmt.day(due)}, ${fmt.time(due)}` }] : []),
     ],
     steps,
     roles: [
@@ -552,6 +566,7 @@ export function lockedWeekProps(
     question: vm.headline,
     opens: fmt.when(opensAt),
     opensAt: new Date(opensAt).toISOString(),
+    lockedLabel: `${WEEK_STATUS.lockedUntil} ${fmt.day(opensAt)}`,
     sessions: weekSessionsOf(sessions, r.week, now, false),
     calendarHref,
     back: current

@@ -32,6 +32,8 @@ export const ACCOUNT = {
   lede: 'Your plan, your profile and your receipts.',
   /** The lede without receipts, for a viewer who has no billing to open (it is where the receipts are). */
   ledeNoBilling: 'Your plan and your profile.',
+  /** D-286: the owner's or staff's learner view, where there is no learner's account to show. */
+  notALearner: 'Your account page is for learners. Sign in as a learner to see a plan and a profile.',
   yourPlan: 'Your plan',
   manageBilling: 'Manage billing',
   seats: 'Seats',
@@ -275,7 +277,7 @@ function seatsVM(db: Pick<Db, 'teams' | 'users'>, me: Learner | null): SeatsVM |
 
 /**
  * The consent words as runs of text and links: "Privacy Policy" and "Terms" link to their pages, in that order.
- * The shared helper (D-286), so every form that shows the box draws the same words and links.
+ * The shared helper (D-287), so every form that shows the box draws the same words and links.
  */
 export const consentParts = smsConsentParts;
 

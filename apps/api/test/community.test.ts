@@ -78,6 +78,10 @@ describe('the Community (D-231)', () => {
     expect(ids[0]).toBe('general');
     expect(ids.at(-1)).toBe('wins');
     expect(ids).toContain('week-0');
+    // D-286: the open weeks and the next one (Weeks 0 and 1 are open; Week 2 is next), and no later week.
+    expect(ids).toContain('week-1');
+    expect(ids).toContain('week-2');
+    expect(ids).not.toContain('week-3');
     expect(ids).not.toContain('week-8');
     expect(body.spaces.find((s) => s.id === 'week-0')!.label).toMatch(/^Week 0 · \S/);
 

@@ -924,7 +924,7 @@ html:not(.steps-on) .waitlist {
 .wl-sms label {
   cursor: pointer;
 }
-/* D-286: the consent's "Privacy Policy" and "Terms" links, as the legal line draws its links. */
+/* D-287: the consent's "Privacy Policy" and "Terms" links, as the legal line draws its links. */
 .wl-sms a {
   color: var(--action-on-primary);
   text-decoration: underline;

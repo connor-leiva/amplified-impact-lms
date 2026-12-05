@@ -110,8 +110,11 @@ export function mtCtTime(t: number): string {
   return `${tOf(t, MOUNTAIN_TZ)} MT / ${ctDay === dOf(t, MOUNTAIN_TZ, day) ? ct : `${ctDay}, ${ct}`}`;
 }
 
-/** The zone a date is read in: the viewer's, or Mountain Time's in the learner portal (D-259). */
-const dayZone = (): string => (STYLE === 'mtct' ? MOUNTAIN_TZ : viewerZone());
+/**
+ * The zone a date is read in: the viewer's, or Mountain Time's in the learner portal (D-259). D-286: exported, so every
+ * learner-facing day (a calendar cell, a month label, the greeting's part of the day) reads the same zone `fmt.*` prints.
+ */
+export const dayZone = (): string => (STYLE === 'mtct' ? MOUNTAIN_TZ : viewerZone());
 
 export interface Fmt {
   date: (t: number) => string;

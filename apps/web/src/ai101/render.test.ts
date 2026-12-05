@@ -210,7 +210,7 @@ const OFF_SITE_URLS = new Set([
   'https://claude.ai/settings/design-systems',
   'https://claude.ai/settings/capabilities',
   GOOGLE_CALENDAR,
-  // D-286: the SMS box's links, the same on every form that shows it.
+  // D-287: the SMS box's links, the same on every form that shows it.
   'https://www.amplifiedimpact.io/privacy',
   'https://www.amplifiedimpact.io/terms',
 ]);
@@ -219,7 +219,7 @@ const OFF_SITE_URLS = new Set([
 const SENDERS = 'Amplified Impact, LLC';
 
 /**
- * The SMS box's label, word for word (D-286): the one box every form that collects a number shows, typed out
+ * The SMS box's label, word for word (D-287): the one box every form that collects a number shows, typed out
  * here as the oracle. The API stores exactly this as the proof of consent.
  */
 const SMS_CONSENT =
@@ -982,7 +982,7 @@ describe('links', () => {
       ['Copy Instructions & Open Claude', 'https://claude.ai/projects', '_blank'],
       ['Apple or Outlook', '/ai101/carousel-sprint.ics', null],
       ['Google Calendar', GOOGLE_CALENDAR, '_blank'],
-      // In a new tab, so reading them never loses what was typed into the form. D-286: the SMS box's two,
+      // In a new tab, so reading them never loses what was typed into the form. D-287: the SMS box's two,
       // at the addresses every form's box links to, then the legal line's two.
       ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy', '_blank'],
       ['Terms', 'https://www.amplifiedimpact.io/terms', '_blank'],
@@ -1243,14 +1243,14 @@ describe('the waitlist form', () => {
     expect(text(label)).toBe(PAGE.waitlist.sms);
     expect(text(label)).toBe(SMS_CONSENT);
     expect(text(label)).toBe(SMS_OPTIN.text);
-    // D-286: the only tags in it are its two links, each in a new tab, so reading them keeps the form.
+    // D-287: the only tags in it are its two links, each in a new tab, so reading them keeps the form.
     expect(Array.from(label.children).map((a) => [a.tagName, text(a), attr(a, 'href'), attr(a, 'target'), attr(a, 'rel')])).toEqual([
       ['A', 'Privacy Policy', 'https://www.amplifiedimpact.io/privacy', '_blank', 'noopener'],
       ['A', 'Terms', 'https://www.amplifiedimpact.io/terms', '_blank', 'noopener'],
     ]);
   });
 
-  it('sends the version of the words it shows, beside the box (D-286)', () => {
+  it('sends the version of the words it shows, beside the box (D-287)', () => {
     const version = form.querySelector('input[name="smsVersion"]')!;
     expect(attr(version, 'type')).toBe('hidden');
     expect(attr(version, 'value')).toBe(SMS_OPTIN.version);

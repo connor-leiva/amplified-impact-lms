@@ -196,7 +196,7 @@ export async function runGhlSync(options: GhlSyncOptions = {}): Promise<GhlSyncR
         email: row.email,
         brokerage: row.brokerage,
         src: row.src,
-        // D-286: never the number or `sms-consent` from here. A ticked box is its own row in
+        // D-287: never the number or `sms-consent` from here. A ticked box is its own row in
         // `sms_form_consents`, and only jobs/ghl-sms.ts copies it, to Amplified Impact's own location alone.
         phone: null,
         smsConsent: false,

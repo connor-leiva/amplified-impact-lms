@@ -208,8 +208,8 @@ describe('the GHL sync job @g9', () => {
     expect((await claimDueRows(db, NOW + LEASE_MS)).map((r) => r.id)).toEqual(['wl1']);
   });
 
-  it('never puts a number or sms-consent in the CRM from here, consented or not (D-034, D-286)', async () => {
-    // D-286: a ticked box is its own row in `sms_form_consents`, and only jobs/ghl-sms.ts copies it, to
+  it('never puts a number or sms-consent in the CRM from here, consented or not (D-034, D-287)', async () => {
+    // D-287: a ticked box is its own row in `sms_form_consents`, and only jobs/ghl-sms.ts copies it, to
     // Amplified Impact's own location alone. This loop, on whatever location is configured, sends neither.
     await insert(
       signUp('wl1', 'yes@example.com', NOW - 2000, { phone: '+18605550001', smsConsent: true, smsConsentAt: NOW - 2000, smsConsentText: 'I agree to receive texts.' }),

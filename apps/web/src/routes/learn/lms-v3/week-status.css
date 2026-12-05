@@ -1,0 +1,19 @@
+/* D-286: a week's status from time as well as progress, on the Schedule's rows, the week page's badge and the
+   sidebar. The package stylesheet stays the mockup's (lms.css, byte for byte); these are the LMS's own additions. Each
+   status carries its words and, but for a few that are words only, an icon: never colour alone. */
+.wk-st svg { flex: none; }
+.wk-st[data-s="overdue"] { background: var(--sp-surface); color: var(--sp-black); font-weight: 600; box-shadow: inset 0 0 0 1px var(--sp-line-2); }
+.wk-st[data-s="replay"] { background: var(--sp-tint-bright); color: var(--sp-forest); }
+.wk-st[data-s="ended"] { background: var(--sp-bone); color: var(--sp-ink-2); }
+
+/* The week page's badge, in place of a blanket "Open". Only Live now and In progress keep the dot. */
+.wk-open[data-s]:not([data-s="live"], [data-s="progress"])::before { display: none; }
+.wk-open[data-s="overdue"] { background: var(--sp-surface); color: var(--sp-black); font-weight: 600; box-shadow: inset 0 0 0 1px var(--sp-line-2); }
+.wk-open:is([data-s="ended"], [data-s="upcoming"]) { background: var(--sp-ink-08); color: var(--sp-ink-2); }
+.wk-open[data-s="next"] { background: var(--sp-forest); color: var(--sp-on-forest); }
+
+/* The sidebar's week rows. */
+.sh-stat[data-s="overdue"] { color: var(--sp-black); font-weight: 600; }
+.sh-stat:is([data-s="replay"], [data-s="ended"]) { color: var(--sp-ink-3); }
+.sh-stat[data-s="next"] { color: var(--sp-forest); }
+.sh-stat[data-s="live"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sp-energy); }

@@ -491,7 +491,7 @@ function waitlistField(
   );
 }
 
-/** D-286: the shared consent words, with "Privacy Policy" and "Terms" as links (each in a new tab). */
+/** D-287: the shared consent words, with "Privacy Policy" and "Terms" as links (each in a new tab). */
 function smsLabel(text: string): string {
   return inline(smsConsentParts(text).map((part): Inline => (part.href === null ? part.text : { link: part.text, href: part.href })));
 }
@@ -506,7 +506,7 @@ function smsLabel(text: string): string {
  * form-level error carries its text in the markup.
  *
  * The SMS box is unchecked and optional, and its label is the consent itself, stored word for word
- * by the API (D-034): since D-286 the one box every form that collects a number shows, with its
+ * by the API (D-034): since D-287 the one box every form that collects a number shows, with its
  * "Privacy Policy" and "Terms" links, and a hidden `smsVersion` naming the words this page showed. The honeypot is off-screen rather than `display: none`, which form-filling
  * bots know to skip, and `aria-hidden` with `tabindex="-1"` so no person ever lands in it.
  */

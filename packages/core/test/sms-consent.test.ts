@@ -33,7 +33,7 @@ describe('the consent words (D-285)', () => {
   });
 });
 
-describe('every form shows the same box (D-286)', () => {
+describe('every form shows the same box (D-287)', () => {
   it('names each form that collects a number, the Account page first', () => {
     expect(SMS_FORMS).toEqual({ learnAccount: 'learn-account-profile', ai101Waitlist: 'ai101-waitlist' });
     expect(SMS_OPTIN.form).toBe(SMS_FORMS.learnAccount);

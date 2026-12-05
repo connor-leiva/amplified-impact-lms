@@ -80,6 +80,19 @@ export function useCourse(opensAt: number = COURSE_OPENS_AT): CourseLoad {
     const id = setTimeout(() => void qc.invalidateQueries({ queryKey: COURSE_KEY }), Math.min(MAX_WAIT, Math.max(0, at - clock.now()) + 1000));
     return () => clearTimeout(id);
   }, [at, qc]);
+  // D-286: a tab that slept through the opening (its timer late) asks again as soon as it is looked at.
+  useEffect(() => {
+    if (at === null || typeof document === 'undefined') return;
+    const wake = () => {
+      if (document.visibilityState === 'visible' && clock.now() >= at) void qc.invalidateQueries({ queryKey: COURSE_KEY });
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    return () => {
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
+    };
+  }, [at, qc]);
   return load;
 }
 

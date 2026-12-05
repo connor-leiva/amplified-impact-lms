@@ -52,6 +52,7 @@ const row = (over: Partial<WeekRow>): WeekRow =>
     module: undefined,
     // R-5 Phase 4 (D-261): the week's module in the viewer's cohort, which its progress is read by.
     moduleId: 'accelerator-week-0',
+    deployed: false,
     ...over,
   }) as WeekRow;
 const learner = (deployedAt: number | null): Learner =>
@@ -231,4 +232,25 @@ describe('shellProps', () => {
 describe('the Join address', () => {
   it('round-trips a session id', () => expect(joinOfHref(learnJoin('b 1'))).toBe('b 1'));
   it('ignores anything else', () => expect(joinOfHref('/learn/week/1')).toBeNull());
+});
+
+// D-286: the sidebar row carries the week's status from time as well as progress.
+describe('shellWeek reads time (D-286)', () => {
+  const FRI = Date.parse('2026-12-04T22:55:00-06:00');
+  const b1 = session({ id: 'b1', week: 1, start: START });
+  const b2 = session({ id: 'b2', week: 2, start: START + 7 * 86_400_000 });
+  it('Overdue, Build ended, Replay available, Next, Live now and Locked until', () => {
+    const due = { dueAt: Date.parse('2026-11-30T19:00:00Z') } as WeekRow['module'];
+    expect(shellWeek(row({ done: 0, state: 'not_started', module: due }), learner(null), [b1, b2], FRI, 'b2').badge).toEqual({ kind: 'overdue', label: expect.stringMatching(/^Overdue since /) });
+    expect(shellWeek(row({ week: 1, done: 0, state: 'not_started' }), learner(null), [b1, b2], FRI, 'b2').badge).toEqual({ kind: 'ended', label: 'Build ended' });
+    const ready = { ...b1, replay: 'ready' as const, replayUrl: 'https://us02web.zoom.us/rec/share/x' };
+    expect(shellWeek(row({ week: 1, done: 0, state: 'not_started' }), learner(null), [ready, b2], FRI, 'b2').badge).toEqual({ kind: 'replay', label: 'Replay available' });
+    expect(shellWeek(row({ week: 2, done: 0, state: 'not_started' }), learner(null), [b1, b2], FRI, 'b2').badge).toEqual({ kind: 'next', label: 'Next' });
+    expect(shellWeek(row({ week: 2, done: 0, state: 'not_started' }), learner(null), [b1, b2], b2.start + 10 * MIN, null).badge).toEqual({ kind: 'live', label: 'Live now' });
+    const locked = shellWeek(row({ week: 2, done: 0, total: 0, state: 'locked', locked: { opensAt: b2.start } as WeekRow['locked'] }), learner(null), [b1, b2], FRI, 'b2');
+    expect(locked).toMatchObject({ locked: true, badge: { kind: 'locked', label: `Locked until ${fmt.day(b2.start)}` } });
+  });
+  it('without the sessions, the mockup’s row as before (no badge)', () => {
+    expect(shellWeek(row({}), learner(null))).not.toHaveProperty('badge');
+  });
 });

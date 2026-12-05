@@ -21,7 +21,7 @@ import { planReleaseV1 } from '../../../packages/core/seed/release-plan-v1';
  *   opt-in     a number and a checked box, saved: what is sent, and the confirmation the learner sees.
  *
  * `SMS_OPTIN_SHOTS=1` also writes the screenshots the Twilio campaign review asks for (the blank form and
- * the submitted state, at a desk and on a phone) to docs/sms/optin/learn-account-*.png (D-286 named each form's
+ * the submitted state, at a desk and on a phone) to docs/sms/optin/learn-account-*.png (D-287 named each form's
  * own). Off by default, so a test run never writes into the repository.
  */
 

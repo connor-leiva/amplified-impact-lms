@@ -227,6 +227,8 @@ function Members() {
               {LIBRARY.signIn}
             </a>
           </div>
+        ) : load.kind === 'staff' ? (
+          <p className={`${s.p} ${l.status}`}>{LIBRARY.refused}</p>
         ) : (
           <p className={`${s.p} ${l.status}`} role="alert">
             {LIBRARY.failed}

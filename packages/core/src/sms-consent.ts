@@ -1,7 +1,7 @@
-// The SMS opt-in (D-285, D-286): the optional mobile number and the one consent box, unchecked by default, for
+// The SMS opt-in (D-285, D-287): the optional mobile number and the one consent box, unchecked by default, for
 // the "Amplified Impact Updates" text program (session reminders, replay links, updates, and occasional offers
 // and promotions; Terms Section 19 and Privacy Section 6). Every form that collects a number shows this box:
-// /learn/account's Profile card (D-285) and the December waitlist on /ai101 (D-286), each named in `SMS_FORMS`.
+// /learn/account's Profile card (D-285) and the December waitlist on /ai101 (D-287), each named in `SMS_FORMS`.
 //
 // ONE COPY OF THE WORDS. The web form shows `SMS_OPTIN.text` and the API stores the same constant as the
 // consent's proof, so the language on record is the language on screen by construction. The form sends
@@ -33,7 +33,7 @@ export const SMS_OPTIN_TEXT =
 export const SMS_FORMS = {
   /** /learn/account's Profile card (D-285), for signed-in learners. */
   learnAccount: 'learn-account-profile',
-  /** The December waitlist on /ai101 (D-286), public. */
+  /** The December waitlist on /ai101 (D-287), public. */
   ai101Waitlist: 'ai101-waitlist',
 } as const;
 export type SmsForm = (typeof SMS_FORMS)[keyof typeof SMS_FORMS];

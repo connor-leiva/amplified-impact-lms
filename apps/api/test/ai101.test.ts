@@ -587,7 +587,7 @@ describe('the waitlist never logs a name or an address (D-028) @g9', () => {
 
 /**
  * The SMS box's label, typed out: the oracle both copies (the API's `SMS_CONSENT_TEXT`, stored with
- * every "yes", and the page's `PAGE.waitlist.sms`, which the visitor reads) are held to. D-286: the one
+ * every "yes", and the page's `PAGE.waitlist.sms`, which the visitor reads) are held to. D-287: the one
  * box every form shows, Connor's wording, the same as /learn/account's (D-285).
  */
 const SMS_WORDS =
@@ -675,7 +675,7 @@ describe('the waitlist records consent (D-034) @g9', () => {
     ]);
   });
 
-  it('D-286: a ticked box is also a form consent, with its proof, the form and the page it was on @g9', async () => {
+  it('D-287: a ticked box is also a form consent, with its proof, the form and the page it was on @g9', async () => {
     expect((await postJson({ ...valid, phone: '(860) 555-1234', smsConsent: true, smsVersion: V })).statusCode).toBe(201);
     expect(await formConsents()).toEqual([
       expect.objectContaining({
@@ -694,7 +694,7 @@ describe('the waitlist records consent (D-034) @g9', () => {
     ]);
   });
 
-  it('D-286: the page is the origin the browser posted from, so www and learn are told apart @g9', async () => {
+  it('D-287: the page is the origin the browser posted from, so www and learn are told apart @g9', async () => {
     const www = 'https://www.amplifiedimpact.io';
     // Production's own origin is `APP_URL`'s; an injected request is plain http on its own Host.
     const before = process.env.APP_URL;
@@ -713,13 +713,13 @@ describe('the waitlist records consent (D-034) @g9', () => {
     expect(signUpPage({ headers: { origin: www, host: 'x' }, protocol: 'http' }, '/ai101')).toBe('https://www.amplifiedimpact.io/ai101');
   });
 
-  it('D-286: an unticked box, or a number alone, records no form consent @g9', async () => {
+  it('D-287: an unticked box, or a number alone, records no form consent @g9', async () => {
     expect((await postJson({ ...valid, phone: '860-555-1234', smsVersion: V })).statusCode).toBe(201);
     expect((await postJson({ ...valid, email: 'kim@example.com', smsConsent: false })).statusCode).toBe(201);
     expect(await formConsents()).toEqual([]);
   });
 
-  it('D-286: a ticked box from a page with other words is refused, and nothing is stored @g9', async () => {
+  it('D-287: a ticked box from a page with other words is refused, and nothing is stored @g9', async () => {
     for (const smsVersion of [undefined, '', 'sms-optin-v0', 'v1']) {
       const res = await postJson({ ...valid, phone: '8605551234', smsConsent: true, ...(smsVersion === undefined ? {} : { smsVersion }) });
       expect(res.statusCode, String(smsVersion)).toBe(400);
@@ -734,19 +734,19 @@ describe('the waitlist records consent (D-034) @g9', () => {
     expect((await postJson({ ...valid, phone: '8605551234', smsConsent: false, smsVersion: 'old' })).statusCode).toBe(201);
   });
 
-  it('D-286: someone already on the list who ticks the box now still has that consent recorded @g9', async () => {
+  it('D-287: someone already on the list who ticks the box now still has that consent recorded @g9', async () => {
     expect((await postJson({ ...valid, phone: '8605551234' })).statusCode).toBe(201);
     expect((await postJson({ ...valid, phone: '8605559876', smsConsent: true, smsVersion: V })).statusCode).toBe(201);
     expect((await rows()).map((r) => r.smsConsent)).toEqual([false]);
     expect((await formConsents()).map((r) => r.phone)).toEqual(['+18605559876']);
   });
 
-  it('D-286: the no-JS form records the form consent too @g9', async () => {
+  it('D-287: the no-JS form records the form consent too @g9', async () => {
     expect((await postForm({ ...valid, phone: '+1 860 555 1234', smsConsent: 'on', smsVersion: V })).headers.location).toBe('/ai101#waitlist-joined');
     expect(await formConsents()).toEqual([expect.objectContaining({ phone: '+18605551234', sourceForm: 'ai101-waitlist', consentTextVersion: V })]);
   });
 
-  it('D-286: the database refuses a form consent with a number that is not E.164, or without its proof @g9', async () => {
+  it('D-287: the database refuses a form consent with a number that is not E.164, or without its proof @g9', async () => {
     const db = await testDatabase();
     const proof = { email: 'pat@example.com', phone: '+18605551234', consentAt: NOW, consentText: SMS_WORDS, consentTextVersion: V, sourceForm: 'ai101-waitlist', sourceUrl: 'http://localhost/ai101' };
     await expect(db.insert(smsFormConsents).values({ ...proof, phone: '8605551234' })).rejects.toThrow();
@@ -929,7 +929,7 @@ describe('validateWaitlist and etagMatches (D-028) @g9', () => {
     }
   });
 
-  it('D-286: a ticked box needs the current words\' version, after the phone checks; an unticked one needs none @g9', () => {
+  it('D-287: a ticked box needs the current words\' version, after the phone checks; an unticked one needs none @g9', () => {
     const stale = { kind: 'invalid', field: 'smsConsent', error: 'This page is out of date. Reload it and try again.' };
     expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: true })).toEqual(stale);
     expect(validateWaitlist({ ...valid, phone: '8605551234', smsConsent: true, smsVersion: 'sms-optin-v0' })).toEqual(stale);

@@ -1,4 +1,4 @@
--- D-286: an SMS consent given on a public sign-up form (the December waitlist on /ai101 today), where the
+-- D-287: an SMS consent given on a public sign-up form (the December waitlist on /ai101 today), where the
 -- person has no account. One new table and nothing else (additive): no existing table, column or row
 -- changes. One row per box checked and submitted, with the consent's proof and the same GoHighLevel queue
 -- columns as `sms_consents`.

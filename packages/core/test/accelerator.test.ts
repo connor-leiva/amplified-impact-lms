@@ -181,16 +181,27 @@ describe('the cohort line counts course weeks, not Mondays', () => {
   const co = db.cohorts[0]!;
   const line = (at: string) => cohortLine(co, CT(at), db.sessions);
 
-  it('reads Week 4 on Jan 6 and Week 8 on Feb 3, across the two-week holiday', () => {
+  // D-286: a week is the calendar's once its live build starts (which is when it opens), not from its Monday.
+  it('reads Week 4 from the Jan 6 build and Week 8 on Feb 3, across the two-week holiday', () => {
     expect(line('2026-11-20T09:00')).toMatch(/Cohort · Starts /);
-    expect(line('2026-11-30T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 1 of 8');
+    expect(line('2026-11-30T09:00')).toMatch(/Cohort · Starts /);
+    expect(line('2026-12-02T13:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 1 of 8');
+    expect(line('2026-12-07T00:30')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 1 of 8');
+    expect(line('2026-12-09T12:59')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 1 of 8');
+    expect(line('2026-12-09T13:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 2 of 8');
     expect(line('2026-12-10T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 2 of 8');
     expect(line('2026-12-23T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 3 of 8');
     expect(line('2026-12-30T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 3 of 8');
-    expect(line('2027-01-06T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 4 of 8');
+    expect(line('2027-01-06T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 3 of 8');
+    expect(line('2027-01-06T13:30')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 4 of 8');
     expect(line('2027-02-03T13:30')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 8 of 8');
     expect(line('2027-02-04T13:30')).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 8 of 8');
     expect(line('2027-02-05T09:00')).toBe('Amplified AI Accelerator · December 2026 Cohort · Completed');
+  });
+
+  it('counts a build staff put live early', () => {
+    const early = db.sessions.map((s) => (s.cohortId === co.id && s.n === 2 && !/-oh/.test(s.id) ? { ...s, live: true } : s));
+    expect(cohortLine(co, CT('2026-12-09T12:50'), early)).toBe('Amplified AI Accelerator · December 2026 Cohort · Week 2 of 8');
   });
 
   it('keeps the reference’s Monday arithmetic for every cohort without an office-hours series', () => {

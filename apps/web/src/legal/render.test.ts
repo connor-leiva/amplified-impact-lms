@@ -72,7 +72,7 @@ const read = (path: string) => readFileSync(resolve(HERE, path), 'utf8');
 
 // --- The form's words, typed out: the oracle `CONSENT` is held to -----------------------------------
 
-/** D-286: the one SMS box on every form that collects a number. */
+/** D-287: the one SMS box on every form that collects a number. */
 const SMS_LABEL =
   'Yes, text me session reminders, replay links, updates, and occasional offers and promotions from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Terms.';
 const JOIN_LINE =

@@ -20,7 +20,7 @@ import {
   canAccess,
   fmt,
   sessionFor,
-  sessionState,
+  currentSessionState,
   rosterLearnersAll,
   sortedModules,
   statusOf,
@@ -105,7 +105,7 @@ export function curriculumVM(db: Db, now: number, cohortId: string = db.cohorts[
       sess: sess ? `Session ${sess.n} · ${sess.title}` : 'Self-paced',
       // `Replay ready` is sentence case in the reference, and the fingerprint compares it exactly.
       sessSub: sess
-        ? `${fmt.day(sess.start)} · ${sessionState(sess, now) === 'replay' ? 'Replay ready' : fmt.time(sess.start)}`
+        ? `${fmt.day(sess.start)} · ${currentSessionState(sess, now) === 'replay' ? 'Replay ready' : fmt.time(sess.start)}`
         : 'No live session',
       status: m.status,
       statusLabel: STATUS_LABEL[m.status],

@@ -17,14 +17,17 @@ import { hireRows } from './Hire.vm';
 import type { BannerVM, CardVM, HeroRightVM, HeroVM, HomeVM, PostVM, RecentVM } from './Home.vm';
 import { CalLinks, Go, LiveDot, Mbar, Prog, SessionRows, Tile, nStyle } from './parts';
 import s from './Learn.module.css';
+import { v3For } from './lms-v3/v3';
 
 function Right({ r }: { r: HeroRightVM }) {
+  // D-286: the countdown names its target ("Next live build · Week 2 · Leads That Pay"), then says "Starts in".
   return (
     <div className={s.hr}>
       <span className={s.eyb}>
         <Icon name={r.icon} size={14} strokeWidth={1.75} />
-        {r.label}
+        {r.target ?? r.label}
       </span>
+      {r.target ? <span className={s.me}>{r.label}</span> : null}
       <div className={s.cdn} role="timer" aria-label={r.aria}>
         {r.parts.map((p) => (
           <span key={p.unit}>
@@ -133,6 +136,13 @@ function Hero({ hero, now }: { hero: HeroVM; now: number }) {
           </div>
         )}
         {hero.meta ? <span className={s.dl}>{hero.meta}</span> : null}
+        {/* D-286: the learner's week is past its due date; the icon and the words say it, never colour alone. */}
+        {hero.kind === 'step' && hero.overdue ? (
+          <span className={s.ost} data-tone="warn" role="note">
+            <Icon name="alert" size={13} strokeWidth={2} />
+            {hero.overdue}
+          </span>
+        ) : null}
         {hero.kind === 'step' ? (
           <div className={s.pgl}>
             <Prog segs={hero.segs} aria={hero.progressAria} />
@@ -235,6 +245,9 @@ function Recent({ r }: { r: RecentVM }) {
   );
 }
 
+/** D-286: a status's icon among the app's icons. */
+const STATUS_ICON = { alert: 'alert', play: 'play', clock: 'clock', lock: 'lvLock' } as const;
+
 function Card({ c }: { c: CardVM }) {
   return (
     <Link className={s.oc} to={c.href} aria-label={c.aria} data-cur={c.current ? 'true' : undefined} data-live={c.live ? 'true' : undefined}>
@@ -252,6 +265,12 @@ function Card({ c }: { c: CardVM }) {
         ) : c.foot?.kind === 'built' ? (
           <span className={s.ost} data-tone="ok">
             <Icon name="r2Check" size={13} strokeWidth={2.2} />
+            {c.foot.text}
+          </span>
+        ) : c.foot?.kind === 'status' ? (
+          // D-286: Overdue, Replay available, Build ended, Next or Locked until, each with its icon.
+          <span className={s.ost} data-tone={c.foot.status === 'overdue' ? 'warn' : c.foot.status === 'replay' ? 'ok' : undefined}>
+            {c.foot.icon ? <Icon name={STATUS_ICON[c.foot.icon]} size={13} strokeWidth={2} /> : null}
             {c.foot.text}
           </span>
         ) : c.foot ? (
@@ -407,7 +426,8 @@ export function Component() {
   const staff = viewer.actor.kind === 'staff' ? db.staff.find((x) => viewer.actor.kind === 'staff' && x.id === viewer.actor.staffId) : undefined;
   const rows = useMemo(() => (course.kind === 'ready' ? weekRows(course.payload, db, me) : []), [course, db, me]);
   const hires = useMemo(() => hireRows(db, me, now), [db, me, now]);
-  const vm = homeVM(course, rows, db.cohorts, me, me?.name ?? staff?.name ?? '', now, db, hires);
+  // D-286: with v3 a week is finished once deployed, as the Schedule and the sidebar say it.
+  const vm = homeVM(course, rows, db.cohorts, me, me?.name ?? staff?.name ?? '', now, db, hires, { v3: v3For(viewer, me) });
   // D-257 (Q-B4): a learner without the course has this Home too (Home without the cohort's pieces, `homeVM`).
   return <Body vm={vm} now={now} />;
 }

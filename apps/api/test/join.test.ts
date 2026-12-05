@@ -283,6 +283,21 @@ describe('Gate 8 · the join window is enforced by the server (§ 8.4) @g8', () 
     }
   });
 
+  it('D-286: shuts for a session staff ended inside its window, though its start is unchanged', async () => {
+    // End Session no longer moves the start back: it sets `live: false` and the replay to processing. The route reads
+    // that (`currentJoinMode`), so 30 minutes into the scheduled window the door is shut.
+    at(S3_START + 30 * MINUTE);
+    expect((await join('dec26-s3', cookieFor('u_jamie'))).statusCode).toBe(200);
+    await handle.update(sessions).set({ live: false, replay: 'processing' }).where(eq(sessions.id, 'dec26-s3'));
+    try {
+      const res = await join('dec26-s3', cookieFor('u_jamie'));
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toEqual({ error: JOIN_WINDOW_SHUT });
+    } finally {
+      await handle.update(sessions).set({ replay: null }).where(eq(sessions.id, 'dec26-s3'));
+    }
+  });
+
   it('does not let a 200 be cached and replayed after the window shuts', async () => {
     at(OPEN);
 

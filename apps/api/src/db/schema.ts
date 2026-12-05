@@ -478,7 +478,7 @@ export const smsConsentEvents = pgTable('sms_consent_events', {
   check('sms_consent_events_kind', sql`${t.kind} in ('opt_in', 'opt_out', 'phone')`),
 ]);
 
-// D-286: an SMS consent given on a public sign-up form (the December waitlist on /ai101 today), where the
+// D-287: an SMS consent given on a public sign-up form (the December waitlist on /ai101 today), where the
 // person has no account, so it cannot be an `sms_consents` row (keyed by the learner). One row per box checked
 // and submitted, appended and never edited except for the GoHighLevel queue columns: every row IS a consent,
 // so its proof is NOT NULL rather than checked. The same words, version and fields as `sms_consents`

@@ -1754,7 +1754,7 @@ describe('the waitlist', () => {
       brokerage: 'eXp Realty',
       phone: '(860) 555-1234',
       smsConsent: true,
-      // D-286: the version of the words the box showed, sent with a ticked box only.
+      // D-287: the version of the words the box showed, sent with a ticked box only.
       smsVersion: SMS_OPTIN.version,
       website: '',
       src: 'qr',
@@ -1852,7 +1852,7 @@ describe('the waitlist', () => {
     expect(submitButton().hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it('a ticked box whose words changed since the page loaded shows the API\'s message to reload (D-286)', async () => {
+  it('a ticked box whose words changed since the page loaded shows the API\'s message to reload (D-287)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const stale = 'This page is out of date. Reload it and try again.';
     const fetch = api({ status: 400, body: { error: stale, field: 'smsConsent' } });

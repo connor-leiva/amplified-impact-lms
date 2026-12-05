@@ -74,7 +74,7 @@ export const SMS_SUPPORT_EMAIL = 'connor@amplifiedimpact.io';
  */
 export const CONSENT = {
   /**
-   * The label of the optional, unchecked SMS checkbox: since D-286 the one box every form that collects a
+   * The label of the optional, unchecked SMS checkbox: since D-287 the one box every form that collects a
    * number shows (/ai101's waitlist and /learn/account), in the shared words of `@ai/core/sms-consent`.
    */
   sms: SMS_OPTIN.text,

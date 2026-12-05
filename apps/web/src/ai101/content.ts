@@ -798,7 +798,7 @@ Name it My Carousel Brand. Then show me the colors, fonts, and one sample slide.
       phone: 'Mobile number (optional)',
       brokerage: 'Brokerage (optional)',
     },
-    // SMS consent: separate, unchecked, optional (Connor's choice, 2026-10-08). D-286: the same one box,
+    // SMS consent: separate, unchecked, optional (Connor's choice, 2026-10-08). D-287: the same one box,
     // in the same words, as every form that collects a number (`SMS_OPTIN.text` in @ai/core/sms-consent,
     // Connor's wording of Dec 4, 2026); "Privacy Policy" and "Terms" link to their pages. The API stores
     // that same constant with a "yes", and the form sends back the version of the words it showed, so a

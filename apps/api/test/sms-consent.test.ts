@@ -295,8 +295,8 @@ describe('the GoHighLevel copy (D-285)', () => {
   });
 });
 
-// D-286: the consents given on public sign-up forms (the /ai101 waitlist), copied by the same guarded loop.
-describe('the GoHighLevel copy of a form consent (D-286)', () => {
+// D-287: the consents given on public sign-up forms (the /ai101 waitlist), copied by the same guarded loop.
+describe('the GoHighLevel copy of a form consent (D-287)', () => {
   const FORM_PAGE = 'https://www.amplifiedimpact.io/ai101';
   /** A ticked box on the /ai101 waitlist, as the route records it. */
   const formConsent = async (email = 'sam@example.com', phone = '+18605550101', at = NOW, name: string | null = 'Sam') => {

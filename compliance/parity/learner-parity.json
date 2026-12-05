@@ -668,7 +668,7 @@
       "status": "restored",
       "by": "claude/learner-pr9b-parity",
       "tests": [
-        "apps/web/src/routes/learn/Home.vm.test.ts › Home: Join, Go Live and the in-app announcement (D-183) › for 12 hours after a build: Replay Ready with Watch Replay, or Session Ended with Open the Build Kit @parity:D-4 @parity:C-3"
+        "apps/web/src/routes/learn/Home.vm.test.ts › Home: Join, Go Live and the in-app announcement (D-183) › after a build, until the next session starts (D-286): Replay Ready with Watch Replay, or Session Ended with Open the Build Kit @parity:D-4 @parity:C-3"
       ]
     },
     {
@@ -2464,8 +2464,8 @@
       "status": "restored",
       "by": "claude/learner-pr9b-parity",
       "tests": [
+        "apps/web/src/routes/learn/Home.vm.test.ts › Home: Join, Go Live and the in-app announcement (D-183) › after a build, until the next session starts (D-286): Replay Ready with Watch Replay, or Session Ended with Open the Build Kit @parity:D-4 @parity:C-3",
         "apps/web/src/routes/learn/Home.vm.test.ts › Home: Join, Go Live and the in-app announcement (D-183) › after the cohort: “Your Cohort Wrapped”, office hours to calendar, Rewatch Any Session to the latest replay @parity:D-6 @parity:C-3",
-        "apps/web/src/routes/learn/Home.vm.test.ts › Home: Join, Go Live and the in-app announcement (D-183) › for 12 hours after a build: Replay Ready with Watch Replay, or Session Ended with Open the Build Kit @parity:D-4 @parity:C-3",
         "apps/web/src/routes/learn/Live.test.tsx › the recording staff attach (D-183) › a page on another site: “Watch Replay” in a new tab, the chapters kept, no seek controls @parity:E-1 @parity:C-3",
         "apps/web/src/routes/learn/Live.test.tsx › the recording staff attach (D-183) › a video file plays in the week page’s player: its video element has the recording as its source @parity:E-1 @parity:C-3 @parity:M-3",
         "apps/web/src/routes/learn/Replay.vm.test.ts › replay visibility in a locked week (D-187) › After the week opens, or not set: nothing in the locked week, the replay once it opens @parity:E-1 @parity:C-3",

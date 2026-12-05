@@ -223,9 +223,6 @@ const memberOf = (db: Db, team: Team, userId: string): Learner => {
   return u;
 };
 
-/** Learner population behind the attendance and audience numbers: baseline + modeled, minus invites. */
-const learnerCount = (db: Db): number => db.base.learners + db.users.filter((u) => u.status !== 'invited').length;
-
 const permLabel = (perm: PermKey): string => PERMS.find(([k]) => k === perm)?.[1] ?? perm;
 
 /** The reference's `name from email`: `jo.hale@x.com` → `Jo Hale`. */
@@ -961,13 +958,13 @@ export function endSession(db: Db, a: Actor, args: { sessionId: string }, c: Ctx
   requirePerm(db, a, 'cohorts');
   const s = staffOf(db, a);
   const sess = sessionOf(db, args.sessionId);
-  const learners = learnerCount(db);
   return {
     db: produce(db, (d) => {
       const x = d.sessions.find((y) => y.id === sess.id)!;
+      // D-286: End Session ends the session and queues its replay. It no longer moves the start back (which rewrote
+      // the schedule every screen reads) or writes an attendance figure (it wrote 78% of the cohort, a made-up
+      // number). `currentSessionState` reads a session that isn't live with a replay state as over.
       x.live = false;
-      x.start = Math.min(x.start, c.now - x.mins * 60000);
-      x.attended = Math.round(learners * 0.78);
       x.replay = 'processing';
       log(d, c.now, s.name, `ended Session ${x.n} · ${x.title}`, 'info');
     }),

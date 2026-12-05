@@ -844,7 +844,7 @@ function fieldError(body: unknown): { field: WlField; message: string } | null {
   return { field: match, message: typeof error === 'string' && error ? error : fallback };
 }
 
-/** D-286: the API's message when the SMS box's words have changed since this page loaded, else null. */
+/** D-287: the API's message when the SMS box's words have changed since this page loaded, else null. */
 function staleConsent(body: unknown): string | null {
   if (!body || typeof body !== 'object') return null;
   const { field, error } = body as { field?: unknown; error?: unknown };
@@ -965,7 +965,7 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         // Omitted rather than empty when there is none: the API decides what an empty one means.
         phone: values.phone === '' ? undefined : values.phone,
         smsConsent: sms,
-        // D-286: the version of the consent words this page showed, with a ticked box only.
+        // D-287: the version of the consent words this page showed, with a ticked box only.
         ...(sms ? { smsVersion: value('smsVersion') } : {}),
         // The honeypot goes up as typed: the API, not the page, decides what a filled one means.
         website: value('website'),
@@ -980,7 +980,7 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         if (res.status !== 400) return failed();
         return res.json().then((body: unknown) => {
           const named = fieldError(body);
-          // D-286: words this tab showed are no longer the current ones: the API says to reload.
+          // D-287: words this tab showed are no longer the current ones: the API says to reload.
           const stale = staleConsent(body);
           if (stale) return showFormError(stale);
           if (!named) return failed();

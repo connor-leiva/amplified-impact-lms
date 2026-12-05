@@ -2,11 +2,11 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { APP_BASE } from '../../lib/prepare';
 import { expectAccessible } from '../../lib/a11y';
-// The consent words and their version (D-285, D-286). `compliance/` can't resolve `@ai/core`, so this is relative.
+// The consent words and their version (D-285, D-287). `compliance/` can't resolve `@ai/core`, so this is relative.
 import { SMS_OPTIN, SMS_OPTIN_TEXT } from '../../../packages/core/src/sms-consent';
 
 /**
- * D-286: the December waitlist on /ai101, the public form that collects a number, showing the same one SMS box
+ * D-287: the December waitlist on /ai101, the public form that collects a number, showing the same one SMS box
  * as /learn/account (D-285). The page is the fixture build's `ai101.html`; `POST /api/ai101/waitlist` is answered
  * as the API answers a new sign-up.
  *
@@ -57,7 +57,7 @@ for (const [label, width] of [
   ['desktop', 1440],
   ['mobile', 390],
 ] as const) {
-  test.describe(`/ai101 waitlist, SMS opt-in (D-286) at ${width} @g9`, () => {
+  test.describe(`/ai101 waitlist, SMS opt-in (D-287) at ${width} @g9`, () => {
     test(`the form: optional number, one unchecked box, the full words and both links (${label})`, async ({ browser }) => {
       const { page } = await open(browser, width);
       const form = page.locator('#waitlist-form');

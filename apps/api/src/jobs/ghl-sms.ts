@@ -2,7 +2,7 @@
 // `sms-consent`; on an opt-out, `sms-consent` removed. Same claim, lease, backoff and failure rules as the
 // sign-in loop (ghl-logins.ts), on the same tick.
 //
-// D-286: then a second pass, the same way, over the consents given on public sign-up forms
+// D-287: then a second pass, the same way, over the consents given on public sign-up forms
 // (`sms_form_consents`, the /ai101 waitlist today): the contact's number and `sms-consent`. A form consent
 // that an opt-out on /learn/account has since withdrawn (the same address, opted out after it) is marked
 // done without a call, so a re-send can never put the tag back on someone who said no.
@@ -84,7 +84,7 @@ interface ClaimedFormSms {
 }
 
 /**
- * D-286: claim the due form consents, as `claimDueSms` does. Each row is a consent and never changes, so a
+ * D-287: claim the due form consents, as `claimDueSms` does. Each row is a consent and never changes, so a
  * claimed row is marked by its id alone. `withdrawn` says whether a learner with the same address has opted
  * out since (their row says no now, and its opt-out is later than this consent).
  */
@@ -162,7 +162,7 @@ export async function runGhlSmsSync(options: { db: Database; log: GhlSyncLog; co
   return run;
 }
 
-/** D-286: the second pass, over `sms_form_consents`, with the first pass's rules, adding to its counts. */
+/** D-287: the second pass, over `sms_form_consents`, with the first pass's rules, adding to its counts. */
 async function syncFormConsents(
   db: Database,
   log: GhlSyncLog,

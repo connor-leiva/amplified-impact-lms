@@ -103,7 +103,7 @@
 // (`SMS_CONSENT_TEXT`). The database refuses a "yes" without all three
 // (`ai101_waitlist_sms_consent_proof`). A number given without the box is kept, but never texted.
 //
-// D-286: the box is the one every form that collects a number shows (`SMS_OPTIN` in
+// D-287: the box is the one every form that collects a number shows (`SMS_OPTIN` in
 // @ai/core/sms-consent, /learn/account's since D-285): the same words, the same two links and the same
 // version. The page sends that version back with the box (`smsVersion`), and a ticked box naming
 // any other is refused (a tab opened before the words changed), so a consent is never stored under
@@ -205,7 +205,7 @@ interface SignUpForm {
   joined: string;
   error: string;
   /**
-   * The SMS box, when the page shows it (D-286): which form it is, for the consent's `source_form`, and the
+   * The SMS box, when the page shows it (D-287): which form it is, for the consent's `source_form`, and the
    * page it is on, for its `source_url`. Null when it does not: such a form cannot record SMS consent.
    */
   sms: { form: SmsForm; page: string } | null;
@@ -271,7 +271,7 @@ export const WAITLIST_ERRORS = {
   phone: 'Enter a valid mobile number.',
   brokerage: 'Enter a brokerage name under 120 characters.',
   teamSize: 'Choose your team size.',
-  // D-286: a ticked box from a page showing older words (`SMS_FIELD.stale`, /learn/account's own).
+  // D-287: a ticked box from a page showing older words (`SMS_FIELD.stale`, /learn/account's own).
   smsConsent: 'This page is out of date. Reload it and try again.',
 } as const;
 
@@ -282,7 +282,7 @@ export type WaitlistField = keyof typeof WAITLIST_ERRORS;
 
 /**
  * The SMS checkbox's label, word for word: what a visitor who ticks it agreed to, stored with the
- * sign-up as the proof carriers ask for. D-286: the one box every form shows (`SMS_OPTIN.text` from
+ * sign-up as the proof carriers ask for. D-287: the one box every form shows (`SMS_OPTIN.text` from
  * @ai/core/sms-consent), which the page draws from the same constant, so the two cannot drift.
  */
 export const SMS_CONSENT_TEXT: string = SMS_OPTIN.text;
@@ -335,7 +335,7 @@ const waitlistBody = z.object({
   phone: text,
   brokerage: text,
   smsConsent: consent,
-  // D-286: the version of the box's words the page showed (`SMS_OPTIN.version`), sent with the box.
+  // D-287: the version of the box's words the page showed (`SMS_OPTIN.version`), sent with the box.
   smsVersion: text,
   // /retool's two (D-046). Only a form with `team` keeps them; see the header.
   teamSize: text,
@@ -440,7 +440,7 @@ export function validateWaitlist(input: WaitlistInput, options: { team?: boolean
   if (smsConsent && phone === null) {
     return { kind: 'invalid', field: 'phone', error: WAITLIST_PHONE_FOR_TEXTS };
   }
-  // D-286: a ticked box counts only for the words on screen now. An unticked one needs no version.
+  // D-287: a ticked box counts only for the words on screen now. An unticked one needs no version.
   if (smsConsent && (input.smsVersion ?? '').trim() !== SMS_OPTIN.version) {
     return { kind: 'invalid', field: 'smsConsent', error: WAITLIST_ERRORS.smsConsent };
   }
@@ -599,7 +599,7 @@ async function insertSignUp(
       // swallow a primary-key collision, which is a bug to hear about rather than a duplicate.
       .onConflictDoNothing({ target: [ai101Waitlist.email, ai101Waitlist.source] })
       .returning({ id: ai101Waitlist.id });
-    // D-286: a ticked box is a consent whether or not this address was already on the list, so it is
+    // D-287: a ticked box is a consent whether or not this address was already on the list, so it is
     // recorded either way, with its proof, for GoHighLevel's guarded copy (jobs/ghl-sms.ts).
     if (entry.smsConsent && entry.phone !== null && sms !== null) {
       await tx.insert(smsFormConsents).values({
@@ -613,7 +613,7 @@ async function insertSignUp(
 }
 
 /**
- * The page a sign-up form is on, as origin and path (D-286): the origin the browser says it posted from
+ * The page a sign-up form is on, as origin and path (D-287): the origin the browser says it posted from
  * (`requireSameOrigin` has already refused any other), or else this request's own, and the form's page. A
  * form lives on exactly one page, so the path is known; the origin tells www from learn.
  */
