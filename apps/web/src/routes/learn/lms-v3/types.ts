@@ -18,7 +18,7 @@ export interface WeekStep {
   doneWhen: string;
   status: StepStatus;
   waitsOn?: number;
-  /** D-286: the title of the step it waits on, so the chip names it ("Waiting on step 6: Hand Over the Logins"). */
+  /** D-286: the title of the step it waits on, so the chip names it ("Waiting on step 6: Connect Your Data"). */
   waitsOnTitle?: string;
 }
 
