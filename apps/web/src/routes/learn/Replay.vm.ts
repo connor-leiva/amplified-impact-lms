@@ -15,8 +15,9 @@ import type { ReplaySource } from '../../components/replay/source';
 import type { ReplayUi, ReplayVM } from '../../components/replay/replay.vm';
 import type { CoursePayload, CourseSession } from '../course/Course.vm';
 import { sessionPhase } from '@ai/core/learner';
+import { replayWait } from '@ai/core/week-status';
 import { replayVisibleTo } from '@ai/core/scope';
-import { LABELS, joinNow } from './learn.vm';
+import { LABELS, REPLAY_WAIT, joinNow } from './learn.vm';
 import type { JoinVM, WeekRow } from './learn.vm';
 
 /** The player's chrome: the current portal's AI Employee page's own labels. */
@@ -121,7 +122,10 @@ export function weekSessionVM(own: readonly CourseSession[], m: AIEmployee | und
   // Ended (by its times, or by End Session, read as the join route reads it), its replay not up yet.
   const s = r.sess ? (own.find((x) => x.id === r.sess!.id) ?? r.sess) : null;
   if (s && (r.sst === 'processing' || sessionPhase(s, now) === 'processing'))
-    return { kind: 'processing', badge: LABELS.replayProcessing, title: s.title, when: fmt.when(s.start), note: REPLAY.processing };
+    // D-286: Replay Processing for 48 hours after the build ends, then Replay Not Available Yet.
+    return replayWait(s, now) === 'unavailable'
+      ? { kind: 'processing', badge: LABELS.replayNotYet, title: s.title, when: fmt.when(s.start), note: REPLAY_WAIT.unavailable }
+      : { kind: 'processing', badge: LABELS.replayProcessing, title: s.title, when: fmt.when(s.start), note: REPLAY.processing };
   return null;
 }
 

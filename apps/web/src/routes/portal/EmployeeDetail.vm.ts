@@ -12,7 +12,7 @@ import {
   fmt,
   ics,
   isOpen,
-  joinMode,
+  currentJoinMode,
   nextIncluded,
   progressOf,
   runtimeOf,
@@ -396,7 +396,7 @@ export function employeeDetailVM(
 
   // ---- player -------------------------------------------------------------------------------
   const steps = m.checklist;
-  const jm = sess ? joinMode(sess, now) : 'disabled';
+  const jm = sess ? currentJoinMode(sess, now) : 'disabled';
 
   const v: PlayerVM = {
     ...r.player,

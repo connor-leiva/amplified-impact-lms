@@ -1006,18 +1006,22 @@ describe('21 · goLive @g2', () => {
 // ---------------------------------------------------------------------------
 
 describe('22 · endSession @g2', () => {
-  it('clamps the start, sets attendance at 78% and queues the replay @g2', () => {
+  it('ends it and queues the replay, leaving the start and attendance alone (D-286) @g2', () => {
     const s = sessIn(db, 'dec26-s3');
     const out = pure(db, () => M.endSession(db, OWNER, { sessionId: 'dec26-s3' }, c));
     const after = sessIn(out.db, 'dec26-s3');
     expect(out.toast).toEqual({ msg: 'Session 3 ended. Replay is processing.', tone: 'success' });
     expect(after.live).toBe(false);
     expect(after.replay).toBe('processing');
-    // The session was scheduled for Dec 9, after `now`, so the start is clamped back.
-    expect(after.start).toBe(NOW - s.mins * 60000);
-    // 134 baseline + 14 modeled, none invited → round(148 × 0.78) = 115.
-    expect(db.base.learners + db.users.filter((u) => u.status !== 'invited').length).toBe(148);
-    expect(after.attended).toBe(115);
+    // D-286: the schedule stays as it was (it used to move the start back to now - mins) ...
+    expect(after.start).toBe(s.start);
+    expect(after.mins).toBe(s.mins);
+    // ... and no made-up attendance (it wrote 78% of the cohort).
+    expect(after.attended).toBe(s.attended);
+    // It reads as over at once, with no Join, though its times say it is still ahead.
+    expect(core.currentSessionState(after, NOW)).toBe('processing');
+    expect(core.currentJoinMode(after, after.start - 5 * 60000)).toBe('disabled');
+    expect(core.currentJoinMode(after, after.start + 5 * 60000)).toBe('disabled');
     expect(ev0(out.db)).toEqual({
       who: 'Casey Lin',
       what: 'ended Session 3 · The Living Database',

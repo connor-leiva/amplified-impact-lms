@@ -38,9 +38,13 @@ describe('the week’s live session (D-183)', () => {
     // Ended 20 minutes in, an hour before its scheduled end: no longer live.
     const ended = at(S1 + 20 * MIN, (d) => {
       const s = sessionIn(d, 'dec26-s1');
-      Object.assign(s, { live: false, start: S1 + 20 * MIN - s.mins * MIN, replay: 'processing' });
+      // D-286: End Session leaves the start alone and marks the replay processing.
+      Object.assign(s, { live: false, replay: 'processing' });
     });
     expect(live(ended, 1)).toMatchObject({ kind: 'processing', badge: 'Replay Processing', title: 'Map Your Spend Live Build', note: 'Replay processing · usually within 2 hours' });
+    // D-286: 48 hours after its scheduled end, still no replay: Replay Not Available Yet.
+    const late = at(S1 + 90 * MIN + 48 * 3600_000, (d) => Object.assign(sessionIn(d, 'dec26-s1'), { replay: 'processing' }));
+    expect(live(late, 1)).toMatchObject({ kind: 'processing', badge: 'Replay Not Available Yet', note: 'Replay not available yet' });
   });
 
   it('a published replay puts the player on the week page @parity:E-1 @parity:C-3 @parity:M-3', () => {

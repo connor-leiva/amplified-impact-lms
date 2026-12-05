@@ -55,6 +55,8 @@ export const LABELS = {
   joinHint: 'Opens 15 Min Before',
   replayReady: 'Replay Ready',
   replayProcessing: 'Replay Processing',
+  /** D-286: a live build's replay still missing 48 hours after it ended. */
+  replayNotYet: 'Replay Not Available Yet',
   recordingPosted: 'Recording Posted',
   watchReplay: 'Watch Replay',
   openKit: 'Open the Build Kit',
@@ -172,6 +174,9 @@ export interface WeekStatusText {
   label: string;
   icon: 'check' | 'alert' | 'lock' | 'play' | 'clock' | null;
 }
+
+/** D-286: a live build's replay, still missing: the notes under the badge. */
+export const REPLAY_WAIT = { processing: 'Replay processing', unavailable: 'Replay not available yet' } as const;
 
 /** A week's pill (the Schedule's rows and the week page's header). */
 export type WeekPill = { tone: 'open' | 'ip' | 'done' | 'warn' | 'muted'; label: string };

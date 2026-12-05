@@ -311,7 +311,7 @@ function Month({
                 <span className={s.dn}>{c.day}</span>
                 {c.events.map((e) =>
                   e.kind === 'session' ? (
-                    <Link key={e.id} className={s.ev} data-dot={e.dot} to={e.href} aria-label={e.aria}>
+                    <Link key={e.id} className={s.ev} data-dot={e.dot} data-past={e.past ? 'true' : undefined} to={e.href} aria-label={e.aria}>
                       <b>{e.label}</b>
                       <span>{e.title}</span>
                     </Link>
@@ -340,7 +340,7 @@ function Agenda({ label, groups }: { label: string; groups: AgendaGroupVM[] }) {
           {g.items.map((it) =>
             it.kind === 'session' ? (
               <Fragment key={it.id}>
-                <Link className={`${l.li} ${s.ali}`} to={it.href} style={{ gap: 12 }}>
+                <Link className={`${l.li} ${s.ali}`} data-past={it.past ? 'true' : undefined} to={it.href} style={{ gap: 12 }}>
                   <DateTile t={it.tile} />
                   <div className={`${l.colZ} ${l.grow}`} style={{ minWidth: 0 }}>
                     <span className={l.w5}>{it.title}</span>

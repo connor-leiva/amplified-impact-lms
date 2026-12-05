@@ -24,7 +24,7 @@ import {
   sessionEvent,
   sessionKind,
   sessionFor,
-  sessionState,
+  currentSessionState,
   sessionVM,
   variantNow,
   visibleModules,
@@ -455,7 +455,7 @@ export function dashboardVM(db: Db, user: Learner, now: number, ui: DashboardUi 
     .map((x) => {
       const m = moduleForSession(db, x);
       const locked = !!m && !canAccess(user, m);
-      const st = sessionState(x, now);
+      const st = currentSessionState(x, now);
       const isNext = !!nextS && nextS.id === x.id;
       const token: StatusTokenProps | null = locked
         ? { kind: 'access', state: 'locked' }

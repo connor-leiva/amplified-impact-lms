@@ -5,6 +5,7 @@
 import { fmt } from '@ai/core';
 import type { Learner } from '@ai/core';
 import { duration, progressOnModule, sessionPhase } from '@ai/core/learner';
+import { replayWait } from '@ai/core/week-status';
 import type { CourseSession } from '../../course/Course.vm';
 import { sessionReplaySource } from '../../../components/replay/source';
 import type { ReplaySource } from '../../../components/replay/source';
@@ -31,7 +32,7 @@ export const SCHEDULE_V3 = {
  * replay too; one without a replay is Session ended, and only a live build waits on Replay processing. D-277: Watch
  * replay opens the replay drawer, so it needs a recording this learner can open (`replayUrl`, which their snapshot
  * carries only once it is published to them). A ready replay without one reads as no replay yet, never a link back to
- * the page it sits on.
+ * the page it sits on. D-286: Replay processing lasts 48 hours (`replayWait`), then Replay not available yet.
  */
 export function lineState(s: CourseSession, now: number): SessionState {
   const phase = sessionPhase(s, now);
@@ -39,7 +40,8 @@ export function lineState(s: CourseSession, now: number): SessionState {
   if (phase === 'ready') return 'join';
   if (phase === 'upcoming') return 'wait';
   if (phase === 'replay' && sessionReplaySource(s.replayUrl)) return 'replay';
-  return typeOf(s) === 'live_build' ? 'processing' : 'ended';
+  // D-286: a live build waits on Replay processing for 48 hours after it ends, then reads Replay not available yet.
+  return typeOf(s) === 'live_build' ? replayWait(s, now) : 'ended';
 }
 
 /** D-286: a line state that means the session is over. */

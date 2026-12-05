@@ -375,7 +375,8 @@ describe('D-234: a live week on the week page', () => {
     }
     // No link the learner can open: Replay processing, and no address (never the week's own page).
     const none = week1At(undefined).props.sessions?.[0];
-    expect(none?.state).toBe('processing');
+    // D-286: Dec 5 is past the 48-hour window: Replay not available yet.
+    expect(none?.state).toBe('unavailable');
     expect(none).not.toHaveProperty('replayHref');
     // The office hour after it has no replay: Session ended, no address.
     expect(week1At('https://cdn.example.com/r/week1.mp4').props.sessions?.[1]).toMatchObject({ state: 'ended' });
@@ -455,7 +456,8 @@ describe('D-286: the week page reads time as well as progress', () => {
     expect(w1.badge).toEqual({ kind: 'ended', label: 'Build ended', icon: 'clock' });
     expect(w1.tags[0]).toEqual({ icon: 'radio', label: 'Live build Wed, Dec 2, 1:00 PM CT · Ended' });
     expect(w1.sessions?.map((x) => [x.state, x.past, x.when])).toEqual([
-      ['processing', true, 'Wed, Dec 2 · 1:00 PM CT'],
+      // D-286: 57 hours after the build ended, past the 48-hour window.
+      ['unavailable', true, 'Wed, Dec 2 · 1:00 PM CT'],
       ['ended', true, 'Thu, Dec 3 · 1:00 PM CT'],
     ]);
   });

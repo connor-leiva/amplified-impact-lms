@@ -13,10 +13,10 @@ import { COPY as COURSE_COPY } from '../course/Course.vm';
 import { PRE_LAUNCH, whenOf } from '../library/PreLaunch';
 import type { CoursePayload } from '../course/Course.vm';
 import type { CourseLoad } from './data';
-import { LABELS, SUPPORT_HREF, WEEK_STATUS, addLabel, icsEvents, nextSessionIdOf, segments, sessionRow, statusWords, stepMeta, stepTitle, weekStatusOf, weekStatusText } from './learn.vm';
+import { LABELS, REPLAY_WAIT, SUPPORT_HREF, WEEK_STATUS, addLabel, icsEvents, nextSessionIdOf, segments, sessionRow, statusWords, stepMeta, stepTitle, weekStatusOf, weekStatusText } from './learn.vm';
 import type { Seg, SessionRowVM, Tone, WeekRow } from './learn.vm';
 import type { CourseSession } from '../course/Course.vm';
-import { weekOverdue } from '@ai/core/week-status';
+import { replayWait, weekOverdue } from '@ai/core/week-status';
 import { learnSchedule, learnSkills, learnStep } from './routes';
 import { HIRE } from './Hire.vm';
 import type { HireRow } from './Hire.vm';
@@ -191,7 +191,7 @@ export interface PostVM {
 }
 
 /**
- * D-183: the current portal's Session Card after a session, for 12 hours: "Replay Ready" with Watch Replay,
+ * D-183: the current portal's Session Card after a session, until the next session starts (D-286; it was 12 hours): "Replay Ready" with Watch Replay,
  * or "Session Ended" with the replay processing and Open the Build Kit. Both open the week's page, where
  * the player and the kit are.
  */
@@ -380,24 +380,36 @@ export function bannerVM(db: Pick<Db, 'announcements' | 'dismissed' | 'sessions'
   };
 }
 
-const RECENT_MS = 12 * 3600_000;
-
-/** The last live build that ended in the past 12 hours (and isn't live again), by the current portal's rule. */
+/**
+ * The last live build that has ended (and isn't live again), by the current portal's rule. D-286: it stays until the
+ * next session starts (it was 12 hours), so its replay link is there the morning after.
+ */
 export function recentVM(p: CoursePayload, rows: readonly WeekRow[], now: number): RecentVM | null {
   const s = p.sessions
-    .filter((x) => x.kind === 'build' && !x.live && sessionEndsAt(x) <= now && now - sessionEndsAt(x) < RECENT_MS)
+    .filter((x) => x.kind === 'build' && !x.live && sessionEndsAt(x) <= now)
     .sort((a, b) => a.start - b.start)
     .pop();
   if (!s) return null;
+  const end = sessionEndsAt(s);
+  if (p.sessions.some((x) => x.id !== s.id && (x.live || (x.start >= end && x.start <= now)))) return null;
   const href = rows.find((r) => r.week === s.week)?.href ?? learnSchedule();
   return sessionPhase(s, now) === 'replay'
     ? { state: 'replay', badge: LABELS.replayReady, title: s.title, note: REPLAY_NOTE, action: { label: LABELS.watchReplay, href } }
-    : { state: 'processing', badge: LABELS.sessionEnded, title: s.title, note: PROCESSING_NOTE, action: { label: LABELS.openKit, href } };
+    : { state: 'processing', badge: LABELS.sessionEnded, title: s.title, note: processingNote(s, end, now), action: { label: LABELS.openKit, href } };
 }
 
 /** The current portal's Session Card notes. */
 const REPLAY_NOTE = 'Chapters and a searchable transcript are up.';
 const PROCESSING_NOTE = 'Replay processing · usually within 2 hours';
+
+/**
+ * D-286: what a missing replay's note says by how long ago the session ended: the current portal's note for the first
+ * two hours, then Replay processing, and Replay not available yet once 48 hours have passed (`replayWait`).
+ */
+export function processingNote(s: Pick<CourseSession, 'start' | 'mins'>, end: number, now: number): string {
+  if (replayWait(s, now) === 'unavailable') return REPLAY_WAIT.unavailable;
+  return now - end < 2 * 3600_000 ? PROCESSING_NOTE : REPLAY_WAIT.processing;
+}
 
 /**
  * The post-cohort block, by the current portal's rule: the cohort has started and no session is still

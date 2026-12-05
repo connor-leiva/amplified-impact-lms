@@ -6,7 +6,7 @@
 //
 // PURE: no React, no clock read, no DOM. `ui` is the screen's own player state.
 
-import { fmt, sessionFor, sessionState } from '@ai/core';
+import { currentSessionState, fmt, sessionFor } from '@ai/core';
 import type { AIEmployee, Db, IconName, Session } from '@ai/core';
 import type { Speed } from './engine';
 
@@ -86,7 +86,7 @@ export interface TranscriptLineVM {
 export interface ReplayVM {
   /** The AI Employee's session (its live build), or null for a self-paced one. */
   sess: Session | null;
-  sst: ReturnType<typeof sessionState>;
+  sst: ReturnType<typeof currentSessionState>;
   /** Whether there is a replay to play: a length, and the session's replay published to learners. */
   hasVid: boolean;
   player: ReplayPlayerVM;
@@ -110,7 +110,7 @@ export interface ReplayVM {
  */
 export function replayVM(db: Db, cohortId: string, done: readonly string[], m: AIEmployee, now: number, ui: ReplayUi, opts: ReplayOpts = {}): ReplayVM {
   const sess: Session | null = m.session ? sessionFor(db, cohortId, m.session) : null;
-  const sst = sess ? sessionState(sess, now) : 'none';
+  const sst = sess ? currentSessionState(sess, now) : 'none';
 
   // ---- player -------------------------------------------------------------------------------
   const { t, playing, speed, cc, q } = ui;

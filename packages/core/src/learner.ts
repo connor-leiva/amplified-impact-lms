@@ -15,10 +15,10 @@ import { isAcceleratorModule } from './accelerator';
 import { weekModuleId } from './cohort-learner';
 import { isLockedWeek } from './course';
 import type { CourseSessionRow, LearnerCourseWeek, OpenCourseWeek } from './course';
-import { joinMode, moduleForSession, sessionState } from './sessions';
+import { currentJoinMode, currentSessionState, moduleForSession } from './sessions';
 import { implementerWords } from './role-words';
 import type { SessionTiming } from './sessions';
-import { viewerZone } from './time';
+import { dayZone } from './time';
 import type { AIEmployee, Announcement, Cohort, Db, Learner, Progress, Session, Step } from './types';
 
 /** One step of an open week, as the learner screens use it. */
@@ -136,23 +136,19 @@ export const sessionEndsAt = (s: Pick<CourseSessionRow, 'start' | 'mins'>): numb
 
 /**
  * The session live now, by the current portal's rule (`sessionState`): staff pressed Go Live (D-183, even
- * before its start), or it is between its start and its end and nobody has pressed End Session (which
- * moves its start back so it reads as ended). A session with no Console state reads by its times alone.
+ * before its start), or it is between its start and its end and nobody has pressed End Session (D-286: which
+ * marks its replay processing, `currentSessionState`). A session with no Console state reads by its times alone.
  */
 export const liveSessionAt = <S extends SessionTiming>(sessions: readonly S[], now: number): S | null =>
   sessions.find((s) => learnerSessionState(s, now) === 'live') ?? null;
 
 /**
- * `sessionState`, with End Session read off the session itself. End Session moves the start back so the
- * session ends at the server's clock (`start = now - mins`) and marks its replay processing; a browser
- * whose clock runs a few seconds behind (or that hasn't ticked yet) would still read it as under way by its
- * times. A session that isn't live, has a replay state, and whose times say it is running has been ended
- * by staff: it reads as ended at once, as the join route (on the server's clock) already answers.
+ * `sessionState`, with End Session read off the session itself (`currentSessionState`). D-286: End Session no longer
+ * moves the start back; it marks the replay processing, and a session that isn't live and has a replay state reads as
+ * ended at once, inside its scheduled window or before its start, as the join route answers.
  */
-export function learnerSessionState(s: SessionTiming, now: number): ReturnType<typeof sessionState> {
-  const st = sessionState(s, now);
-  if (st === 'live' && !s.live && s.replay) return s.replay === 'ready' ? 'replay' : 'processing';
-  return st;
+export function learnerSessionState(s: SessionTiming, now: number): ReturnType<typeof currentSessionState> {
+  return currentSessionState(s, now);
 }
 
 // --- the Console's live state and the join window (D-183) -----------------------------------------
@@ -161,7 +157,7 @@ export function learnerSessionState(s: SessionTiming, now: number): ReturnType<t
 export interface LiveState {
   live?: boolean;
   replay?: Session['replay'];
-  /** How many attended live, once End Session records it. */
+  /** How many attended live, as staff record it (D-286: End Session no longer writes a figure). */
   attended?: number | null;
   /**
    * The recording staff attached to the session (D-172's Attach replay), only when the learner's snapshot carries it:
@@ -173,8 +169,7 @@ export interface LiveState {
 
 /**
  * The course's sessions with the state the Console sets, read off the learner's snapshot by id: Go Live
- * (`live`), the start and length End Session leaves (it moves the start back so the session reads as
- * ended), its attendance, the replay (`processing`, or `ready` once published) and the replay's link when the snapshot
+ * (`live`), its start and length (D-286: End Session leaves them as scheduled), its attendance, the replay (`processing`, or `ready` once published) and the replay's link when the snapshot
  * carries it (published and visible to this learner: `learnerReplayUrl`). Only a snapshot session the course
  * itself would list counts: one whose week module is a course week, the rule `courseSessions` uses. The
  * snapshot refetches on every change the server announces, so a Console press reaches an open page
@@ -206,7 +201,7 @@ export type SessionPhase = 'upcoming' | 'ready' | 'live' | 'processing' | 'repla
 
 export function sessionPhase(s: SessionTiming, now: number): SessionPhase {
   const st = learnerSessionState(s, now);
-  if (st === 'upcoming') return joinMode(s, now) === 'ready' ? 'ready' : 'upcoming';
+  if (st === 'upcoming') return currentJoinMode(s, now) === 'ready' ? 'ready' : 'upcoming';
   return st === 'none' ? 'upcoming' : st;
 }
 
@@ -263,13 +258,16 @@ export function countdown(at: number, now: number): { days: number; hours: numbe
 /** The first word of a name, for "Good afternoon, Alex". */
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
 
-/** The hour (0 to 23) at `t` in the viewer's zone. */
+/**
+ * The hour (0 to 23) at `t` in the zone dates are read in (`dayZone`): the viewer's, or, in the learner portal with LMS
+ * v3 on, Mountain Time's (D-286), so the greeting's day turns where the portal's dates do.
+ */
 export function viewerHour(t: number): number {
-  const h = new Intl.DateTimeFormat('en-US', { timeZone: viewerZone(), hour: 'numeric', hourCycle: 'h23' }).format(new Date(t));
+  const h = new Intl.DateTimeFormat('en-US', { timeZone: dayZone(), hour: 'numeric', hourCycle: 'h23' }).format(new Date(t));
   return Number(h) % 24;
 }
 
-/** Morning before noon, afternoon until 6 PM, evening after, in the viewer's own zone. */
+/** Morning before noon, afternoon until 6 PM, evening after, in the zone dates are read in (`viewerHour`). */
 export function partOfDay(t: number): 'morning' | 'afternoon' | 'evening' {
   const h = viewerHour(t);
   if (h < 12) return 'morning';
@@ -291,17 +289,17 @@ const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 /** A small count in words ("six"), a larger one in figures. */
 export const countWord = (n: number): string => WORDS[n] ?? String(n);
 
-/** "December 2026": the month and year of `t` in the viewer's zone. */
+/** "December 2026": the month and year of `t` in the zone dates are read in (`dayZone`, D-286). */
 export const monthYear = (t: number): string =>
-  new Intl.DateTimeFormat('en-US', { timeZone: viewerZone(), month: 'long', year: 'numeric' }).format(new Date(t));
+  new Intl.DateTimeFormat('en-US', { timeZone: dayZone(), month: 'long', year: 'numeric' }).format(new Date(t));
 
 /**
- * "Nov 12, 2026": the day of `t`, with its year (D-178, Account), in the viewer's zone unless another is
+ * "Nov 12, 2026": the day of `t`, with its year (D-178, Account), in the zone dates are read in (`dayZone`, D-286) unless another is
  * named (a date about money is said in billing's zone, `BILLING_TZ`, as the offer pages say it).
  */
-export const dateYear = (t: number, zone: string = viewerZone()): string =>
+export const dateYear = (t: number, zone: string = dayZone()): string =>
   new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(t));
 
-/** "Tue, May 4, 2027": the weekday, day and year of `t` (D-178), in the viewer's zone unless another is named. */
-export const dayYear = (t: number, zone: string = viewerZone()): string =>
+/** "Tue, May 4, 2027": the weekday, day and year of `t` (D-178), in the zone dates are read in (`dayZone`) unless another is named. */
+export const dayYear = (t: number, zone: string = dayZone()): string =>
   new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(t));
