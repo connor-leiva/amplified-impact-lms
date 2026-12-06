@@ -20,13 +20,22 @@
 // started, edited or published from here; workflows that filter on `sms-consent` or `sms-marketing-consent`
 // react to the tags on their own.
 //
-// PRIVACY: user ids, counts and status codes in the log; never a name, an email address or a number.
+// D-290: and first of all, a pass over the numbers that replied STOP or START (`sms_opt_outs`, written by Twilio's
+// inbound webhook). A STOP puts `sms-optout` on and turns SMS DND on; a START that was honored (the number had a
+// consent on record) takes both off. The contact is found by each address on record for that number (any
+// `sms_consents` or `sms_form_consents` row with it, ticked or not), never by sending the number: a number with no
+// address on record has no contact here, and nothing is written. The consent tags are not touched. It runs first, so
+// an opt-out never waits behind consent rows, and an outage during it leaves the other passes for the next tick.
+//
+// PRIVACY: user ids, counts and status codes in the log; never a name, an email address or a number (a number is
+// masked to its last four digits).
 
 import { and, eq, sql } from 'drizzle-orm';
+import { maskSmsPhone } from '@ai/core/sms-messaging';
 import type { Database } from '../db/client';
-import { smsConsents, smsFormConsents, users } from '../db/schema';
+import { smsConsents, smsFormConsents, smsOptOuts, users } from '../db/schema';
 import { clock } from '../lib/clock';
-import { syncSmsContact, syncStamp } from '../integrations/ghl';
+import { syncSmsContact, syncSmsOptOut, syncStamp } from '../integrations/ghl';
 import type { Fetch, GhlConfig, GhlFailureKind, SmsTagAction } from '../integrations/ghl';
 import { BACKOFF_MS, BATCH, MAX_ATTEMPTS, SYSTEMIC_PAUSE_MS, UNAUTHORIZED_PAUSE_MS, claimSet, dueWhere } from './ghl-sync';
 import type { GhlSyncLog, GhlSyncRun } from './ghl-sync';
@@ -134,15 +143,19 @@ export async function runGhlSmsSync(options: { db: Database; log: GhlSyncLog; co
   if (config.locationId !== SMS_GHL_LOCATION) {
     const [waiting] = (await db.execute(sql`select
         (select count(*)::int from ${smsConsents} where ghl_synced_at is null and ${LEARNER_SMS_DUE})
-      + (select count(*)::int from ${smsFormConsents} where ghl_synced_at is null and ${FORM_SMS_DUE}) as n`)) as unknown as { n: number }[];
+      + (select count(*)::int from ${smsFormConsents} where ghl_synced_at is null and ${FORM_SMS_DUE})
+      + (select count(*)::int from ${smsOptOuts} where ghl_synced_at is null) as n`)) as unknown as { n: number }[];
     if (waiting && waiting.n > 0) log.warn({ waiting: waiting.n }, 'SMS consents were not copied: GHL_LOCATION_ID is not Amplified Impact’s location; they wait in the database');
     return { ran: false, claimed: 0, synced: 0, created: 0, failed: 0, gaveUp: 0 };
   }
   const run: GhlSyncRun = { ran: true, claimed: 0, synced: 0, created: 0, failed: 0, gaveUp: 0 };
   const stamp = syncStamp(config);
-  const rows = await claimDueSms(db, clock.now(), BATCH, stamp);
-  run.claimed = rows.length;
   const fetchOption = options.fetch ? { fetch: options.fetch } : {};
+  // D-290: STOP and START first. GoHighLevel down or refusing the token: the other passes wait for the next tick.
+  await syncOptOuts(db, log, config, stamp, fetchOption, run);
+  if (run.paused) return run;
+  const rows = await claimDueSms(db, clock.now(), BATCH, stamp);
+  run.claimed += rows.length;
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!;
@@ -252,6 +265,113 @@ async function syncFormConsents(
     run.failed += 1;
     if (gaveUp) run.gaveUp += 1;
     log[gaveUp ? 'error' : 'warn']({ formConsent: Number(row.id), kind: result.kind, status: result.status, attempts }, 'GHL refused an SMS form consent');
+  }
+}
+
+interface ClaimedOptOut {
+  phone: string;
+  opted_out: boolean;
+  revision: number;
+  ghl_attempts: number;
+  updated_at: string | number;
+  /** Every address on record for this number, lower case, each once. */
+  emails: string[] | null;
+}
+
+/**
+ * D-290: claim the numbers whose STOP or START GoHighLevel has not heard about, as `claimDueSms` does, each with every
+ * address on record for it: a learner's (`sms_consents` with that number) and each form submission's
+ * (`sms_form_consents` with that number), ticked or not.
+ */
+export async function claimDueOptOuts(db: Database, now: number, batch: number = BATCH, stamp: string | null = null): Promise<ClaimedOptOut[]> {
+  const rows = (await db.execute(sql`
+    update ${smsOptOuts} o
+       set ${claimSet(now)}
+     where o.phone in (
+       select phone from ${smsOptOuts}
+        where ${dueWhere(stamp)}
+          and (ghl_next_attempt_at is null or ghl_next_attempt_at <= ${now})
+        order by updated_at, phone
+        limit ${batch}
+        for update skip locked)
+    returning o.phone, o.opted_out, o.revision, o.ghl_attempts, o.updated_at,
+              array(select distinct lower(x.email) from (
+                       select u.email from ${smsConsents} c join ${users} u on u.id = c.user_id where c.phone = o.phone
+                       union all
+                       select f.email from ${smsFormConsents} f where f.phone = o.phone) x
+                    order by 1) as emails`)) as unknown as ClaimedOptOut[];
+  return [...rows].sort((a, b) => Number(a.updated_at) - Number(b.updated_at) || (a.phone < b.phone ? -1 : 1));
+}
+
+/** D-290: the opt-out pass. Each address on record for the number is marked; any failure retries the number whole. */
+async function syncOptOuts(
+  db: Database,
+  log: GhlSyncLog,
+  config: GhlConfig,
+  stamp: string,
+  fetchOption: { fetch?: Fetch },
+  run: GhlSyncRun,
+): Promise<void> {
+  const rows = await claimDueOptOuts(db, clock.now(), BATCH, stamp);
+  run.claimed += rows.length;
+  // Only the row as it was claimed: a reply since then has its own sync coming.
+  const asClaimed = (row: ClaimedOptOut) => and(eq(smsOptOuts.phone, row.phone), eq(smsOptOuts.revision, Number(row.revision)));
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
+    const emails = row.emails ?? [];
+    const where = { number: maskSmsPhone(row.phone), optedOut: row.opted_out };
+    if (!emails.length) {
+      await db.update(smsOptOuts).set({ ghlSyncedAt: clock.now(), ghlError: null, ghlNextAttemptAt: null, ghlSyncStamp: stamp }).where(asClaimed(row));
+      log.info(where, 'GHL: no address on record for this number, so no contact to mark; nothing written');
+      continue;
+    }
+    let contactId: string | null = null;
+    let failure: Extract<Awaited<ReturnType<typeof syncSmsOptOut>>, { ok: false }> | null = null;
+    for (const email of emails) {
+      const result = await syncSmsOptOut({ email, optedOut: row.opted_out }, { config, ...fetchOption });
+      if (!result.ok) {
+        failure = result;
+        break;
+      }
+      contactId ??= result.contactId;
+      if (result.created) run.created += 1;
+      if (result.tagsDropped.length) log.error({ ...where, contact: result.contactId, dropped: result.tagsDropped }, 'GHL dropped tags this contact already had; restore them in GHL');
+    }
+    const now = clock.now();
+
+    if (failure === null) {
+      await db
+        .update(smsOptOuts)
+        .set({ ghlContactId: contactId, ghlSyncedAt: now, ghlError: null, ghlNextAttemptAt: null, ghlSyncStamp: stamp })
+        .where(asClaimed(row));
+      run.synced += 1;
+      continue;
+    }
+
+    if (SYSTEMIC.has(failure.kind)) {
+      const pause = failure.kind === 'unauthorized' ? UNAUTHORIZED_PAUSE_MS : SYSTEMIC_PAUSE_MS;
+      const deferred = rows.slice(i).map((r) => r.phone);
+      for (const phone of deferred) {
+        await db
+          .update(smsOptOuts)
+          .set({ ghlAttempts: sql`greatest(${smsOptOuts.ghlAttempts} - 1, 0)`, ghlNextAttemptAt: now + pause, ghlError: errorCode(failure) })
+          .where(eq(smsOptOuts.phone, phone));
+      }
+      run.paused = { kind: failure.kind, ...(failure.status === undefined ? {} : { status: failure.status }), rowsDeferred: deferred.length };
+      log.warn({ kind: failure.kind, status: failure.status, deferred: deferred.length }, 'GHL unavailable for SMS opt-outs; paused, nothing lost');
+      return;
+    }
+
+    const attempts = row.ghl_attempts;
+    const gaveUp = attempts >= MAX_ATTEMPTS;
+    await db
+      .update(smsOptOuts)
+      .set({ ghlError: errorCode(failure), ghlNextAttemptAt: gaveUp ? null : now + BACKOFF_MS[attempts - 1]! })
+      .where(asClaimed(row));
+    run.failed += 1;
+    if (gaveUp) run.gaveUp += 1;
+    log[gaveUp ? 'error' : 'warn']({ ...where, kind: failure.kind, status: failure.status, step: failure.step, attempts }, 'GHL refused an SMS opt-out or opt-in');
   }
 }
 

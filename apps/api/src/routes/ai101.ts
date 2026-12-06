@@ -138,9 +138,10 @@ import { skillGuidePath } from '@ai/core/skill-guides';
 import { FREE_GUIDED_PAGES } from '../billing/self-serve';
 import { AUTH_REQUEST_MAX, AUTH_REQUEST_WINDOW, issueSignInLink } from './auth';
 import { SMS_FORMS, SMS_OPTIN, smsFormRecord } from '@ai/core/sms-consent';
-import type { SmsForm } from '@ai/core/sms-consent';
+import type { SmsForm, SmsFormRecord } from '@ai/core/sms-consent';
 import { getDb } from '../db/client';
 import { ai101Waitlist, smsFormConsents } from '../db/schema';
+import { formConfirmation, requestConfirmation } from '../sms/messages';
 import { clock, randomIds } from '../lib/clock';
 import { SPRINT_ICS, SPRINT_ICS_PATH } from './ai101-calendar';
 import { isLeadMagnetPage } from '@ai/core/lead-attribution';
@@ -600,7 +601,7 @@ async function insertSignUp(
   source: string,
   sms: { form: SmsForm; sourceUrl: string } | null,
   attribution: SignUpAttribution = NO_ATTRIBUTION,
-): Promise<{ duplicate: boolean }> {
+): Promise<{ duplicate: boolean; smsForm: { id: number; record: SmsFormRecord } | null }> {
   const now = clock.now();
   // Box 2 has no column on the waitlist row: it is recorded in `sms_form_consents` below (D-288).
   const { smsMarketing, ...row } = entry;
@@ -626,15 +627,17 @@ async function insertSignUp(
     // D-287, D-288: every submission of a form with the boxes is one row, whether or not this address was
     // already on the list: a ticked box is a new yes, and an unticked one counts toward the tick rate. A row
     // with a consent is copied by GoHighLevel's guarded loop (jobs/ghl-sms.ts).
+    let smsForm: { id: number; record: SmsFormRecord } | null = null;
     if (sms !== null) {
       const boxes = { phone: entry.phone, program: entry.smsConsent, marketing: smsMarketing };
-      await tx.insert(smsFormConsents).values({
-        ...smsFormRecord(boxes, { now, sourceUrl: sms.sourceUrl, termsVersion: TERMS_VERSION }, sms.form),
-        email: entry.email,
-        name: entry.firstName,
-      });
+      const record = smsFormRecord(boxes, { now, sourceUrl: sms.sourceUrl, termsVersion: TERMS_VERSION }, sms.form);
+      const [formRow] = await tx
+        .insert(smsFormConsents)
+        .values({ ...record, email: entry.email, name: entry.firstName })
+        .returning({ id: smsFormConsents.id });
+      smsForm = { id: formRow!.id, record };
     }
-    return { duplicate: inserted.length === 0 };
+    return { duplicate: inserted.length === 0, smsForm };
   });
 }
 
@@ -740,7 +743,9 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
             // D-291: the five free skills' opt-ins carry their first touch (Revenue › Lead Magnets). Never GoHighLevel's.
             const leadMagnet = isLeadMagnetPage(signUp.source);
             const attribution = leadMagnet ? await signUpAttribution(getDb(), parsed.data, req) : NO_ATTRIBUTION;
-            const { duplicate } = await insertSignUp(verdict.entry, signUp.source, sms, attribution);
+            const { duplicate, smsForm } = await insertSignUp(verdict.entry, signUp.source, sms, attribution);
+            // D-290: the opt-in confirmation for each box newly ticked, in the background; never awaited here.
+            if (smsForm) requestConfirmation(formConfirmation(smsForm.id, smsForm.record), req.log);
             if (leadMagnet) await linkSignUp(getDb(), verdict.entry.email, clock.now());
             // Whether texts were agreed to, never the number itself. The team size and the December
             // box (D-046) are a bucket and a yes or no, which identify nobody.

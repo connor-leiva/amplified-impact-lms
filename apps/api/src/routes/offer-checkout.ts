@@ -58,6 +58,7 @@ import { SMS_FORMS, smsBoxesVerdict, smsFormRecord } from '@ai/core/sms-consent'
 import { requireSameOrigin } from '../auth';
 import { getDb } from '../db/client';
 import { skills, smsFormConsents } from '../db/schema';
+import { formConfirmation, requestConfirmation } from '../sms/messages';
 import { FORM_CONTENT_TYPE, TERMS_VERSION, WAITLIST_BODY_LIMIT, WAITLIST_RATE_MAX, WAITLIST_RATE_WINDOW, signUpPage } from './ai101';
 
 /** Where a cart that does not sell today, a skill not for sale, or no cart, goes: Programs and Pricing, which says why. */
@@ -348,20 +349,18 @@ export async function registerOfferCheckout(app: FastifyInstance, options: Check
           const candidate = newCheckoutRef();
           try {
             const now = options.now();
-            await getDb()
+            const record = smsFormRecord(
+              { phone: verdict.phone, program: verdict.program, marketing: verdict.marketing },
+              { now, sourceUrl: signUpPage(req, CHECKOUT_PATH), termsVersion: TERMS_VERSION },
+              SMS_FORMS.checkout,
+            );
+            const [row] = await getDb()
               .insert(smsFormConsents)
-              .values({
-                ...smsFormRecord(
-                  { phone: verdict.phone, program: verdict.program, marketing: verdict.marketing },
-                  { now, sourceUrl: signUpPage(req, CHECKOUT_PATH), termsVersion: TERMS_VERSION },
-                  SMS_FORMS.checkout,
-                ),
-                email: verdict.email,
-                name: verdict.name,
-                checkoutRef: candidate,
-                cart,
-              });
+              .values({ ...record, email: verdict.email, name: verdict.name, checkoutRef: candidate, cart })
+              .returning({ id: smsFormConsents.id });
             ref = candidate;
+            // D-290: the opt-in confirmation for each box newly ticked, in the background; the buyer never waits on it.
+            requestConfirmation(formConfirmation(row!.id, record), req.log);
           } catch (err: unknown) {
             // Not rethrown: drizzle's message carries every bound value, this buyer's email and number among them.
             // The buyer still pays; only the row (and so any text) is lost.

@@ -121,6 +121,7 @@ import { registerSubmissionRoutes } from './routes/submissions';
 import { registerSeatCardRoutes } from './routes/seat-card';
 import { registerPersonalizeRoute } from './routes/personalize';
 import { registerSmsConsentRoutes } from './routes/sms-consent';
+import { registerTwilioWebhooks } from './routes/twilio-webhooks';
 import { registerStackRoute } from './routes/stack';
 import type { OfferPages } from './routes/offer';
 import { keyMode, readOfferConfig } from './billing/config';
@@ -634,6 +635,10 @@ export async function build(options: BuildOptions = {}): Promise<App> {
   if (options.waitlist ?? !fixtureOnly) await registerAi101Waitlist(app);
   // D-291: the five free-skill pages' visits (Revenue › Lead Magnets), open for the opt-ins' reasons and on the same flag.
   if (options.waitlist ?? !fixtureOnly) registerLeadMagnetVisits(app);
+
+  // D-290: Twilio's inbound and delivery status webhooks for the Messaging Service, signed by Twilio, wherever there is
+  // a database, like the waitlist: production's forms collect SMS consent in fixture mode, so a STOP must land there.
+  if (options.waitlist ?? !fixtureOnly) await registerTwilioWebhooks(app);
 
   // The Terms of Service and Privacy Policy the /ai101 waitlist links to, served the same way and
   // for the same reasons, in both modes. `routes/legal.ts`.
