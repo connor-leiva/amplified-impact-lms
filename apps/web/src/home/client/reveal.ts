@@ -34,7 +34,7 @@ export const NEVER_HIDDEN = [
   '[data-seats]',
   '[data-left]',
   'a[href*="buy.stripe.com"]',
-  // D-288: the AI Accelerator's buy buttons, which go to its pre-checkout page first.
+  // D-288, D-289: every buy button, which goes to the pre-checkout page first.
   'a[href^="/offer/checkout"]',
 ].join(', ');
 

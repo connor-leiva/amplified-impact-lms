@@ -533,7 +533,7 @@ export const TERMS: LegalDoc = {
             [{ strong: 'Sender:' }, ' Amplified Impact.'],
             [
               { strong: 'What we send:' },
-              ' If you opt in to program texts, session reminders, replay links, and program updates. If you also opt in to offers, occasional offers and promotions about our programs, events, and resources, including programs and events we offer with our Affiliated Companies. We send offers and promotions only to people who checked that box. Texts may be sent using automated technology.',
+              ' If you opt in to program texts, session reminders, replay links, and program updates. If you also opt in to offers, occasional offers and promotions about our programs, events, and resources. We send offers and promotions only to people who checked that box. Texts may be sent using automated technology.',
             ],
             [{ strong: 'How often:' }, ' Message frequency varies.'],
             [{ strong: 'Cost:' }, ' Msg & data rates may apply. Your mobile plan decides what you pay.'],
@@ -935,7 +935,7 @@ export const PRIVACY: LegalDoc = {
         },
         {
           p: [
-            'Texts come from Amplified Impact. If you opt in to program texts, we may send session reminders, replay links, and program updates. If you also opt in to offers, we may send occasional offers and promotions about our programs, events, and resources, including programs and events we offer with our Affiliated Companies. Message frequency varies. Msg & data rates may apply. Reply ',
+            'Texts come from Amplified Impact. If you opt in to program texts, we may send session reminders, replay links, and program updates. If you also opt in to offers, we may send occasional offers and promotions about our programs, events, and resources. Message frequency varies. Msg & data rates may apply. Reply ',
             { strong: 'STOP' },
             ' to opt out or ',
             { strong: 'HELP' },

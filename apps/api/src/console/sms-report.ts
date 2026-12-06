@@ -2,11 +2,12 @@
 // `registerConsoleRoutes` inside its scope, so its `private, no-store` hook covers every answer here.
 //
 //   GET /api/console/sms/opt-ins   → `SmsTickReport` (`@ai/core/sms-report`): for each form, its rows, how many gave
-//                                    a number, box 1's and box 2's counts and tick rates, both, orders, and the same
-//                                    by wording version. `ops.read` (Owner, Admin).
+//                                    a number, box 1's and box 2's counts and tick rates, both, orders, completed
+//                                    checkouts, the same by wording version, and (the pre-checkout page's) by cart.
+//                                    `ops.read` (Owner, Admin).
 //
-// WHAT IT COUNTS. `sms_form_consents` (one row per submission of the /ai101 waitlist or the AI Accelerator's
-// pre-checkout page), and `sms_consents` (one row per learner who has saved /learn/account's SMS section, counted
+// WHAT IT COUNTS. `sms_form_consents` (one row per submission of the /ai101 waitlist or of the pre-checkout page in
+// front of every Payment Link, D-289), and `sms_consents` (one row per learner who has saved /learn/account's SMS section, counted
 // as they stand now; test accounts left out). Counts only: no name, email or number leaves the server.
 //
 // READ-ONLY. Nothing here writes, `audit_log` included (a refusal's row is the guard's, as on every Console route).
@@ -29,7 +30,7 @@ export const SMS_REPORT_PATHS = {
 
 const count = sql<number>`count(*)::int`;
 
-/** Each public form's submissions, by wording version. */
+/** Each public form's submissions, by wording version and (the pre-checkout page's) cart. */
 async function formCounts(): Promise<SmsTickCounts[]> {
   const db = await getDb();
   const t = smsFormConsents;
@@ -37,15 +38,17 @@ async function formCounts(): Promise<SmsTickCounts[]> {
     .select({
       source: t.sourceForm,
       version: t.consentTextVersion,
+      cart: t.cart,
       rows: count,
       withPhone: sql<number>`count(${t.phone})::int`,
       program: sql<number>`count(*) filter (where ${t.programConsent})::int`,
       marketing: sql<number>`count(*) filter (where ${t.marketingConsent})::int`,
       both: sql<number>`count(*) filter (where ${t.programConsent} and ${t.marketingConsent})::int`,
       orders: sql<number>`count(${t.orderId})::int`,
+      checkouts: sql<number>`count(${t.stripeSessionId})::int`,
     })
     .from(t)
-    .groupBy(t.sourceForm, t.consentTextVersion);
+    .groupBy(t.sourceForm, t.consentTextVersion, t.cart);
 }
 
 /** /learn/account's learners as they stand now, by the newest wording each agreed to. */
@@ -66,7 +69,7 @@ async function accountCounts(): Promise<SmsTickCounts[]> {
     .innerJoin(users, eq(users.id, t.userId))
     .where(eq(users.isTest, false))
     .groupBy(version);
-  return rows.map((r) => ({ ...r, source: SMS_FORMS.learnAccount, orders: 0 }));
+  return rows.map((r) => ({ ...r, source: SMS_FORMS.learnAccount, orders: 0, checkouts: 0 }));
 }
 
 export function registerSmsReportRoutes(scope: FastifyInstance): void {

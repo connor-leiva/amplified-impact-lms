@@ -135,9 +135,10 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     gate: 9,
   },
   // D-287, D-288: one submission of a public form with the two SMS boxes (the /ai101 waitlist, the pre-checkout page).
+  // D-289: the Stripe Checkout session a pre-checkout submission paid in (every cart, and the $37 skill).
   smsFormConsents: {
     table: 'sms_form_consents',
-    columns: ['cart', 'checkout_ref', 'consent_at', 'consent_text_version', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'marketing_consent', 'marketing_consent_text', 'name', 'order_id', 'phone', 'program_consent', 'program_consent_text', 'source_form', 'source_url', 'terms_version'],
+    columns: ['cart', 'checkout_ref', 'consent_at', 'consent_text_version', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'marketing_consent', 'marketing_consent_text', 'name', 'order_id', 'phone', 'program_consent', 'program_consent_text', 'source_form', 'source_url', 'stripe_session_id', 'terms_version'],
     gate: 9,
   },
   // D-148: access groups (the Utah Life team) and the addresses whose owners have followed a link

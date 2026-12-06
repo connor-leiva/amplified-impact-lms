@@ -6,13 +6,14 @@ import { expectAccessible } from '../../lib/a11y';
 import { SMS_OPTIN } from '../../../packages/core/src/sms-consent';
 
 /**
- * D-287, D-288: the December waitlist on /ai101, a public form that collects a number, showing the same two SMS
- * boxes as /learn/account and the AI Accelerator's pre-checkout page. The page is the fixture build's `ai101.html`;
+ * D-287, D-288, D-289: the December waitlist on /ai101, a public form that collects a number, showing the same two
+ * SMS boxes as /learn/account and the pre-checkout page in front of every Payment Link. The page is the fixture build's `ai101.html`;
  * `POST /api/ai101/waitlist` is answered as the API answers a new sign-up.
  *
  *   form       an optional number and exactly two consent boxes, both unchecked and never required, reminders
  *              first, each with Connor's words in full, and under both "See our Privacy Policy and Terms." with
- *              both linked; accessible; nothing scrolls sideways; phone-sized targets.
+ *              both linked, the only links in the form (D-289: the line under the button links nothing);
+ *              accessible; nothing scrolls sideways; phone-sized targets.
  *   joining    a number and both boxes ticked, submitted: what is sent (each box, and the words' version with
  *              them), and the confirmation the visitor sees. Box 2 alone, and no box and no number, are sent as such.
  *
@@ -58,7 +59,7 @@ for (const [label, width] of [
   ['desktop', 1440],
   ['mobile', 390],
 ] as const) {
-  test.describe(`/ai101 waitlist, SMS opt-in (D-287, D-288) at ${width} @g9`, () => {
+  test.describe(`/ai101 waitlist, SMS opt-in (D-287, D-288, D-289) at ${width} @g9`, () => {
     test(`the form: optional number, two unchecked boxes in order, the full words and both links (${label})`, async ({ browser }) => {
       const { page } = await open(browser, width);
       const form = page.locator('#waitlist-form');
@@ -92,6 +93,11 @@ for (const [label, width] of [
       expect((await note.boundingBox())!.y).toBeGreaterThan((await form.locator('#waitlist-sms-marketing').boundingBox())!.y);
       await expect(form.locator('input[name="smsVersion"]')).toHaveValue(SMS_OPTIN.version);
       await expect(form.getByRole('button', { name: 'Join the Waitlist' })).toBeVisible();
+      // D-289: one Privacy Policy and Terms line, by the boxes. The line under the button names both, with no second link.
+      await expect(form.locator('.wl-legal')).toBeVisible();
+      await expect(form.locator('.wl-legal').getByRole('link')).toHaveCount(0);
+      await expect(form.getByRole('link')).toHaveCount(2);
+      await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Save Your Spot for December!');
       await expectAccessible(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
       if (width < 768) {

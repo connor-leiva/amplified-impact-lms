@@ -180,7 +180,8 @@ describe('the guided setup in learn (D-151)', () => {
     await userEvent.click(await screen.findByRole('button', { name: SKILL_PURCHASE.get }));
     const dialog = screen.getByRole('dialog', { name: SKILL_PURCHASE.title });
     expect(within(dialog).getByRole('button', { name: SKILL_PURCHASE.get })).toBeInTheDocument();
-    expect(await within(dialog).findByRole('link', { name: upsell.label })).toHaveAttribute('href', 'https://buy.stripe.com/test_agent_insiders');
+    // D-289: through the pre-checkout page, never straight to the Payment Link.
+    expect(await within(dialog).findByRole('link', { name: upsell.label })).toHaveAttribute('href', `/offer/checkout?cart=${upsell.cart}`);
     expect(within(dialog).getByText(SKILL_PURCHASE.body)).toBeInTheDocument();
   });
 

@@ -76,7 +76,7 @@ describe('the two boxes (D-288)', () => {
 
 describe('every form shows the same boxes (D-287, D-288)', () => {
   it('names each form that collects a number, the Account page first', () => {
-    expect(SMS_FORMS).toEqual({ learnAccount: 'learn-account-profile', ai101Waitlist: 'ai101-waitlist', acceleratorCheckout: 'accelerator-checkout' });
+    expect(SMS_FORMS).toEqual({ learnAccount: 'learn-account-profile', ai101Waitlist: 'ai101-waitlist', checkout: 'pre-checkout' });
     expect(SMS_OPTIN.form).toBe(SMS_FORMS.learnAccount);
   });
 
@@ -107,7 +107,7 @@ describe('every form shows the same boxes (D-287, D-288)', () => {
       sourceForm: 'ai101-waitlist',
       sourceUrl: page,
     });
-    expect(smsBoxProof('program', c, SMS_FORMS.acceleratorCheckout).consentText).toBe(BOX_1);
+    expect(smsBoxProof('program', c, SMS_FORMS.checkout).consentText).toBe(BOX_1);
   });
 });
 
@@ -146,7 +146,7 @@ describe('smsFormRecord: one row per public submission', () => {
   const c = { now: T0, sourceUrl: 'https://www.amplifiedimpact.io/accelerator/checkout', termsVersion: '2026-12-05' };
 
   it('records each ticked box with its own words, and the submission’s time, version, policy, form and page', () => {
-    expect(smsFormRecord({ phone: '+18015550134', program: true, marketing: true }, c, SMS_FORMS.acceleratorCheckout)).toEqual({
+    expect(smsFormRecord({ phone: '+18015550134', program: true, marketing: true }, c, SMS_FORMS.checkout)).toEqual({
       phone: '+18015550134',
       programConsent: true,
       marketingConsent: true,
@@ -155,7 +155,7 @@ describe('smsFormRecord: one row per public submission', () => {
       consentAt: T0,
       consentTextVersion: 'sms-optin-v2',
       termsVersion: '2026-12-05',
-      sourceForm: 'accelerator-checkout',
+      sourceForm: 'pre-checkout',
       sourceUrl: c.sourceUrl,
     });
     expect(smsFormRecord({ phone: '+18015550134', program: false, marketing: true }, c, SMS_FORMS.ai101Waitlist)).toMatchObject({
@@ -167,7 +167,7 @@ describe('smsFormRecord: one row per public submission', () => {
   });
 
   it('nothing ticked is a row with no consent, so the rates have their denominator', () => {
-    expect(smsFormRecord({ phone: null, program: false, marketing: false }, c, SMS_FORMS.acceleratorCheckout)).toMatchObject({
+    expect(smsFormRecord({ phone: null, program: false, marketing: false }, c, SMS_FORMS.checkout)).toMatchObject({
       phone: null,
       programConsent: false,
       marketingConsent: false,
@@ -177,7 +177,7 @@ describe('smsFormRecord: one row per public submission', () => {
   });
 
   it('a box with no number is never a consent, whatever the caller says', () => {
-    expect(smsFormRecord({ phone: null, program: true, marketing: true }, c, SMS_FORMS.acceleratorCheckout)).toMatchObject({
+    expect(smsFormRecord({ phone: null, program: true, marketing: true }, c, SMS_FORMS.checkout)).toMatchObject({
       programConsent: false,
       marketingConsent: false,
     });

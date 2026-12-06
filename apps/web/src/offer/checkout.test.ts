@@ -2,23 +2,47 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHECKOUT_FIELDS, CHECKOUT_IDS, CHECKOUT_POST_PATH, CHECKOUT_TOKENS, CHECKOUT_WORDS, checkoutHref, isCheckoutRef } from '@ai/core/offer-checkout';
+import { CARTS, PLAN_NAMES } from '@ai/core/offer';
+import {
+  CART_OPTION_NAMES,
+  CHECKOUT_CARTS,
+  CHECKOUT_FIELDS,
+  CHECKOUT_IDS,
+  CHECKOUT_POST_PATH,
+  CHECKOUT_TOKENS,
+  CHECKOUT_WORDS,
+  SKILL_OPTION_NAME,
+  checkoutHref,
+  isCheckoutRef,
+  pickCheckoutVariant,
+} from '@ai/core/offer-checkout';
+import type { CheckoutCart } from '@ai/core/offer-checkout';
 import { SMS_OPTIN } from '@ai/core/sms-consent';
+import { CHECKOUT_COPY, checkoutCopy } from './checkout-content';
 import { renderCheckoutBody, renderCheckoutHead } from './render';
 import { OFFER_HTML } from './vite-plugin';
 
-// D-288: the AI Accelerator's pre-checkout page, as the build renders it (the API fills its `%%tokens%%`;
-// `apps/api/test/offer-checkout.test.ts` serves it and takes its post).
+// D-288, D-289: the pre-checkout page in front of every Payment Link and the $37 skill, as the build renders it and
+// as the API keeps one product's words of it (`pickCheckoutVariant`; the API fills its `%%tokens%%`, and
+// `apps/api/test/offer.test.ts` serves it and takes its post).
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const doc = new DOMParser().parseFromString(
-  `<!doctype html><html lang="en"><head>${renderCheckoutHead()}</head><body>${renderCheckoutBody()}</body></html>`,
-  'text/html',
-);
+const BUILT = `<!doctype html><html lang="en"><head>${renderCheckoutHead()}</head><body>${renderCheckoutBody()}</body></html>`;
+const pageFor = (cart: CheckoutCart): Document => new DOMParser().parseFromString(pickCheckoutVariant(BUILT, cart), 'text/html');
+const doc = pageFor('cohort-full');
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const form = doc.getElementById(CHECKOUT_IDS.form) as HTMLFormElement;
 
-describe('/offer/checkout (D-288)', () => {
+/** Title Case as the site writes it: every word capitalised but these, unless first. */
+const SMALL = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+const titleCase = (s: string): boolean =>
+  s
+    .replace(/[!|]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((w, i) => (i > 0 && SMALL.has(w)) || /^[A-Z“"]/.test(w));
+
+describe('/offer/checkout (D-288, D-289)', () => {
   it('is built from its own shell by the offer plugin, with no script, kept out of search', () => {
     expect(OFFER_HTML).toContain('offer-checkout.html');
     const shell = readFileSync(resolve(HERE, '../../offer-checkout.html'), 'utf8');
@@ -28,7 +52,7 @@ describe('/offer/checkout (D-288)', () => {
     expect(renderCheckoutBody()).not.toMatch(/<script/);
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    expect(text(doc.querySelector('h1'))).toBe('Before You Pay');
+    expect(text(doc.querySelector('h1'))).toBe('Let’s Lock In Your Seat!');
     expect(doc.querySelector('[data-brand-slot]')).not.toBeNull();
     expect(doc.querySelector('main')).not.toBeNull();
   });
@@ -47,7 +71,7 @@ describe('/offer/checkout (D-288)', () => {
     const phone = doc.getElementById(CHECKOUT_IDS.phone)!;
     expect(phone.getAttribute('type')).toBe('tel');
     expect(phone.hasAttribute('required')).toBe(false);
-    expect(text(form.querySelector('button[type="submit"]'))).toBe('Continue to Payment');
+    expect(text(form.querySelector('button[type="submit"]'))).toBe('Take Me to Checkout');
     expect(text(form.querySelector('.co-note'))).toBe(CHECKOUT_WORDS.note);
   });
 
@@ -88,11 +112,66 @@ describe('/offer/checkout (D-288)', () => {
     expect(css).toMatch(/\.co-error:empty \{\s*display: none;/);
   });
 
-  it('names the two carts it sells and a reference that is never an order id', () => {
+  it('names every cart it sells and a reference that is never an order id', () => {
     expect(checkoutHref('cohort-full')).toBe('/offer/checkout?cart=cohort-full');
-    expect(checkoutHref('cohort-two-pay')).toBe('/offer/checkout?cart=cohort-two-pay');
+    expect(checkoutHref('insiders-agent-monthly')).toBe('/offer/checkout?cart=insiders-agent-monthly');
     expect(isCheckoutRef('pck_0123')).toBe(true);
     expect(isCheckoutRef('ord123')).toBe(false);
     expect(isCheckoutRef(null)).toBe(false);
+  });
+});
+
+describe('one page, every product (D-289)', () => {
+  it('holds every product’s words, and the API keeps exactly one product’s: one title, description, heading and intro', () => {
+    for (const cart of CHECKOUT_CARTS) {
+      expect(BUILT, cart).toContain(`<!--co:${cart}-->`);
+      const page = pageFor(cart);
+      const copy = checkoutCopy(cart);
+      expect(page.querySelectorAll('title'), cart).toHaveLength(1);
+      expect(page.title, cart).toBe(copy.title);
+      expect(page.querySelectorAll('meta[name="description"]'), cart).toHaveLength(1);
+      expect(page.querySelector('meta[name="description"]')?.getAttribute('content'), cart).toBe(copy.description);
+      expect(page.querySelectorAll('h1'), cart).toHaveLength(1);
+      expect(text(page.querySelector('h1')), cart).toBe(copy.heading);
+      expect(page.querySelectorAll('.lede'), cart).toHaveLength(1);
+      expect(page.querySelectorAll('.co-plan'), cart).toHaveLength(1);
+      expect(page.documentElement.outerHTML, cart).not.toContain('<!--co:');
+      // The same form on every product's page.
+      expect(text(page.querySelector('button[type="submit"]')), cart).toBe(CHECKOUT_WORDS.submit);
+      expect(page.querySelectorAll('input[type="checkbox"]'), cart).toHaveLength(2);
+    }
+  });
+
+  it('names each cart’s plan and option, as the analytics tag reports them', () => {
+    for (const cart of CHECKOUT_CARTS) {
+      if (cart === 'skill') continue;
+      const page = pageFor(cart);
+      expect(text(page.querySelector('.co-plan-name')), cart).toBe(PLAN_NAMES[CARTS[cart].plan]);
+      expect(text(page.querySelector('.co-plan-option')), cart).toBe(CART_OPTION_NAMES[cart]);
+      expect(page.querySelector(`input[name="${CHECKOUT_FIELDS.skill}"]`), cart).toBeNull();
+      expect(text(page.querySelector('.lede')), cart).toBe(checkoutCopy(cart).lede);
+    }
+  });
+
+  it('leaves the skill’s name, its page and the stopgap’s pick-it line to the API, on the skill’s page alone', () => {
+    const page = pageFor('skill');
+    expect(text(page.querySelector('.co-plan-name'))).toBe(CHECKOUT_TOKENS.item);
+    expect(text(page.querySelector('.co-plan-option'))).toBe(SKILL_OPTION_NAME);
+    expect(page.querySelector(`input[name="${CHECKOUT_FIELDS.skill}"]`)?.getAttribute('value')).toBe(CHECKOUT_TOKENS.skill);
+    expect(page.querySelector('.lede')?.textContent).toBe(`${CHECKOUT_COPY.skill.lede}${CHECKOUT_TOKENS.skillNote}`);
+    expect(page.querySelector(`input[name="${CHECKOUT_FIELDS.cart}"]`)?.getAttribute('value')).toBe(CHECKOUT_TOKENS.cart);
+  });
+
+  it('writes in Connor’s voice by the learner-copy rules: Title Case headings and titles, no em dashes, no numbers', () => {
+    for (const [product, copy] of Object.entries(CHECKOUT_COPY)) {
+      expect(titleCase(copy.heading), `${product}: ${copy.heading}`).toBe(true);
+      expect(titleCase(copy.title), `${product}: ${copy.title}`).toBe(true);
+      for (const line of Object.values(copy)) {
+        expect(line, product).not.toMatch(/[—–]/);
+        expect(line, product).not.toMatch(/\d|\$/);
+      }
+      // Not the words Connor called generic.
+      expect(copy.lede, product).not.toMatch(/Tell us who/);
+    }
   });
 });

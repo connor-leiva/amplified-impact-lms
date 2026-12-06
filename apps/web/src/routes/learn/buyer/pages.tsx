@@ -14,7 +14,10 @@ import type { BuyerPlan } from './content';
 import { DOWNLOAD_LABEL, FIRST_ROWS, downloadHref, downloadsOf, librarySets, lockedOf, myPlan, nextSkills, opensWith, ownedOf, planOf } from './buyer.vm';
 import type { BuyerSkill, OutlineWeek } from './buyer.vm';
 
-/** Each cart's Payment Link, from `GET /api/offer` (Railway's `PAYMENT_LINK_*`). A missing one draws the button disabled. */
+/**
+ * Each cart's buy button href, from `GET /api/offer` (Railway's `PAYMENT_LINK_*`): the pre-checkout page for the cart
+ * (D-289, `paymentLinks`), never the link itself. A missing one draws the button disabled.
+ */
 export type Links = Partial<Record<CartId, string | null>>;
 
 const rise = (i: number) => ({ '--i': i }) as CSSProperties;

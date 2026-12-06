@@ -505,7 +505,7 @@ describe('the offer page values (D-075, D-104)', () => {
   it('fills the page: links only while they sell, the deadline in Mountain time, logins and the 40+ call', () => {
     const v = offerValues({ config, now: NOW, src: 'forum', seatsSold: 0 });
     expect([v['offer-state'], v.founding, v['founding-closes'], v.src]).toEqual(['links', 'open', 'Monday, November 30 at 11:59 PM Mountain', 'forum']);
-    // D-288: the AI Accelerator's buttons go to its pre-checkout page, which sends the buyer on to the same Payment Link.
+    // D-288, D-289: every buy button goes to its cart's pre-checkout page, which sends the buyer on to the same Payment Link.
     expect([v['link:cohort-full'], v['link:insiders-monthly']]).toEqual([checkoutHref('cohort-full'), '']);
     expect([v.invites, v['login-day'], v['team-call']]).toEqual(['held', 'Monday, November 16', 'mailto:support@amplifiedimpact.io']);
     expect(offerValues({ config, now: config.invitesFrom, src: null, seatsSold: 0 }).invites).toBe('sent');
@@ -513,7 +513,8 @@ describe('the offer page values (D-075, D-104)', () => {
     expect(offerValues({ config: booked, now: NOW, src: null, seatsSold: 0 })['team-call']).toBe('https://cal.example.com/team');
     expect(Object.values(v).join(' ')).not.toContain('test_old_');
     const soldOut = offerValues({ config, now: NOW, src: null, seatsSold: 15 });
-    expect([soldOut['state:cohort-full'], soldOut['link:cohort-full'], soldOut['link:insiders-year']]).toEqual(['soldout', '', 'https://buy.stripe.com/test_insiders_year']);
+    expect([soldOut['state:cohort-full'], soldOut['link:cohort-full'], soldOut['link:insiders-year']]).toEqual(['soldout', '', checkoutHref('insiders-year')]);
+    expect(Object.values(soldOut).join(' ')).not.toContain('buy.stripe.com');
   });
 
   it('fills tokens escaped, and empties the ones it does not know', () => {

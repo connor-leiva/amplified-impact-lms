@@ -51,8 +51,11 @@ export const SMS_FORMS = {
   learnAccount: 'learn-account-profile',
   /** The December waitlist on /ai101 (D-287), public. */
   ai101Waitlist: 'ai101-waitlist',
-  /** The page before each AI Accelerator Payment Link (D-288), public. */
-  acceleratorCheckout: 'accelerator-checkout',
+  /**
+   * The pre-checkout page before every Payment Link (D-288 for the AI Accelerator, D-289 for every cart and the
+   * $37 skill), public. Each row also names its cart (`cart`).
+   */
+  checkout: 'pre-checkout',
 } as const;
 export type SmsForm = (typeof SMS_FORMS)[keyof typeof SMS_FORMS];
 

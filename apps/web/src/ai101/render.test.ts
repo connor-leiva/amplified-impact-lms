@@ -111,7 +111,7 @@ const SCREENS: Array<
     'Send your first idea',
   ],
   ['carousel-creator-week', 'Your Week', null, 'Last Thing', 'H2', 'How a week works'],
-  ['waitlist', 'December Waitlist', null, null, 'H2', 'Join the December waitlist'],
+  ['waitlist', 'December Waitlist', null, null, 'H2', 'Save Your Spot for December!'],
 ];
 
 /**
@@ -597,7 +597,7 @@ describe('the twelve screens', () => {
       ['H2', 'How a week works'],
       ['H3', 'Four things you own'],
       ['H3', 'The 30-day authority sprint'],
-      ['H2', 'Join the December waitlist'],
+      ['H2', 'Save Your Spot for December!'],
     ]);
   });
 
@@ -988,11 +988,10 @@ describe('links', () => {
       ['Apple or Outlook', '/ai101/carousel-sprint.ics', null],
       ['Google Calendar', GOOGLE_CALENDAR, '_blank'],
       // In a new tab, so reading them never loses what was typed into the form. D-288: the two in the line
-      // under the SMS boxes, at the addresses every form's line links to, then the legal line's two.
+      // under the SMS boxes, at the addresses every form's line links to. D-289: the legal line under the button
+      // links neither again.
       ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy', '_blank'],
       ['Terms', 'https://www.amplifiedimpact.io/terms', '_blank'],
-      ['Terms of Service', '/terms', '_blank'],
-      ['Privacy Policy', '/privacy', '_blank'],
     ]);
   });
 
@@ -1062,12 +1061,15 @@ describe('links', () => {
     expect(all(doc, '#sprint a').map((a) => attr(a, 'href'))).toEqual(['/ai101/carousel-sprint.ics', GOOGLE_CALENDAR]);
   });
 
-  it('links the Terms of Service and the Privacy Policy from the waitlist’s legal line', () => {
+  it('links the Privacy Policy and the Terms once, by the boxes, and not again from the legal line (D-289)', () => {
     const legal = doc.querySelector('#waitlist-form .wl-legal')!;
-    expect(all(legal, 'a').map((a) => [text(a), attr(a, 'href'), attr(a, 'rel')])).toEqual([
-      ['Terms of Service', '/terms', 'noopener'],
-      ['Privacy Policy', '/privacy', 'noopener'],
+    expect(all(legal, 'a')).toEqual([]);
+    const form = doc.querySelector('#waitlist-form')!;
+    expect(all(form, 'a').map((a) => [text(a), attr(a, 'href')])).toEqual([
+      ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy'],
+      ['Terms', 'https://www.amplifiedimpact.io/terms'],
     ]);
+    expect(all(form, 'a[href*="/terms"]')).toHaveLength(1);
   });
 });
 

@@ -12,6 +12,7 @@
 // `/downloads/` (apps/web/public), served by server.ts.
 
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { buyHref } from '@ai/core/offer-checkout';
 import { etagMatches, pageEtag } from './ai101';
 import { GUIDE_ALIASES, GUIDE_SLUGS, guidePagePath, type GuideSlug } from './guide-list';
 
@@ -19,13 +20,14 @@ import { GUIDE_ALIASES, GUIDE_SLUGS, guidePagePath, type GuideSlug } from './gui
 export type GuidePages = Partial<Record<GuideSlug, string | null>>;
 
 /**
- * Skill pages name a cart (`%%link:<cart>%%`). Fill it from the Payment Link Railway holds for that
- * cart, the same tokens the sales pages use. An unset link stays empty: the button has nowhere to go
- * until the variable is set.
+ * Skill pages name a cart (`%%link:<cart>%%`), the same tokens the sales pages use. While Railway holds a Payment
+ * Link for that cart, the button goes to the pre-checkout page for it (D-289, `buyHref`), which sends the buyer on
+ * to that link; never to the link itself. An unset link stays empty: the button has nowhere to go until the variable
+ * is set.
  */
 export function fillGuideLinks(html: string | null, links: Partial<Record<string, string>>): string | null {
   if (html === null) return null;
-  return html.replace(/%%link:([a-z0-9-]+)%%/g, (_whole, id: string) => links[id] ?? '');
+  return html.replace(/%%link:([a-z0-9-]+)%%/g, (_whole, id: string) => buyHref(id, links[id]) ?? '');
 }
 
 /** A path plus the request's own query string, exactly as it arrived. */

@@ -1,52 +1,80 @@
-// The AI Accelerator's pre-checkout page (D-288): `/offer/checkout?cart=cohort-full|cohort-two-pay`, the one
-// public page in front of each of the Accelerator's two Stripe Payment Links. Every buy button for those two
-// carts (the `%%link:cohort-*%%` tokens on /offer and the sales pages, and `/api/offer`'s `paymentLink` the
-// homepage reads) points here; the Payment Links and their prices are unchanged.
+// The pre-checkout page (D-288, D-289): `/offer/checkout?cart=<cart>`, the one public page in front of every Stripe
+// Payment Link the site sells through, and `/offer/checkout?cart=skill&skill=<page>` in front of a signed-out
+// visitor's $37 skill. Every public buy button points here: the `%%link:<cart>%%` tokens on /offer, /forum, the
+// sales pages and the guides, the homepage's cards (from `/api/offer`), the Skill Library's and the learner Home's
+// upgrade buttons, and each skill page's "Get This Skill, $37". The Payment Links and their prices are unchanged.
 //
-//   GET  /offer/checkout?cart=…  → the page, filled per request; a cart that does not sell today (closed, sold
-//                                  out, unset, the offer off) or is not one of the two goes to /pricing instead
+//   GET  /offer/checkout?cart=…  → the page, filled per request with that product's words; a cart that does not sell
+//                                  today (closed, sold out, unset, the offer off), a skill that is not for sale, or
+//                                  anything else goes to /pricing instead
 //   POST /api/offer/checkout     → the page's plain form post (under `/api/`, where the rate limit applies, D-137):
-//                                  one `sms_form_consents` row (name, email, the number as
-//                                  typed, each box, the proof, the cart and a `pck_` reference), then 303 to the
-//                                  cart's Payment Link with `client_reference_id=<pck_…>&prefilled_email=<email>`
+//                                  one `sms_form_consents` row (name, email, the number as typed, each box, the
+//                                  proof, the cart and a `pck_` reference), then 303 to the product's checkout with
+//                                  `client_reference_id=<pck_…>&prefilled_email=<email>`
+//
+// THE $37 SKILL (D-289). Signed out, it sells through its stopgap Payment Link (`SKILL_STOPGAP_LINK`, whose skill
+// dropdown no link can fill, so the page says which to pick) or, with `SKILL_GUEST_CHECKOUT` on, a guest Checkout
+// Session made here after the post, with the reference and the email. The signed-in in-app purchase
+// (`POST /api/skills/:id/checkout`) is a Checkout Session for a known learner and does not come here.
 //
 // PAYING NEVER WAITS ON TEXTS. Only a name and a valid email are required. No number and no box is needed to go
 // on to Stripe; a box ticked with no number, or with a number that is not one, is refused against the field, the
-// way every form with the boxes refuses it, and the page comes back (from the post's address) with what was typed. With no database, or an
-// insert that fails, nothing is recorded and the buyer still goes on to Stripe (without a reference): a lost row
-// costs a text, never a sale.
+// way every form with the boxes refuses it, and the page comes back (from the post's address) with what was typed.
+// With no database, or an insert that fails, nothing is recorded and the buyer still goes on to Stripe (without a
+// reference): a lost row costs a text, never a sale.
 //
 // FORM-ACTION. helmet's CSP keeps `form-action 'self'`, which Chromium applies to every redirect a form post
 // follows, so the 303 to Stripe would be blocked. The page alone (its GET, and the page again after a refusal)
-// widens it to the cart's Payment Link origin and Stripe's checkout origin; every other response keeps the
+// widens it to the product's Payment Link origin and Stripe's checkout origin; every other response keeps the
 // policy as it is.
 //
-// The webhook links the order to this row by `client_reference_id` (billing/webhook.ts); a `pck_` reference
-// never matches an order id, so the order lookup it already does by that field is unchanged.
+// The webhook links the row to the checkout by `client_reference_id` (billing/webhook.ts): the session for every
+// product, and the order for a plan. A `pck_` reference never matches an order id, so the order lookup it already
+// does by that field is unchanged.
 
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { eq } from 'drizzle-orm';
 import {
   CHECKOUT_FIELDS as F,
   CHECKOUT_IDS,
-  CHECKOUT_OPTIONS,
   CHECKOUT_PATH,
   CHECKOUT_POST_PATH,
   CHECKOUT_REF_PREFIX,
   CHECKOUT_WORDS,
   EMAIL_MAX,
   NAME_MAX,
+  SKILL_CHECKOUT_CART,
   isCheckoutCart,
+  isPlanCart,
+  pickCheckoutVariant,
+  skillPickNote,
 } from '@ai/core/offer-checkout';
 import type { CheckoutCart } from '@ai/core/offer-checkout';
+import type { CartId } from '@ai/core/offer';
+import { SKILL_STOPGAP_LINK } from '@ai/core/offer';
+import { skillIdOfPage } from '@ai/core/skill-guides';
 import { SMS_FORMS, smsBoxesVerdict, smsFormRecord } from '@ai/core/sms-consent';
 import { requireSameOrigin } from '../auth';
 import { getDb } from '../db/client';
-import { smsFormConsents } from '../db/schema';
+import { skills, smsFormConsents } from '../db/schema';
 import { FORM_CONTENT_TYPE, TERMS_VERSION, WAITLIST_BODY_LIMIT, WAITLIST_RATE_MAX, WAITLIST_RATE_WINDOW, signUpPage } from './ai101';
 
-/** Where a cart that does not sell today, or no cart, goes: Programs and Pricing, which says why. */
+/** Where a cart that does not sell today, a skill not for sale, or no cart, goes: Programs and Pricing, which says why. */
 export const CHECKOUT_FALLBACK = '/pricing';
+
+/** A skill a signed-out visitor may buy today: published, paid, released. */
+export interface CheckoutSkill {
+  id: string;
+  /** Its www page's name, as `?skill=` says it. */
+  page: string;
+  title: string;
+}
+
+/** What the page sells a buyer: a cart's Payment Link, or the $37 skill. */
+export type CheckoutTarget =
+  | { kind: 'cart'; cart: CartId; link: string }
+  | { kind: 'skill'; skill: CheckoutSkill; link: string; stopgap: boolean };
 
 /** Stripe's hosted checkout, where a Payment Link may hand the buyer on. */
 export const STRIPE_CHECKOUT_ORIGIN = 'https://checkout.stripe.com';
@@ -56,8 +84,14 @@ export interface CheckoutRouteOptions {
   page: string | null;
   /** Whether a database is configured: without one nothing is recorded, and the buyer still goes on to Stripe. */
   database: boolean;
-  /** The cart's Payment Link while it sells (the cohort on sale's), else null. */
-  linkFor: (cart: CheckoutCart) => Promise<string | null>;
+  /** The cart's Payment Link while it sells (the AI Accelerator's: the cohort on sale's), else null. */
+  linkFor: (cart: CartId) => Promise<string | null>;
+  /** The skill a `?skill=` names, while a signed-out visitor may buy it, else null. */
+  skillFor: (page: string) => Promise<CheckoutSkill | null>;
+  /** Whether the $37 skill sells through a guest Checkout Session (`SKILL_GUEST_CHECKOUT`) rather than its stopgap link. */
+  skillSession: boolean;
+  /** A guest Checkout Session for the skill, after the post: its address, or null (the buyer gets the stopgap link). */
+  createSkillSession: (skill: CheckoutSkill, buyer: { ref: string | null; email: string }) => Promise<string | null>;
   now: () => number;
   /** Fills `%%token%%`s, escaped (`fillTokens` in routes/offer.ts). */
   fill: (template: string, values: Readonly<Record<string, string>>) => string;
@@ -136,6 +170,10 @@ export function formTargets(link: string): string[] {
 
 export interface CheckoutPageFill {
   cart: CheckoutCart;
+  /** The skill, for the skill's page. */
+  skill?: CheckoutSkill | null;
+  /** The skill sells through its stopgap Payment Link, whose dropdown the buyer fills: the page says which to pick. */
+  stopgap?: boolean;
   name?: string;
   email?: string;
   phone?: string;
@@ -153,11 +191,18 @@ const FIELD_ID: Readonly<Record<Exclude<CheckoutField, 'consent'>, string>> = {
 /** Adds `attrs` to the element with this id, once. The ids are the page's own (`CHECKOUT_IDS`), so the match is exact. */
 const mark = (html: string, id: string, attrs: string): string => html.replace(`id="${id}"`, `id="${id}" ${attrs}`);
 
-/** The page for a cart: blank on a first visit; after a refusal, what was typed, the boxes as they were, and why. */
+/**
+ * The page for a product: only its own words (`pickCheckoutVariant`), blank on a first visit; after a refusal, what
+ * was typed, the boxes as they were, and why.
+ */
 export function checkoutPage(template: string, fill: CheckoutPageFill, fillTokens: CheckoutRouteOptions['fill']): string {
-  let html = fillTokens(template, {
+  const skill = fill.skill ?? null;
+  let html = fillTokens(pickCheckoutVariant(template, fill.cart), {
     'checkout-cart': fill.cart,
-    'checkout-option': CHECKOUT_OPTIONS[fill.cart],
+    'checkout-skill': skill?.page ?? '',
+    'checkout-item': skill?.title ?? '',
+    // After the intro's last sentence, so it starts with its space.
+    'checkout-skill-note': skill && fill.stopgap ? ` ${skillPickNote(skill.title)}` : '',
     'checkout-name': fill.name ?? '',
     'checkout-email': fill.email ?? '',
     'checkout-phone': fill.phone ?? '',
@@ -194,16 +239,55 @@ const fieldsOf = (body: unknown): Record<string, string | undefined> => {
   return out;
 };
 
+/**
+ * The skill a `?skill=` names, while a signed-out visitor may buy it: a guided page's skill that is published, paid
+ * and released (the rules the guest checkout always had). Null for anything else, and with no database.
+ */
+export async function skillForSale(page: string, now: number): Promise<CheckoutSkill | null> {
+  const id = skillIdOfPage(page);
+  if (!id) return null;
+  const [row] = await getDb()
+    .select({ id: skills.id, title: skills.title, status: skills.status, free: skills.free, releasedAt: skills.releasedAt })
+    .from(skills)
+    .where(eq(skills.id, id))
+    .limit(1);
+  if (!row || row.status !== 'published' || row.free || row.releasedAt > now) return null;
+  return { id: row.id, page, title: row.title };
+}
+
 export async function registerOfferCheckout(app: FastifyInstance, options: CheckoutRouteOptions): Promise<void> {
   const { page } = options;
 
+  /** What `cart` (and, for the skill, `skill`) sells today, or null: the page then sends the visitor to /pricing. */
+  const targetOf = async (cart: CheckoutCart, skillPage: string, log: FastifyRequest['log']): Promise<CheckoutTarget | null> => {
+    if (isPlanCart(cart)) {
+      const link = await options.linkFor(cart);
+      return link ? { kind: 'cart', cart, link } : null;
+    }
+    if (skillPage === '') return null;
+    let skill: CheckoutSkill | null = null;
+    try {
+      skill = await options.skillFor(skillPage);
+    } catch (err: unknown) {
+      log.error({ reason: err instanceof Error ? err.name : 'error' }, 'offer checkout: the skill could not be read; sent to /pricing');
+    }
+    return skill ? { kind: 'skill', skill, link: SKILL_STOPGAP_LINK, stopgap: !options.skillSession } : null;
+  };
+
+  /** The page's fill for a target: the cart, and the skill's name and note on the skill's page. */
+  const productFill = (target: CheckoutTarget): Pick<CheckoutPageFill, 'cart' | 'skill' | 'stopgap'> =>
+    target.kind === 'cart'
+      ? { cart: target.cart }
+      : { cart: SKILL_CHECKOUT_CART, skill: target.skill, stopgap: target.stopgap };
+
   app.get(CHECKOUT_PATH, { config: { rateLimit: false } }, async (req, reply): Promise<FastifyReply> => {
     if (page === null) return reply.code(404).send({ error: 'Not found' });
-    const cart = queryOf(req).cart ?? '';
+    const q = queryOf(req);
+    const cart = q.cart ?? '';
     if (!isCheckoutCart(cart)) return reply.redirect(CHECKOUT_FALLBACK, 302);
-    const link = await options.linkFor(cart);
-    if (!link) return reply.redirect(CHECKOUT_FALLBACK, 302);
-    return sendCheckout(reply, 200, checkoutPage(page, { cart }, options.fill), link);
+    const target = await targetOf(cart, q.skill ?? '', req.log);
+    if (!target) return reply.redirect(CHECKOUT_FALLBACK, 302);
+    return sendCheckout(reply, 200, checkoutPage(page, productFill(target), options.fill), target.link);
   });
 
   await app.register(async (scope) => {
@@ -231,20 +315,22 @@ export async function registerOfferCheckout(app: FastifyInstance, options: Check
         const body = fieldsOf(req.body);
         const cart = body[F.cart] ?? '';
         if (!isCheckoutCart(cart)) return reply.redirect(CHECKOUT_FALLBACK, 303);
-        const link = await options.linkFor(cart);
-        if (!link) return reply.redirect(CHECKOUT_FALLBACK, 303);
+        const target = await targetOf(cart, body[F.skill] ?? '', req.log);
+        if (!target) return reply.redirect(CHECKOUT_FALLBACK, 303);
+        const skill = target.kind === 'skill' ? target.skill.id : undefined;
 
         const verdict = checkoutVerdict(body);
         if (verdict.kind === 'spam') {
-          req.log.info({ cart }, 'offer checkout: honeypot filled; sent on to Stripe and stored nothing');
-          return reply.redirect(link, 303);
+          // On to the plain link, never a Checkout Session made for a bot.
+          req.log.info({ cart, skill }, 'offer checkout: honeypot filled; sent on to Stripe and stored nothing');
+          return reply.redirect(target.link, 303);
         }
         if (verdict.kind === 'invalid') {
           if (page === null) return reply.code(400).send({ error: verdict.error, field: verdict.field });
           const again = checkoutPage(
             page,
             {
-              cart,
+              ...productFill(target),
               name: body[F.name] ?? '',
               email: body[F.email] ?? '',
               phone: body[F.phone] ?? '',
@@ -254,7 +340,7 @@ export async function registerOfferCheckout(app: FastifyInstance, options: Check
             },
             options.fill,
           );
-          return sendCheckout(reply, 422, again, link);
+          return sendCheckout(reply, 422, again, target.link);
         }
 
         let ref: string | null = null;
@@ -268,7 +354,7 @@ export async function registerOfferCheckout(app: FastifyInstance, options: Check
                 ...smsFormRecord(
                   { phone: verdict.phone, program: verdict.program, marketing: verdict.marketing },
                   { now, sourceUrl: signUpPage(req, CHECKOUT_PATH), termsVersion: TERMS_VERSION },
-                  SMS_FORMS.acceleratorCheckout,
+                  SMS_FORMS.checkout,
                 ),
                 email: verdict.email,
                 name: verdict.name,
@@ -284,9 +370,20 @@ export async function registerOfferCheckout(app: FastifyInstance, options: Check
             req.log.error({ code: typeof code === 'string' ? code : undefined, cart }, 'offer checkout: insert failed; sent on to Stripe unrecorded');
           }
         }
+
+        let to = paymentLinkUrl(target.link, ref, verdict.email);
+        if (target.kind === 'skill' && !target.stopgap) {
+          try {
+            const url = await options.createSkillSession(target.skill, { ref, email: verdict.email });
+            if (url) to = url;
+            else req.log.error({ skill }, 'offer checkout: no guest skill checkout; sent to the stopgap link');
+          } catch (err: unknown) {
+            req.log.error({ skill, reason: err instanceof Error ? err.name : 'error' }, 'offer checkout: the guest skill checkout failed; sent to the stopgap link');
+          }
+        }
         // Whether each box was ticked, never the number or the address.
-        req.log.info({ cart, recorded: ref !== null, program: verdict.program, marketing: verdict.marketing }, 'offer checkout: sent on to Stripe');
-        return reply.redirect(paymentLinkUrl(link, ref, verdict.email), 303);
+        req.log.info({ cart, skill, recorded: ref !== null, program: verdict.program, marketing: verdict.marketing }, 'offer checkout: sent on to Stripe');
+        return reply.redirect(to, 303);
       },
     );
   });

@@ -87,27 +87,36 @@ export function errorReason(err: unknown): string {
 const resync = { ghlSyncedAt: null, ghlAttempts: 0, ghlNextAttemptAt: null } as const;
 
 /**
- * A session's `client_reference_id` as an order id: null for the AI Accelerator's pre-checkout reference (`pck_…`,
- * D-288), which names that page's row, never an order. Order ids start `ord`, so a lookup by it found nothing
+ * A session's `client_reference_id` as an order id: null for the pre-checkout page's reference (`pck_…`, D-288,
+ * D-289), which names that page's row, never an order. Order ids start `ord`, so a lookup by it found nothing
  * anyway; saying so keeps that true, and keeps a `pck_` reference from counting as an order reference anywhere.
  */
 const orderRefOf = (session: Pick<Stripe.Checkout.Session, 'client_reference_id'>): string | null =>
   isCheckoutRef(session.client_reference_id) ? null : (session.client_reference_id ?? null);
 
 /**
- * D-288: the pre-checkout page's row for this session (by its `pck_` reference) points at the order the session
- * made, once. Never fails the event: the order is what matters, and a row with no order is still a consent.
+ * The pre-checkout page's row for this session (by its `pck_` reference), linked once to the checkout it led to:
+ * the session (D-289, every cart and the $37 skill) and, for a plan, the order the session made (D-288). Never fails
+ * the event: the order, or the skill, is what matters, and a row with no link is still a consent.
  */
-async function linkCheckoutConsent(db: Database, session: Stripe.Checkout.Session, orderId: string, log: BillingLog): Promise<void> {
+async function linkCheckoutConsent(db: Database, session: Stripe.Checkout.Session, orderId: string | null, log: BillingLog): Promise<void> {
   const ref = session.client_reference_id;
   if (!isCheckoutRef(ref)) return;
   try {
-    await db
-      .update(smsFormConsents)
-      .set({ orderId })
-      .where(and(eq(smsFormConsents.checkoutRef, ref), isNull(smsFormConsents.orderId)));
+    if (session.id) {
+      await db
+        .update(smsFormConsents)
+        .set({ stripeSessionId: session.id })
+        .where(and(eq(smsFormConsents.checkoutRef, ref), isNull(smsFormConsents.stripeSessionId)));
+    }
+    if (orderId) {
+      await db
+        .update(smsFormConsents)
+        .set({ orderId })
+        .where(and(eq(smsFormConsents.checkoutRef, ref), isNull(smsFormConsents.orderId)));
+    }
   } catch (err) {
-    log.error({ session: session.id, order: orderId, reason: errorReason(err) }, 'the pre-checkout row was not linked to its order');
+    log.error({ session: session.id, order: orderId, reason: errorReason(err) }, 'the pre-checkout row was not linked to its checkout');
   }
 }
 
@@ -326,6 +335,8 @@ async function sessionCompleted(session: Stripe.Checkout.Session, deps: WebhookD
   const now = deps.now();
   const offer = session.metadata?.offer ?? '';
   if ((session.metadata?.ai_plan ?? '') === SKILL_AI_PLAN || offer === 'single_skill_37') {
+    // D-289: a $37 skill bought through the pre-checkout page. The purchase never reads the `pck_` reference.
+    await linkCheckoutConsent(db, session, null, deps.log);
     return skillCheckoutCompleted(session, db, now, deps.log, {
       invitesFrom: deps.config.invitesFrom,
       invitesEnabled: deps.config.invitesEnabled,

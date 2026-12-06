@@ -513,12 +513,15 @@ export const smsFormConsents = pgTable('sms_form_consents', {
   consentAt: ts('consent_at').notNull(), consentTextVersion: text('consent_text_version').notNull(),
   termsVersion: text('terms_version'), sourceForm: text('source_form').notNull(), sourceUrl: text('source_url').notNull(),
   checkoutRef: text('checkout_ref'), cart: text('cart'), orderId: text('order_id'),
+  // D-289 (0056): the Checkout Session the row led to, for every product the page sells, a $37 skill's included.
+  stripeSessionId: text('stripe_session_id'),
   ghlContactId: text('ghl_contact_id'), ghlSyncedAt: ts('ghl_synced_at'),
   ghlAttempts: integer('ghl_attempts').notNull().default(0), ghlNextAttemptAt: ts('ghl_next_attempt_at'), ghlError: text('ghl_error'),
   ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'),
 }, (t) => [
   index('sms_form_consents_email_idx').on(t.email, t.consentAt),
   uniqueIndex('sms_form_consents_checkout_ref_idx').on(t.checkoutRef),
+  index('sms_form_consents_stripe_session_idx').on(t.stripeSessionId),
   // E.164 as `normalizeSmsPhone` writes it, as on `sms_consents`.
   check('sms_form_consents_phone_e164', sql`${t.phone} is null or ${t.phone} ~ '^[+][0-9]{8,15}$'`),
   // A box counts only with a number, and each "yes" carries its own words.

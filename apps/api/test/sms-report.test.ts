@@ -17,11 +17,26 @@ const URL = '/api/console/sms/opt-ins';
 
 let app: App;
 
-const form = (source: (typeof SMS_FORMS)['ai101Waitlist' | 'acceleratorCheckout'], phone: string | null, program: boolean, marketing: boolean, i: number, orderId: string | null = null) => ({
+const form = (
+  source: (typeof SMS_FORMS)['ai101Waitlist' | 'checkout'],
+  phone: string | null,
+  program: boolean,
+  marketing: boolean,
+  i: number,
+  orderId: string | null = null,
+  checkout: { cart?: string; session?: string | null } = {},
+) => ({
   ...smsFormRecord({ phone, program, marketing }, { now: NOW, sourceUrl: 'http://localhost/x', termsVersion: TERMS_VERSION }, source),
   email: `p${i}@example.com`,
   name: `Person ${i}`,
-  ...(source === SMS_FORMS.acceleratorCheckout ? { checkoutRef: `pck_${String(i).padStart(32, '0')}`, cart: 'cohort-full', orderId } : {}),
+  ...(source === SMS_FORMS.checkout
+    ? {
+        checkoutRef: `pck_${String(i).padStart(32, '0')}`,
+        cart: checkout.cart ?? 'cohort-full',
+        orderId,
+        stripeSessionId: checkout.session === undefined ? (orderId ? `cs_${i}` : null) : checkout.session,
+      }
+    : {}),
 });
 
 const read = async (): Promise<SmsTickReport> => {
@@ -51,12 +66,12 @@ beforeEach(async () => {
   ]);
 });
 
-describe('GET /api/console/sms/opt-ins (D-288)', () => {
+describe('GET /api/console/sms/opt-ins (D-288, D-289)', () => {
   it('with nothing on record, lists every form with zeros and no rate', async () => {
     const report = await read();
     expect(report.asOf).toBe(NOW);
     expect(report.sources.map((s) => [s.source, s.basis, s.rows, s.program, s.marketing, s.programPercent, s.marketingPercent])).toEqual([
-      ['accelerator-checkout', 'submissions', 0, 0, 0, null, null],
+      ['pre-checkout', 'submissions', 0, 0, 0, null, null],
       ['ai101-waitlist', 'submissions', 0, 0, 0, null, null],
       ['learn-account-profile', 'learners', 0, 0, 0, null, null],
     ]);
@@ -66,10 +81,13 @@ describe('GET /api/console/sms/opt-ins (D-288)', () => {
     const db = await testDatabase();
     await db.insert(smsFormConsents).values([
       // The pre-checkout page: four submissions, one with no number or box, two paid.
-      form(SMS_FORMS.acceleratorCheckout, '+18015550101', true, true, 1, 'ord_1'),
-      form(SMS_FORMS.acceleratorCheckout, '+18015550102', true, false, 2, 'ord_2'),
-      form(SMS_FORMS.acceleratorCheckout, '+18015550103', false, true, 3),
-      form(SMS_FORMS.acceleratorCheckout, null, false, false, 4),
+      form(SMS_FORMS.checkout, '+18015550101', true, true, 1, 'ord_1'),
+      form(SMS_FORMS.checkout, '+18015550102', true, false, 2, 'ord_2'),
+      form(SMS_FORMS.checkout, '+18015550103', false, true, 3),
+      form(SMS_FORMS.checkout, null, false, false, 4),
+      // D-289: a $37 skill bought through the page (a checkout, not an order), and an Insiders submission not paid.
+      form(SMS_FORMS.checkout, '+18015550108', true, false, 8, null, { cart: 'skill', session: 'cs_skill' }),
+      form(SMS_FORMS.checkout, null, false, false, 9, null, { cart: 'insiders-monthly' }),
       // The /ai101 waitlist: two submissions on v2, one on the one-box words (box 1 by D-288's rule).
       form(SMS_FORMS.ai101Waitlist, '+18015550105', true, false, 5),
       form(SMS_FORMS.ai101Waitlist, null, false, false, 6),
@@ -96,7 +114,14 @@ describe('GET /api/console/sms/opt-ins (D-288)', () => {
 
     const report = await read();
     const [checkout, waitlist, account] = report.sources;
-    expect(checkout).toMatchObject({ source: 'accelerator-checkout', rows: 4, withPhone: 3, program: 2, marketing: 2, both: 1, orders: 2, programPercent: 50, marketingPercent: 50 });
+    expect(checkout).toMatchObject({ source: 'pre-checkout', rows: 6, withPhone: 4, program: 3, marketing: 2, both: 1, orders: 2, checkouts: 3, programPercent: 50, marketingPercent: 33.3 });
+    // By cart, in the order the page sells them.
+    expect(checkout?.carts.map((c) => [c.cart, c.rows, c.program, c.marketing, c.orders, c.checkouts])).toEqual([
+      ['cohort-full', 4, 2, 2, 2, 2],
+      ['insiders-monthly', 1, 0, 0, 0, 0],
+      ['skill', 1, 1, 0, 0, 1],
+    ]);
+    expect(waitlist?.carts).toEqual([]);
     expect(waitlist).toMatchObject({ source: 'ai101-waitlist', rows: 3, withPhone: 2, program: 2, marketing: 0, both: 0, programPercent: 66.7, marketingPercent: 0 });
     expect(waitlist?.versions.map((v) => [v.version, v.rows, v.program])).toEqual([
       ['sms-optin-v2', 2, 1],
@@ -107,9 +132,9 @@ describe('GET /api/console/sms/opt-ins (D-288)', () => {
       ['sms-optin-v2', 2, 1, 1],
       ['sms-optin-v1', 1, 1, 0],
     ]);
-    expect(report.formTotals).toMatchObject({ rows: 7, withPhone: 5, program: 4, marketing: 2, both: 1, orders: 2, programPercent: 57.1, marketingPercent: 28.6 });
+    expect(report.formTotals).toMatchObject({ rows: 9, withPhone: 6, program: 5, marketing: 2, both: 1, orders: 2, checkouts: 3, programPercent: 55.6, marketingPercent: 22.2 });
     // Counts only: no name, email or number in the answer.
     const body = JSON.stringify(report);
-    for (const secret of ['example.com', 'Person', '+1801', 'pck_']) expect(body).not.toContain(secret);
+    for (const secret of ['example.com', 'Person', '+1801', 'pck_', 'cs_']) expect(body).not.toContain(secret);
   });
 });

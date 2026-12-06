@@ -2,21 +2,27 @@
 // Connor reads it at `GET /api/console/sms/opt-ins` (Owner and Admin, `ops.read`); the API counts the rows and this
 // turns the counts into the report, so the arithmetic is said once and tested without a database.
 //
-// WHAT A ROW COUNTS. On the public forms (`sms_form_consents`: the /ai101 waitlist and the AI Accelerator's
-// pre-checkout page) a row is one submission, and each box's count is how many of those submissions ticked it. On
+// WHAT A ROW COUNTS. On the public forms (`sms_form_consents`: the /ai101 waitlist and the pre-checkout page in
+// front of every Payment Link, D-289) a row is one submission, and each box's count is how many of those submissions ticked it. On
 // /learn/account (`sms_consents`) a row is one learner who has saved the SMS section, and each box's count is how
 // many of them are opted in to it now (an opt-out since takes them off). `basis` says which.
+//
+// THE PRE-CHECKOUT PAGE BY PRODUCT (D-289). Its rows also name their cart, so its source carries the same counts per
+// cart (`carts`), in the order the page sells them.
 //
 // PURE. No clock, no database.
 
 import { SMS_FORMS } from './sms-consent';
 import type { SmsForm } from './sms-consent';
+import { CHECKOUT_CARTS } from './offer-checkout';
 
 /** What the database hands over: one source and wording version's counts. */
 export interface SmsTickCounts {
   source: string;
   /** The wording version the row names (`SMS_OPTIN.version` when it was saved); null when no box was ever ticked. */
   version: string | null;
+  /** The pre-checkout page's cart (D-289); null or absent for every other form. */
+  cart?: string | null;
   /** Submissions (a public form) or learners (/learn/account). */
   rows: number;
   /** Rows with a mobile number. */
@@ -29,9 +35,14 @@ export interface SmsTickCounts {
   both: number;
   /** Rows linked to an order (the pre-checkout page's, once Stripe reports the payment); 0 elsewhere. */
   orders: number;
+  /**
+   * Rows linked to a completed Stripe checkout (D-289): an order, or a $37 skill purchase, which is not an order. 0
+   * elsewhere.
+   */
+  checkouts: number;
 }
 
-export interface SmsTickTotals extends Omit<SmsTickCounts, 'source' | 'version'> {
+export interface SmsTickTotals extends Omit<SmsTickCounts, 'source' | 'version' | 'cart'> {
   /** Box 1's tick rate: `program` as a percent of `rows`, to one decimal. Null with no rows. */
   programPercent: number | null;
   /** Box 2's tick rate, the same way. */
@@ -42,12 +53,18 @@ export interface SmsTickVersion extends SmsTickTotals {
   version: string | null;
 }
 
+export interface SmsTickCart extends SmsTickTotals {
+  cart: string;
+}
+
 export interface SmsTickSource extends SmsTickTotals {
   source: string;
   /** What a row is here: one submission of a public form, or one learner on /learn/account. */
   basis: 'submissions' | 'learners';
   /** The same counts, by wording version, newest first. */
   versions: SmsTickVersion[];
+  /** The pre-checkout page's counts by cart, in the order the page sells them (D-289). Empty for every other form. */
+  carts: SmsTickCart[];
 }
 
 export interface SmsTickReport {
@@ -58,11 +75,11 @@ export interface SmsTickReport {
   formTotals: SmsTickTotals;
 }
 
-const SOURCE_ORDER: readonly string[] = [SMS_FORMS.acceleratorCheckout, SMS_FORMS.ai101Waitlist, SMS_FORMS.learnAccount];
+const SOURCE_ORDER: readonly string[] = [SMS_FORMS.checkout, SMS_FORMS.ai101Waitlist, SMS_FORMS.learnAccount];
 
 const percent = (n: number, of: number): number | null => (of > 0 ? Math.round((n / of) * 1000) / 10 : null);
 
-const EMPTY = { rows: 0, withPhone: 0, program: 0, marketing: 0, both: 0, orders: 0 };
+const EMPTY = { rows: 0, withPhone: 0, program: 0, marketing: 0, both: 0, orders: 0, checkouts: 0 };
 
 function add(a: typeof EMPTY, b: typeof EMPTY): typeof EMPTY {
   return {
@@ -72,6 +89,7 @@ function add(a: typeof EMPTY, b: typeof EMPTY): typeof EMPTY {
     marketing: a.marketing + b.marketing,
     both: a.both + b.both,
     orders: a.orders + b.orders,
+    checkouts: a.checkouts + b.checkouts,
   };
 }
 
@@ -86,7 +104,17 @@ const counts = (r: SmsTickCounts): typeof EMPTY => ({
   marketing: r.marketing,
   both: r.both,
   orders: r.orders,
+  checkouts: r.checkouts,
 });
+
+/** The page's carts in the order it sells them, then any other cart by name. */
+function byCart(a: string, b: string): number {
+  const order = CHECKOUT_CARTS as readonly string[];
+  const ia = order.indexOf(a);
+  const ib = order.indexOf(b);
+  if (ia !== ib) return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib);
+  return a.localeCompare(b);
+}
 
 /** Newest wording first (`sms-optin-v2` before `sms-optin-v1`), then a row with no version. */
 function byVersion(a: string | null, b: string | null): number {
@@ -114,9 +142,12 @@ export function smsTickReport(rows: readonly SmsTickCounts[], asOf: number): Sms
     const merged = new Map<string | null, typeof EMPTY>();
     for (const r of list) merged.set(r.version, add(merged.get(r.version) ?? EMPTY, counts(r)));
     const versions = [...merged.keys()].sort(byVersion).map((version) => ({ version, ...totals(merged.get(version) ?? EMPTY) }));
+    const byCartCounts = new Map<string, typeof EMPTY>();
+    for (const r of list) if (r.cart) byCartCounts.set(r.cart, add(byCartCounts.get(r.cart) ?? EMPTY, counts(r)));
+    const carts = [...byCartCounts.keys()].sort(byCart).map((cart) => ({ cart, ...totals(byCartCounts.get(cart) ?? EMPTY) }));
     const sum = list.reduce((acc, r) => add(acc, counts(r)), EMPTY);
     const basis = source === (SMS_FORMS.learnAccount satisfies SmsForm) ? ('learners' as const) : ('submissions' as const);
-    return { source, basis, ...totals(sum), versions };
+    return { source, basis, ...totals(sum), versions, carts };
   });
 
   const formTotals = totals(

@@ -46,6 +46,7 @@ import { stripeVerifier, subscriptionOfInvoice } from '../src/billing/stripe';
 import { outboxFor, resetOutbox } from '../src/email/transport';
 import { SESSION_COOKIE, settleEmails } from '../src/auth';
 import { resetDatabase, testDatabase } from './helpers';
+import { CART_OPTION_NAMES, CHECKOUT_CARTS, checkoutVariant } from '@ai/core/offer-checkout';
 
 const NOW = '2026-11-14T15:00:00-06:00';
 const NOW_MS = Date.parse(NOW);
@@ -83,10 +84,22 @@ const PRICING_PAGE = [
   '<li id="team-plan" data-state="%%state:agents-upto15%%"><a href="%%link:agents-upto15%%">z</a></li><p class="call">%%team-call%%</p></body></html>',
 ].join('');
 /** D-288: the pre-checkout page's tokens and the ids the API marks after a refusal (the built page has the same). */
+// D-289: one page, every product's words marked as that cart's, as `apps/web` builds it; the API keeps the buyer's.
 const CHECKOUT_PAGE = [
-  '<!doctype html><html lang="en"><head><title>Before You Pay</title></head><body data-cart="%%checkout-cart%%">',
-  '<p class="co-plan-option">%%checkout-option%%</p><form id="checkout-form" method="post" action="/api/offer/checkout">',
+  '<!doctype html><html lang="en"><head>',
+  ...CHECKOUT_CARTS.map((cart) => checkoutVariant(cart, `<title>${cart}</title>`)),
+  '</head><body data-cart="%%checkout-cart%%">',
+  ...CHECKOUT_CARTS.map((cart) =>
+    checkoutVariant(
+      cart,
+      cart === 'skill'
+        ? '<p class="lede">Great pick.%%checkout-skill-note%%</p><p class="co-plan-name">%%checkout-item%%</p>'
+        : `<p class="co-plan-option">${CART_OPTION_NAMES[cart]}</p>`,
+    ),
+  ),
+  '<form id="checkout-form" method="post" action="/api/offer/checkout">',
   '<p class="co-error" id="co-error" role="alert">%%checkout-error%%</p><input type="hidden" name="cart" value="%%checkout-cart%%" />',
+  checkoutVariant('skill', '<input type="hidden" name="skill" value="%%checkout-skill%%" />'),
   '<input id="co-name" name="name" value="%%checkout-name%%" /><input id="co-email" name="email" value="%%checkout-email%%" />',
   '<input id="co-phone" name="phone" value="%%checkout-phone%%" /><input id="co-sms" name="smsConsent" type="checkbox" value="on" />',
   '<input id="co-sms-marketing" name="smsMarketing" type="checkbox" value="on" /></form></body></html>',
@@ -466,7 +479,7 @@ describe('the offer pages (D-075, D-104)', () => {
   });
 });
 
-describe('the AI Accelerator pre-checkout page (D-288)', () => {
+describe('the pre-checkout page in front of every Payment Link (D-288, D-289)', () => {
   beforeEach(async () => void (await fresh()));
 
   const FORM = { 'content-type': 'application/x-www-form-urlencoded', origin: ORIGIN };
@@ -479,11 +492,18 @@ describe('the AI Accelerator pre-checkout page (D-288)', () => {
     for (const [cart, option] of [
       ['cohort-full', 'Paid in Full'],
       ['cohort-two-pay', 'Two Payments'],
+      ['insiders-year', 'One Year'],
     ] as const) {
       const page = await app.inject({ method: 'GET', url: `/offer/checkout?cart=${cart}` });
       expect(page.statusCode).toBe(200);
       expect(page.body).toContain(`data-cart="${cart}"`);
+      // Only this cart's words: one title, one option line, no other product's, no marks left.
+      expect(page.body).toContain(`<title>${cart}</title>`);
+      expect(page.body.match(/<title>/g)).toHaveLength(1);
+      expect(page.body.match(/class="co-plan-option"/g)).toHaveLength(1);
       expect(page.body).toContain(`<p class="co-plan-option">${option}</p>`);
+      expect(page.body).not.toContain('<!--');
+      expect(page.body).not.toContain('name="skill"');
       expect(page.body).toContain(`<input type="hidden" name="cart" value="${cart}" />`);
       expect(page.body).toContain('<p class="co-error" id="co-error" role="alert"></p>');
       expect(page.body).not.toContain('%%');
@@ -498,7 +518,8 @@ describe('the AI Accelerator pre-checkout page (D-288)', () => {
   });
 
   it('sends a cart it does not sell, or none, to Programs and Pricing', async () => {
-    for (const url of ['/offer/checkout', '/offer/checkout?cart=insiders-year', '/offer/checkout?cart=nope']) {
+    // insiders-monthly has no Payment Link here; the skill needs a skill for sale (skill-purchase.test.ts).
+    for (const url of ['/offer/checkout', '/offer/checkout?cart=insiders-monthly', '/offer/checkout?cart=nope', '/offer/checkout?cart=skill', '/offer/checkout?cart=skill&skill=nope']) {
       const res = await app.inject({ method: 'GET', url });
       expect([res.statusCode, res.headers.location], url).toEqual([302, '/pricing']);
     }
@@ -531,11 +552,12 @@ describe('the AI Accelerator pre-checkout page (D-288)', () => {
       consentAt: NOW_MS,
       consentTextVersion: 'sms-optin-v2',
       termsVersion: '2026-12-05',
-      sourceForm: 'accelerator-checkout',
+      sourceForm: 'pre-checkout',
       sourceUrl: 'http://localhost/offer/checkout',
       checkoutRef: ref,
       cart: 'cohort-full',
       orderId: null,
+      stripeSessionId: null,
     });
     // An unticked box needs no words' version, and neither does a submission with none.
     const bare = await post({ cart: 'cohort-two-pay', name: 'Sam', email: 'sam@example.com' });
@@ -577,10 +599,10 @@ describe('the AI Accelerator pre-checkout page (D-288)', () => {
     expect(badPhone.body).toContain('<input id="co-sms" checked name="smsConsent"');
     const badEmail = await post({ ...BASE, email: 'nope' });
     expect(badEmail.statusCode).toBe(422);
-    expect(badEmail.body).toContain('Enter a valid email address.');
+    expect(badEmail.body).toContain('That email doesn’t look quite right. Give it another look.');
     expect(badEmail.body).toContain('<input id="co-email" aria-invalid="true"');
     const noName = await post({ ...BASE, name: ' ' });
-    expect([noName.statusCode, noName.body.includes('Enter your full name.')]).toEqual([422, true]);
+    expect([noName.statusCode, noName.body.includes('Pop in your full name so we know who’s joining us.')]).toEqual([422, true]);
     const stale = await post({ ...BASE, phone: '8015550134', smsConsent: 'on', smsVersion: 'sms-optin-v1' });
     expect([stale.statusCode, stale.body.includes('This page is out of date. Reload it and try again.')]).toEqual([422, true]);
     expect(await rows()).toEqual([]);
@@ -596,6 +618,22 @@ describe('the AI Accelerator pre-checkout page (D-288)', () => {
     expect(await rows()).toEqual([]);
   });
 
+  it('sends every other cart on to its own Payment Link the same way (D-289)', async () => {
+    const res = await post({ ...BASE, cart: 'insiders-year', phone: '8015550134', smsMarketing: 'on' });
+    expect(res.statusCode).toBe(303);
+    const to = new URL(String(res.headers.location));
+    expect(`${to.origin}${to.pathname}`).toBe('https://buy.stripe.com/test_insiders_year');
+    const ref = to.searchParams.get('client_reference_id')!;
+    expect(ref).toMatch(/^pck_[0-9a-f]{32}$/);
+    expect(to.searchParams.get('prefilled_email')).toBe('pat@example.com');
+    const [row] = await rows();
+    expect(row).toMatchObject({ cart: 'insiders-year', checkoutRef: ref, sourceForm: 'pre-checkout', marketingConsent: true, programConsent: false });
+    // A cart with no Payment Link sells nothing here.
+    const none = await post({ ...BASE, cart: 'agent-monthly' });
+    expect([none.statusCode, none.headers.location]).toEqual([303, '/pricing']);
+    expect(await rows()).toHaveLength(1);
+  });
+
   it('the webhook links the order to the page\'s row by its reference, and the order is made as any Payment Link order is', async () => {
     const res = await post({ ...BASE, phone: '8015550134', smsConsent: 'on' });
     const ref = new URL(String(res.headers.location)).searchParams.get('client_reference_id')!;
@@ -604,9 +642,13 @@ describe('the AI Accelerator pre-checkout page (D-288)', () => {
     expect(order.id).toMatch(/^ord/);
     const [row] = await rows();
     expect(row!.orderId).toBe(order.id);
+    // D-289: and to the session itself, the checkout every product's row is linked to.
+    expect(row!.stripeSessionId).toBe(order.stripeSessionId);
+    expect(row!.stripeSessionId).toMatch(/^cs_/);
     // A retried event, or a second session with the same reference, never moves the link.
     await buy('cohort-full', { email: 'other@example.com' }, { client_reference_id: ref, customer: 'cus_2' });
     expect((await rows())[0]!.orderId).toBe(order.id);
+    expect((await rows())[0]!.stripeSessionId).toBe(row!.stripeSessionId);
     // An unknown `pck_` reference links nothing and changes nothing about the order.
     const stray = await buy('cohort-two-pay', { email: 'stray@example.com' }, { client_reference_id: 'pck_00000000000000000000000000000000', customer: 'cus_3' });
     expect(stray).toMatchObject({ plan: 'cohort', option: 'two_pay', status: 'paid' });

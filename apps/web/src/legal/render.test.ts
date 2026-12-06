@@ -408,8 +408,8 @@ describe('the text program for the 10DLC campaign (D-284)', () => {
   const smsSections = [privacySms, termsSms];
 
   it('says what the texts are, each box’s kind on its own, and offers only to people who ticked that box', () => {
-    const offers =
-      'occasional offers and promotions about our programs, events, and resources, including programs and events we offer with our Affiliated Companies.';
+    // D-289: no "with our Affiliated Companies", so nothing reads as numbers shared for anyone else's marketing.
+    const offers = 'occasional offers and promotions about our programs, events, and resources.';
     expect(text(privacySms)).toContain(
       `Texts come from Amplified Impact. If you opt in to program texts, we may send session reminders, replay links, and program updates. If you also opt in to offers, we may send ${offers}`,
     );
@@ -420,6 +420,8 @@ describe('the text program for the 10DLC campaign (D-284)', () => {
       // Nothing left over from the narrowed draft says the opposite.
       for (const gone of ['not marketing', 'not use this text program for marketing', 'enrolled in'])
         expect(text(el), gone).not.toContain(gone);
+      // D-289: the texts' kinds name no Affiliated Companies.
+      expect(text(el)).not.toContain('we offer with our Affiliated Companies');
     }
   });
 
