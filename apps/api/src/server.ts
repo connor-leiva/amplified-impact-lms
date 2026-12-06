@@ -139,6 +139,8 @@ const libraryPage = readWww(fileURLToPath(new URL('../../web/dist/library.html',
 // carries none since its checkout form was retired, and the agreement is a legal page.
 const offerPage = readWww(fileURLToPath(new URL('../../web/dist/offer.html', import.meta.url)));
 const welcomePage = readWww(fileURLToPath(new URL('../../web/dist/offer-welcome.html', import.meta.url)));
+// D-288: the AI Accelerator's pre-checkout page, filled per request: no script.
+const checkoutPage = readWww(fileURLToPath(new URL('../../web/dist/offer-checkout.html', import.meta.url)));
 // The www sales pages (D-111), filled per request like the offer page: no script.
 const salesPages = Object.fromEntries(
   Object.entries(SALES_PAGES).map(([path, name]) => [path, readWww(fileURLToPath(new URL(`../../web/dist/${name}.html`, import.meta.url)))]),
@@ -157,13 +159,13 @@ const app = await build({
   fixtureOnly,
   // Not the legal pages: they carry no script (`apps/web/src/legal/render.test.ts` holds them to
   // that), so they have nothing to hash, and a script added to one later stays blocked.
-  inlineScriptHashes: cspScriptHashes([readBuilt(indexHtml), ai101Page, ...Object.values(linkedGuidePages), libraryPage, offerPage, welcomePage]),
+  inlineScriptHashes: cspScriptHashes([readBuilt(indexHtml), ai101Page, ...Object.values(linkedGuidePages), libraryPage, offerPage, welcomePage, checkoutPage]),
   ai101Page,
   guidePages: linkedGuidePages,
   skillGuides,
   libraryPage,
   legalPages: { terms: readBuilt(termsHtml), privacy: readBuilt(privacyHtml), agreement: readBuilt(agreementHtml) },
-  offer: { pages: { offer: offerPage, welcome: welcomePage, sales: salesPages }, config: offerConfig },
+  offer: { pages: { offer: offerPage, welcome: welcomePage, checkout: checkoutPage, sales: salesPages }, config: offerConfig },
   marketingPage: readWww(homeHtml),
   waitlist: databaseConfigured(),
 });

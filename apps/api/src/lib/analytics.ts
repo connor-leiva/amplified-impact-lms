@@ -19,6 +19,7 @@
 
 import type { CartId, PlanKind } from '@ai/core/offer';
 import { CART_IDS, CARTS, PLAN_NAMES } from '@ai/core/offer';
+import { CART_OPTION_NAMES } from '@ai/core/offer-checkout';
 
 export const GA4_MEASUREMENT_ID = 'G-TSQ5YB5BCP';
 export const META_PIXEL_ID = '1835170747490806';
@@ -40,20 +41,8 @@ export const ANALYTICS_CSP: Readonly<Record<'script-src' | 'connect-src' | 'img-
   'img-src': ['https://www.google-analytics.com', 'https://www.googletagmanager.com', 'https://www.facebook.com'],
 };
 
-const OPTION_NAMES: Readonly<Record<CartId, string>> = {
-  'cohort-full': 'Paid in Full',
-  'cohort-two-pay': 'Two Payments',
-  'insiders-year': 'One Year',
-  'insiders-monthly': 'Monthly',
-  'insiders-agent-monthly': 'Monthly',
-  'agents-upto15': 'Up to 15 Agents',
-  'agents-16to40': '16 to 40 Agents',
-  'agent-monthly': 'Monthly',
-  'agent-yearly': 'Yearly',
-};
-
 /** The product name a cart is reported under: "Amplified AI Accelerator, Paid in Full". */
-export const cartItemName = (id: CartId): string => `${PLAN_NAMES[CARTS[id].plan as PlanKind]}, ${OPTION_NAMES[id]}`;
+export const cartItemName = (id: CartId): string => `${PLAN_NAMES[CARTS[id].plan as PlanKind]}, ${CART_OPTION_NAMES[id]}`;
 
 const isCart = (id: string): id is CartId => (CART_IDS as readonly string[]).includes(id);
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');

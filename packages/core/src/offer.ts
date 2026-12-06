@@ -86,6 +86,14 @@ export const AI_OPTIONS = ['full', 'two_pay', 'upfront', 'year_upfront', 'monthl
 export const SKILL_SINGLE_LOOKUP = 'skill_single' as const;
 export const SKILL_AI_PLAN = 'skill' as const;
 export const SKILL_AI_OPTION = 'single' as const;
+/**
+ * Signed-out buyers' $37 skill: the stopgap Payment Link (a required skill dropdown, filled in by hand). No skill is
+ * preselected. Signed-in learners use the in-app Checkout Session instead. D-289: its own export, out of
+ * `SKILL_PURCHASE`, so no page's script carries it. Only the API's pre-checkout page sends a buyer here, after the
+ * page (`skillCheckoutHref` in `./offer-checkout`).
+ */
+export const SKILL_STOPGAP_LINK = 'https://buy.stripe.com/8x200k71d8kCbWJ5oN73G0f';
+
 export const SKILL_PURCHASE = {
   get: 'Get This Skill, $37',
   /** Owner, ops, or both: Team Leader Insiders. The href is the cart's Payment Link, not a URL in code. */
@@ -94,11 +102,6 @@ export const SKILL_PURCHASE = {
   /** Agent-set skills: Agent Insiders. The href is that cart's Payment Link. */
   agentInsiders: 'Unlock Every Agent Skill With Amplified Insiders, $79/Month',
   agentInsidersCart: 'insiders-agent-monthly',
-  /**
-   * Signed-out buyers. The stopgap Payment Link (a required skill dropdown, filled in by hand).
-   * No skill is preselected. Signed-in learners use the in-app Checkout Session instead.
-   */
-  stopgapHref: 'https://buy.stripe.com/8x200k71d8kCbWJ5oN73G0f',
   title: 'Get This Skill',
   body: 'Buy this skill once, and keep it, including future updates. Or open every skill with Amplified Insiders.',
   close: 'Close',

@@ -6,12 +6,12 @@ import { seedForDatabase } from '@ai/core';
 import { build } from '../src/app';
 import type { App } from '../src/app';
 import { SESSION_COOKIE, storePassword } from '../src/auth';
-import { SKILL_PURCHASE } from '../src/billing/catalog';
+import { SKILL_STOPGAP_LINK } from '@ai/core/offer';
 import { readOfferConfig } from '../src/billing/config';
 import type { BillingStripe } from '../src/billing/stripe';
 import { handleStripeEvent } from '../src/billing/webhook';
 import type { Database } from '../src/db/client';
-import { skillPurchases, skills, users } from '../src/db/schema';
+import { skillPurchases, skills, smsFormConsents, users } from '../src/db/schema';
 import { outboxFor } from '../src/email/transport';
 import { provisionGroupMember, recordVerified } from '../src/billing/access-groups';
 import { accessGroups } from '../src/db/schema';
@@ -233,30 +233,87 @@ describe('the webhook and access', () => {
     expect(list.json().skills.find((s: { id: string }) => s.id === 'team-pnl-review').state).toBe('locked');
   });
 
-  it('sends a signed-out visitor to the stopgap link while guest checkout is off', async () => {
+  // D-289: a signed-out visitor's $37 goes through the pre-checkout page, the older link included.
+  const FORM = { 'content-type': 'application/x-www-form-urlencoded', origin: 'http://localhost' };
+  const checkout = (fields: Record<string, string>) =>
+    app.inject({ method: 'POST', url: '/api/offer/checkout', payload: new URLSearchParams(fields).toString(), headers: FORM });
+  const BUYER = { cart: 'skill', skill: 'team-pnl-review', name: 'Pat Buyer', email: 'Pat@Example.com', smsVersion: 'sms-optin-v2' };
+
+  it('sends a signed-out visitor from the older link to the pre-checkout page for that skill', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/skills/team-pnl-review/guest-checkout' });
     expect(res.statusCode).toBe(302);
-    expect(res.headers.location).toBe(SKILL_PURCHASE.stopgapHref);
+    expect(res.headers.location).toBe('/offer/checkout?cart=skill&skill=team-pnl-review');
     expect(sessions).toHaveLength(0);
   });
 
-  it('starts a checkout with no account when guest checkout is on', async () => {
+  it('records the page and sends the buyer to the stopgap link, with the reference and the email, while guest checkout is off', async () => {
+    const res = await checkout({ ...BUYER, phone: '8015550134', smsConsent: 'on' });
+    expect(res.statusCode).toBe(303);
+    const to = new URL(String(res.headers.location));
+    expect(`${to.origin}${to.pathname}`).toBe(SKILL_STOPGAP_LINK);
+    const ref = to.searchParams.get('client_reference_id')!;
+    expect(ref).toMatch(/^pck_[0-9a-f]{32}$/);
+    expect(to.searchParams.get('prefilled_email')).toBe('pat@example.com');
+    expect(sessions).toHaveLength(0);
+    const [row] = await db.select().from(smsFormConsents);
+    expect(row).toMatchObject({ cart: 'skill', checkoutRef: ref, sourceForm: 'pre-checkout', email: 'pat@example.com', programConsent: true, orderId: null, stripeSessionId: null });
+  });
+
+  it('sends a skill that is not for sale, or none, to Programs and Pricing, and records nothing', async () => {
+    for (const skill of ['perfect-week', 'listing-description-writer', 'nope', '']) {
+      const res = await checkout({ ...BUYER, skill });
+      expect([res.statusCode, res.headers.location], skill).toEqual([303, '/pricing']);
+    }
+    expect(await db.select().from(smsFormConsents)).toEqual([]);
+  });
+
+  it('makes the guest checkout after the page when guest checkout is on: the reference, the email, no account', async () => {
     await app.close();
     const config = readOfferConfig();
     config.skillPriceId = PRICE;
     config.skillGuestCheckout = true;
     app = await build({ logger: false, waitlist: true, offer: { config, stripe } });
-    const res = await app.inject({ method: 'GET', url: '/api/skills/team-pnl-review/guest-checkout' });
-    expect(res.statusCode).toBe(302);
+    const res = await checkout(BUYER);
+    expect(res.statusCode).toBe(303);
     expect(res.headers.location).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
     expect(sessions).toHaveLength(1);
+    const [row] = await db.select().from(smsFormConsents);
     expect(sessions[0]).toMatchObject({
-      customerEmail: null,
+      clientReferenceId: row!.checkoutRef,
+      customerEmail: 'pat@example.com',
       metadata: { skill_id: 'team-pnl-review', ai_plan: 'skill', ai_option: 'single', offer: 'single_skill_37' },
     });
     expect(sessions[0]!.metadata).not.toHaveProperty('user_id');
     expect(sessions[0]!.collectName).toBe(true);
     expect(sessions[0]!.successUrl).toBe(`${APP_URL}/api/skills/guest-return?session_id={CHECKOUT_SESSION_ID}`);
+    // A bot is sent to the plain link: no Checkout Session is made for it.
+    const bot = await checkout({ ...BUYER, website: 'x' });
+    expect(bot.headers.location).toBe(SKILL_STOPGAP_LINK);
+    expect(sessions).toHaveLength(1);
+  });
+
+  it('the webhook links the page’s row to the skill’s checkout, and the purchase is made as before', async () => {
+    const res = await checkout(BUYER);
+    const ref = new URL(String(res.headers.location)).searchParams.get('client_reference_id')!;
+    const session = {
+      id: 'cs_test_page',
+      object: 'checkout.session',
+      payment_status: 'paid',
+      amount_total: 3700,
+      payment_intent: 'pi_page',
+      client_reference_id: ref,
+      customer_details: { email: 'pat@example.com', name: 'Pat Buyer' },
+      metadata: { offer: 'single_skill_37' },
+      custom_fields: [{ key: 'skill', type: 'dropdown', dropdown: { value: 'teampnlreview' } }],
+    };
+    expect(await deliver('evt_page', 'checkout.session.completed', session)).toBe('purchased');
+    const [purchase] = await db.select().from(skillPurchases);
+    expect(purchase).toMatchObject({ email: 'pat@example.com', skillId: 'team-pnl-review', stripeSessionId: 'cs_test_page', orderId: null });
+    const [row] = await db.select().from(smsFormConsents);
+    expect(row).toMatchObject({ checkoutRef: ref, stripeSessionId: 'cs_test_page', orderId: null });
+    // A retried event never moves the link.
+    await deliver('evt_page_2', 'checkout.session.completed', { ...session, id: 'cs_test_other' });
+    expect((await db.select().from(smsFormConsents))[0]!.stripeSessionId).toBe('cs_test_page');
   });
 
   it('stores a signed-out purchase by email, and sends nothing, while guest checkout is off', async () => {

@@ -924,6 +924,27 @@ html:not(.steps-on) .waitlist {
 .wl-sms label {
   cursor: pointer;
 }
+/* D-288: the two boxes, reminders first, and the line under them, held together as one group. */
+.wl-sms-set {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wl-sms-note {
+  margin: 0;
+  padding-left: 36px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ai101-on-dark-85);
+}
+/* The line's "Privacy Policy" and "Terms" links, as the legal line draws its links. */
+.wl-sms-note a {
+  color: var(--action-on-primary);
+  text-decoration: underline;
+}
+.wl-sms-note a:hover {
+  color: var(--ai101-mint);
+}
 .btn-cream {
   min-height: 58px;
   border: 0;

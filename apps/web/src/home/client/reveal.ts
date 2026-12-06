@@ -34,6 +34,8 @@ export const NEVER_HIDDEN = [
   '[data-seats]',
   '[data-left]',
   'a[href*="buy.stripe.com"]',
+  // D-288, D-289: every buy button, which goes to the pre-checkout page first.
+  'a[href^="/offer/checkout"]',
 ].join(', ');
 
 /** Whether `el` is, or holds, something that may never start hidden (`NEVER_HIDDEN`). */

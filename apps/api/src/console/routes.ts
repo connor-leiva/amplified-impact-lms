@@ -25,7 +25,8 @@
 // adds masquerade (`masquerade.ts`): Start, current, Extend, Exit and the history. PR 4 (D-163) adds
 // Billing's reads (`billing.ts`), and PR 5 (D-164) its two confirmed writes, refund and void
 // (`billing-actions.ts`), each a preview and an execute with a confirm token. PR 8 (D-167) adds
-// incidents (`incidents.ts`): the list, its summary, one incident, create, ack, resolve and notes.
+// incidents (`incidents.ts`): the list, its summary, one incident, create, ack, resolve and notes. D-288 adds the SMS
+// tick-rate report (`sms-report.ts`), `ops.read`.
 // During a masquerade every Console route but current, Extend and Exit answers 403
 // `masquerade_blocked` (D2, `requireSession`).
 //
@@ -83,6 +84,7 @@ import { EMAIL_USAGE_PATHS, registerEmailUsageRoutes } from './email-usage';
 import type { UsageDeps } from './email-usage';
 import { registerInfraRoutes } from './infra-routes';
 import { INSIGHTS_PATHS, registerInsightsRoutes } from './insights';
+import { SMS_REPORT_PATHS, registerSmsReportRoutes } from './sms-report';
 import type { InfraDeps } from './infra-routes';
 
 export const CONSOLE_PATHS = {
@@ -137,6 +139,8 @@ export const CONSOLE_PATHS = {
   groupExport: ACCESS_GROUP_PATHS.export,
   // D-278: Cohort › Insights' reads (users.read and viewLearners).
   ...INSIGHTS_PATHS,
+  // D-288: the SMS tick-rate report (ops.read).
+  ...SMS_REPORT_PATHS,
 } as const;
 
 /** Spec § 7: per minute, per session (the global limiter's key, `rateLimitKey`). */
@@ -417,6 +421,7 @@ export async function registerConsoleRoutes(app: FastifyInstance, deps: ConsoleD
     registerOpsRoutes(scope, deps.ops ?? {}, { read: limit(CONSOLE_RATE.read), write: limit(CONSOLE_RATE.write) });
     registerEmailUsageRoutes(scope, deps);
     registerInsightsRoutes(scope);
+    registerSmsReportRoutes(scope);
     registerIncidentRoutes(scope);
     // PR 9 (D-168): Check now shares the exports' and billing's 5 a minute (spec § 7).
     registerInfraRoutes(scope, deps.infra ?? {}, { read: CONSOLE_RATE.read, write: CONSOLE_RATE.write, probe: CONSOLE_RATE.export });

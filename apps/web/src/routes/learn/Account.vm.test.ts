@@ -4,7 +4,8 @@ import { setViewerZone } from '@ai/core';
 import { learnerOf } from '@ai/core/learner';
 import type { CourseLoad } from './data';
 import { ACCOUNT, accountVM, buildsLine, consentParts, leadPlan, liveRange, officeHoursLine, skillsLine, smsStatus, smsVM } from './Account.vm';
-import { SMS_OPTIN_TEXT } from '@ai/core/sms-consent';
+import { SMS_OPTIN } from '@ai/core/sms-consent';
+import type { SmsRead } from './Account.vm';
 import type { AccountRead } from './Account.vm';
 import { accountRead, accountState, skills } from './test/account-fixture';
 import { LEARNER_ID, prelaunchState } from './test/fixture';
@@ -137,32 +138,57 @@ describe('the pieces', () => {
   });
 });
 
-describe('the SMS opt-in (D-285)', () => {
+describe('the SMS opt-in (D-285, D-288)', () => {
   const DEC4 = Date.parse('2026-12-04T17:00:00Z');
+  const DEC5 = DEC4 + 86_400_000;
+  const NONE: SmsRead = { phone: null, consent: false, consentAt: null, optedOutAt: null, marketing: false, marketingAt: null, marketingOptedOutAt: null, version: 'sms-optin-v2' };
+  const PHONE = '+18015550134';
 
-  it('unchecked and empty with nothing on record; the words verbatim, "Privacy Policy" and "Terms" as links', () => {
-    const vm = smsVM({ phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' })!;
+  it('two boxes, reminders first, unchecked with nothing on record; each box’s words verbatim; the line under both links "Privacy Policy" and "Terms"', () => {
+    const vm = smsVM(NONE)!;
     expect(vm.phone).toEqual({ label: 'Mobile number (optional)', value: '', max: 24 });
-    expect(vm.consent.checked).toBe(false);
-    expect(vm.consent.parts.map((p) => p.text).join('')).toBe(SMS_OPTIN_TEXT);
-    expect(vm.consent.parts.filter((p) => p.href)).toEqual([
+    expect(vm.boxes).toEqual([
+      {
+        box: 'program',
+        checked: false,
+        text: 'Yes, text me session reminders, replay links, and program updates from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.',
+      },
+      {
+        box: 'marketing',
+        checked: false,
+        text: 'Yes, also text me occasional offers and promotions from Amplified Impact. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase.',
+      },
+    ]);
+    expect(vm.boxes.map((b) => b.text)).toEqual([SMS_OPTIN.program, SMS_OPTIN.marketing]);
+    expect(vm.footer.map((p) => p.text).join('')).toBe('See our Privacy Policy and Terms.');
+    expect(vm.footer.filter((p) => p.href)).toEqual([
       { text: 'Privacy Policy', href: 'https://www.amplifiedimpact.io/privacy' },
       { text: 'Terms', href: 'https://www.amplifiedimpact.io/terms' },
     ]);
-    expect(vm.consent.parts.at(-1)).toEqual({ text: '.', href: null });
     expect(vm.save).toBe('Save');
     expect(vm.status).toBeNull();
     expect(smsVM(null)).toBeNull();
     expect(smsVM(undefined)).toBeNull();
   });
 
-  it('says where and since when for an opt-in, and since when for an opt-out', () => {
-    expect(smsStatus({ phone: '+18015550134', consent: true, consentAt: DEC4, optedOutAt: null })).toBe(
-      'You’re opted in to texts at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out.',
+  it('checks each box from its own record', () => {
+    expect(smsVM({ ...NONE, phone: PHONE, consent: true, consentAt: DEC4 })!.boxes.map((b) => b.checked)).toEqual([true, false]);
+    expect(smsVM({ ...NONE, phone: PHONE, marketing: true, marketingAt: DEC4 })!.boxes.map((b) => b.checked)).toEqual([false, true]);
+    expect(smsVM({ ...NONE, phone: PHONE, consent: true, consentAt: DEC4 })).toMatchObject({ phone: { value: '(801) 555-0134' } });
+  });
+
+  it('says, per box, where and since when for an opt-in and since when for an opt-out, then how to stop', () => {
+    expect(smsStatus({ ...NONE, phone: PHONE, consent: true, consentAt: DEC4 })).toBe(
+      'You’re opted in to reminders and updates at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out.',
     );
-    expect(smsStatus({ phone: '+18015550134', consent: false, consentAt: DEC4, optedOutAt: DEC4 + 86_400_000 })).toBe('You’re opted out of texts since Dec 5, 2026.');
-    expect(smsStatus({ phone: '+18015550134', consent: false, consentAt: null, optedOutAt: null })).toBeNull();
-    expect(smsVM({ phone: '+18015550134', consent: true, consentAt: DEC4, optedOutAt: null, version: 'sms-optin-v1' })).toMatchObject({ phone: { value: '(801) 555-0134' }, consent: { checked: true } });
+    expect(smsStatus({ ...NONE, phone: PHONE, consent: true, consentAt: DEC4, marketing: true, marketingAt: DEC5 })).toBe(
+      'You’re opted in to reminders and updates at (801) 555-0134 since Dec 4, 2026. You’re opted in to offers and promotions at (801) 555-0134 since Dec 5, 2026. Reply STOP to any text to opt out.',
+    );
+    expect(smsStatus({ ...NONE, phone: PHONE, consent: true, consentAt: DEC4, marketingAt: DEC4, marketingOptedOutAt: DEC5 })).toBe(
+      'You’re opted in to reminders and updates at (801) 555-0134 since Dec 4, 2026. You’re opted out of offers and promotions since Dec 5, 2026. Reply STOP to any text to opt out.',
+    );
+    expect(smsStatus({ ...NONE, phone: PHONE, consentAt: DEC4, optedOutAt: DEC5 })).toBe('You’re opted out of reminders and updates since Dec 5, 2026.');
+    expect(smsStatus({ ...NONE, phone: PHONE })).toBeNull();
   });
 
   it('consentParts keeps text with no links whole', () => {

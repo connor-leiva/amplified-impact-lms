@@ -582,6 +582,8 @@ describe('Look-only: the write block (D1) and the paused Console (D2) @console',
       { method: 'POST', url: '/api/console/groups/utah-life/addresses' },
       { method: 'POST', url: '/api/console/groups/utah-life/end' },
       { method: 'POST', url: '/api/console/groups/utah-life/export' },
+      // D-288: the SMS tick-rate report.
+      { method: 'GET', url: CONSOLE_PATHS.smsOptIns },
     ];
     // Every Console path is here or allowed.
     const covered = new Set([...probes.map((p) => p.url.split('?')[0]!), ...allowed]);

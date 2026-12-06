@@ -190,6 +190,8 @@ describe('what moves as you scroll', () => {
       `<div class="rv proof-only">${proofLine()}</div>`,
       `<div class="rv seats">${seatMeter('12', 'Seats')}</div>`,
       `<div class="rv link-only"><a href="https://buy.stripe.com/test_link">Pay</a></div>`,
+      // D-288: the AI Accelerator's buy buttons go to its pre-checkout page first, and are never held back either.
+      `<div class="rv checkout-only"><a href="/offer/checkout?cart=cohort-full">Enroll</a></div>`,
       `<div class="rv plain"><h2>Questions</h2></div>`,
       `</main>`,
     ].join('');
@@ -197,7 +199,7 @@ describe('what moves as you scroll', () => {
     const held = [...document.querySelectorAll('.rv-wait')];
     // The plain heading is held back, as before: the guard is narrow.
     expect(held.map((el) => el.className)).toEqual(['rv plain rv-wait']);
-    for (const sel of ['a[href*="buy.stripe.com"]', '.proof-line', '.seatm', '.plan-actions']) {
+    for (const sel of ['a[href*="buy.stripe.com"]', 'a[href^="/offer/checkout"]', '.proof-line', '.seatm', '.plan-actions']) {
       for (const el of document.querySelectorAll(sel)) expect(el.closest('.rv-wait'), sel).toBeNull();
     }
     expect(holdsBuying(document.querySelector('.plain')!)).toBe(false);

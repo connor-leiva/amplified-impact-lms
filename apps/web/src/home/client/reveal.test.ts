@@ -67,6 +67,6 @@ describe('the reveal never holds back buying (Ampy’s rule)', () => {
 
   it('is backed up by the stylesheet, in case a page ever wraps one', () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../home.css'), 'utf8');
-    expect(css).toMatch(/\.hp \.rv-wait:has\(\.proof-line, \.plan-actions, \.act-link, \.act-always, \.seatm, \[data-seats\], \[data-left\], a\[href\*='buy\.stripe\.com'\]\) \{\s*opacity: 1;\s*transform: none;/);
+    expect(css).toMatch(/\.hp \.rv-wait:has\(\.proof-line, \.plan-actions, \.act-link, \.act-always, \.seatm, \[data-seats\], \[data-left\], a\[href\*='buy\.stripe\.com'\], a\[href\^='\/offer\/checkout'\]\) \{\s*opacity: 1;\s*transform: none;/);
   });
 });

@@ -21,11 +21,12 @@
 //
 // NEVER LOGGED: names, emails, phone numbers. Order, account, plan and Stripe ids only.
 
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { getDb } from '../db/client';
 import type { Database } from '../db/client';
-import { orders, plans, stripeEvents } from '../db/schema';
+import { orders, plans, smsFormConsents, stripeEvents } from '../db/schema';
+import { isCheckoutRef } from '@ai/core/offer-checkout';
 import { randomIds } from '../lib/clock';
 import { AGREEMENT_VERSION } from './agreement';
 import { AI_PLANS, LOOKUP_KEYS, PLAN_KINDS, SKILL_AI_PLAN, cartFor, cartForMetadata, pinnedFirstCharge } from './catalog';
@@ -84,6 +85,40 @@ export function errorReason(err: unknown): string {
 
 /** The order's GHL copy is out of date: the sync loop picks it up on its next pass (D-076). */
 const resync = { ghlSyncedAt: null, ghlAttempts: 0, ghlNextAttemptAt: null } as const;
+
+/**
+ * A session's `client_reference_id` as an order id: null for the pre-checkout page's reference (`pck_…`, D-288,
+ * D-289), which names that page's row, never an order. Order ids start `ord`, so a lookup by it found nothing
+ * anyway; saying so keeps that true, and keeps a `pck_` reference from counting as an order reference anywhere.
+ */
+const orderRefOf = (session: Pick<Stripe.Checkout.Session, 'client_reference_id'>): string | null =>
+  isCheckoutRef(session.client_reference_id) ? null : (session.client_reference_id ?? null);
+
+/**
+ * The pre-checkout page's row for this session (by its `pck_` reference), linked once to the checkout it led to:
+ * the session (D-289, every cart and the $37 skill) and, for a plan, the order the session made (D-288). Never fails
+ * the event: the order, or the skill, is what matters, and a row with no link is still a consent.
+ */
+async function linkCheckoutConsent(db: Database, session: Stripe.Checkout.Session, orderId: string | null, log: BillingLog): Promise<void> {
+  const ref = session.client_reference_id;
+  if (!isCheckoutRef(ref)) return;
+  try {
+    if (session.id) {
+      await db
+        .update(smsFormConsents)
+        .set({ stripeSessionId: session.id })
+        .where(and(eq(smsFormConsents.checkoutRef, ref), isNull(smsFormConsents.stripeSessionId)));
+    }
+    if (orderId) {
+      await db
+        .update(smsFormConsents)
+        .set({ orderId })
+        .where(and(eq(smsFormConsents.checkoutRef, ref), isNull(smsFormConsents.orderId)));
+    }
+  } catch (err) {
+    log.error({ session: session.id, order: orderId, reason: errorReason(err) }, 'the pre-checkout row was not linked to its checkout');
+  }
+}
 
 async function orderById(db: Database, id: string | null | undefined): Promise<OrderRow | null> {
   if (!id) return null;
@@ -249,7 +284,7 @@ async function priceUnder(deps: WebhookDeps, key: string) {
  * a new one for a fallback Payment Link. Null for a session the offer does not sell (the $1 test).
  */
 async function orderForSession(db: Database, session: Stripe.Checkout.Session, now: number): Promise<OrderRow | null> {
-  const ours = (await orderById(db, session.client_reference_id)) ?? (await orderById(db, session.metadata?.order_id));
+  const ours = (await orderById(db, orderRefOf(session))) ?? (await orderById(db, session.metadata?.order_id));
   if (ours) return ours;
   const [bySession] = await db.select().from(orders).where(eq(orders.stripeSessionId, session.id)).limit(1);
   if (bySession) return bySession;
@@ -300,6 +335,8 @@ async function sessionCompleted(session: Stripe.Checkout.Session, deps: WebhookD
   const now = deps.now();
   const offer = session.metadata?.offer ?? '';
   if ((session.metadata?.ai_plan ?? '') === SKILL_AI_PLAN || offer === 'single_skill_37') {
+    // D-289: a $37 skill bought through the pre-checkout page. The purchase never reads the `pck_` reference.
+    await linkCheckoutConsent(db, session, null, deps.log);
     return skillCheckoutCompleted(session, db, now, deps.log, {
       invitesFrom: deps.config.invitesFrom,
       invitesEnabled: deps.config.invitesEnabled,
@@ -311,13 +348,14 @@ async function sessionCompleted(session: Stripe.Checkout.Session, deps: WebhookD
     return (AI_PLANS as readonly string[]).includes(plan) ? `ignored:${plan}` : 'ignored:unknown-plan';
   }
   const meta = session.metadata ?? {};
-  if (!session.client_reference_id && !meta.order_id && cartFor(meta.ai_plan ?? '', meta.ai_option ?? '') && !cartForMetadata(meta)) {
+  if (!orderRefOf(session) && !meta.order_id && cartFor(meta.ai_plan ?? '', meta.ai_option ?? '') && !cartForMetadata(meta)) {
     // A Team Plan link from before the prepay (no `billing=forum_prepay`): paid on terms no cart sells.
     deps.log.error({ session: session.id, plan: meta.ai_plan, option: meta.ai_option }, 'a session from an older Payment Link was not provisioned: Connor follows up');
     return 'ignored:older-link';
   }
   const order = await orderForSession(db, session, now);
   if (!order) return 'ignored:unknown-cart';
+  await linkCheckoutConsent(db, session, order.id, deps.log);
   const cart = cartFor(order.plan, order.option)!;
 
   // `paid`, or `no_payment_required` for a trial with nothing due today; `unpaid` is a bank debit still clearing.
@@ -489,7 +527,7 @@ async function ensureInsiders(order: OrderRow, sessionId: string, deps: WebhookD
 
 /** `checkout.session.expired`: the order is `expired`, and tagged `checkout-abandoned-<plan>`. */
 async function sessionExpired(session: Stripe.Checkout.Session, db: Database): Promise<string> {
-  const order = (await orderById(db, session.client_reference_id)) ?? null;
+  const order = (await orderById(db, orderRefOf(session))) ?? null;
   if (!order || order.status !== 'pending') return 'ignored';
   await db.update(orders).set({ status: 'expired', ...resync }).where(eq(orders.id, order.id));
   return 'expired';
@@ -497,7 +535,7 @@ async function sessionExpired(session: Stripe.Checkout.Session, db: Database): P
 
 /** `checkout.session.async_payment_failed`: a bank payment failed. */
 async function asyncFailed(session: Stripe.Checkout.Session, deps: WebhookDeps, db: Database): Promise<string> {
-  const order = (await orderById(db, session.client_reference_id)) ?? (await orderForSession(db, session, deps.now()));
+  const order = (await orderById(db, orderRefOf(session))) ?? (await orderForSession(db, session, deps.now()));
   if (!order) return 'ignored';
   await db.update(orders).set({ status: 'failed', paymentFailedAt: deps.now(), ...resync }).where(eq(orders.id, order.id));
   return 'failed';

@@ -7,6 +7,7 @@ import { expectAccessible } from '../../lib/a11y';
 import { FREE_SKILLS, LAUNCH_RELEASE, SKILL_CATALOG } from '../../../packages/core/src/skills';
 import { GROK_TEMPLATES } from '../../../packages/core/src/grok-templates';
 import { previewOf } from '../../../packages/core/src/skill-guides';
+import { checkoutHref } from '../../../packages/core/src/offer-checkout';
 import type { SkillGuide } from '../../../packages/core/src/skill-guides';
 import { courseOutline } from '../../../packages/core/src/course';
 import { planContentV2 } from '../../../packages/core/seed/content-v2';
@@ -23,7 +24,8 @@ import { planReleaseV1 } from '../../../packages/core/seed/release-plan-v1';
  *
  *   landing   a buyer who opens /skill-library is in the LMS (/learn), their skill first; nobody else is
  *   pages     the sidebar reaches the Skill Library, a locked skill, Office Hours, Weekly Live Training and the
- *             AI Accelerator; every upgrade is its cart's Payment Link; "Get This Skill, $37" starts checkout
+ *             AI Accelerator; every upgrade is its cart's pre-checkout page (D-289), which goes on to the cart's
+ *             Payment Link; "Get This Skill, $37" starts checkout
  *   a11y      zero serious or critical axe violations on every page at 1280 and 390; nothing scrolls sideways at 390
  */
 
@@ -96,8 +98,8 @@ test.describe('the $37 skill buyer inside the LMS (D-241)', () => {
     await expect(page.locator('#sh-main .sh-link[data-locked]')).toHaveText(['Office hoursLocked', 'Weekly trainingLocked']);
     await expect(page.locator('#sh-weeks .sh-week[data-locked]')).toHaveCount(OUTLINE.length);
     expect(OUTLINE.length).toBeGreaterThan(1);
-    // One upgrade, the Insiders of the skill's set, as its cart's Payment Link.
-    await expect(page.getByRole('link', { name: 'Upgrade to Amplified Insiders' })).toHaveAttribute('href', LINKS['insiders-monthly']!);
+    // One upgrade, the Insiders of the skill's set, through its cart's pre-checkout page (D-289).
+    await expect(page.getByRole('link', { name: 'Upgrade to Amplified Insiders' })).toHaveAttribute('href', checkoutHref('insiders-monthly'));
     // Claude and ChatGPT are the same button.
     const claude = page.getByRole('link', { name: 'Download for Claude' });
     const chatgpt = page.getByRole('link', { name: 'Download for ChatGPT' });
@@ -113,7 +115,7 @@ test.describe('the $37 skill buyer inside the LMS (D-241)', () => {
     await expect(page.getByRole('heading', { name: 'Your Skill' })).toBeVisible();
     await page.getByRole('link', { name: /Database Health Check/ }).first().click();
     await expect(page).toHaveURL(/\/learn\/skills\/database-health-check$/);
-    await expect(page.getByRole('link', { name: 'Upgrade to Amplified Insiders, $169/Month' })).toHaveAttribute('href', LINKS['insiders-monthly']!);
+    await expect(page.getByRole('link', { name: 'Upgrade to Amplified Insiders, $169/Month' })).toHaveAttribute('href', checkoutHref('insiders-monthly'));
     await expect(page.getByRole('radio', { name: /Claude/ })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Get This Skill, $37' }).click();
     await expect(page).toHaveURL(/\/learn\?paid=1$/);
@@ -121,7 +123,7 @@ test.describe('the $37 skill buyer inside the LMS (D-241)', () => {
 
     await page.locator('#sh-main').getByRole('link', { name: /Weekly training/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Weekly Live Training');
-    await expect(page.getByRole('link', { name: 'Upgrade to the Agent Plan, $117/Month' })).toHaveAttribute('href', LINKS['agent-monthly']!);
+    await expect(page.getByRole('link', { name: 'Upgrade to the Agent Plan, $117/Month' })).toHaveAttribute('href', checkoutHref('agent-monthly'));
     await page.locator('#sh-main').getByRole('link', { name: /Office hours/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Office Hours');
     await page.locator('#sh-weeks').getByRole('link').first().click();
@@ -134,7 +136,7 @@ test.describe('the $37 skill buyer inside the LMS (D-241)', () => {
   test('an agent skill’s buyer is offered Agent Insiders, $79/Month', async ({ browser }) => {
     const { page } = await world(browser, 1280, skillsAnswer(['appointment-follow-up']));
     await open(page, '/learn');
-    await expect(page.getByRole('link', { name: 'Upgrade to Agent Insiders' })).toHaveAttribute('href', LINKS['insiders-agent-monthly']!);
+    await expect(page.getByRole('link', { name: 'Upgrade to Agent Insiders' })).toHaveAttribute('href', checkoutHref('insiders-agent-monthly'));
   });
 
   for (const width of [1280, 390]) {

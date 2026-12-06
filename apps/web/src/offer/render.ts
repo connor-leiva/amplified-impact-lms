@@ -1,4 +1,5 @@
-// /offer (and /forum) and /offer/welcome, as strings, from `content.ts` (DECISIONS.md D-075, D-104, D-105).
+// /offer (and /forum), /offer/welcome and /offer/checkout, as strings, from `content.ts` (DECISIONS.md D-075, D-104,
+// D-105) and, for the pre-checkout page, `checkout-content.ts` and `@ai/core/offer-checkout` (D-288, D-289).
 //
 // Built once by `vite-plugin.ts` into `dist/offer.html` and `dist/offer-welcome.html`, then filled per
 // request by the API: every link, state and date is a `%%token%%` (`OFFER_TOKENS` and `WELCOME_TOKENS`
@@ -19,6 +20,21 @@
 import signatureSvg from '../assets/brand/amplified-impact-signature.svg?raw';
 import { esc, HONEYPOT_LABEL, logo } from '../ai101/render';
 import { CARD_CARTS, CARDS, HELP_EMAIL, OFFER_TOKENS as T, PLAN_NAMES, WELCOME_TOKENS as W } from '@ai/core/offer';
+import {
+  CHECKOUT_CARTS,
+  CHECKOUT_FIELDS as CF,
+  CHECKOUT_IDS as CI,
+  CHECKOUT_POST_PATH,
+  CHECKOUT_TOKENS as CT,
+  CHECKOUT_WORDS as CW,
+  EMAIL_MAX,
+  NAME_MAX,
+  SKILL_CHECKOUT_CART,
+  checkoutVariant,
+} from '@ai/core/offer-checkout';
+import type { CheckoutCart } from '@ai/core/offer-checkout';
+import { checkoutCopy, checkoutProduct } from './checkout-content';
+import { SMS_OPTIN, SMS_PHONE_MAX, smsConsentParts } from '@ai/core/sms-consent';
 import {
   AFTER,
   AGENT_PLAN_THANKS,
@@ -301,6 +317,80 @@ export function renderWelcomeBody(): string {
     `<h1 id="w-unknown-title">${esc(WELCOME.unknown.heading)}</h1>`,
     `<p class="lede">${esc(WELCOME.unknown.body)}</p>`,
     `<p><a class="button secondary" href="/offer">${esc(WELCOME.back)}</a></p>`,
+    `</section>`,
+    `</div></main>`,
+    footer(),
+  ].join('\n');
+}
+
+// --- /offer/checkout (D-288, D-289) ---------------------------------------------------------------
+// ONE PAGE, EVERY PRODUCT. The page is built once with each product's title, description, heading, intro and product
+// line, each marked as that cart's (`checkoutVariant`); the API keeps the buyer's cart's and drops the rest
+// (`pickCheckoutVariant`), so the page a buyer gets names one product.
+
+export function renderCheckoutHead(): string {
+  return CHECKOUT_CARTS.map((cart) => {
+    const copy = checkoutCopy(cart);
+    return checkoutVariant(cart, head(copy.title, copy.description));
+  }).join('\n    ');
+}
+
+/** A product's heading, intro and product line; for the skill, its name from the API and the skill's hidden field. */
+function checkoutIntro(cart: CheckoutCart): string {
+  const copy = checkoutCopy(cart);
+  const product = checkoutProduct(cart);
+  const skill = cart === SKILL_CHECKOUT_CART;
+  return checkoutVariant(
+    cart,
+    [
+      `<h1 id="co-title">${esc(copy.heading)}</h1>`,
+      // The skill sold through its stopgap link: the API puts "On the next page, pick <skill> from the list." here.
+      `<p class="lede">${esc(copy.lede)}${skill ? CT.skillNote : ''}</p>`,
+      `<p class="co-plan"><span class="co-plan-name">${product.name === null ? CT.item : esc(product.name)}</span><span class="co-plan-option">${esc(product.option)}</span></p>`,
+    ].join('\n'),
+  );
+}
+
+/** The line under the two boxes, its "Privacy Policy" and "Terms" opened beside the form so nothing typed is lost. */
+const smsNote = (): string =>
+  smsConsentParts()
+    .map((p) => (p.href === null ? esc(p.text) : `<a href="${esc(p.href)}" target="_blank" rel="noopener">${esc(p.text)}</a>`))
+    .join('');
+
+/** A labelled input. `value` is a token the API fills: empty on a first visit, what was typed after a refusal. */
+const checkoutField = (id: string, name: string, label: string, value: string, attrs: string): string =>
+  `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" name="${name}" ${attrs} value="${value}" /></div>`;
+
+/**
+ * The page before every Payment Link and the $37 skill (D-288, D-289). A plain form POST to the API, which records it
+ * and answers 303 to Stripe; no script. Only the name and the email are required: the number and both SMS boxes are
+ * optional, unchecked, and never needed to pay. A refusal comes back as this page again, with what was typed,
+ * the boxes as they were, and the reason in the alert above the fields.
+ */
+export function renderCheckoutBody(): string {
+  return [
+    brand(),
+    `<main id="main" class="checkout"><div class="inner narrow">`,
+    `<section class="co" aria-labelledby="co-title">`,
+    ...CHECKOUT_CARTS.map(checkoutIntro),
+    `<form class="co-form" id="${CI.form}" method="post" action="${CHECKOUT_POST_PATH}">`,
+    `<p class="co-error" id="${CI.error}" role="alert">${CT.error}</p>`,
+    `<div class="hp" aria-hidden="true"><label for="co-website">${esc(HONEYPOT_LABEL)}</label><input id="co-website" name="${CF.honeypot}" type="text" tabindex="-1" autocomplete="off" /></div>`,
+    `<input type="hidden" name="${CF.cart}" value="${CT.cart}" />`,
+    // The skill's page name, posted back so the API knows which skill; on the skill's page alone.
+    checkoutVariant(SKILL_CHECKOUT_CART, `<input type="hidden" name="${CF.skill}" value="${CT.skill}" />`),
+    `<input type="hidden" name="${CF.version}" value="${esc(SMS_OPTIN.version)}" />`,
+    checkoutField(CI.name, CF.name, CW.name, CT.name, `type="text" autocomplete="name" required maxlength="${NAME_MAX}"`),
+    checkoutField(CI.email, CF.email, CW.email, CT.email, `type="email" autocomplete="email" inputmode="email" required maxlength="${EMAIL_MAX}"`),
+    checkoutField(CI.phone, CF.phone, CW.phone, CT.phone, `type="tel" autocomplete="tel" inputmode="tel" maxlength="${SMS_PHONE_MAX}"`),
+    `<div class="co-sms-set">`,
+    `<div class="co-sms"><input id="${CI.program}" name="${CF.program}" type="checkbox" value="on" /><label for="${CI.program}">${esc(SMS_OPTIN.program)}</label></div>`,
+    `<div class="co-sms"><input id="${CI.marketing}" name="${CF.marketing}" type="checkbox" value="on" /><label for="${CI.marketing}">${esc(SMS_OPTIN.marketing)}</label></div>`,
+    `<p class="co-sms-note">${smsNote()}</p>`,
+    `</div>`,
+    `<button class="button primary" type="submit">${esc(CW.submit)}</button>`,
+    `<p class="co-note">${esc(CW.note)}</p>`,
+    `</form>`,
     `</section>`,
     `</div></main>`,
     footer(),

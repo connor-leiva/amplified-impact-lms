@@ -72,8 +72,14 @@ const read = (path: string) => readFileSync(resolve(HERE, path), 'utf8');
 
 // --- The form's words, typed out: the oracle `CONSENT` is held to -----------------------------------
 
-const SMS_LABEL =
-  "Text me about the December agent track and other programs from Amplified Impact, LLC at the number above. Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out or HELP for help.";
+/** D-288: the two SMS boxes on every form that collects a number, program texts first, and the line under both. */
+const SMS_BOXES = {
+  program:
+    'Yes, text me session reminders, replay links, and program updates from Amplified Impact at the number provided. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.',
+  marketing:
+    'Yes, also text me occasional offers and promotions from Amplified Impact. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase.',
+  footer: 'See our Privacy Policy and Terms.',
+};
 const JOIN_LINE =
   'By joining, you agree to our Terms of Service and Privacy Policy and to emails about the December agent track and other programs from Amplified Impact, LLC. Unsubscribe anytime.';
 const GUIDES_LINE =
@@ -134,9 +140,9 @@ describe.each(DOCS.map((doc) => [doc.path, doc] as const))('%s · outline and la
   it('shows the effective date and the version at the top', () => {
     const time = page.querySelector('.doc-head time');
     // D-284: the text program's narrowing changes both pages in substance, so both move to its date.
-    expect(time?.getAttribute('datetime')).toBe('2026-12-04');
-    expect(text(time)).toBe('December 4, 2026');
-    expect(text(page.querySelector('.doc-head .meta'))).toBe('Effective December 4, 2026 · Version 2026-12-04');
+    expect(time?.getAttribute('datetime')).toBe('2026-12-05');
+    expect(text(time)).toBe('December 5, 2026');
+    expect(text(page.querySelector('.doc-head .meta'))).toBe('Effective December 5, 2026 · Version 2026-12-05');
     expect(EFFECTIVE.iso).toBe(LEGAL_VERSION);
   });
 
@@ -280,7 +286,7 @@ describe('what the pages promise, against the waitlist form', () => {
 
   it('records each form’s consent wording exactly', () => {
     expect(SENDERS).toBe('Amplified Impact, LLC');
-    expect(CONSENT.sms).toBe(SMS_LABEL);
+    expect(CONSENT.sms).toEqual(SMS_BOXES);
     expect(CONSENT.join).toBe(JOIN_LINE);
     expect(CONSENT.guides).toBe(GUIDES_LINE);
   });
@@ -310,7 +316,8 @@ describe('what the pages promise, against the waitlist form', () => {
       SMS_PROGRAM,
       'Message frequency varies.',
       'Msg & data rates may apply.',
-      'Reply STOP to any text.',
+      // D-288: STOP stops every text; offers alone stop by unticking their box.
+      'Reply STOP to any text to stop all texts from us.',
       'Reply HELP to any text',
       // D-284: Twilio's model sentence, word for word.
       'Wireless carriers are not liable for any delayed or undelivered messages.',
@@ -389,9 +396,10 @@ describe('what the pages promise, against the waitlist form', () => {
 });
 
 // D-284: the A2P 10DLC campaign package, with Connor's scope change (Dec 4, 2026): marketing and offers are in
-// the campaign. Privacy Section 6 and Terms Section 19 describe the texts the LMS checkbox names (session
-// reminders, replay links, updates, and occasional offers and promotions), keep the pages' mentions of offers
-// and marketing texts, and claim no keyword signup: the web checkbox is the only way in.
+// the campaign. D-288 (Dec 5, 2026): Twilio refuses one box for both kinds (error 30913), so Privacy Section 6
+// and Terms Section 19 describe two separate opt-ins, the boxes' kinds in the boxes' order (session reminders,
+// replay links, and program updates; then occasional offers and promotions), and claim no keyword signup: the
+// web checkboxes are the only way in.
 describe('the text program for the 10DLC campaign (D-284)', () => {
   const terms = parse(TERMS);
   const privacy = parse(PRIVACY);
@@ -399,15 +407,21 @@ describe('the text program for the 10DLC campaign (D-284)', () => {
   const privacySms = privacy.getElementById('text-messages')!;
   const smsSections = [privacySms, termsSms];
 
-  it('says what the texts are, the checkbox’s kinds first, and keeps the offers and marketing texts', () => {
-    const kinds =
-      'session reminders, replay links, and updates, plus texts about our programs, events, resources, and offers, including programs and events we offer with our Affiliated Companies. Some texts are marketing, including occasional offers and promotions.';
-    expect(text(privacySms)).toContain(`Texts come from Amplified Impact. If you opt in, we may send ${kinds}`);
-    expect(text(termsSms)).toContain(`What we send: S${kinds.slice(1)} Texts may be sent using automated technology.`);
+  it('says what the texts are, each box’s kind on its own, and offers only to people who ticked that box', () => {
+    // D-289: no "with our Affiliated Companies", so nothing reads as numbers shared for anyone else's marketing.
+    const offers = 'occasional offers and promotions about our programs, events, and resources.';
+    expect(text(privacySms)).toContain(
+      `Texts come from Amplified Impact. If you opt in to program texts, we may send session reminders, replay links, and program updates. If you also opt in to offers, we may send ${offers}`,
+    );
+    expect(text(termsSms)).toContain(
+      `What we send: If you opt in to program texts, session reminders, replay links, and program updates. If you also opt in to offers, ${offers} We send offers and promotions only to people who checked that box. Texts may be sent using automated technology.`,
+    );
     for (const el of smsSections) {
       // Nothing left over from the narrowed draft says the opposite.
       for (const gone of ['not marketing', 'not use this text program for marketing', 'enrolled in'])
         expect(text(el), gone).not.toContain(gone);
+      // D-289: the texts' kinds name no Affiliated Companies.
+      expect(text(el)).not.toContain('we offer with our Affiliated Companies');
     }
   });
 
@@ -426,12 +440,19 @@ describe('the text program for the 10DLC campaign (D-284)', () => {
     }
   });
 
-  it('opts in by an optional box, unchecked by default, and never as a condition of buying', () => {
+  it('opts in by two separate optional boxes, unchecked by default, and never as a condition of buying', () => {
+    const two =
+      'two separate opt-ins, each an optional SMS box that is unchecked by default: one for session reminders, replay links, and program updates, and one for occasional offers and promotions.';
     expect(text(privacySms)).toContain(
-      'We text only people who opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You never have to agree to texts to buy or use the Services.',
+      `Texts are optional. We offer ${two} We text only people who check a box and provide a mobile number, and we send each kind of text only to people who checked its box. You never have to agree to texts to buy or use the Services.`,
     );
     expect(text(termsSms)).toContain(
-      'You receive them only if you opt in by checking an optional SMS box that is unchecked by default and providing a mobile number. You do not have to agree to texts to buy or use the Services.',
+      `Texts are optional. There are ${two} You receive each kind of text only if you check its box and provide a mobile number. You can choose either, both, or neither. You do not have to agree to texts to buy or use the Services.`,
+    );
+    // Nothing on either page still describes one box for both kinds.
+    for (const el of smsSections) expect(text(el)).not.toContain('an optional SMS box that is unchecked by default and providing');
+    expect(text(termsSms)).toContain(
+      'Reply STOP to any text to stop all texts from us. CANCEL, END, QUIT, UNSUBSCRIBE, REVOKE, and OPT OUT also work, and so does telling us another reasonable way. To stop only offers and promotions, uncheck that box in your account settings or tell us.',
     );
     expect(text(privacySms)).toContain(
       'If you give us a mobile number without opting in to texts, we do not send texts to it.',

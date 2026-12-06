@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SMS_OPTIN_TEXT } from '@ai/core/sms-consent';
+import { SMS_OPTIN } from '@ai/core/sms-consent';
 import { setViewerZone } from '@ai/core';
 import type { Db } from '@ai/core';
 import type { Viewer } from '../../data/repository';
@@ -173,17 +173,19 @@ describe('the Account page (D-178)', () => {
   });
 });
 
-// D-285: the SMS opt-in below the profile's fields, drawn only when `GET /api/me/sms` answers (a learner).
-const NO_SMS: SmsRead = { phone: null, consent: false, consentAt: null, optedOutAt: null, version: 'sms-optin-v1' };
-const OPTED_IN: SmsRead = { phone: '+18015550134', consent: true, consentAt: Date.parse('2026-12-04T17:00:00Z'), optedOutAt: null, version: 'sms-optin-v1' };
+// D-285, D-288: the SMS opt-in below the profile's fields, drawn only when `GET /api/me/sms` answers (a learner).
+const NO_SMS: SmsRead = { phone: null, consent: false, consentAt: null, optedOutAt: null, marketing: false, marketingAt: null, marketingOptedOutAt: null, version: 'sms-optin-v2' };
+const OPTED_IN: SmsRead = { ...NO_SMS, phone: '+18015550134', consent: true, consentAt: Date.parse('2026-12-05T17:00:00Z') };
 const withSms = (sms: SmsRead): AccountRead => ({ ...accountRead(), sms });
 const smsForm = () => document.querySelector<HTMLElement>('form[data-sms-optin]')!;
 const smsCalls = (m: ReturnType<typeof vi.fn>) => m.mock.calls.filter((c) => String((c as unknown[])[0]) === '/api/me/sms') as unknown as [string, RequestInit][];
+const programBox = () => screen.getByRole('checkbox', { name: SMS_OPTIN.program });
+const marketingBox = () => screen.getByRole('checkbox', { name: SMS_OPTIN.marketing });
 
-describe('the SMS opt-in (D-285)', () => {
+describe('the SMS opt-in (D-285, D-288)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('an optional number and exactly one box, unchecked by default, with Connor’s words and both links', async () => {
+  it('an optional number and two separate boxes, reminders first, unchecked by default, with Connor’s words and both links', async () => {
     use(accountState(), withSms(NO_SMS));
     at('/learn/account');
     const phone = await screen.findByLabelText('Mobile number (optional)');
@@ -191,13 +193,19 @@ describe('the SMS opt-in (D-285)', () => {
     expect(phone).not.toHaveAttribute('readonly');
     expect(phone).not.toBeRequired();
     expect(phone).toHaveAttribute('type', 'tel');
-    // One box on the form and on the page: never a second consent to tick.
-    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
-    const box = screen.getByRole('checkbox');
-    expect(box).not.toBeChecked();
-    expect(box).not.toBeRequired();
-    expect(box).toHaveAccessibleName(SMS_OPTIN_TEXT);
+    // Two boxes on the form and on the page, in this order: never one box for both kinds.
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]).toHaveAccessibleName(SMS_OPTIN.program);
+    expect(boxes[1]).toHaveAccessibleName(SMS_OPTIN.marketing);
+    for (const box of boxes) {
+      expect(box).not.toBeChecked();
+      expect(box).not.toBeRequired();
+    }
     const links = within(smsForm()).getAllByRole('link');
+    // The line under both boxes, outside either label: its links never tick a box.
+    expect(links[0]!.closest('p')?.textContent).toBe('See our Privacy Policy and Terms.');
+    expect(links[0]!.closest('label')).toBeNull();
     expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Privacy Policy', 'https://www.amplifiedimpact.io/privacy'],
       ['Terms', 'https://www.amplifiedimpact.io/terms'],
@@ -208,12 +216,13 @@ describe('the SMS opt-in (D-285)', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
   });
 
-  it('the box counts only with a number: checked with none is refused against the field, and nothing is sent', async () => {
+  it('either box counts only with a number: checked with none is refused against the field, and nothing is sent', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     use(accountState(), withSms(NO_SMS));
     at('/learn/account');
-    fireEvent.click(await screen.findByRole('checkbox'));
+    await screen.findByLabelText('Mobile number (optional)');
+    fireEvent.click(marketingBox());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     const phone = screen.getByLabelText('Mobile number (optional)');
     expect(phone).toHaveAccessibleDescription('Add your mobile number to get texts.');
@@ -224,41 +233,72 @@ describe('the SMS opt-in (D-285)', () => {
     expect(fetchMock.mock.calls.filter((c) => String((c as unknown[])[0]).includes('/api/me/sms'))).toEqual([]);
   });
 
-  it('opting in sends the number, the box, the words’ version and this page, then says so', async () => {
+  it('a number with no box ticked saves: neither box is ever required', async () => {
+    const fetchMock = vi.fn(async (url: string) => (url === '/api/me/sms' ? new Response(JSON.stringify({ ...NO_SMS, phone: '+18015550134' })) : new Response('{}', { status: 404 })));
+    vi.stubGlobal('fetch', fetchMock);
+    use(accountState(), withSms(NO_SMS));
+    at('/learn/account');
+    fireEvent.change(await screen.findByLabelText('Mobile number (optional)'), { target: { value: '801-555-0134' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(smsForm()).getByRole('status')).toHaveTextContent('Saved.'));
+    expect(JSON.parse(String(smsCalls(fetchMock)[0]![1].body))).toMatchObject({ phone: '801-555-0134', consent: false, marketing: false });
+  });
+
+  it('opting in to box 1 sends the number, each box, the words’ version and this page, then says so', async () => {
     const fetchMock = vi.fn(async (url: string) => (url === '/api/me/sms' ? new Response(JSON.stringify(OPTED_IN)) : new Response('{}', { status: 404 })));
     vi.stubGlobal('fetch', fetchMock);
     use(accountState(), withSms(NO_SMS));
     at('/learn/account');
     fireEvent.change(await screen.findByLabelText('Mobile number (optional)'), { target: { value: '801-555-0134' } });
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(programBox());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(within(smsForm()).getByRole('status')).toHaveTextContent('Saved. You’re opted in to texts at (801) 555-0134 since Dec 4, 2026. Reply STOP to any text to opt out.'),
+      expect(within(smsForm()).getByRole('status')).toHaveTextContent(
+        'Saved. You’re opted in to reminders and updates at (801) 555-0134 since Dec 5, 2026. Reply STOP to any text to opt out.',
+      ),
     );
     expect(smsCalls(fetchMock)).toHaveLength(1);
     const [, init] = smsCalls(fetchMock)[0]!;
     expect(init).toMatchObject({ method: 'PUT', credentials: 'include' });
-    expect(JSON.parse(String(init.body))).toEqual({ phone: '801-555-0134', consent: true, version: 'sms-optin-v1', sourceUrl: window.location.href });
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '801-555-0134', consent: true, marketing: false, version: 'sms-optin-v2', sourceUrl: window.location.href });
     expect(screen.getByLabelText('Mobile number (optional)')).toHaveValue('(801) 555-0134');
-    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(programBox()).toBeChecked();
+    expect(marketingBox()).not.toBeChecked();
   });
 
-  it('opted in: the box is checked and the line says since when; unchecking and saving opts out', async () => {
-    const out: SmsRead = { ...OPTED_IN, consent: false, optedOutAt: Date.parse('2026-12-05T17:00:00Z') };
+  it('box 2 alone is sent as box 2 alone', async () => {
+    const both: SmsRead = { ...NO_SMS, phone: '+18015550134', marketing: true, marketingAt: Date.parse('2026-12-05T17:00:00Z') };
+    const fetchMock = vi.fn(async (url: string) => (url === '/api/me/sms' ? new Response(JSON.stringify(both)) : new Response('{}', { status: 404 })));
+    vi.stubGlobal('fetch', fetchMock);
+    use(accountState(), withSms(NO_SMS));
+    at('/learn/account');
+    fireEvent.change(await screen.findByLabelText('Mobile number (optional)'), { target: { value: '801-555-0134' } });
+    fireEvent.click(marketingBox());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(smsForm()).getByRole('status')).toHaveTextContent('Saved. You’re opted in to offers and promotions at (801) 555-0134 since Dec 5, 2026.'));
+    expect(JSON.parse(String(smsCalls(fetchMock)[0]![1].body))).toMatchObject({ consent: false, marketing: true });
+    expect(programBox()).not.toBeChecked();
+    expect(marketingBox()).toBeChecked();
+  });
+
+  it('opted in: box 1 is checked and the line says since when; unchecking it and saving opts out', async () => {
+    const out: SmsRead = { ...OPTED_IN, consent: false, optedOutAt: Date.parse('2026-12-06T17:00:00Z') };
     const fetchMock = vi.fn(async (url: string) => (url === '/api/me/sms' ? new Response(JSON.stringify(out)) : new Response('{}', { status: 404 })));
     vi.stubGlobal('fetch', fetchMock);
     use(accountState(), withSms(OPTED_IN));
     at('/learn/account');
-    expect(await screen.findByRole('checkbox')).toBeChecked();
-    expect(within(smsForm()).getByRole('status')).toHaveTextContent('You’re opted in to texts at (801) 555-0134 since Dec 4, 2026.');
-    fireEvent.click(screen.getByRole('checkbox'));
+    await screen.findByLabelText('Mobile number (optional)');
+    expect(programBox()).toBeChecked();
+    expect(marketingBox()).not.toBeChecked();
+    expect(within(smsForm()).getByRole('status')).toHaveTextContent('You’re opted in to reminders and updates at (801) 555-0134 since Dec 5, 2026.');
+    fireEvent.click(programBox());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Saved. You’re opted out of texts since Dec 5, 2026.')).toBeInTheDocument();
-    expect(JSON.parse(String(smsCalls(fetchMock)[0]![1].body))).toMatchObject({ consent: false });
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(await screen.findByText('Saved. You’re opted out of reminders and updates since Dec 6, 2026.')).toBeInTheDocument();
+    expect(JSON.parse(String(smsCalls(fetchMock)[0]![1].body))).toMatchObject({ consent: false, marketing: false });
+    expect(programBox()).not.toBeChecked();
   });
 
-  it('a refusal from the server is said, and the box keeps what the learner chose', async () => {
+  it('a refusal from the server is said, and the boxes keep what the learner chose', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
@@ -268,10 +308,12 @@ describe('the SMS opt-in (D-285)', () => {
     use(accountState(), withSms(NO_SMS));
     at('/learn/account');
     fireEvent.change(await screen.findByLabelText('Mobile number (optional)'), { target: { value: '8015550134' } });
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(programBox());
+    fireEvent.click(marketingBox());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(within(smsForm()).getByRole('alert')).toHaveTextContent('This page is out of date. Reload it and try again.'));
-    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(programBox()).toBeChecked();
+    expect(marketingBox()).toBeChecked();
   });
 });
 
@@ -289,7 +331,18 @@ describe('the reads (D-178)', () => {
     expect(asPassword({ hasPassword: true, changedAt: 7 })).toEqual({ hasPassword: true, changedAt: 7 });
     expect(asPassword({ hasPassword: false })).toEqual({ hasPassword: false, changedAt: null });
     expect(asPassword({})).toBeNull();
-    expect(asSms({ phone: '+18015550134', consent: true, consentAt: 5, optedOutAt: null, version: 'sms-optin-v1', extra: 1 })).toEqual({ phone: '+18015550134', consent: true, consentAt: 5, optedOutAt: null, version: 'sms-optin-v1' });
+    expect(asSms({ phone: '+18015550134', consent: true, consentAt: 5, optedOutAt: null, marketing: true, marketingAt: 6, marketingOptedOutAt: null, version: 'sms-optin-v2', extra: 1 })).toEqual({
+      phone: '+18015550134',
+      consent: true,
+      consentAt: 5,
+      optedOutAt: null,
+      marketing: true,
+      marketingAt: 6,
+      marketingOptedOutAt: null,
+      version: 'sms-optin-v2',
+    });
+    // D-288: an answer from before the split reads as box 2 unticked.
+    expect(asSms({ phone: '+18015550134', consent: true, consentAt: 5, optedOutAt: null, version: 'sms-optin-v1' })).toMatchObject({ consent: true, marketing: false, marketingAt: null, marketingOptedOutAt: null });
     expect(asSms({ error: 'Texts are for learners.' })).toBeNull();
   });
 

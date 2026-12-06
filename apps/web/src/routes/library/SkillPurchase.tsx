@@ -1,21 +1,25 @@
 // The choice before a skill is paid for (Connor, 2026-11-23): this skill for $37, or every skill
 // with Amplified Insiders. An access group's member never mounts it. The $37 button starts a
-// Checkout Session; Insiders reuses the monthly Payment Link. Nothing here is credited from one to
-// the other.
+// Checkout Session; Insiders goes through the pre-checkout page to the monthly Payment Link (D-289). Nothing here is
+// credited from one to the other.
 
 import { useEffect, useRef, useState } from 'react';
 import { AGENT_TRAINING, SKILL_PURCHASE, skillUpsell, type SkillSet } from '@ai/core/offer';
+import { buyHref } from '@ai/core/offer-checkout';
 import { useDialogA11y } from '../../components/primitives/Modal';
 import s from './SkillPurchase.module.css';
 
 export { SKILL_PURCHASE };
 
-/** The cart Payment Links, from `GET /api/offer`, which reads them from Railway. */
+/**
+ * Each cart's buy button href, from the Payment Links `GET /api/offer` reads from Railway: the pre-checkout page for
+ * the cart while it has a link (D-289, `buyHref`), which sends the buyer on to that link, and null while it has none.
+ */
 export function paymentLinks(): Promise<Record<string, string | null>> {
   return fetch('/api/offer', { headers: { accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : { carts: [] }))
     .then((body: { carts?: { id: string; paymentLink: string | null }[] }) =>
-      Object.fromEntries((body.carts ?? []).map((c) => [c.id, c.paymentLink])),
+      Object.fromEntries((body.carts ?? []).map((c) => [c.id, buyHref(c.id, c.paymentLink)])),
     )
     .catch(() => ({}));
 }

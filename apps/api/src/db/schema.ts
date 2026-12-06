@@ -448,10 +448,19 @@ export const ghlLogins = pgTable('ghl_logins', {
 // columns are the same queue as `ghl_logins`.
 export const smsConsents = pgTable('sms_consents', {
   userId: text('user_id').primaryKey(),
+  // Box 1 (D-285; `program` since D-288): reminders, replay links and program updates. The original columns,
+  // unchanged: a consent from before the split (the one box, `sms-optin-v1`) is box 1 with the v1 words.
   phone: text('phone'), smsConsent: boolean('sms_consent').notNull().default(false),
   consentAt: ts('consent_at'), consentText: text('consent_text'), consentTextVersion: text('consent_text_version'),
   termsVersion: text('terms_version'), sourceForm: text('source_form'), sourceUrl: text('source_url'),
   optedOutAt: ts('opted_out_at'), optOutSource: text('opt_out_source'), confirmationSentAt: ts('confirmation_sent_at'),
+  // Box 2 (D-288): offers and promotions, with the same proof and opt-out as box 1, in their own columns (0055,
+  // added: false and null on every row from before).
+  marketingConsent: boolean('marketing_consent').notNull().default(false),
+  marketingConsentAt: ts('marketing_consent_at'), marketingConsentText: text('marketing_consent_text'),
+  marketingConsentTextVersion: text('marketing_consent_text_version'), marketingTermsVersion: text('marketing_terms_version'),
+  marketingSourceForm: text('marketing_source_form'), marketingSourceUrl: text('marketing_source_url'),
+  marketingOptedOutAt: ts('marketing_opted_out_at'), marketingOptOutSource: text('marketing_opt_out_source'),
   updatedAt: ts('updated_at').notNull(), revision: integer('revision').notNull().default(0),
   ghlContactId: text('ghl_contact_id'), ghlSyncedAt: ts('ghl_synced_at'),
   ghlAttempts: integer('ghl_attempts').notNull().default(0), ghlNextAttemptAt: ts('ghl_next_attempt_at'), ghlError: text('ghl_error'),
@@ -462,20 +471,65 @@ export const smsConsents = pgTable('sms_consents', {
     'sms_consents_proof',
     sql`not ${t.smsConsent} or (${t.phone} is not null and ${t.consentAt} is not null and ${t.consentText} is not null and ${t.consentTextVersion} is not null and ${t.sourceForm} is not null and ${t.sourceUrl} is not null)`,
   ),
+  // D-288: box 2's "yes" needs the same evidence, its own.
+  check(
+    'sms_consents_marketing_proof',
+    sql`not ${t.marketingConsent} or (${t.phone} is not null and ${t.marketingConsentAt} is not null and ${t.marketingConsentText} is not null and ${t.marketingConsentTextVersion} is not null and ${t.marketingSourceForm} is not null and ${t.marketingSourceUrl} is not null)`,
+  ),
   // E.164 as `normalizeSmsPhone` writes it: a plus and 8 to 15 digits.
   check('sms_consents_phone_e164', sql`${t.phone} is null or ${t.phone} ~ '^[+][0-9]{8,15}$'`),
 ]);
 
 // Every change to `sms_consents`, appended and never updated (D-285): an opt-in with the words agreed to, an
 // opt-out, or a number changed. The row above says what is on record now; this says what was, and when.
+// `box` (D-288, 0055, added) says which box an opt-in or opt-out was for; null for a number changed, and on every
+// row from before the split, whose words (the one box, v1) are in `consent_text`.
 export const smsConsentEvents = pgTable('sms_consent_events', {
   id: bigserial('id', { mode: 'number' }).primaryKey(), userId: text('user_id').notNull(),
   kind: text('kind').notNull(), at: ts('at').notNull(), phone: text('phone'),
   consentText: text('consent_text'), consentTextVersion: text('consent_text_version'), termsVersion: text('terms_version'),
-  source: text('source').notNull(), sourceUrl: text('source_url'),
+  source: text('source').notNull(), sourceUrl: text('source_url'), box: text('box'),
 }, (t) => [
   index('sms_consent_events_user_idx').on(t.userId, t.at),
   check('sms_consent_events_kind', sql`${t.kind} in ('opt_in', 'opt_out', 'phone')`),
+  check('sms_consent_events_box', sql`${t.box} is null or ${t.box} in ('program', 'marketing')`),
+]);
+
+// D-287, D-288: one submission of a public form that shows the two SMS boxes (the December waitlist on /ai101,
+// the AI Accelerator's pre-checkout page), where the person has no account, so it cannot be an `sms_consents`
+// row (keyed by the learner). One row per submission, ticked or not, so each box's tick rate has its
+// denominator; appended and never edited except for the order it led to and the GoHighLevel queue columns.
+// Each ticked box carries its own words (`smsFormRecord` in @ai/core/sms-consent); the time, version, policy,
+// form and page are the submission's. An unticked box records no consent and withdraws nothing.
+//
+// The pre-checkout page's rows also carry `checkout_ref`, the `client_reference_id` (`pck_…`) it sends to the
+// Payment Link, and the cart; the Stripe webhook fills `order_id` from it when the session completes.
+// jobs/ghl-sms.ts copies each row with a consent to GoHighLevel, to Amplified Impact's own location only.
+export const smsFormConsents = pgTable('sms_form_consents', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  email: text('email').notNull(), name: text('name'), phone: text('phone'),
+  programConsent: boolean('program_consent').notNull().default(false), marketingConsent: boolean('marketing_consent').notNull().default(false),
+  programConsentText: text('program_consent_text'), marketingConsentText: text('marketing_consent_text'),
+  consentAt: ts('consent_at').notNull(), consentTextVersion: text('consent_text_version').notNull(),
+  termsVersion: text('terms_version'), sourceForm: text('source_form').notNull(), sourceUrl: text('source_url').notNull(),
+  checkoutRef: text('checkout_ref'), cart: text('cart'), orderId: text('order_id'),
+  // D-289 (0056): the Checkout Session the row led to, for every product the page sells, a $37 skill's included.
+  stripeSessionId: text('stripe_session_id'),
+  ghlContactId: text('ghl_contact_id'), ghlSyncedAt: ts('ghl_synced_at'),
+  ghlAttempts: integer('ghl_attempts').notNull().default(0), ghlNextAttemptAt: ts('ghl_next_attempt_at'), ghlError: text('ghl_error'),
+  ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'),
+}, (t) => [
+  index('sms_form_consents_email_idx').on(t.email, t.consentAt),
+  uniqueIndex('sms_form_consents_checkout_ref_idx').on(t.checkoutRef),
+  index('sms_form_consents_stripe_session_idx').on(t.stripeSessionId),
+  // E.164 as `normalizeSmsPhone` writes it, as on `sms_consents`.
+  check('sms_form_consents_phone_e164', sql`${t.phone} is null or ${t.phone} ~ '^[+][0-9]{8,15}$'`),
+  // A box counts only with a number, and each "yes" carries its own words.
+  check('sms_form_consents_needs_phone', sql`not (${t.programConsent} or ${t.marketingConsent}) or ${t.phone} is not null`),
+  check('sms_form_consents_program_proof', sql`not ${t.programConsent} or ${t.programConsentText} is not null`),
+  check('sms_form_consents_marketing_proof', sql`not ${t.marketingConsent} or ${t.marketingConsentText} is not null`),
+  // A pre-checkout row names its cart and reference together; no other row names either.
+  check('sms_form_consents_checkout', sql`(${t.checkoutRef} is null) = (${t.cart} is null)`),
 ]);
 
 export const stripeEvents = pgTable('stripe_events', {

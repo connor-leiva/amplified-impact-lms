@@ -844,6 +844,13 @@ function fieldError(body: unknown): { field: WlField; message: string } | null {
   return { field: match, message: typeof error === 'string' && error ? error : fallback };
 }
 
+/** D-287: the API's message when the SMS box's words have changed since this page loaded, else null. */
+function staleConsent(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const { field, error } = body as { field?: unknown; error?: unknown };
+  return field === 'smsConsent' && typeof error === 'string' && error ? error : null;
+}
+
 function initWaitlist(doc: Document): void {
   const section = doc.getElementById('waitlist');
   const joined = doc.getElementById('waitlist-joined');
@@ -899,19 +906,19 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
 
   // `role="alert"` announces a change of content, not of visibility, so the text is emptied and put
   // back a beat later.
-  const showFormError = () => {
+  const showFormError = (message: string = UI.errors.generic) => {
     formError.setAttribute('data-shown', '');
     formError.textContent = '';
     setTimeout(() => {
-      formError.textContent = UI.errors.generic;
+      formError.textContent = message;
     }, ANNOUNCE_DELAY_MS);
   };
   const hideFormError = () => formError.removeAttribute('data-shown');
 
   // An error clears as soon as its field is edited; the next submit re-checks everything. Ticking or
-  // unticking the SMS box re-opens the phone question.
+  // unticking either SMS box re-opens the phone question.
   for (const name of WL_FIELDS) control(name)?.addEventListener('input', () => setFieldError(name, ''));
-  input('smsConsent')?.addEventListener('change', () => setFieldError('phone', ''));
+  for (const box of ['smsConsent', 'smsMarketing']) input(box)?.addEventListener('change', () => setFieldError('phone', ''));
 
   let busy = false;
 
@@ -927,7 +934,10 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
       brokerage: value('brokerage').trim(),
       teamSize: value('teamSize').trim(),
     };
-    const sms = input('smsConsent')?.checked === true;
+    // D-288: box 1 (reminders and updates) and box 2 (offers and promotions); either one needs the number.
+    const program = input('smsConsent')?.checked === true;
+    const marketing = input('smsMarketing')?.checked === true;
+    const sms = program || marketing;
     const errors = validate(values, sms, team);
     for (const name of WL_FIELDS) setFieldError(name, errors[name] ?? '');
     const firstInvalid = WL_FIELDS.filter((name) => errors[name])[0];
@@ -957,7 +967,11 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         ...(team ? { teamSize: values.teamSize, decemberInterest: input('decemberInterest')?.checked === true } : {}),
         // Omitted rather than empty when there is none: the API decides what an empty one means.
         phone: values.phone === '' ? undefined : values.phone,
-        smsConsent: sms,
+        smsConsent: program,
+        // D-288: box 2, sent only from a page that shows it, so every other form's body is unchanged.
+        ...(input('smsMarketing') ? { smsMarketing: marketing } : {}),
+        // D-287: the version of the consent words this page showed, with a ticked box only.
+        ...(sms ? { smsVersion: value('smsVersion') } : {}),
         // The honeypot goes up as typed: the API, not the page, decides what a filled one means.
         website: value('website'),
         src: src === null ? undefined : src,
@@ -971,6 +985,9 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         if (res.status !== 400) return failed();
         return res.json().then((body: unknown) => {
           const named = fieldError(body);
+          // D-287: words this tab showed are no longer the current ones: the API says to reload.
+          const stale = staleConsent(body);
+          if (stale) return showFormError(stale);
           if (!named) return failed();
           setFieldError(named.field, named.message);
           control(named.field)?.focus();

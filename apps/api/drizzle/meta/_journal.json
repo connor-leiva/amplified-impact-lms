@@ -386,6 +386,20 @@
       "when": 1797800000000,
       "tag": "0054_sms_consents",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0055_sms_two_boxes",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0056_sms_checkout_session",
+      "breakpoints": true
     }
   ]
 }

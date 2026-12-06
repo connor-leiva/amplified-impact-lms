@@ -15,6 +15,7 @@ import type { OfferConfig } from '../src/billing/config';
 import { createPriceCache } from '../src/billing/prices';
 import { orders, plans } from '../src/db/schema';
 import { ANALYTICS_CSP, ANALYTICS_TAG, GA4_MEASUREMENT_ID, META_PIXEL_ID, cartItemName, withAnalytics, withAnalyticsCsp } from '../src/lib/analytics';
+import { checkoutHref } from '@ai/core/offer-checkout';
 import { resetDatabase, testDatabase } from './helpers';
 import { renderOfferBody, renderOfferHead } from '../../web/src/offer/render';
 import { renderPricingBody, renderPricingHead } from '../../web/src/pricing/render';
@@ -292,9 +293,9 @@ describe('the Accelerator’s two buttons on the real pages, filled per request 
     }
   });
 
-  it('open: both are live, each its own Payment Link, on /offer, /forum, /pricing and /team-build', async () => {
+  it('open: both are live, each through its own pre-checkout page (D-288), on /offer, /forum, /pricing and /team-build', async () => {
     await serve();
-    await expectState('link', [LINKS.full, LINKS.two]);
+    await expectState('link', [checkoutHref('cohort-full'), checkoutHref('cohort-two-pay')]);
   });
 
   it('before launch (OFFER_OPEN off): neither is a link, and the card says it opens soon', async () => {
@@ -330,6 +331,6 @@ describe('the Accelerator’s two buttons on the real pages, filled per request 
 
   it('with only the paid-in-full link set: the card sells, and the 2 payments button has no link to follow', async () => {
     await serve({ ...CONFIG, paymentLinks: { 'cohort-full': LINKS.full } });
-    await expectState('link', [LINKS.full, '']);
+    await expectState('link', [checkoutHref('cohort-full'), '']);
   });
 });

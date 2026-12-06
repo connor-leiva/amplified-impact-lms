@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAGE } from './content';
 import { fillPrompt, normalizePhone } from './main';
 import { renderAi101Body } from './render';
+import { SMS_OPTIN } from '@ai/core/sms-consent';
 
 // /ai101's one script, the step-through (D-034), against the real markup in jsdom. What jsdom cannot
 // show (the clipboard itself, layout, `:target`, a real navigation) is the e2e spec's.
@@ -1621,11 +1622,13 @@ describe('the waitlist', () => {
     expect(form().noValidate).toBe(true);
   });
 
-  it('starts with the SMS box unticked, whatever was saved', async () => {
+  it('starts with both SMS boxes unticked, whatever was saved', async () => {
     save({ i: 11, app: 'chatgpt', brokerage: 'eXp Realty' });
     await boot();
-    expect(input('smsConsent').type).toBe('checkbox');
-    expect(input('smsConsent').checked).toBe(false);
+    for (const box of ['smsConsent', 'smsMarketing']) {
+      expect(input(box).type).toBe('checkbox');
+      expect(input(box).checked).toBe(false);
+    }
   });
 
   it('shows the inline errors, marks the fields and focuses the first, without posting', async () => {
@@ -1699,6 +1702,18 @@ describe('the waitlist', () => {
     expect(document.activeElement).toBe(input('phone'));
   });
 
+  it('asks for a number when box 2 alone is ticked without one (D-288)', async () => {
+    const fetch = api();
+    await boot();
+    fill({ firstName: 'Ada', email: 'ada@example.com' });
+    input('smsMarketing').click();
+    submit();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(errorOf('phone')).toBe(ERRORS.phoneForTexts);
+    input('smsMarketing').click();
+    expect(errorOf('phone')).toBe('');
+  });
+
   it('says the number is invalid, rather than missing, when the box is ticked with a bad one', async () => {
     api();
     await boot();
@@ -1753,9 +1768,21 @@ describe('the waitlist', () => {
       brokerage: 'eXp Realty',
       phone: '(860) 555-1234',
       smsConsent: true,
+      smsMarketing: false,
+      // D-287: the version of the words the box showed, sent with a ticked box only.
+      smsVersion: SMS_OPTIN.version,
       website: '',
       src: 'qr',
     });
+  });
+
+  it('sends each box as ticked: box 2 alone is box 2 alone, with the version (D-288)', async () => {
+    const fetch = api({ status: 201, body: { ok: true } });
+    await boot();
+    fill({ firstName: 'Ada', email: 'ada@example.com', phone: '860 555 1234' });
+    input('smsMarketing').click();
+    submit();
+    expect(sent(fetch)).toMatchObject({ smsConsent: false, smsMarketing: true, smsVersion: SMS_OPTIN.version });
   });
 
   it('sends smsConsent false, no phone and no src when there are none, and a filled honeypot as typed', async () => {
@@ -1768,6 +1795,7 @@ describe('the waitlist', () => {
       email: 'ada@example.com',
       brokerage: '',
       smsConsent: false,
+      smsMarketing: false,
       website: 'http://spam.example',
     });
   });
@@ -1777,7 +1805,8 @@ describe('the waitlist', () => {
     await boot();
     fill({ firstName: 'Ada', email: 'ada@example.com', phone: '860 555 1234' });
     submit();
-    expect(sent(fetch)).toMatchObject({ phone: '860 555 1234', smsConsent: false });
+    expect(sent(fetch)).toMatchObject({ phone: '860 555 1234', smsConsent: false, smsMarketing: false });
+    expect(sent(fetch)).not.toHaveProperty('smsVersion');
   });
 
   it('on success, shows "You\'re on the list." and focuses it', async () => {
@@ -1824,7 +1853,7 @@ describe('the waitlist', () => {
     ['a 400 that names no field', { status: 400, body: { error: 'Bad Request' } }],
     [
       'a 400 that names a field the form does not show',
-      { status: 400, body: { error: 'Bad Request', field: 'smsConsent' } },
+      { status: 400, body: { error: 'Bad Request', field: 'plan' } },
     ],
     ['a 400 whose body is not JSON', { status: 400 }],
     ['a 500', { status: 500, body: { error: 'Internal Server Error' } }],
@@ -1844,6 +1873,24 @@ describe('the waitlist', () => {
     expect(formError().textContent).toBe('');
     await vi.advanceTimersByTimeAsync(100);
     expect(formError().textContent).toBe(ERRORS.generic);
+    expect($('#waitlist').hasAttribute('data-state')).toBe(false);
+    for (const name of ['firstName', 'email', 'phone', 'brokerage']) expect(errorOf(name)).toBe('');
+    expect(submitButton().hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('a ticked box whose words changed since the page loaded shows the API\'s message to reload (D-287)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const stale = 'This page is out of date. Reload it and try again.';
+    const fetch = api({ status: 400, body: { error: stale, field: 'smsConsent' } });
+    await boot();
+    fill({ firstName: 'Ada', email: 'ada@example.com', phone: '860 555 1234' });
+    input('smsConsent').click();
+    submit();
+    expect(sent(fetch)).toMatchObject({ smsConsent: true, smsVersion: SMS_OPTIN.version });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(formError().hasAttribute('data-shown')).toBe(true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(formError().textContent).toBe(stale);
     expect($('#waitlist').hasAttribute('data-state')).toBe(false);
     for (const name of ['firstName', 'email', 'phone', 'brokerage']) expect(errorOf(name)).toBe('');
     expect(submitButton().hasAttribute('aria-disabled')).toBe(false);

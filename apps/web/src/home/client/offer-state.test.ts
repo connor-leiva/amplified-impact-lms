@@ -46,8 +46,24 @@ describe('readFacts', () => {
 });
 
 describe('cartView', () => {
-  it('sells a cart only while its state is `link`, with its https link', () => {
-    expect(cartView(facts(), 'cohort-full')).toEqual({ state: 'link', href: 'https://buy.stripe.com/a' });
+  it('sells a cart only while its state is `link` with an https link, through the pre-checkout page (D-289)', () => {
+    expect(cartView(facts({ carts: [{ id: 'insiders-year', state: 'link', paymentLink: 'https://buy.stripe.com/i' }] }), 'insiders-year')).toEqual({
+      state: 'link',
+      href: '/offer/checkout?cart=insiders-year',
+    });
+    // Every cart, never the Payment Link itself.
+    for (const id of ['insiders-monthly', 'insiders-agent-monthly', 'agents-upto15', 'agents-16to40', 'agent-monthly', 'agent-yearly']) {
+      const view = cartView(facts({ carts: [{ id, state: 'link', paymentLink: `https://buy.stripe.com/${id}` }] }), id);
+      expect(view, id).toEqual({ state: 'link', href: `/offer/checkout?cart=${id}` });
+    }
+  });
+
+  it('sends the AI Accelerator’s two carts through their pre-checkout page (D-288), only while each has a link', () => {
+    expect(cartView(facts(), 'cohort-full')).toEqual({ state: 'link', href: '/offer/checkout?cart=cohort-full' });
+    expect(cartView(facts(), 'cohort-two-pay')).toEqual({ state: 'link', href: '/offer/checkout?cart=cohort-two-pay' });
+    for (const link of [null, 'javascript:alert(1)']) {
+      expect(cartView(facts({ carts: [{ id: 'cohort-full', state: 'link', paymentLink: link }] }), 'cohort-full')).toEqual({ state: 'soon', href: null });
+    }
   });
 
   it('shows /pricing’s other states with no link, even when the API still names one', () => {

@@ -20,6 +20,8 @@
 // plain. A bracketed span that is part of the prompt's own wording ("[VERIFY]") is listed in that
 // prompt's `literal` and drawn as plain text.
 
+import { SMS_OPTIN } from '@ai/core/sms-consent';
+
 export interface Prompt {
   /** The analytics name from the spec, and the DOM id stem. */
   // The last four are /retool's (D-046, and `retool_build` D-047).
@@ -786,8 +788,9 @@ Name it My Carousel Brand. Then show me the colors, fonts, and one sample slide.
     anchor: 'waitlist',
     logoAlt: 'Amplified Impact',
     eyebrow: 'December Agent Track',
-    heading: 'Join the December waitlist',
-    body: 'Both builds open the December agent track.',
+    // Connor's voice (Dec 5, 2026): energetic and conversational, Title Case heading, no em dashes, no numbers.
+    heading: 'Save Your Spot for December!',
+    body: 'Loved these builds? There’s so much more where they came from. Hop on the list and you’ll be the first to hear when the December agent track opens.',
     // Placeholders as the design draws them; each is also the field's (visually hidden) label.
     fields: {
       firstName: 'First name',
@@ -796,22 +799,20 @@ Name it My Carousel Brand. Then show me the colors, fonts, and one sample slide.
       phone: 'Mobile number (optional)',
       brokerage: 'Brokerage (optional)',
     },
-    // SMS consent: separate, unchecked, optional (Connor's choice, 2026-10-08). The wording carries
-    // what US carriers look for: who sends, what about, automated, not required, frequency, rates,
-    // STOP and HELP, and that agreeing is not a condition of joining or of any purchase (TCPA's prior
-    // express written consent). The API stores it, word for word, with the sign-up (it holds its own
-    // copy; a test holds the two equal). Do not change it while visitors may have the page open: a
-    // tab loaded before the change would submit, and be stored with, the new words.
-    sms: `Text me about the December agent track and other programs from ${SENDERS} at the number above. Messages may be sent using automated technology. Consent isn't required to join or to buy anything. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out or HELP for help.`,
+    // SMS consent: separate, unchecked, optional (Connor's choice, 2026-10-08). D-288: the same two boxes,
+    // reminders first, in the same words, as every form that collects a number (`SMS_OPTIN` in
+    // @ai/core/sms-consent, Connor's wording of Dec 5, 2026), and under them the line whose "Privacy Policy"
+    // and "Terms" link to their pages. The API stores each ticked box's own constant with its "yes", and the
+    // form sends back the version of the words it showed, so a tab loaded before a change is refused rather
+    // than stored under words its visitor never saw.
+    sms: { program: SMS_OPTIN.program, marketing: SMS_OPTIN.marketing, footer: SMS_OPTIN.footer },
     button: 'Join the Waitlist',
     // Joining is the email consent and the agreement to the Terms (Connor, 2026-10-08). In place of
-    // the design's "We'll email you about the December agent track. Unsubscribe anytime."
+    // the design's "We'll email you about the December agent track. Unsubscribe anytime." D-289 (Connor, Dec 5,
+    // 2026): the same words, with no links of their own, since the line under the boxes already links the Privacy
+    // Policy and the Terms ("See our Privacy Policy and Terms.").
     legal: [
-      'By joining, you agree to our ',
-      { link: 'Terms of Service', href: '/terms' },
-      ' and ',
-      { link: 'Privacy Policy', href: '/privacy' },
-      ` and to emails about the December agent track and other programs from ${SENDERS}. Unsubscribe anytime.`,
+      `By joining, you agree to our Terms of Service and Privacy Policy and to emails about the December agent track and other programs from ${SENDERS}. Unsubscribe anytime.`,
     ] as Inline[],
     success: "You're on the list. We'll email you about the December agent track.",
   },
