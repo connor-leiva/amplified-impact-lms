@@ -352,6 +352,11 @@ export const ai101Waitlist = pgTable('ai101_waitlist', {
   // row before it), and `december_interest`, its unchecked "Tell me about the December leadership
   // track" box, false unless ticked. Both reach GoHighLevel as tags (integrations/ghl.ts).
   teamSize: text('team_size'), decemberInterest: boolean('december_interest').notNull().default(false),
+  // D-290 (0057): the opt-in's first touch for Revenue › Lead Magnets: the browser it came from (`lead_visitors.id`) and
+  // that browser's first UTM tags, or the tags on the page the form was sent from when no visitor is on record. Null on
+  // every row before 0057. Never copied to GoHighLevel.
+  visitorId: text('visitor_id'), utmSource: text('utm_source'), utmMedium: text('utm_medium'),
+  utmCampaign: text('utm_campaign'), utmContent: text('utm_content'),
 }, (t) => [
   uniqueIndex('ai101_waitlist_email_source_idx').on(t.email, t.source),
   // A "yes" to texts with no evidence behind it is the one record carrier rules (10DLC) make
@@ -1133,3 +1138,63 @@ export const observerCopies = pgTable('observer_copies', {
   template: text('template').notNull(),
   sentAt: ts('sent_at').notNull(),
 }, (t) => [primaryKey({ columns: [t.kind, t.unit, t.address] })]);
+
+// ================================================================================================
+// REVENUE › LEAD MAGNETS (D-290, migration 0057): first-party attribution for the five free skills
+// ================================================================================================
+// None of these is a `Db` record. The browser id is random and kept in the page's localStorage; no IP, user agent,
+// name or email is stored in either visit table. Every instant is `clock.now()` as routes/lead-magnets.ts writes it.
+
+/** One browser that opened a free-skill page. The `first_*` columns are written once; a later visit moves `last_seen_at`. */
+export const leadVisitors = pgTable('lead_visitors', {
+  id: text('id').primaryKey(),
+  firstSeenAt: ts('first_seen_at').notNull(),
+  lastSeenAt: ts('last_seen_at').notNull(),
+  firstPage: text('first_page').notNull(),
+  firstUtmSource: text('first_utm_source'),
+  firstUtmMedium: text('first_utm_medium'),
+  firstUtmCampaign: text('first_utm_campaign'),
+  firstUtmContent: text('first_utm_content'),
+  firstSrc: text('first_src'),
+  firstReferrer: text('first_referrer'),
+  // Set when an opt-in from this browser matches a learner, so a test account's visits can be left out of every count.
+  userId: text('user_id'),
+  linkedAt: ts('linked_at'),
+}, (t) => [
+  index('lead_visitors_user_idx').on(t.userId),
+  check('lead_visitors_id_fmt', sql`${t.id} ~ '^[a-f0-9]{32}$'`),
+]);
+
+/** One view of a free-skill page, with that view's own tags. A reload within 30 minutes is not a second row. */
+export const leadVisits = pgTable('lead_visits', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  at: ts('at').notNull(),
+  day: text('day').notNull(),
+  visitorId: text('visitor_id').notNull(),
+  page: text('page').notNull(),
+  utmSource: text('utm_source'),
+  utmMedium: text('utm_medium'),
+  utmCampaign: text('utm_campaign'),
+  utmContent: text('utm_content'),
+  src: text('src'),
+  referrer: text('referrer'),
+}, (t) => [
+  index('lead_visits_day_idx').on(t.day),
+  index('lead_visits_visitor_idx').on(t.visitorId, t.at),
+  check('lead_visits_day_fmt', sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
+]);
+
+/** The first touch that brought a learner in, copied once from the first opt-in that carried one. Never overwritten. */
+export const userFirstTouch = pgTable('user_first_touch', {
+  userId: text('user_id').primaryKey(),
+  visitorId: text('visitor_id'),
+  signupId: text('signup_id'),
+  page: text('page'),
+  utmSource: text('utm_source'),
+  utmMedium: text('utm_medium'),
+  utmCampaign: text('utm_campaign'),
+  utmContent: text('utm_content'),
+  src: text('src'),
+  firstSeenAt: ts('first_seen_at'),
+  recordedAt: ts('recorded_at').notNull(),
+});

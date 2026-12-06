@@ -28,6 +28,7 @@
 // inlined script cannot load (`ai101Inline` in vite-plugin.ts refuses to build one).
 
 import { UI } from './content';
+import { leadFields, sendLeadVisit } from './lead-visit';
 
 /**
  * `localStorage` key for the visitor's place and fields (the design's own key). A page that shares
@@ -975,6 +976,8 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         // The honeypot goes up as typed: the API, not the page, decides what a filled one means.
         website: value('website'),
         src: src === null ? undefined : src,
+        // D-290: on Sounds Like You, one of the five free-skill pages, the browser's id and the link's tags.
+        ...leadFields(),
       }),
     })
       .then((res) => {
@@ -1001,6 +1004,8 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
 
 function boot(doc: Document): void {
   const toast = toaster(doc.getElementById('ai101-live'));
+  // D-290: this view, from Sounds Like You only of the pages this script serves (Revenue › Lead Magnets).
+  guard(() => void sendLeadVisit(doc));
   const key = doc.querySelector('main')?.getAttribute('data-state-key') || STATE_KEY;
   const state = loadState(key);
   const save = () => saveState(key, state);

@@ -123,6 +123,7 @@ test.describe('Billing on R2 (D-163) @g9 @console', () => {
       'Payments',
       /^Plans & Upgrades/,
       'Usage',
+      'Lead Magnets',
     ]);
     await rows(page).first().getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menuitem', { name: 'View in Stripe' })).toBeVisible();

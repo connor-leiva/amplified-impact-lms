@@ -1,0 +1,130 @@
+/* D-290: Revenue › Lead Magnets' own pieces, built from Revenue › Usage's (`.st2` tiles, three a row and two on a
+   phone; the per-day bars) and the kit's `Bar`. Visits and sign-ups are two charts, each with its own name and total,
+   so neither is told apart by colour alone. Tokens only. */
+
+.st2 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.trend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.series {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 140px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.chart > i {
+  flex: 1;
+  min-width: 0;
+  background: var(--r2-for);
+  border-radius: 2px 2px 0 0;
+}
+.chart.signups > i {
+  background: var(--r2-bar2);
+}
+.chart > i.low {
+  opacity: 0.45;
+}
+
+/* Funnel and Tracking Health side by side; stacked under 1100px. */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.funnel,
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.funnel {
+  gap: 14px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr) 64px;
+  grid-template-areas:
+    'name bar n'
+    '. note note';
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+}
+.stepName {
+  grid-area: name;
+  min-width: 0;
+}
+.stepBar {
+  grid-area: bar;
+  display: flex;
+  min-width: 0;
+}
+.stepN {
+  grid-area: n;
+  text-align: right;
+  white-space: nowrap;
+}
+.stepNote {
+  grid-area: note;
+}
+.checks {
+  gap: 0;
+}
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--r2-line);
+}
+.check:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.check:last-child {
+  padding-bottom: 0;
+}
+
+@media (max-width: 1099px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .st2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .trend {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .chart {
+    gap: 1px;
+    height: 120px;
+  }
+  .step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name n'
+      'bar bar'
+      'note note';
+    row-gap: 6px;
+  }
+}

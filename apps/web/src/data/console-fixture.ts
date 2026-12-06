@@ -64,6 +64,8 @@ import type {
 } from '@ai/core';
 import type { StaffChangePreview, StaffConsoleRequest } from '@ai/core';
 import { MutationError, NO_ROLLUP, emailRollup } from '@ai/core';
+import { leadMagnetRange, leadMagnetsReport, sampleLeadMagnetsReport } from '@ai/core/lead-magnets';
+import type { LeadMagnetRange, LeadMagnetsReport } from '@ai/core/lead-magnets';
 import type { Staff as StaffRow } from '@ai/core';
 import * as M from '@ai/core/mutations';
 import { clock } from '../lib/clock';
@@ -819,5 +821,24 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
         const report = fixtureUsage(query, now());
         return state === 'empty' ? { ...report, hasData: false, countingSince: query.to, workspaces: [] } : report;
       }),
+    // D-290: made-up numbers, marked `sample` so the page says so. The API's are always real.
+    leadMagnets: (days) =>
+      settle(() => {
+        need('usage.read');
+        const range = leadMagnetRange(days, now());
+        return state === 'empty' ? emptyLeadMagnets(range, now()) : sampleLeadMagnetsReport(range, now());
+      }),
   };
+}
+
+/** D-290: the fixture's empty state, nothing counted yet. Still marked sample: fixture mode never shows real numbers. */
+function emptyLeadMagnets(range: LeadMagnetRange, now: number): LeadMagnetsReport {
+  return leadMagnetsReport(
+    range,
+    { byDayPage: [], visitorsByPage: [], visitors: 0, bySource: [], tagged: 0 },
+    [],
+    { trackingSince: null, lastVisitAt: null, lastSignupAt: null, testSignups: 0, testVisits: 0 },
+    now,
+    true,
+  );
 }

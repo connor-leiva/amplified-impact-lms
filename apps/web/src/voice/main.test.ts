@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VISITOR_KEY, VISIT_PATH } from '../ai101/lead-visit';
 import { renderVoiceBody } from './render';
 
 // /voice-profile on /ai101's script (D-040), against the real markup in jsdom: the gate holds the
@@ -103,7 +104,8 @@ describe('before the visitor signs up', () => {
     await boot();
     fill(' ', 'nope');
     submit();
-    expect(fetchMock).not.toHaveBeenCalled();
+    // D-290: only the page's own visit (Sounds Like You is one of the five free skills), never the sign-up.
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([VISIT_PATH]);
     expect($('#firstName-error').textContent).toBe('Enter your first name.');
     expect($('#email-error').textContent).toBe('Enter a valid email address.');
     expect(document.activeElement).toBe($('#gate-firstName'));
@@ -132,7 +134,9 @@ describe('signing up', () => {
     submit();
     await settle();
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    // D-290: the page's own visit first, then the sign-up.
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([VISIT_PATH, '/api/voice-profile']);
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe('/api/voice-profile');
     // /ai101's sign-up sender, so the waitlist's shape: no phone, the SMS box unticked, no brokerage.
     // The route ignores a phone or SMS answer from a guide anyway (D-038).
@@ -143,6 +147,8 @@ describe('signing up', () => {
       smsConsent: false,
       website: '',
       src: 'ig',
+      // D-290: the browser id its visit was counted under.
+      vid: localStorage.getItem(VISITOR_KEY),
     });
 
     // Straight to step 1: there is no sign-in step (D-044).

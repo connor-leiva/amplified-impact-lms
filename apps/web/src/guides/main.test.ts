@@ -1,5 +1,6 @@
 import type * as Skills from '@ai/core/skills';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VISITOR_KEY, VISIT_PATH } from './lead-visit';
 import { sendOldLinkToGuide, validate } from './main';
 import { guideFor, renderGuideBody } from './render';
 import type { Guide } from './content';
@@ -717,7 +718,8 @@ describe('a guided page as it ships (D-151)', () => {
     await settle();
     expect(unlocked()).toBe(true);
     expect(localStorage.getItem(key)).toBeNull();
-    expect(localStorage.length).toBe(0);
+    // D-290: the one thing kept is the random browser id the free-skill pages count visits by.
+    expect(Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))).toEqual([VISITOR_KEY]);
     // A later visit gets the form again, to ask for another link.
     await boot('/perfect-week', undefined, 'perfect-week');
     expect(unlocked()).toBe(false);
@@ -730,7 +732,8 @@ describe('a guided page as it ships (D-151)', () => {
     submit();
     await settle();
     await settle();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/perfect-week');
+    // D-290: the page's own visit first (one of the five free skills), then the sign-up.
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([VISIT_PATH, '/api/perfect-week']);
     expect(unlocked()).toBe(true);
     // Focus goes to the panel that says the link is in their inbox.
     expect(document.activeElement).toBe($('#check-email'));
