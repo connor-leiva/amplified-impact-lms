@@ -718,7 +718,7 @@ describe('a guided page as it ships (D-151)', () => {
     await settle();
     expect(unlocked()).toBe(true);
     expect(localStorage.getItem(key)).toBeNull();
-    // D-290: the one thing kept is the random browser id the free-skill pages count visits by.
+    // D-291: the one thing kept is the random browser id the free-skill pages count visits by.
     expect(Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))).toEqual([VISITOR_KEY]);
     // A later visit gets the form again, to ask for another link.
     await boot('/perfect-week', undefined, 'perfect-week');
@@ -732,7 +732,7 @@ describe('a guided page as it ships (D-151)', () => {
     submit();
     await settle();
     await settle();
-    // D-290: the page's own visit first (one of the five free skills), then the sign-up.
+    // D-291: the page's own visit first (one of the five free skills), then the sign-up.
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([VISIT_PATH, '/api/perfect-week']);
     expect(unlocked()).toBe(true);
     // Focus goes to the panel that says the link is in their inbox.

@@ -1,4 +1,4 @@
-// Revenue › Lead Magnets (D-290): the five free skills Spring promotes, and the rules for the first-party tags a visit
+// Revenue › Lead Magnets (D-291): the five free skills Spring promotes, and the rules for the first-party tags a visit
 // and an opt-in carry. The API cleans every value with these functions before it stores one. The free-skill pages'
 // own scripts send the tags as they are (apps/web/src/guides/lead-visit.ts and its copy in src/ai101/): an inlined
 // page script cannot share a module, so they keep their own list of the five pages, which their test holds to this one.

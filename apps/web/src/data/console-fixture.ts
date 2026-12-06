@@ -821,17 +821,17 @@ export function createConsoleFixture(opts: ConsoleFixtureOptions = {}): ConsoleA
         const report = fixtureUsage(query, now());
         return state === 'empty' ? { ...report, hasData: false, countingSince: query.to, workspaces: [] } : report;
       }),
-    // D-290: made-up numbers, marked `sample` so the page says so. The API's are always real.
-    leadMagnets: (days) =>
+    // D-291: made-up numbers, marked `sample` so the page says so. The API's are always real.
+    leadMagnets: (days, source = null) =>
       settle(() => {
         need('usage.read');
         const range = leadMagnetRange(days, now());
-        return state === 'empty' ? emptyLeadMagnets(range, now()) : sampleLeadMagnetsReport(range, now());
+        return state === 'empty' ? emptyLeadMagnets(range, now()) : sampleLeadMagnetsReport(range, now(), source);
       }),
   };
 }
 
-/** D-290: the fixture's empty state, nothing counted yet. Still marked sample: fixture mode never shows real numbers. */
+/** D-291: the fixture's empty state, nothing counted yet. Still marked sample: fixture mode never shows real numbers. */
 function emptyLeadMagnets(range: LeadMagnetRange, now: number): LeadMagnetsReport {
   return leadMagnetsReport(
     range,

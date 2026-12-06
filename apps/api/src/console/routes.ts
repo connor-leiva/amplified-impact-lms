@@ -142,7 +142,7 @@ export const CONSOLE_PATHS = {
   ...INSIGHTS_PATHS,
   // D-288: the SMS tick-rate report (ops.read).
   ...SMS_REPORT_PATHS,
-  // D-290: Revenue › Lead Magnets (usage.read).
+  // D-291: Revenue › Lead Magnets (usage.read).
   ...LEAD_MAGNET_REPORT_PATHS,
 } as const;
 

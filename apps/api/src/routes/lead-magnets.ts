@@ -1,4 +1,4 @@
-// Revenue › Lead Magnets (D-290): first-party attribution for the five free skills Spring promotes.
+// Revenue › Lead Magnets (D-291): first-party attribution for the five free skills Spring promotes.
 //
 // Three writers, all of them ours and none of them GoHighLevel's or ManyChat's:
 //   1. `POST /api/lead-magnets/visit`, which a free-skill page's own script sends once per view

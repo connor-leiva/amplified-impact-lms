@@ -976,7 +976,7 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
         // The honeypot goes up as typed: the API, not the page, decides what a filled one means.
         website: value('website'),
         src: src === null ? undefined : src,
-        // D-290: on Sounds Like You, one of the five free-skill pages, the browser's id and the link's tags.
+        // D-291: on Sounds Like You, one of the five free-skill pages, the browser's id and the link's tags.
         ...leadFields(),
       }),
     })
@@ -1004,7 +1004,7 @@ function initSignUp(doc: Document, formId: string, errorId: string, onJoined: ()
 
 function boot(doc: Document): void {
   const toast = toaster(doc.getElementById('ai101-live'));
-  // D-290: this view, from Sounds Like You only of the pages this script serves (Revenue › Lead Magnets).
+  // D-291: this view, from Sounds Like You only of the pages this script serves (Revenue › Lead Magnets).
   guard(() => void sendLeadVisit(doc));
   const key = doc.querySelector('main')?.getAttribute('data-state-key') || STATE_KEY;
   const state = loadState(key);

@@ -1,4 +1,4 @@
-// D-290: what the five free-skill pages send about their own visits, and add to their opt-ins. Every other page sends
+// D-291: what the five free-skill pages send about their own visits, and add to their opt-ins. Every other page sends
 // nothing and its opt-in body is unchanged; the browser id is random, kept, and never about the person. The guides' copy
 // and /voice-profile's (/ai101's script) are held to the same tests and to each other, byte for byte.
 import { readFileSync } from 'node:fs';

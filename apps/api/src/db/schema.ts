@@ -352,9 +352,9 @@ export const ai101Waitlist = pgTable('ai101_waitlist', {
   // row before it), and `december_interest`, its unchecked "Tell me about the December leadership
   // track" box, false unless ticked. Both reach GoHighLevel as tags (integrations/ghl.ts).
   teamSize: text('team_size'), decemberInterest: boolean('december_interest').notNull().default(false),
-  // D-290 (0057): the opt-in's first touch for Revenue › Lead Magnets: the browser it came from (`lead_visitors.id`) and
+  // D-291 (0058): the opt-in's first touch for Revenue › Lead Magnets: the browser it came from (`lead_visitors.id`) and
   // that browser's first UTM tags, or the tags on the page the form was sent from when no visitor is on record. Null on
-  // every row before 0057. Never copied to GoHighLevel.
+  // every row before 0058. Never copied to GoHighLevel.
   visitorId: text('visitor_id'), utmSource: text('utm_source'), utmMedium: text('utm_medium'),
   utmCampaign: text('utm_campaign'), utmContent: text('utm_content'),
 }, (t) => [
@@ -1140,7 +1140,7 @@ export const observerCopies = pgTable('observer_copies', {
 }, (t) => [primaryKey({ columns: [t.kind, t.unit, t.address] })]);
 
 // ================================================================================================
-// REVENUE › LEAD MAGNETS (D-290, migration 0057): first-party attribution for the five free skills
+// REVENUE › LEAD MAGNETS (D-291, migration 0058): first-party attribution for the five free skills
 // ================================================================================================
 // None of these is a `Db` record. The browser id is random and kept in the page's localStorage; no IP, user agent,
 // name or email is stored in either visit table. Every instant is `clock.now()` as routes/lead-magnets.ts writes it.

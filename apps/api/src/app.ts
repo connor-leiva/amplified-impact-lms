@@ -632,7 +632,7 @@ export async function build(options: BuildOptions = {}): Promise<App> {
   // Its waitlist, by its own flag rather than the fixture guard — the one route here that needs a
   // database and nothing else. See `BuildOptions.waitlist` and `routes/ai101.ts`.
   if (options.waitlist ?? !fixtureOnly) await registerAi101Waitlist(app);
-  // D-290: the five free-skill pages' visits (Revenue › Lead Magnets), open for the opt-ins' reasons and on the same flag.
+  // D-291: the five free-skill pages' visits (Revenue › Lead Magnets), open for the opt-ins' reasons and on the same flag.
   if (options.waitlist ?? !fixtureOnly) registerLeadMagnetVisits(app);
 
   // The Terms of Service and Privacy Policy the /ai101 waitlist links to, served the same way and

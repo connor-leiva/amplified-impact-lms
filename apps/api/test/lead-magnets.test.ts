@@ -1,4 +1,4 @@
-// D-290: Revenue › Lead Magnets against a real Postgres. The free-skill pages' visit beacon (first touch kept, a reload
+// D-291: Revenue › Lead Magnets against a real Postgres. The free-skill pages' visit beacon (first touch kept, a reload
 // not counted twice, nothing personal stored), the opt-ins' first touch (from the browser, the script's tags or the
 // Referer), a learner's first touch, and `GET /api/console/lead-magnets`: the last 30 days in CT by default, real
 // counts, every test account left out, and nothing written by a read. Who may read it is `console-authz.test.ts`'s matrix.
@@ -54,7 +54,7 @@ beforeEach(async () => {
   await resetDatabase(seedProduction({ owner: { name: 'Connor Leiva', email: 'connor@amplifiedimpact.io' } }));
 });
 
-describe('POST /api/lead-magnets/visit (D-290)', () => {
+describe('POST /api/lead-magnets/visit (D-291)', () => {
   it('records the browser’s first touch and the visit, with cleaned tags, the referring host only, and nothing personal', async () => {
     const res = await visit({
       vid: VID_A,
@@ -139,7 +139,7 @@ describe('POST /api/lead-magnets/visit (D-290)', () => {
   });
 });
 
-describe('the opt-ins’ first touch (D-290)', () => {
+describe('the opt-ins’ first touch (D-291)', () => {
   it('takes the browser’s first tags when that browser is on record, over the tags the page sent', async () => {
     expect((await visit({ vid: VID_A, page: 'ai-brain-setup', ...DM })).statusCode).toBe(204);
     const res = await optIn('ai-brain-setup', { firstName: 'Pat', email: 'Pat@Example.com', vid: VID_A, utmSource: 'facebook', utmMedium: 'post' });
@@ -192,7 +192,7 @@ describe('the opt-ins’ first touch (D-290)', () => {
   });
 });
 
-describe('a learner’s first touch (D-290)', () => {
+describe('a learner’s first touch (D-291)', () => {
   it('is copied at sign-in from the earliest attributed opt-in, once, and links the learner’s browsers', async () => {
     const db = await testDatabase();
     await visit({ vid: VID_A, page: 'ai-brain-setup', ...DM });
@@ -227,14 +227,15 @@ describe('a learner’s first touch (D-290)', () => {
   });
 });
 
-describe('GET /api/console/lead-magnets (D-290)', () => {
+describe('GET /api/console/lead-magnets (D-291)', () => {
   it('defaults to the last 30 days in the program zone (CT), lists the five skills and every day, and reads zeros honestly', async () => {
     const report = await read();
     expect(report).toMatchObject({ days: 30, from: '2026-11-07', to: '2026-12-06', asOf: NOW, sample: false });
     expect(report.daily).toHaveLength(30);
     expect(report.skills.map((s) => s.page)).toEqual(['ai-brain-setup', 'voice-profile', 'ai-brain-tuneup', 'perfect-week', 'inbox-meeting-follow-through']);
-    expect(report.totals).toEqual({ visits: 0, visitors: 0, signups: 0, opened: 0, purchases: 0, people: 0 });
+    expect(report.totals).toEqual({ visits: 0, visitors: 0, signups: 0, opened: 0, purchases: 0, revenueCents: 0, people: 0 });
     expect(report.health).toMatchObject({ trackingSince: null, lastVisitAt: null, lastSignupAt: null, testSignups: 0, testVisits: 0 });
+    expect(report).toMatchObject({ source: null, sourceOptions: [], tracking: { links: 0, fullyTagged: 0, issues: [] } });
     expect((await read('?days=7')).daily.map((d) => d.day)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
   });
 
@@ -242,6 +243,14 @@ describe('GET /api/console/lead-magnets (D-290)', () => {
     const res = await app.inject({ method: 'GET', url: `${REPORT}?days=14`, headers: { cookie: await app.signInAs('st_owner') } });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ code: 'invalid_query', error: 'That range isn’t valid.' });
+  });
+
+  it('refuses a source that is not one as stored, and never guesses', async () => {
+    for (const source of ['Instagram', 'insta%20gram', '%27%3B%20drop%20table%20users']) {
+      const res = await app.inject({ method: 'GET', url: `${REPORT}?source=${source}`, headers: { cookie: await app.signInAs('st_owner') } });
+      expect(res.statusCode, source).toBe(400);
+      expect(res.json()).toEqual({ code: 'invalid_query', error: 'That source isn’t valid.' });
+    }
   });
 
   it('counts visits, opt-ins, opens and purchases from our own records, and leaves out every test account', async () => {
@@ -287,24 +296,46 @@ describe('GET /api/console/lead-magnets (D-290)', () => {
     await db.insert(orders).values([
       { id: 'ord_kim', plan: 'cohort', option: 'full', origin: 'payment_link', status: 'paid', email: 'kim@example.com', paidAt: at(5), amountTotal: 750000, createdAt: at(5) },
       { id: 'ord_comp', plan: 'cohort', option: 'full', origin: 'comp', status: 'paid', email: 'lee@example.com', paidAt: NOW - HOUR, amountTotal: 0, createdAt: NOW - HOUR },
+      // Pat's two-pay after opting in, both payments made: Revenue counts it twice over, and so does this page. Pat's
+      // checkout still open is not a payment.
+      { id: 'ord_pat', plan: 'cohort', option: 'two_pay', origin: 'offer', status: 'paid', email: 'Pat@Example.com', paidAt: at(1), amountTotal: 50000, paymentsMade: 2, createdAt: at(1) },
+      { id: 'ord_pat_open', plan: 'cohort', option: 'full', origin: 'offer', status: 'pending', email: 'pat@example.com', amountTotal: 99900, createdAt: at(1) },
     ]);
     // The test account's browser is linked to it at sign-in, which is also what a learner's sign-in does.
     await app.signInAs('u-test');
 
     const before = await Promise.all([db.select({ n: count() }).from(leadVisits), db.select({ n: count() }).from(userFirstTouch), db.select({ n: count() }).from(auditLog)]);
     const report = await read();
-    expect(report.totals).toEqual({ visits: 3, visitors: 2, signups: 4, people: 3, opened: 2, purchases: 1 });
+    // Pat's $37 skill and both of the two-pay's $500 payments, once, though Pat opted in twice.
+    expect(report.totals).toEqual({ visits: 3, visitors: 2, signups: 4, people: 3, opened: 2, purchases: 1, revenueCents: 103_700 });
     const skill = (page: string) => report.skills.find((s) => s.page === page);
-    expect(skill('ai-brain-setup')).toMatchObject({ visits: 2, visitors: 2, signups: 2, opened: 1, purchases: 1 });
-    expect(skill('perfect-week')).toMatchObject({ visits: 1, visitors: 1, signups: 1, opened: 0, purchases: 1 });
+    expect(skill('ai-brain-setup')).toMatchObject({ visits: 2, visitors: 2, signups: 2, opened: 1, purchases: 1, revenueCents: 103_700 });
+    expect(skill('perfect-week')).toMatchObject({ visits: 1, visitors: 1, signups: 1, opened: 0, purchases: 1, revenueCents: 103_700 });
     expect(skill('voice-profile')).toMatchObject({ visits: 0, signups: 1, opened: 1, purchases: 0 });
     expect(report.daily.find((d) => d.day === '2026-12-03')).toEqual({ day: '2026-12-03', visits: 1, signups: 1 });
     expect(report.daily.find((d) => d.day === '2026-12-05')).toEqual({ day: '2026-12-05', visits: 1, signups: 2 });
     expect(report.sources).toEqual([
-      { ...DM, visits: 2, visitors: 1, signups: 2, opened: 1, purchases: 1 },
-      { utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, visits: 1, visitors: 1, signups: 1, opened: 0, purchases: 0 },
-      { utmSource: 'instagram', utmMedium: 'story', utmCampaign: null, utmContent: null, visits: 0, visitors: 0, signups: 1, opened: 1, purchases: 0 },
+      { ...DM, visits: 2, visitors: 1, signups: 2, opened: 1, purchases: 1, revenueCents: 103_700 },
+      { utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, visits: 1, visitors: 1, signups: 1, opened: 0, purchases: 0, revenueCents: 0 },
+      { utmSource: 'instagram', utmMedium: 'story', utmCampaign: null, utmContent: null, visits: 0, visitors: 0, signups: 1, opened: 1, purchases: 0, revenueCents: 0 },
     ]);
+    // Tracking Health's links: two fully tagged, and the untagged one named by its page, with no referrer or src.
+    expect(report.tracking).toEqual({
+      links: 3,
+      fullyTagged: 2,
+      issues: [{ page: 'ai-brain-setup', title: 'AI Brain Setup', utmSource: null, utmMedium: null, utmCampaign: null, referrer: null, src: null, visits: 1, missing: ['utm_source', 'utm_medium', 'utm_campaign'] }],
+    });
+    // The filter's choices, busiest first over visits and opt-ins, test accounts left out.
+    expect(report.sourceOptions).toEqual(['instagram', '(direct)']);
+    // One source: visits by their own tag, opt-ins by their first touch, and the same choices.
+    const ig = await read('?source=instagram');
+    expect(ig).toMatchObject({ source: 'instagram', sourceOptions: ['instagram', '(direct)'] });
+    expect(ig.totals).toEqual({ visits: 2, visitors: 1, signups: 3, people: 2, opened: 2, purchases: 1, revenueCents: 103_700 });
+    expect(ig.sources.every((r) => r.utmSource === 'instagram')).toBe(true);
+    expect(ig.tracking).toMatchObject({ links: 2, fullyTagged: 2, issues: [] });
+    const direct = await read('?source=%28direct%29');
+    expect(direct.totals).toEqual({ visits: 1, visitors: 1, signups: 1, people: 1, opened: 0, purchases: 0, revenueCents: 0 });
+    expect((await read('?source=facebook')).totals).toMatchObject({ visits: 0, signups: 0 });
     expect(report.health).toMatchObject({
       trackingSince: NOW - 45 * DAY,
       lastVisitAt: NOW - DAY,

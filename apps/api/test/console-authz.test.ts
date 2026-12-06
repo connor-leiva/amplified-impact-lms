@@ -236,7 +236,7 @@ const ROUTES: Record<RouteName, Route> = {
   // D-288: the SMS tick-rate report, ops.read (Owner, Admin).
   smsOptIns: { path: CONSOLE_PATHS.smsOptIns, url: CONSOLE_PATHS.smsOptIns, method: 'GET', route: `GET ${CONSOLE_PATHS.smsOptIns}` },
   usage: { path: CONSOLE_PATHS.usage, url: `${CONSOLE_PATHS.usage}?from=2026-11-24&to=2026-12-07`, method: 'GET', route: `GET ${CONSOLE_PATHS.usage}` },
-  // D-290: Revenue › Lead Magnets, usage.read like Usage beside it (every Console role).
+  // D-291: Revenue › Lead Magnets, usage.read like Usage beside it (every Console role).
   leadMagnets: { path: CONSOLE_PATHS.leadMagnets, url: `${CONSOLE_PATHS.leadMagnets}?days=30`, method: 'GET', route: `GET ${CONSOLE_PATHS.leadMagnets}` },
   // PR 8 (D-167). INC-0001 (below) is open: acknowledged first, then resolved, then noted.
   incidents: { path: CONSOLE_PATHS.incidents, url: `${CONSOLE_PATHS.incidents}?status=open`, method: 'GET', route: `GET ${CONSOLE_PATHS.incidents}` },

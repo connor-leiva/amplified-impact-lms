@@ -3,7 +3,7 @@
 
 // ---- Below this line, `src/guides/lead-visit.ts` and `src/ai101/lead-visit.ts` are the same, byte for byte. ----
 //
-// Revenue › Lead Magnets (D-290): what a free-skill page sends us about its own visit, and adds to its opt-in. Only on
+// Revenue › Lead Magnets (D-291): what a free-skill page sends us about its own visit, and adds to its opt-in. Only on
 // the five pages; every other page sends nothing and its opt-in body is unchanged.
 //
 // A random browser id, kept in this site's localStorage, ties a visit to the opt-in that may follow it. It is made from

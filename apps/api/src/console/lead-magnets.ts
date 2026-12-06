@@ -1,9 +1,11 @@
-// Revenue › Lead Magnets (D-290): the five free skills' visits, opt-ins, opens and purchases. Registered by
+// Revenue › Lead Magnets (D-291): the five free skills' visits, opt-ins, opens and purchases. Registered by
 // `registerConsoleRoutes` inside its scope, so its `private, no-store` hook covers every answer here.
 //
-//   GET /api/console/lead-magnets?days=7|30|90   → `LeadMagnetsReport` (`@ai/core/lead-magnets`), the last 30 days in the
-//                                                  program zone (CT) when `days` is absent. `usage.read`: every Console
-//                                                  role (Owner, Admin, Support), as Revenue › Usage beside it; nobody else.
+//   GET /api/console/lead-magnets?days=7|30|90&source=   → `LeadMagnetsReport` (`@ai/core/lead-magnets`), the last 30
+//        days in the program zone (CT) when `days` is absent, every source when `source` is. `source` is one
+//        `utm_source` as stored, or `(direct)` for none: visits by their own tag, opt-ins by their first touch. The
+//        filter's choices are counted over every source. `usage.read`: every Console role (Owner, Admin, Support), as
+//        Revenue › Usage beside it; nobody else.
 //
 // WHAT IT COUNTS, all of it first-party and none of it from GoHighLevel or ManyChat:
 //   visits     `lead_visits` (routes/lead-magnets.ts), one per page view, a reload within 30 minutes not counted again.
@@ -11,6 +13,10 @@
 //   opened     the person's learner account opened that skill's guided setup (`skill_opens_daily`); Sounds Like You
 //              opens on its own page, so core counts each of its opt-ins as opened.
 //   purchases  a paid plan order (not a comp) or a $37 skill (not refunded) after the opt-in, by the same address.
+//   revenue    what those came to: each such order's checkout total (a two-pay's times the payments made, as Revenue
+//              counts it) and each skill's price. Core counts each person once, from their earliest opt-in.
+//   links      visits per page and utm_source, utm_medium and utm_campaign (and, with none of the three, per `?src=` and
+//              referring host), so Tracking Health can name each link that is missing a tag.
 //
 // TEST ACCOUNTS. Every query leaves out `users.is_test`: an opt-in by a test account's address, a visit from a browser
 // linked to a test account or used by a test account's opt-in, and so every open and purchase that follows them. How
@@ -23,8 +29,8 @@ import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { programDay } from '@ai/core/console-usage';
 import { LEAD_MAGNET_PAGES } from '@ai/core/lead-attribution';
-import { leadMagnetsReport, parseLeadMagnetsQuery } from '@ai/core/lead-magnets';
-import type { LeadHealthRows, LeadMagnetRange, LeadSignupRow, LeadVisitCounts } from '@ai/core/lead-magnets';
+import { DIRECT_SOURCE, leadMagnetsReport, parseLeadMagnetsQuery } from '@ai/core/lead-magnets';
+import type { LeadHealthRows, LeadMagnetRange, LeadSignupRow, LeadSourceFilter, LeadVisitCounts } from '@ai/core/lead-magnets';
 import { skillIdOfPage } from '@ai/core/skill-guides';
 import { requireSession } from '../auth';
 import type { Database } from '../db/client';
@@ -49,6 +55,22 @@ const testEmail = (email: SQL): SQL => sql`exists (select 1 from users tu where 
 
 const anyTag = sql`(v.utm_source is not null or v.utm_medium is not null or v.utm_campaign is not null or v.utm_content is not null)`;
 
+/** A link with none of source, medium and campaign: told apart by its `?src=` and referring host instead. */
+const noLinkTags = sql`(v.utm_source is null and v.utm_medium is null and v.utm_campaign is null)`;
+
+/** The source filter on a row's `utm_source` (`alias.utm_source`): none for every source, null for `(direct)`. */
+const sourceIs = (column: SQL, source: LeadSourceFilter): SQL =>
+  source === null ? sql`true` : source === DIRECT_SOURCE ? sql`${column} is null` : sql`${column} = ${source}`;
+
+/** What a person paid after an opt-in, in cents: the plan orders and skills that make `purchased` true. */
+const revenueAfter = sql`(
+  coalesce((select sum(coalesce(o.amount_total, 0) * (case when o.option = 'two_pay' then greatest(1, o.payments_made) else 1 end))
+              from orders o
+             where lower(o.email) = w.email and o.status = 'paid' and o.origin <> 'comp' and o.paid_at >= w.created_at), 0)
+  + coalesce((select sum(coalesce(p.amount, 0)) from skill_purchases p left join users pu on pu.id = p.user_id
+               where lower(coalesce(p.email, pu.email)) = w.email and p.refunded_at is null and p.purchased_at >= w.created_at), 0)
+)`;
+
 /** The skill id `skill_opens_daily` records for each page's guided setup; none for a page that opens on its own. */
 const openedSkill = sql`case w.source ${sql.join(
   LEAD_MAGNET_PAGES.flatMap((p) => {
@@ -64,9 +86,17 @@ const n = (v: unknown): number => (v === null || v === undefined ? 0 : Number(v)
 const nOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const s = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-async function visitCounts(db: Database, r: LeadMagnetRange): Promise<LeadVisitCounts> {
-  const inRange = sql`v.at >= ${r.fromMs} and v.at < ${r.toMs} and v.page in (${pages}) and not ${testVisitor(sql`v.visitor_id`)}`;
-  const [byDayPage, byPage, [all], bySource] = await Promise.all([
+/** Visits in the range, on the five pages, not a test account's, under the source filter. */
+const visitsIn = (r: LeadMagnetRange, source: LeadSourceFilter): SQL =>
+  sql`v.at >= ${r.fromMs} and v.at < ${r.toMs} and v.page in (${pages}) and not ${testVisitor(sql`v.visitor_id`)} and ${sourceIs(sql`v.utm_source`, source)}`;
+
+/** Opt-ins in the range, from the five pages, not a test account's, under the source filter (by first touch). */
+const signupsIn = (r: LeadMagnetRange, source: LeadSourceFilter): SQL =>
+  sql`w.source in (${pages}) and w.created_at >= ${r.fromMs} and w.created_at < ${r.toMs} and not ${testEmail(sql`w.email`)} and ${sourceIs(sql`w.utm_source`, source)}`;
+
+async function visitCounts(db: Database, r: LeadMagnetRange, source: LeadSourceFilter): Promise<LeadVisitCounts> {
+  const inRange = visitsIn(r, source);
+  const [byDayPage, byPage, [all], bySource, byLink] = await Promise.all([
     rowsOf(db, sql`select v.day, v.page, count(*)::int as visits from lead_visits v where ${inRange} group by v.day, v.page`),
     rowsOf(db, sql`select v.page, count(distinct v.visitor_id)::int as visitors from lead_visits v where ${inRange} group by v.page`),
     rowsOf(db, sql`select count(distinct v.visitor_id)::int as visitors, count(*) filter (where ${anyTag})::int as tagged from lead_visits v where ${inRange}`),
@@ -76,6 +106,15 @@ async function visitCounts(db: Database, r: LeadMagnetRange): Promise<LeadVisitC
             from lead_visits v where ${inRange}
            group by v.utm_source, v.utm_medium, v.utm_campaign, v.utm_content`,
     ),
+    rowsOf(
+      db,
+      sql`select v.page, v.utm_source, v.utm_medium, v.utm_campaign,
+                 case when ${noLinkTags} then v.referrer end as referrer,
+                 case when ${noLinkTags} then v.src end as src,
+                 count(*)::int as visits
+            from lead_visits v where ${inRange}
+           group by 1, 2, 3, 4, 5, 6`,
+    ),
   ]);
   return {
     byDayPage: byDayPage.map((x) => ({ day: String(x.day), page: String(x.page), visits: n(x.visits) })),
@@ -83,10 +122,32 @@ async function visitCounts(db: Database, r: LeadMagnetRange): Promise<LeadVisitC
     visitors: n(all?.visitors),
     tagged: n(all?.tagged),
     bySource: bySource.map((x) => ({ utmSource: s(x.utm_source), utmMedium: s(x.utm_medium), utmCampaign: s(x.utm_campaign), utmContent: s(x.utm_content), visits: n(x.visits), visitors: n(x.visitors) })),
+    byLink: byLink.map((x) => ({
+      page: String(x.page),
+      utmSource: s(x.utm_source),
+      utmMedium: s(x.utm_medium),
+      utmCampaign: s(x.utm_campaign),
+      referrer: s(x.referrer),
+      src: s(x.src),
+      visits: n(x.visits),
+    })),
   };
 }
 
-async function signupRows(db: Database, r: LeadMagnetRange): Promise<LeadSignupRow[]> {
+/** The All Sources filter's choices: every `utm_source` in the range over every source, busiest first. */
+async function sourceOptions(db: Database, r: LeadMagnetRange): Promise<string[]> {
+  const rows = await rowsOf(
+    db,
+    sql`select utm_source, sum(n)::int as n from (
+          select v.utm_source, count(*) as n from lead_visits v where ${visitsIn(r, null)} group by v.utm_source
+          union all
+          select w.utm_source, count(*) as n from ai101_waitlist w where ${signupsIn(r, null)} group by w.utm_source
+        ) t group by utm_source order by n desc, utm_source nulls last limit 100`,
+  );
+  return rows.map((x) => s(x.utm_source) ?? DIRECT_SOURCE);
+}
+
+async function signupRows(db: Database, r: LeadMagnetRange, source: LeadSourceFilter): Promise<LeadSignupRow[]> {
   const rows = await rowsOf(
     db,
     sql`select w.email, w.source, w.created_at, w.utm_source, w.utm_medium, w.utm_campaign, w.utm_content,
@@ -96,10 +157,10 @@ async function signupRows(db: Database, r: LeadMagnetRange): Promise<LeadSignupR
                (exists (select 1 from orders o
                          where lower(o.email) = w.email and o.status = 'paid' and o.origin <> 'comp' and o.paid_at >= w.created_at)
                 or exists (select 1 from skill_purchases p left join users pu on pu.id = p.user_id
-                            where lower(coalesce(p.email, pu.email)) = w.email and p.refunded_at is null and p.purchased_at >= w.created_at)) as purchased
+                            where lower(coalesce(p.email, pu.email)) = w.email and p.refunded_at is null and p.purchased_at >= w.created_at)) as purchased,
+               ${revenueAfter}::bigint as revenue_cents
           from ai101_waitlist w
-         where w.source in (${pages}) and w.created_at >= ${r.fromMs} and w.created_at < ${r.toMs}
-           and not ${testEmail(sql`w.email`)}`,
+         where ${signupsIn(r, source)}`,
   );
   return rows.map((x) => ({
     person: String(x.email),
@@ -112,6 +173,7 @@ async function signupRows(db: Database, r: LeadMagnetRange): Promise<LeadSignupR
     linked: x.linked === true,
     opened: x.opened === true,
     purchased: x.purchased === true,
+    revenueCents: n(x.revenue_cents),
   }));
 }
 
@@ -141,10 +203,10 @@ async function healthRows(db: Database, r: LeadMagnetRange): Promise<LeadHealthR
   };
 }
 
-/** The report for a range. Read-only. */
-export async function leadMagnetsReportFor(db: Database, range: LeadMagnetRange, now: number) {
-  const [visits, signups, health] = await Promise.all([visitCounts(db, range), signupRows(db, range), healthRows(db, range)]);
-  return leadMagnetsReport(range, visits, signups, health, now);
+/** The report for a range and source filter. Read-only. */
+export async function leadMagnetsReportFor(db: Database, range: LeadMagnetRange, now: number, source: LeadSourceFilter = null) {
+  const [visits, signups, health, options] = await Promise.all([visitCounts(db, range, source), signupRows(db, range, source), healthRows(db, range), sourceOptions(db, range)]);
+  return leadMagnetsReport(range, visits, signups, health, now, false, { source, sourceOptions: options });
 }
 
 const queryOf = (req: FastifyRequest): Record<string, unknown> => (req.query ?? {}) as Record<string, unknown>;
@@ -156,8 +218,8 @@ export function registerLeadMagnetReportRoutes(scope: FastifyInstance): void {
     async (req, reply): Promise<FastifyReply> => {
       const now = clock.now();
       const parsed = parseLeadMagnetsQuery(queryOf(req), now);
-      if (!parsed.ok) return consoleError(reply, 'invalid_query', 'That range isn’t valid.');
-      return reply.send(await leadMagnetsReportFor(getDb(), parsed.value, now));
+      if (!parsed.ok) return consoleError(reply, 'invalid_query', parsed.field === 'days' ? 'That range isn’t valid.' : 'That source isn’t valid.');
+      return reply.send(await leadMagnetsReportFor(getDb(), parsed.value, now, parsed.source));
     },
   );
 }

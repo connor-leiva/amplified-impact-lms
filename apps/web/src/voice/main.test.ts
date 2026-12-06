@@ -104,7 +104,7 @@ describe('before the visitor signs up', () => {
     await boot();
     fill(' ', 'nope');
     submit();
-    // D-290: only the page's own visit (Sounds Like You is one of the five free skills), never the sign-up.
+    // D-291: only the page's own visit (Sounds Like You is one of the five free skills), never the sign-up.
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([VISIT_PATH]);
     expect($('#firstName-error').textContent).toBe('Enter your first name.');
     expect($('#email-error').textContent).toBe('Enter a valid email address.');
@@ -134,7 +134,7 @@ describe('signing up', () => {
     submit();
     await settle();
 
-    // D-290: the page's own visit first, then the sign-up.
+    // D-291: the page's own visit first, then the sign-up.
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([VISIT_PATH, '/api/voice-profile']);
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe('/api/voice-profile');
@@ -147,7 +147,7 @@ describe('signing up', () => {
       smsConsent: false,
       website: '',
       src: 'ig',
-      // D-290: the browser id its visit was counted under.
+      // D-291: the browser id its visit was counted under.
       vid: localStorage.getItem(VISITOR_KEY),
     });
 

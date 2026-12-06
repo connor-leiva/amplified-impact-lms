@@ -351,7 +351,7 @@ const waitlistBody = z.object({
   decemberInterest: consent,
   website: text,
   src: text,
-  // D-290: the browser's id and the link's tags, from the five free-skill pages' script (apps/web/src/guides/lead-visit.ts).
+  // D-291: the browser's id and the link's tags, from the five free-skill pages' script (apps/web/src/guides/lead-visit.ts).
   vid: text,
   utmSource: text,
   utmMedium: text,
@@ -616,7 +616,7 @@ async function insertSignUp(
         termsVersion: TERMS_VERSION,
         source,
         createdAt: now,
-        // D-290: the first touch. A duplicate keeps the first row's, untouched.
+        // D-291: the first touch. A duplicate keeps the first row's, untouched.
         ...attribution,
       })
       // The pair the unique index is on, named rather than left bare: a bare `do nothing` would also
@@ -737,7 +737,7 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
 
           try {
             const sms = signUp.sms ? { form: signUp.sms.form, sourceUrl: signUpPage(req, signUp.sms.page) } : null;
-            // D-290: the five free skills' opt-ins carry their first touch (Revenue › Lead Magnets). Never GoHighLevel's.
+            // D-291: the five free skills' opt-ins carry their first touch (Revenue › Lead Magnets). Never GoHighLevel's.
             const leadMagnet = isLeadMagnetPage(signUp.source);
             const attribution = leadMagnet ? await signUpAttribution(getDb(), parsed.data, req) : NO_ATTRIBUTION;
             const { duplicate } = await insertSignUp(verdict.entry, signUp.source, sms, attribution);

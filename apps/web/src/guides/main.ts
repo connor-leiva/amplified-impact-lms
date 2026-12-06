@@ -194,7 +194,7 @@ function initForm(doc: Document): void {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      // D-290: on the five free-skill pages, the browser's id and the link's tags (Revenue › Lead Magnets).
+      // D-291: on the five free-skill pages, the browser's id and the link's tags (Revenue › Lead Magnets).
       body: JSON.stringify({ ...values, website: value('website'), src: src === null ? undefined : src, ...leadFields() }),
     })
       .then((res) => {
@@ -549,7 +549,7 @@ function boot(doc: Document): void {
     leaving = sendOldLinkToGuide(doc, window.location);
   });
   if (leaving) return;
-  // D-290: this view, from the five free-skill pages only (Revenue › Lead Magnets).
+  // D-291: this view, from the five free-skill pages only (Revenue › Lead Magnets).
   guard(() => void sendLeadVisit(doc));
   guard(() => {
     const key = card(doc)?.getAttribute('data-unlock-key');

@@ -584,7 +584,7 @@ describe('Look-only: the write block (D1) and the paused Console (D2) @console',
       { method: 'POST', url: '/api/console/groups/utah-life/export' },
       // D-288: the SMS tick-rate report.
       { method: 'GET', url: CONSOLE_PATHS.smsOptIns },
-      // D-290: Revenue › Lead Magnets.
+      // D-291: Revenue › Lead Magnets.
       { method: 'GET', url: CONSOLE_PATHS.leadMagnets },
     ];
     // Every Console path is here or allowed.

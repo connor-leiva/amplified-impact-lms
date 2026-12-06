@@ -561,7 +561,7 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   // D-028's public waitlist: an `/api/*` route that answers without a session on purpose. See the
   // header, point 3. Registered whenever a database is configured, which `build()` defaults to here.
   { path: '/api/ai101/waitlist', methods: 'POST', guard: 'open' },
-  // D-290: the five free-skill pages' visits, open like their opt-ins: a same-origin JSON body of a random browser id,
+  // D-291: the five free-skill pages' visits, open like their opt-ins: a same-origin JSON body of a random browser id,
   // the page and the link's tags, a rate limit and a 30-minute reload guard stand in for the session. No personal detail.
   { path: '/api/lead-magnets/visit', methods: 'POST', guard: 'open' },
   // The free guides' opt-ins (D-038, D-039): the waitlist's route under each guide's path, open for
@@ -775,7 +775,7 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/console/email/:id', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/console/email/export', methods: 'POST', guard: 'session' },
   { path: '/api/console/usage', methods: 'GET, HEAD', guard: 'session' },
-  // D-290: Revenue › Lead Magnets (usage.read).
+  // D-291: Revenue › Lead Magnets (usage.read).
   { path: '/api/console/lead-magnets', methods: 'GET, HEAD', guard: 'session' },
   // Admin Console PR 8 (D-167): incidents. Signed in, then by capability (`test/console-authz.test.ts`,
   // `test/console-incidents.test.ts`).
@@ -1425,7 +1425,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/console/email/export': () =>
             app.inject({ method: 'POST', url: '/api/console/email/export', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:3000' }, payload: {} }),
           '/api/console/usage': () => app.inject({ method: 'GET', url: '/api/console/usage' }),
-          // D-290.
+          // D-291.
           '/api/console/lead-magnets': () => app.inject({ method: 'GET', url: '/api/console/lead-magnets' }),
           // Admin Console PR 8 (D-167).
           '/api/console/incidents': () => app.inject({ method: 'GET', url: '/api/console/incidents' }),
@@ -1579,7 +1579,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
               payload: { firstName: 'Probe', email: 'probe@example.test', website: 'x' },
             }),
           ],
-          // D-290: the free-skill pages' visits. No browser id, so 400 and no row, never a 401.
+          // D-291: the free-skill pages' visits. No browser id, so 400 and no row, never a 401.
           ['/api/lead-magnets/visit', app.inject({ method: 'POST', url: '/api/lead-magnets/visit', payload: { page: 'ai-brain-setup' } })],
           // The guides' opt-ins (D-038, D-039), the same way: a filled honeypot writes no row.
           // /retool's asks a team size too (D-046), but the honeypot is checked first, so the same
@@ -1700,12 +1700,12 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // 120 with a learner's team role, changed by staff from the person page.
     // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
     // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285). 131 with the
-    // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-290).
+    // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291).
     expect(EXECUTED.unauthenticated).toBe(132);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
-    // And the AI Accelerator's pre-checkout form (D-288). And the free-skill pages' visits (D-290).
+    // And the AI Accelerator's pre-checkout form (D-288). And the free-skill pages' visits (D-291).
     expect(EXECUTED.exempt).toBe(7 + GUIDE_SLUGS.length + 5 + 5 + 1 + 1 + 1);
     const total = Object.values(EXECUTED).reduce((a, b) => a + b, 0);
     // The + 1: the AI Accelerator's course route (D-110), probed unauthenticated. The + 7: D-132's
@@ -1742,7 +1742,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // the merged watch rows' read (D-281), probed unauthenticated. And + 1 for Time's read (D-282), probed unauthenticated.
     // And + 1 for the learner timeline's read (D-283), probed unauthenticated. And + 1 for the learner's SMS opt-in
     // (D-285), probed unauthenticated. And + 1 for the pre-checkout form (D-288), probed as exempt, and + 1 for the SMS
-    // tick-rate report (D-288), probed unauthenticated. And + 2 for Revenue › Lead Magnets (D-290): the free-skill pages'
+    // tick-rate report (D-288), probed unauthenticated. And + 2 for Revenue › Lead Magnets (D-291): the free-skill pages'
     // visits, probed as exempt, and the report's read, probed unauthenticated.
     expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2);
   });

@@ -1,4 +1,4 @@
--- D-290: Revenue › Lead Magnets, first-party attribution for the five free skills. Additive only: three new tables, five
+-- D-291: Revenue › Lead Magnets, first-party attribution for the five free skills. Additive only: three new tables, five
 -- new nullable columns on `ai101_waitlist`, and the new tables' indexes. No existing column, constraint or row changes, and nothing
 -- is dropped.
 --

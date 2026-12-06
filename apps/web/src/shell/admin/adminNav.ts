@@ -165,7 +165,7 @@ export const AREAS: Readonly<Record<AreaId, AreaDef>> = {
       { id: 'payments', label: 'Payments', was: 'billing', cap: 'billing.read' },
       { id: 'plans', label: 'Plans & Upgrades', was: 'tiers' },
       { id: 'usage', label: 'Usage', was: 'usage', cap: 'usage.read' },
-      // D-290: the five free skills' visits, opt-ins, opens and purchases. Usage's capability and row, so no role reaches
+      // D-291: the five free skills' visits, opt-ins, opens and purchases. Usage's capability and row, so no role reaches
       // anything it did not before.
       { id: 'lead-magnets', label: 'Lead Magnets', was: 'usage', cap: 'usage.read' },
     ],
