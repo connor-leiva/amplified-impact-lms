@@ -17,7 +17,7 @@ import Stripe from 'stripe';
 import { eq } from 'drizzle-orm';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { accounts, orders, plans, skills, smsFormConsents, stripeEvents, users, teams } from '../src/db/schema';
+import { accounts, orders, plans, skills, smsFormConsents, smsMessages, stripeEvents, users, teams } from '../src/db/schema';
 import { AGREEMENT_VERSION } from '../src/billing/agreement';
 import {
   AGENT_PLAN_FIRST_CHARGE_AT,
@@ -45,6 +45,7 @@ import type { BillingStripe, InvoiceLike, PaymentLinkChange, PaymentLinkInfo, Pr
 import { stripeVerifier, subscriptionOfInvoice } from '../src/billing/stripe';
 import { outboxFor, resetOutbox } from '../src/email/transport';
 import { SESSION_COOKIE, settleEmails } from '../src/auth';
+import { settleSms } from '../src/sms/messages';
 import { resetDatabase, testDatabase } from './helpers';
 import { CART_OPTION_NAMES, CHECKOUT_CARTS, checkoutVariant } from '@ai/core/offer-checkout';
 
@@ -582,6 +583,37 @@ describe('the pre-checkout page in front of every Payment Link (D-288, D-289)', 
     expect(both!.marketingConsentText).toBe(
       'Yes, also text me occasional offers and promotions from Amplified Impact. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase.',
     );
+  });
+
+  it('D-290: a ticked box queues one opt-in confirmation through the Messaging Service, recording this page; never twice', async () => {
+    const sent: URLSearchParams[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      sent.push(new URLSearchParams(String(init?.body ?? '')));
+      return new Response(JSON.stringify({ sid: `SM${sent.length}`, status: 'accepted' }), { status: 201 });
+    });
+    Object.assign(process.env, { SMS_ENABLED: 'true', TWILIO_ACCOUNT_SID: 'ACplaceholder', TWILIO_AUTH_TOKEN: 'placeholder-token', TWILIO_MESSAGING_SERVICE_SID: 'MGplaceholder' });
+    try {
+      const res = await post({ ...BASE, phone: '801-555-0134', smsConsent: 'on', smsMarketing: 'on' });
+      expect(res.statusCode).toBe(303);
+      await post({ ...BASE, phone: '801-555-0134', smsConsent: 'on', smsMarketing: 'on' });
+      await settleSms();
+      expect(sent.map((f) => [f.get('To'), f.get('MessagingServiceSid'), f.get('From'), f.get('Body')])).toEqual([
+        [
+          '+18015550134',
+          'MGplaceholder',
+          null,
+          "Amplified Impact: You're opted in to session reminders, replay links, program updates, and occasional offers and promotions. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.",
+        ],
+      ]);
+      const [row] = await rows();
+      expect(row).toMatchObject({ sourceForm: 'pre-checkout', sourceUrl: 'http://localhost/offer/checkout' });
+      expect(await (await db()).select().from(smsMessages)).toEqual([
+        expect.objectContaining({ state: 'sent', twilioSid: 'SM1', sourceForm: 'pre-checkout', sourceUrl: 'http://localhost/offer/checkout', consentTable: 'sms_form_consents', consentId: String(row!.id) }),
+      ]);
+    } finally {
+      for (const k of ['SMS_ENABLED', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_MESSAGING_SERVICE_SID']) delete process.env[k];
+      vi.unstubAllGlobals();
+    }
   });
 
   it('a box without a number, a bad number or a bad email comes back as the page, with what was typed and why; nothing is stored', async () => {

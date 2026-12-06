@@ -141,6 +141,18 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     columns: ['cart', 'checkout_ref', 'consent_at', 'consent_text_version', 'email', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'marketing_consent', 'marketing_consent_text', 'name', 'order_id', 'phone', 'program_consent', 'program_consent_text', 'source_form', 'source_url', 'stripe_session_id', 'terms_version'],
     gate: 9,
   },
+  // D-290: every text sent through Twilio (the opt-in confirmation), a number's STOP or START, and every keyword reply.
+  smsMessages: {
+    table: 'sms_messages',
+    columns: ['attempts', 'body', 'consent_id', 'consent_table', 'created_at', 'error_code', 'id', 'kind', 'marketing', 'next_attempt_at', 'phone', 'program', 'sent_at', 'source_form', 'source_url', 'state', 'status_at', 'twilio_sid', 'twilio_status'],
+    gate: 9,
+  },
+  smsOptOuts: {
+    table: 'sms_opt_outs',
+    columns: ['ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'opt_in_keyword', 'opt_out_keyword', 'opted_in_at', 'opted_out', 'opted_out_at', 'phone', 'revision', 'updated_at'],
+    gate: 9,
+  },
+  smsKeywordEvents: { table: 'sms_keyword_events', columns: ['at', 'id', 'keyword', 'kind', 'message_sid', 'outcome', 'phone'], gate: 9 },
   // D-148: access groups (the Utah Life team) and the addresses whose owners have followed a link
   // emailed to them. Not `Db` records, like `orders`.
   accessGroups: { table: 'access_groups', columns: ['created_at', 'email_domain', 'expires_at', 'id', 'name', 'plan'], gate: 9 },
@@ -449,6 +461,11 @@ const EPOCH_COLUMNS: [string, string][] = [
   ['smsConsentEvents', 'at'],
   // D-287: when a form's box was checked, and its GHL copy.
   ['smsFormConsents', 'consentAt'], ['smsFormConsents', 'ghlSyncedAt'], ['smsFormConsents', 'ghlNextAttemptAt'], ['smsFormConsents', 'ghlLastAttemptAt'],
+  // D-290: when a text was queued, retried, sent and last heard of; a number's STOP and START and its GHL copy; a keyword reply.
+  ['smsMessages', 'nextAttemptAt'], ['smsMessages', 'createdAt'], ['smsMessages', 'sentAt'], ['smsMessages', 'statusAt'],
+  ['smsOptOuts', 'optedOutAt'], ['smsOptOuts', 'optedInAt'], ['smsOptOuts', 'updatedAt'],
+  ['smsOptOuts', 'ghlSyncedAt'], ['smsOptOuts', 'ghlNextAttemptAt'], ['smsOptOuts', 'ghlLastAttemptAt'],
+  ['smsKeywordEvents', 'at'],
   ['stripeEvents', 'receivedAt'], ['stripeEvents', 'processedAt'],
   ['accounts', 'createdAt'], ['accounts', 'inviteSentAt'],
   ['cohortEnrollments', 'enrolledAt'], ['cohortEnrollments', 'welcomeSentAt'], ['cohortEnrollments', 'welcomeClaimedAt'],
@@ -564,6 +581,9 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   smsConsents: { unit: 'epoch-ms', why: 'D-285: clock.now() as written by PUT /api/me/sms and the GHL loop' },
   smsConsentEvents: { unit: 'epoch-ms', why: 'D-285: clock.now() as written by PUT /api/me/sms' },
   smsFormConsents: { unit: 'epoch-ms', why: 'D-287: clock.now() as written by the sign-up route and the GHL loop' },
+  smsMessages: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the sender and the status callback' },
+  smsOptOuts: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the inbound webhook and the GHL loop' },
+  smsKeywordEvents: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the inbound webhook' },
   accounts: { unit: 'epoch-ms', why: 'D-078: created_at and invite_sent_at, compared with INVITES_FROM' },
   cohortEnrollments: { unit: 'epoch-ms', why: 'enrolled_at is the cohort plan’s created_at; welcome_sent_at and week0_sent_at are clock.now() when each email goes out' },
   plans: { unit: 'epoch-ms', why: 'D-079: paid_through is compared with skills.released_at by canOpenSkill' },
@@ -903,6 +923,19 @@ describe('unique indexes @g9', () => {
       { name: 'sms_form_consents_email_idx', unique: false, columns: ['email', 'consent_at'] },
       { name: 'sms_form_consents_checkout_ref_idx', unique: true, columns: ['checkout_ref'] },
     ],
+    // D-290: a message found by Twilio's SID (its status callback), one confirmation per number per box among the
+    // messages on their way or sent (both partial), and the sender's due rows. A keyword reply once per MessageSid,
+    // and a number's replies in time order.
+    smsMessages: [
+      { name: 'sms_messages_twilio_sid_idx', unique: true, columns: ['twilio_sid'] },
+      { name: 'sms_messages_program_once_idx', unique: true, columns: ['phone'] },
+      { name: 'sms_messages_marketing_once_idx', unique: true, columns: ['phone'] },
+      { name: 'sms_messages_due_idx', unique: false, columns: ['state', 'next_attempt_at'] },
+    ],
+    smsKeywordEvents: [
+      { name: 'sms_keyword_events_sid_idx', unique: true, columns: ['message_sid'] },
+      { name: 'sms_keyword_events_phone_idx', unique: false, columns: ['phone', 'at'] },
+    ],
     // D-236: a week's seat cards, for staff. A team's own is its primary key.
     teamSeatCards: [{ name: 'team_seat_cards_module_idx', unique: false, columns: ['module_id'] }],
     // One open purchase per buyer and skill, one row per Checkout Session, and refunds found by payment intent.
@@ -966,6 +999,19 @@ describe('unique indexes @g9', () => {
 
   it('keeps one skill purchase per buyer and skill, and one row per Checkout Session @g9', () => {
     expect(indexesOf(tableOf('skillPurchases'))).toEqual(LOOKUP_INDEXES.skillPurchases);
+  });
+
+  it('keeps one opt-in confirmation per number per box, among the messages on their way or sent (D-290) @g9', () => {
+    expect(indexesOf(tableOf('smsMessages'))).toEqual(LOOKUP_INDEXES.smsMessages);
+    expect(indexesOf(tableOf('smsKeywordEvents'))).toEqual(LOOKUP_INDEXES.smsKeywordEvents);
+    const where = (name: string) =>
+      new PgDialect().sqlToQuery(getTableConfig(tableOf('smsMessages')).indexes.find((i) => i.config.name === name)!.config.where!).sql;
+    expect(where('sms_messages_program_once_idx')).toBe(
+      `"sms_messages"."kind" = 'optin_confirmation' and "sms_messages"."program" and "sms_messages"."state" in ('pending', 'sending', 'sent')`,
+    );
+    expect(where('sms_messages_marketing_once_idx')).toBe(
+      `"sms_messages"."kind" = 'optin_confirmation' and "sms_messages"."marketing" and "sms_messages"."state" in ('pending', 'sending', 'sent')`,
+    );
   });
 
   it('finds no other table carrying an index @g9', () => {

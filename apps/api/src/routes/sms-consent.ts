@@ -18,6 +18,9 @@
 // their version, and a save naming another version is refused. The page is stored as its origin and path,
 // never its query (which can carry tracking parameters), and only when it is one of this app's own origins.
 //
+// D-290: after a save that newly ticks a box, the opt-in confirmation text is queued and sent in the background
+// (sms/messages.ts), once per number per box; the save never waits on it.
+//
 // PRIVACY: nothing here logs a number.
 
 import { eq, sql } from 'drizzle-orm';
@@ -30,6 +33,7 @@ import { getDb } from '../db/client';
 import type { Database } from '../db/client';
 import { smsConsentEvents, smsConsents } from '../db/schema';
 import { clock } from '../lib/clock';
+import { requestConfirmation } from '../sms/messages';
 import { TERMS_VERSION } from './ai101';
 
 export const SMS_PATH = '/api/me/sms';
@@ -195,6 +199,13 @@ export function registerSmsConsentRoutes(app: FastifyInstance): void {
         }),
       );
     });
+    // D-290: the opt-in confirmation for each box this save newly ticked, in the background; never awaited here. An
+    // unticked box is an opt-out of that box alone (as above), never a STOP: the number is not opted out of anything.
+    const ticked = (box: 'program' | 'marketing') => change.steps.some((step) => step.kind === 'opt_in' && step.box === box);
+    requestConfirmation(
+      { phone: s.phone, program: ticked('program'), marketing: ticked('marketing'), sourceForm: SMS_OPTIN.form, sourceUrl, consentTable: 'sms_consents', consentId: actor.userId },
+      req.log,
+    );
     return reply.code(200).send(readOf(s));
   });
 }

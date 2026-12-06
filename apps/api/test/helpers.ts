@@ -61,6 +61,7 @@ import { accessGroupViews, cohortRoster } from '../src/lib/cohort-roster';
 import * as schema from '../src/db/schema';
 import { settleEmails } from '../src/auth/mailer';
 import { settleObserved } from '../src/lib/observe';
+import { settleSms } from '../src/sms/messages';
 
 /** The database the deployed Web service reads. Nothing here may ever address it. D-019. */
 const DEPLOYED_DATABASE = 'railway';
@@ -265,6 +266,9 @@ export async function resetDatabase(snapshot?: Db): Promise<void> {
   // first, since each send it still holds starts one of those writes.
   await settleEmails();
   await settleObserved();
+  // D-290: an opt-in confirmation a form save started in the background (sms/messages.ts) reads and writes several
+  // tables under its number's lock; it lands before the TRUNCATE for the same reason.
+  await settleSms();
   const names = ALL_TABLES.map((t) => `"${t}"`).join(', ');
   // A read the last test's app started can outlive the test: Health answers a source that runs past its
   // timeout as unavailable and leaves the query running (console-health.test.ts). The TRUNCATE then locks

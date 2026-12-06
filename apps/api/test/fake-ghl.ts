@@ -1,6 +1,7 @@
 // A fake GoHighLevel for the sync's tests (D-134): it keeps contacts by email, each contact's tags as
 // a union, its custom fields and one opportunity per contact, the way the real one does. Used by
-// ghl-sync.test.ts and offer.test.ts's per-offer runs. Nothing reaches the network.
+// ghl-sync.test.ts and offer.test.ts's per-offer runs. Nothing reaches the network. D-290: a contact's SMS DND
+// status (`PUT /contacts/:id` with `dndSettings`), for twilio-sms.test.ts.
 import type { Fetch } from '../src/integrations/ghl';
 
 /**
@@ -14,6 +15,7 @@ export function fakeCrm(fail: Partial<Record<'upsert' | 'tags' | 'fields' | 'sea
   const fields = new Map<string, Record<string, unknown>>();
   const opps = new Map<string, Record<string, unknown>>();
   const phones = new Map<string, unknown>();
+  const dnd = new Map<string, string>();
   let n = 0;
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   const refuse = (step: keyof typeof fail) => (fail[step] ? json({ message: 'refused pat@example.com' }, fail[step]) : null);
@@ -49,8 +51,10 @@ export function fakeCrm(fail: Partial<Record<'upsert' | 'tags' | 'fields' | 'sea
       const r = refuse('fields');
       if (r) return r;
       const id = u.pathname.split('/')[2]!;
-      const items = body!.customFields as { id: string; field_value: unknown }[];
-      fields.set(id, { ...(fields.get(id) ?? {}), ...Object.fromEntries(items.map((i) => [i.id, i.field_value])) });
+      const sms = (body!.dndSettings as { SMS?: { status?: string } } | undefined)?.SMS?.status;
+      if (sms !== undefined) dnd.set(id, sms);
+      const items = (body!.customFields as { id: string; field_value: unknown }[] | undefined) ?? [];
+      if (items.length > 0) fields.set(id, { ...(fields.get(id) ?? {}), ...Object.fromEntries(items.map((i) => [i.id, i.field_value])) });
       return json({ succeeded: true });
     }
     if (u.pathname === '/opportunities/search') {
@@ -76,6 +80,6 @@ export function fakeCrm(fail: Partial<Record<'upsert' | 'tags' | 'fields' | 'sea
     return json({}, 404);
   }) as Fetch;
   const of = (email: string) => contacts.get(email)!;
-  return { fetch, calls, phoneOf: (email: string) => phones.get(email), tagsOf: (email: string) => [...(tags.get(of(email)) ?? [])], fieldsOf: (email: string) => fields.get(of(email)) ?? {}, oppOf: (email: string) => opps.get(of(email)) };
+  return { fetch, calls, phoneOf: (email: string) => phones.get(email), tagsOf: (email: string) => [...(tags.get(of(email)) ?? [])], fieldsOf: (email: string) => fields.get(of(email)) ?? {}, oppOf: (email: string) => opps.get(of(email)), dndOf: (email: string) => dnd.get(of(email)) };
 }
 
