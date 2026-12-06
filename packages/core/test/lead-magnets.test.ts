@@ -7,8 +7,10 @@ import {
   LEAD_MAGNET_PAGES,
   NO_TAGS,
   OPENS_ON_PAGE,
+  SEED_VISITOR_PREFIX,
   cleanTag,
   hasTags,
+  isSeedVisitorId,
   isVisitorId,
   leadMagnetOfPath,
   referrerHost,
@@ -99,6 +101,14 @@ describe('tags', () => {
     expect(isVisitorId('0123456789ABCDEF0123456789ABCDEF')).toBe(false);
     expect(isVisitorId('0123')).toBe(false);
     expect(isVisitorId('someone@example.com')).toBe(false);
+  });
+
+  it('never takes a seed row’s browser id as a browser’s, so only a seed can write one', () => {
+    const seeded = `${SEED_VISITOR_PREFIX}${'0'.repeat(27)}`;
+    expect(isSeedVisitorId(seeded)).toBe(true);
+    expect(isVisitorId(seeded)).toBe(false);
+    expect(isSeedVisitorId('0123456789abcdef0123456789abcdef')).toBe(false);
+    expect(isSeedVisitorId(null)).toBe(false);
   });
 });
 

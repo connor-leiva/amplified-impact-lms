@@ -394,7 +394,7 @@ export function leadMagnetsCsv(r: LeadMagnetsReport): { csv: string; filename: s
     ['Lead Magnets'],
     ['Range', `${r.from} to ${r.to}`, 'Central Time'],
     ['Source', r.source ?? C.allSources],
-    ...(r.sample ? [['Sample data', 'Made-up figures (fixture mode)']] : []),
+    ...(r.sample ? [['Sample data', 'Made-up figures (the fixture build, or seed rows in the database)']] : []),
     [],
     ['Summary'],
     ['Metric', 'Value'],

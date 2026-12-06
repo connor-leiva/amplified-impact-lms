@@ -29,6 +29,15 @@ export const VISITOR_ID = /^[a-f0-9]{32}$/;
 
 export const isVisitorId = (v: unknown): v is string => typeof v === 'string' && VISITOR_ID.test(v);
 
+/**
+ * What every made-up row's browser id starts with (`db:seed:lead-magnets`). It is never a browser's id (`isVisitorId`
+ * refuses it, so neither the visit beacon nor an opt-in can store one), so a row carrying it is seed data, and Revenue ›
+ * Lead Magnets marks its report Sample Data while the database holds any.
+ */
+export const SEED_VISITOR_PREFIX = 'seed-';
+
+export const isSeedVisitorId = (v: unknown): v is string => typeof v === 'string' && v.startsWith(SEED_VISITOR_PREFIX);
+
 /** The four UTM parameters, as they appear in a link. */
 export const UTM_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const;
 

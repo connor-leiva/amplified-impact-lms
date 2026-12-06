@@ -1,7 +1,8 @@
 // D-291: Revenue › Lead Magnets against a real Postgres. The free-skill pages' visit beacon (first touch kept, a reload
 // not counted twice, nothing personal stored), the opt-ins' first touch (from the browser, the script's tags or the
 // Referer), a learner's first touch, and `GET /api/console/lead-magnets`: the last 30 days in CT by default, real
-// counts, every test account left out, and nothing written by a read. Who may read it is `console-authz.test.ts`'s matrix.
+// counts, every test account left out, and nothing written by a read; Sample Data only while seed rows are held, and the
+// seed's guards. Who may read it is `console-authz.test.ts`'s matrix.
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asc, count, eq } from 'drizzle-orm';
@@ -9,7 +10,13 @@ import { seedProduction } from '@ai/core/seed/curriculum';
 import type { LeadMagnetsReport } from '@ai/core/lead-magnets';
 import { build } from '../src/app';
 import type { App } from '../src/app';
-import { ai101Waitlist, auditLog, leadVisitors, leadVisits, orders, skillOpensDaily, skillPurchases, userFirstTouch, users } from '../src/db/schema';
+import { SEED_VISITOR_PREFIX, isSeedVisitorId, isVisitorId } from '@ai/core/lead-attribution';
+import { holdsSeedRows } from '../src/console/lead-magnets';
+import { ai101Waitlist, auditLog, ghlLogins, leadVisitors, leadVisits, orders, skillOpensDaily, skillPurchases, userFirstTouch, users } from '../src/db/schema';
+import { LeadMagnetSeedRefused, leadMagnetSeedRows, seedLeadMagnets } from '../src/db/seed-lead-magnets';
+import { enqueueLogins } from '../src/jobs/ghl-logins';
+import { claimDueSkillPurchases } from '../src/jobs/ghl-skills';
+import { claimDueRows } from '../src/jobs/ghl-sync';
 import { recordVisit } from '../src/routes/lead-magnets';
 import { resetDatabase, testDatabase } from './helpers';
 
@@ -351,5 +358,86 @@ describe('GET /api/console/lead-magnets (D-291)', () => {
     // A read writes nothing (the guard's own audit row aside, which is for refusals only).
     const after = await Promise.all([db.select({ n: count() }).from(leadVisits), db.select({ n: count() }).from(userFirstTouch), db.select({ n: count() }).from(auditLog)]);
     expect(after).toEqual(before);
+  });
+});
+
+describe('Sample Data (D-291)', () => {
+  const seededCounts = (now: number) => {
+    const rows = leadMagnetSeedRows(now);
+    const real = (vid: string | null | undefined) => vid !== `${SEED_VISITOR_PREFIX}test`;
+    const fromMs = Date.parse('2026-11-07T06:00:00Z');
+    return {
+      visits: rows.visits.filter((v) => real(v.visitorId) && v.at >= fromMs).length,
+      signups: rows.signups.filter((w) => real(w.visitorId) && w.createdAt >= fromMs).length,
+    };
+  };
+
+  it('stays off for real rows, and comes on while the database holds the seed’s, whose figures count like any other', async () => {
+    const db = await testDatabase();
+    await recordVisit(db, { vid: VID_A, page: 'ai-brain-setup', tags: DM, src: 'ig', referrer: null }, NOW - DAY);
+    expect((await read()).sample).toBe(false);
+    await db.delete(leadVisits);
+    await db.delete(leadVisitors);
+
+    const wrote = await seedLeadMagnets(db, NOW, { NODE_ENV: 'test' });
+    expect(wrote.visits).toBeGreaterThan(1000);
+    expect(wrote.signups).toBeGreaterThan(200);
+    expect(await holdsSeedRows(db)).toBe(true);
+    const report = await read();
+    expect(report.sample).toBe(true);
+    // Every browser id it wrote is a seed one, which no browser can send; no `lead_visitors` row.
+    const ids = await db.selectDistinct({ id: leadVisits.visitorId }).from(leadVisits);
+    expect(ids.every((r) => isSeedVisitorId(r.id) && !isVisitorId(r.id))).toBe(true);
+    expect((await db.select({ n: count() }).from(leadVisitors))[0]?.n).toBe(0);
+    // Counted like any other row: the last 30 days in CT, the test account left out (its 4 visits and 1 opt-in).
+    const expected = seededCounts(NOW);
+    expect(report.totals.visits).toBe(expected.visits);
+    expect(report.totals.signups).toBe(expected.signups);
+    expect(report.totals.opened).toBeGreaterThan(0);
+    expect(report.totals.purchases).toBeGreaterThan(0);
+    expect(report.health).toMatchObject({ testVisits: 4, testSignups: 1 });
+    // Whatever the range or source, while any seed row is held.
+    expect((await read('?days=7&source=instagram')).sample).toBe(true);
+    expect((await read('?days=90&source=%28direct%29')).sample).toBe(true);
+    // The same rows every run.
+    expect(leadMagnetSeedRows(NOW)).toEqual(leadMagnetSeedRows(NOW));
+  });
+
+  it('never stores a seed browser id from the beacon or an opt-in, so real traffic never turns it on', async () => {
+    expect((await visit({ vid: 'seed-00001', page: 'ai-brain-setup', ...DM })).statusCode).toBe(400);
+    expect((await optIn('ai-brain-setup', { firstName: 'Pat', email: 'pat@example.com', vid: 'seed-00001', ...DM })).statusCode).toBe(201);
+    const db = await testDatabase();
+    expect((await db.select({ n: count() }).from(leadVisits))[0]?.n).toBe(0);
+    const [row] = await db.select().from(ai101Waitlist);
+    expect(row).toMatchObject({ email: 'pat@example.com', visitorId: null });
+    expect(await holdsSeedRows(db)).toBe(false);
+    expect((await read()).sample).toBe(false);
+  });
+
+  it('refuses in production and beside real rows, and then writes nothing', async () => {
+    const db = await testDatabase();
+    await expect(seedLeadMagnets(db, NOW, { NODE_ENV: 'production' })).rejects.toThrow(LeadMagnetSeedRefused);
+    expect((await db.select({ n: count() }).from(leadVisits))[0]?.n).toBe(0);
+    await recordVisit(db, { vid: VID_A, page: 'perfect-week', tags: DM, src: null, referrer: null }, NOW - DAY);
+    await expect(seedLeadMagnets(db, NOW, { NODE_ENV: 'test' })).rejects.toThrow(/already has visits or opt-ins/);
+    expect((await db.select({ n: count() }).from(leadVisits))[0]?.n).toBe(1);
+    expect((await db.select({ n: count() }).from(ai101Waitlist))[0]?.n).toBe(0);
+    expect((await read()).sample).toBe(false);
+  });
+
+  it('writes nothing a GoHighLevel job would claim or a reminder would mail', async () => {
+    const db = await testDatabase();
+    await seedLeadMagnets(db, NOW, { NODE_ENV: 'test' });
+    expect(await claimDueRows(db, NOW, 1000, null)).toEqual([]);
+    expect(await claimDueRows(db, NOW, 1000, 'any-stamp')).toEqual([]);
+    expect(await claimDueSkillPurchases(db, NOW, 1000, null)).toEqual([]);
+    expect(await claimDueSkillPurchases(db, NOW, 1000, 'any-stamp')).toEqual([]);
+    await enqueueLogins(db, NOW);
+    const queued = await db.select({ id: ghlLogins.userId }).from(ghlLogins);
+    expect(queued.filter((r) => r.id.startsWith('u_seed_lead_'))).toEqual([]);
+    const learners = await db.select({ email: users.email, status: users.status }).from(users).where(eq(users.kind, 'learner'));
+    const seeded = learners.filter((u) => u.email.startsWith('seed-lead-'));
+    expect(seeded.length).toBeGreaterThan(0);
+    expect(seeded.every((u) => u.status === 'invited' && u.email.endsWith('@example.com'))).toBe(true);
   });
 });

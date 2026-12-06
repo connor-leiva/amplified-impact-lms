@@ -22,13 +22,19 @@
 // linked to a test account or used by a test account's opt-in, and so every open and purchase that follows them. How
 // many were left out is reported under Tracking Health. Counts only: no name, email or number leaves the server.
 //
+// SAMPLE DATA. `report.sample` is true while the database holds any seed row: a visit, or an opt-in from the five pages,
+// whose browser id starts `seed-` (`SEED_VISITOR_PREFIX`), which only `db:seed:lead-magnets` writes, since the beacon
+// and the opt-ins take a browser id only as 32 hex characters. The whole database, not the range: the range's figures,
+// the source choices and the last-visit line can each come from a seed row, so the page says Sample Data whenever any of
+// it may be made up, and never when every row is real.
+//
 // READ-ONLY. Nothing here writes, `audit_log` included (a refusal's row is the guard's, as on every Console route).
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { programDay } from '@ai/core/console-usage';
-import { LEAD_MAGNET_PAGES } from '@ai/core/lead-attribution';
+import { LEAD_MAGNET_PAGES, SEED_VISITOR_PREFIX } from '@ai/core/lead-attribution';
 import { DIRECT_SOURCE, leadMagnetsReport, parseLeadMagnetsQuery } from '@ai/core/lead-magnets';
 import type { LeadHealthRows, LeadMagnetRange, LeadSignupRow, LeadSourceFilter, LeadVisitCounts } from '@ai/core/lead-magnets';
 import { skillIdOfPage } from '@ai/core/skill-guides';
@@ -203,10 +209,29 @@ async function healthRows(db: Database, r: LeadMagnetRange): Promise<LeadHealthR
   };
 }
 
+/** A browser id that starts `seed-`. LIKE's wildcards are not in the prefix, so this is a plain prefix match. */
+const seedId = (visitorId: SQL): SQL => sql`${visitorId} like ${`${SEED_VISITOR_PREFIX}%`}`;
+
+/** True while the database holds any seed row (see SAMPLE DATA above). */
+export async function holdsSeedRows(db: Database): Promise<boolean> {
+  const [row] = await rowsOf(
+    db,
+    sql`select exists (select 1 from lead_visits v where ${seedId(sql`v.visitor_id`)})
+            or exists (select 1 from ai101_waitlist w where w.source in (${pages}) and ${seedId(sql`w.visitor_id`)}) as seeded`,
+  );
+  return row?.seeded === true;
+}
+
 /** The report for a range and source filter. Read-only. */
 export async function leadMagnetsReportFor(db: Database, range: LeadMagnetRange, now: number, source: LeadSourceFilter = null) {
-  const [visits, signups, health, options] = await Promise.all([visitCounts(db, range, source), signupRows(db, range, source), healthRows(db, range), sourceOptions(db, range)]);
-  return leadMagnetsReport(range, visits, signups, health, now, false, { source, sourceOptions: options });
+  const [visits, signups, health, options, sample] = await Promise.all([
+    visitCounts(db, range, source),
+    signupRows(db, range, source),
+    healthRows(db, range),
+    sourceOptions(db, range),
+    holdsSeedRows(db),
+  ]);
+  return leadMagnetsReport(range, visits, signups, health, now, sample, { source, sourceOptions: options });
 }
 
 const queryOf = (req: FastifyRequest): Record<string, unknown> => (req.query ?? {}) as Record<string, unknown>;

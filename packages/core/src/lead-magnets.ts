@@ -184,7 +184,7 @@ export interface LeadMagnetsReport {
   from: string;
   to: string;
   asOf: number;
-  /** True only for the fixture's made-up numbers; the API's are always real. */
+  /** True for made-up numbers: the fixture's, or the API's while the database holds seed rows (`SEED_VISITOR_PREFIX`). */
   sample: boolean;
   /** The source filter the figures follow (null: every source). */
   source: LeadSourceFilter;
