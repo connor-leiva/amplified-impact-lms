@@ -111,6 +111,9 @@ export async function createSession(db: Database, userId: string, now: number, {
   await db.insert(authSessions).values({ id, userId, remember, expiresAt: new Date(now + (remember ? SESSION_TTL_MS : SHORT_SESSION_TTL_MS)) });
   const { claimSkillPurchases } = await import('../billing/skill-claim');
   await claimSkillPurchases(db, userId);
+  // D-291: the learner's first touch, copied once from their earliest attributed free-skill opt-in. Never throws.
+  const { firstTouchAtSignIn } = await import('../routes/lead-magnets');
+  await firstTouchAtSignIn(db, userId, now);
   return id;
 }
 

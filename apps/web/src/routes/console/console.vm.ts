@@ -9,7 +9,7 @@
 import type { ConsoleCap } from '@ai/core';
 import type { ConsoleFailure } from '../../data/console';
 
-export type ConsoleScreen = 'audit' | 'roles' | 'workspaces' | 'users' | 'search' | 'masquerade' | 'billing' | 'api' | 'jobs' | 'email' | 'usage' | 'incidents' | 'integrations' | 'deploys' | 'db' | 'flags' | 'health' | 'community' | 'comp';
+export type ConsoleScreen = 'audit' | 'roles' | 'workspaces' | 'users' | 'search' | 'masquerade' | 'billing' | 'api' | 'jobs' | 'email' | 'usage' | 'leadMagnets' | 'incidents' | 'integrations' | 'deploys' | 'db' | 'flags' | 'health' | 'community' | 'comp';
 
 export const CONSOLE_SCREENS: Record<ConsoleScreen, { title: string; cap: ConsoleCap; path: string }> = {
   audit: { title: 'Audit Log', cap: 'audit.read', path: '/admin/audit' },
@@ -30,6 +30,8 @@ export const CONSOLE_SCREENS: Record<ConsoleScreen, { title: string; cap: Consol
   // D-166 (spec §§ 7.7, 7.15).
   email: { title: 'Email Log', cap: 'email.read', path: '/admin/email' },
   usage: { title: 'Usage', cap: 'usage.read', path: '/admin/revenue/usage' },
+  // D-291: Revenue › Lead Magnets, Usage's capability.
+  leadMagnets: { title: 'Lead Magnets', cap: 'usage.read', path: '/admin/revenue/lead-magnets' },
   // D-167 (spec § 7.14).
   incidents: { title: 'Incidents', cap: 'incidents.read', path: '/admin/incidents' },
   // D-168 (spec §§ 7.11-7.13): the Operations pages, Owner and Admin (`ops.read`; Support none, D3).

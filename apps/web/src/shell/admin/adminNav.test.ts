@@ -104,7 +104,7 @@ describe('the admin sidebar (D-253: the frame)', () => {
     expect(tabs('program')).toEqual(['Curriculum', 'Course Settings', 'Resource Vault']);
     expect(tabs('cohort')).toEqual(['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Settings']);
     expect(tabs('people')).toEqual(['Everyone', 'Teams', 'Masquerade']);
-    expect(tabs('revenue')).toEqual(['Summary', 'Payments', 'Plans & Upgrades', 'Usage']);
+    expect(tabs('revenue')).toEqual(['Summary', 'Payments', 'Plans & Upgrades', 'Usage', 'Lead Magnets']);
   });
 
   it('keeps Staff & Roles under Access in production, and leaves it out of the parity fixture (D11, the reference’s NAV)', () => {
@@ -132,14 +132,14 @@ describe('the admin sidebar (D-253: the frame)', () => {
       program: ['Curriculum', 'Course Settings', 'Resource Vault'],
       cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Settings'],
       people: ['Everyone', 'Teams', 'Masquerade'],
-      revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage'],
+      revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage', 'Lead Magnets'],
     });
     // Support: Masquerade is the Owner's and Admin's (D-162 3b); Support reads billing (D3).
     expect(tabsFor('Support')).toEqual({
       program: ['Curriculum', 'Course Settings', 'Resource Vault'],
       cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Settings'],
       people: ['Everyone', 'Teams'],
-      revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage'],
+      revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage', 'Lead Magnets'],
     });
     // Instructor and Content Editor have no Console capability: no Community, no People page, Revenue is Plans & upgrades.
     for (const role of ['Instructor', 'Content Editor']) {
@@ -271,6 +271,7 @@ describe('the four pages’ addresses (spec § 3)', () => {
       '/admin/revenue/payments',
       '/admin/revenue/plans',
       '/admin/revenue/usage',
+      '/admin/revenue/lead-magnets',
     ]);
     // Every tab's address is the place of that tab (a page's first tab is its own address, which names no tab).
     for (const a of AREA_IDS)
@@ -369,6 +370,7 @@ describe('the palette’s pages (spec Phase 1: the four pages and their tabs)', 
       'Revenue › Payments',
       'Revenue › Plans & Upgrades',
       'Revenue › Usage',
+      'Revenue › Lead Magnets',
     ]);
     expect(owner.find((p) => p.label === 'Cohort › People')).toMatchObject({ to: '/admin/cohort/dec26/people', icon: 'r2Cohorts' });
     expect(owner.find((p) => p.label === 'People')).toMatchObject({ to: '/admin/people', icon: 'r2Users' });

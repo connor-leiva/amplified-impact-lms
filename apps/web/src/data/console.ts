@@ -8,6 +8,7 @@
 // never reach production: `console-build.test.ts` builds this module both ways and checks.
 
 import { OPS_PATHS, isConsoleErrorCode, jobRunPath } from '@ai/core';
+import type { LeadMagnetDays, LeadMagnetsReport, LeadSourceFilter } from '@ai/core/lead-magnets';
 import type {
   IncidentDetail,
   IncidentFilters,
@@ -236,6 +237,8 @@ export interface ConsoleApi {
   emails(filters: EmailLogFilters, cursor?: string | null): Promise<EmailLogPage>;
   exportEmails(filters: EmailLogFilters): Promise<{ csv: string; filename: string }>;
   usage(query: UsageQuery): Promise<UsageReport>;
+  /** D-291: Revenue › Lead Magnets, the last `days` days in the program zone (CT), one source or (null) every source. */
+  leadMagnets(days: LeadMagnetDays, source?: LeadSourceFilter): Promise<LeadMagnetsReport>;
   // PR 8 (D-167): incidents. Each write answers the incident as it now is.
   incidents(filters: IncidentFilters, cursor?: string | null): Promise<ConsolePage<IncidentRow>>;
   /** The sidebar's "1 incident": how many are open and not yet acknowledged. */
@@ -520,6 +523,7 @@ export function createConsoleHttp(fetchImpl: typeof fetch = (...a) => fetch(...a
       return { csv: await res.text(), filename: filenameOf(res.headers.get('content-disposition'), 'email-log.csv') };
     },
     usage: async (u) => json<UsageReport>(await request(fetchImpl, `/api/console/usage${listQuery({ from: u.from, to: u.to, teamId: u.teamId, planKind: u.planKind })}`)),
+    leadMagnets: async (days, source = null) => json<LeadMagnetsReport>(await request(fetchImpl, `/api/console/lead-magnets${listQuery({ days, source: source ?? undefined })}`)),
     incidents: async (f, cursor) => json<ConsolePage<IncidentRow>>(await request(fetchImpl, `/api/console/incidents${listQuery({ status: f.status }, cursor)}`)),
     incidentSummary: async () => json<IncidentSummary>(await request(fetchImpl, '/api/console/incidents/summary')),
     incident: async (id) => json<IncidentDetail>(await request(fetchImpl, incidentPath(id))),

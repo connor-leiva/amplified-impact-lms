@@ -1,0 +1,379 @@
+/* D-291: Revenue › Lead Magnets, laid out as Connor's approved mockup (docs/mockups/lead-magnets/: desktop 1440, phone
+   390). The kit's cards, tiles, pills, bars and tables, and these pieces of its own: the page's title row, the date
+   picker, five tiles in a row, one chart of both series, the funnel's thick bars and Tracking Health's dotted list.
+   Tokens only. Every series and every dot sits beside its words, so nothing is told apart by colour alone. */
+
+/* ---- the page's own head: title, line, Export CSV ------------------------------------------------------------ */
+.head {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 480px;
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.title {
+  font: 600 var(--r2-h) / var(--r2-hl) var(--r2-font);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.desc {
+  margin: 0;
+  color: var(--r2-f2);
+  text-wrap: pretty;
+}
+.export {
+  flex: none;
+}
+
+/* ---- the filters: the date range (a native select under the mockup's button) and All sources ---------------------- */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: -4px;
+}
+.picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--r2-c);
+  padding: 0 10px;
+  border: 1px solid var(--r2-line2);
+  border-radius: 8px;
+  background: var(--r2-sf);
+  color: var(--r2-f2);
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.picker:hover {
+  border-color: var(--r2-line-hover);
+}
+.picker:focus-within {
+  border-color: var(--r2-for);
+  box-shadow: var(--r2-focus-input);
+}
+.pickerText {
+  color: var(--r2-ink);
+  white-space: nowrap;
+}
+.pickerSelect {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+  border: 0;
+}
+.sources {
+  min-width: 132px;
+}
+
+/* ---- five tiles in a row ----------------------------------------------------------------------------------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* A tile's phone label (the mockup's "Later bought") shows only on a phone. */
+.labelPhone {
+  display: none;
+}
+
+/* ---- Visits vs. Sign-Ups --------------------------------------------------------------------------------------- */
+.trendBody {
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  font-size: var(--r2-fs-13);
+  line-height: var(--r2-lh-18);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--r2-f2);
+}
+.legendItem > span:last-child {
+  color: var(--r2-ink);
+}
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dotVisits {
+  background: var(--r2-for);
+}
+.dotSignups {
+  background: var(--r2-bar2);
+}
+.dotOk {
+  background: var(--r2-dot-ok);
+}
+.dotWarn {
+  background: var(--r2-dot-warn);
+}
+.dotInfo {
+  background: var(--r2-dot-info);
+}
+.plot {
+  height: 240px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.grid {
+  stroke: var(--r2-line);
+  stroke-width: 1;
+}
+.area {
+  fill: var(--r2-tint);
+  opacity: 0.85;
+}
+.lineVisits,
+.lineSignups {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lineVisits {
+  stroke: var(--r2-for);
+}
+.lineSignups {
+  stroke: var(--r2-bar2);
+}
+.ticks {
+  position: relative;
+  height: 16px;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f3);
+}
+.tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tickStart {
+  transform: none;
+}
+.tickEnd {
+  transform: translateX(-100%);
+}
+
+/* ---- the Funnel beside Tracking Health; stacked under 1100px ------------------------------------------------------ */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.steps,
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) 64px 176px;
+  grid-template-areas: 'name bar n note';
+  column-gap: 16px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.stepName {
+  grid-area: name;
+  min-width: 0;
+}
+.stepBar {
+  grid-area: bar;
+  display: flex;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--r2-sub);
+  overflow: hidden;
+}
+.stepBar > i {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--r2-for);
+}
+.stepN {
+  grid-area: n;
+  text-align: right;
+  white-space: nowrap;
+}
+.stepNote {
+  grid-area: note;
+  text-align: right;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f3);
+}
+.overall {
+  margin: 0;
+  padding: 14px 20px 16px;
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f3);
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--r2-line);
+}
+.check:last-child {
+  border-bottom: 0;
+}
+.checkDot {
+  margin-top: 7px;
+}
+.checkText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.checkDetail {
+  font-size: var(--r2-m);
+  line-height: var(--r2-ml);
+  color: var(--r2-f3);
+}
+
+/* ---- By Free Skill's inline conversion bar ---------------------------------------------------------------------- */
+.rate {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.rateBar {
+  display: flex;
+  flex: none;
+  width: 132px;
+}
+
+@media (max-width: 1199px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1099px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .headText {
+    flex: none;
+    gap: 8px;
+  }
+  .filters {
+    gap: 8px;
+    margin-top: 0;
+  }
+  .sources {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .labelWide {
+    display: none;
+  }
+  .labelPhone {
+    display: inline;
+  }
+  /* A tile's label may take two lines in a phone's half-width tile, never run past its edge. */
+  .stats > * > :first-child {
+    white-space: normal;
+  }
+  .trendBody {
+    padding: 12px 16px 14px;
+  }
+  .plot {
+    height: 150px;
+  }
+  .tickWide {
+    display: none;
+  }
+  .step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name n'
+      'bar bar'
+      'note note';
+    row-gap: 8px;
+    padding: 14px 16px;
+  }
+  .stepNote {
+    text-align: left;
+  }
+  .overall {
+    padding: 12px 16px 14px;
+  }
+  .check {
+    padding: 12px 16px;
+  }
+  .rate {
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .rateBar {
+    width: 40px;
+  }
+}

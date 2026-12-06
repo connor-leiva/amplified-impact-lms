@@ -144,6 +144,9 @@ import { ai101Waitlist, smsFormConsents } from '../db/schema';
 import { formConfirmation, requestConfirmation } from '../sms/messages';
 import { clock, randomIds } from '../lib/clock';
 import { SPRINT_ICS, SPRINT_ICS_PATH } from './ai101-calendar';
+import { isLeadMagnetPage } from '@ai/core/lead-attribution';
+import { NO_ATTRIBUTION, linkSignUp, signUpAttribution } from './lead-magnets';
+import type { SignUpAttribution } from './lead-magnets';
 
 /** The page's one URL. */
 export const AI101_PATH = '/ai101';
@@ -349,6 +352,12 @@ const waitlistBody = z.object({
   decemberInterest: consent,
   website: text,
   src: text,
+  // D-291: the browser's id and the link's tags, from the five free-skill pages' script (apps/web/src/guides/lead-visit.ts).
+  vid: text,
+  utmSource: text,
+  utmMedium: text,
+  utmCampaign: text,
+  utmContent: text,
 });
 
 export type WaitlistInput = z.infer<typeof waitlistBody>;
@@ -591,6 +600,7 @@ async function insertSignUp(
   entry: WaitlistEntry,
   source: string,
   sms: { form: SmsForm; sourceUrl: string } | null,
+  attribution: SignUpAttribution = NO_ATTRIBUTION,
 ): Promise<{ duplicate: boolean; smsForm: { id: number; record: SmsFormRecord } | null }> {
   const now = clock.now();
   // Box 2 has no column on the waitlist row: it is recorded in `sms_form_consents` below (D-288).
@@ -607,6 +617,8 @@ async function insertSignUp(
         termsVersion: TERMS_VERSION,
         source,
         createdAt: now,
+        // D-291: the first touch. A duplicate keeps the first row's, untouched.
+        ...attribution,
       })
       // The pair the unique index is on, named rather than left bare: a bare `do nothing` would also
       // swallow a primary-key collision, which is a bug to hear about rather than a duplicate.
@@ -728,9 +740,13 @@ export async function registerAi101Waitlist(app: FastifyInstance): Promise<void>
 
           try {
             const sms = signUp.sms ? { form: signUp.sms.form, sourceUrl: signUpPage(req, signUp.sms.page) } : null;
-            const { duplicate, smsForm } = await insertSignUp(verdict.entry, signUp.source, sms);
+            // D-291: the five free skills' opt-ins carry their first touch (Revenue › Lead Magnets). Never GoHighLevel's.
+            const leadMagnet = isLeadMagnetPage(signUp.source);
+            const attribution = leadMagnet ? await signUpAttribution(getDb(), parsed.data, req) : NO_ATTRIBUTION;
+            const { duplicate, smsForm } = await insertSignUp(verdict.entry, signUp.source, sms, attribution);
             // D-290: the opt-in confirmation for each box newly ticked, in the background; never awaited here.
             if (smsForm) requestConfirmation(formConfirmation(smsForm.id, smsForm.record), req.log);
+            if (leadMagnet) await linkSignUp(getDb(), verdict.entry.email, clock.now());
             // Whether texts were agreed to, never the number itself. The team size and the December
             // box (D-046) are a bucket and a yes or no, which identify nobody.
             req.log.info(

@@ -86,6 +86,9 @@ const ROUTES: readonly [Persona, string][] = [
   ['admin', '/admin/email'],
   ['admin', '/admin/usage'],
   ['admin', '/admin/usage?console-state=empty'],
+  // Revenue › Lead Magnets (D-291): its sample figures, and its empty range.
+  ['admin', '/admin/revenue/lead-magnets'],
+  ['admin', '/admin/revenue/lead-magnets?console-state=empty'],
   // Incidents and one incident (D-167), and a Support viewer's (no Resolve).
   ['admin', '/admin/incidents'],
   ['admin', '/admin/incidents/INC-0007'],

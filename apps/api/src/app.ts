@@ -74,6 +74,7 @@ import { logSend } from './email/log';
 import { registerResendWebhook } from './email/resend-webhook';
 import { clock } from './lib/clock';
 import { registerAi101Page, registerAi101Waitlist } from './routes/ai101';
+import { registerLeadMagnetVisits } from './routes/lead-magnets';
 import { registerLegalPages } from './routes/legal';
 import { registerGuidePages, type GuidePages } from './routes/guides';
 import { registerLibraryPage } from './routes/library';
@@ -632,6 +633,8 @@ export async function build(options: BuildOptions = {}): Promise<App> {
   // Its waitlist, by its own flag rather than the fixture guard — the one route here that needs a
   // database and nothing else. See `BuildOptions.waitlist` and `routes/ai101.ts`.
   if (options.waitlist ?? !fixtureOnly) await registerAi101Waitlist(app);
+  // D-291: the five free-skill pages' visits (Revenue › Lead Magnets), open for the opt-ins' reasons and on the same flag.
+  if (options.waitlist ?? !fixtureOnly) registerLeadMagnetVisits(app);
 
   // D-290: Twilio's inbound and delivery status webhooks for the Messaging Service, signed by Twilio, wherever there is
   // a database, like the waitlist: production's forms collect SMS consent in fixture mode, so a STOP must land there.

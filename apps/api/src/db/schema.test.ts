@@ -105,7 +105,9 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // other form's row; `test/guides.test.ts` holds the CHECK that keeps the size to its four values.
   ai101Waitlist: {
     table: 'ai101_waitlist',
-    columns: ['brokerage', 'created_at', 'december_interest', 'email', 'first_name', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'phone', 'sms_consent', 'sms_consent_at', 'sms_consent_text', 'source', 'src', 'team_size', 'terms_version'],
+    columns: ['brokerage', 'created_at', 'december_interest', 'email', 'first_name', 'ghl_attempts', 'ghl_contact_id', 'ghl_error', 'ghl_last_attempt_at', 'ghl_next_attempt_at', 'ghl_sync_stamp', 'ghl_synced_at', 'id', 'phone', 'sms_consent', 'sms_consent_at', 'sms_consent_text', 'source', 'src', 'team_size', 'terms_version',
+      // D-291 (0058): the opt-in's first touch, for Revenue › Lead Magnets.
+      'utm_campaign', 'utm_content', 'utm_medium', 'utm_source', 'visitor_id'],
     gate: 9,
   },
   // The offer (D-075, D-078, D-079): billing state outside `Db`, like the waitlist. Gate 9 is where
@@ -247,6 +249,18 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   programs: { table: 'programs', columns: ['course', 'id', 'name'] },
   // D-175: which one-time data steps the deploy has run (release plan, copy strings). Not a `Db` record.
   dataMigrations: { table: 'data_migrations', columns: ['id', 'ran_at', 'summary'], gate: 9 },
+  // D-291 (0058): Revenue › Lead Magnets' first-party attribution. Not `Db` records.
+  leadVisitors: {
+    table: 'lead_visitors',
+    columns: ['first_page', 'first_referrer', 'first_seen_at', 'first_src', 'first_utm_campaign', 'first_utm_content', 'first_utm_medium', 'first_utm_source', 'id', 'last_seen_at', 'linked_at', 'user_id'],
+    gate: 9,
+  },
+  leadVisits: { table: 'lead_visits', columns: ['at', 'day', 'id', 'page', 'referrer', 'src', 'utm_campaign', 'utm_content', 'utm_medium', 'utm_source', 'visitor_id'], gate: 9 },
+  userFirstTouch: {
+    table: 'user_first_touch',
+    columns: ['first_seen_at', 'page', 'recorded_at', 'signup_id', 'src', 'user_id', 'utm_campaign', 'utm_content', 'utm_medium', 'utm_source', 'visitor_id'],
+    gate: 9,
+  },
 };
 
 describe('§7.2 schema shape @g7', () => {
@@ -518,6 +532,10 @@ const EPOCH_COLUMNS: [string, string][] = [
   ['observerCopies', 'sentAt'],
   // D-175: when the deploy ran a one-time data step, as `clock.now()` stamps it.
   ['dataMigrations', 'ranAt'],
+  // D-291: a visitor's first and latest visit and its link to a learner, each visit, and when a first touch was copied.
+  ['leadVisitors', 'firstSeenAt'], ['leadVisitors', 'lastSeenAt'], ['leadVisitors', 'linkedAt'],
+  ['leadVisits', 'at'],
+  ['userFirstTouch', 'firstSeenAt'], ['userFirstTouch', 'recordedAt'],
   // D-279: an event's server stamp, a five-minute bucket floored from it, and a video's first, last and finished times.
   ['learnerEvents', 'at'],
   ['learnerTime', 'bucket'],
@@ -613,6 +631,9 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   copyStrings: { unit: 'epoch-ms', why: 'D-173: no instant at all; a key, its words and who reads them' },
   programs: { unit: 'epoch-ms', why: 'D-265: no instant at all; the program, its name and its shared course words' },
   dataMigrations: { unit: 'epoch-ms', why: 'D-175: ran_at is clock.now() as the deploy ran the step' },
+  leadVisitors: { unit: 'epoch-ms', why: 'D-291: clock.now() as routes/lead-magnets.ts writes it, compared with other visits' },
+  leadVisits: { unit: 'epoch-ms', why: 'D-291: at is clock.now() at a visit; `day` is its program-zone calendar day' },
+  userFirstTouch: { unit: 'epoch-ms', why: 'D-291: first_seen_at is the visitor’s, recorded_at is clock.now() when copied' },
 };
 
 const timestampTables = Object.entries(INSTANT_UNIT)
@@ -939,6 +960,13 @@ describe('unique indexes @g9', () => {
     // D-236: a week's seat cards, for staff. A team's own is its primary key.
     teamSeatCards: [{ name: 'team_seat_cards_module_idx', unique: false, columns: ['module_id'] }],
     // One open purchase per buyer and skill, one row per Checkout Session, and refunds found by payment intent.
+    // D-291: a learner's visitors (the test-account filter), the visits in a range of days, and one browser's visits in
+    // time order (the 30-minute reload guard).
+    leadVisitors: [{ name: 'lead_visitors_user_idx', unique: false, columns: ['user_id'] }],
+    leadVisits: [
+      { name: 'lead_visits_day_idx', unique: false, columns: ['day'] },
+      { name: 'lead_visits_visitor_idx', unique: false, columns: ['visitor_id', 'at'] },
+    ],
     skillPurchases: [
       { name: 'skill_purchases_session_idx', unique: true, columns: ['stripe_session_id'] },
       { name: 'skill_purchases_user_skill_idx', unique: true, columns: ['user_id', 'skill_id'] },
@@ -1012,6 +1040,11 @@ describe('unique indexes @g9', () => {
     expect(where('sms_messages_marketing_once_idx')).toBe(
       `"sms_messages"."kind" = 'optin_confirmation' and "sms_messages"."marketing" and "sms_messages"."state" in ('pending', 'sending', 'sent')`,
     );
+  });
+
+  it('gives Lead Magnets its lookup indexes, none unique (D-291) @g9', () => {
+    expect(indexesOf(tableOf('leadVisitors'))).toEqual(LOOKUP_INDEXES.leadVisitors);
+    expect(indexesOf(tableOf('leadVisits'))).toEqual(LOOKUP_INDEXES.leadVisits);
   });
 
   it('finds no other table carrying an index @g9', () => {

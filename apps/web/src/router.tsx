@@ -176,6 +176,8 @@ const routes: RouteObject[] = [
           { path: 'payments/:tab', lazy: () => import('./routes/console/Billing') },
           { path: 'plans', lazy: () => import('./routes/admin/Tiers') },
           { path: 'usage', lazy: () => import('./routes/console/Usage') },
+          // D-291: the five free skills' first-party funnel and attribution.
+          { path: 'lead-magnets', lazy: () => import('./routes/admin/revenue/LeadMagnets') },
         ],
       },
       { path: 'admin/staff', lazy: () => import('./routes/admin/Staff') },

@@ -165,6 +165,9 @@ export const AREAS: Readonly<Record<AreaId, AreaDef>> = {
       { id: 'payments', label: 'Payments', was: 'billing', cap: 'billing.read' },
       { id: 'plans', label: 'Plans & Upgrades', was: 'tiers' },
       { id: 'usage', label: 'Usage', was: 'usage', cap: 'usage.read' },
+      // D-291: the five free skills' visits, opt-ins, opens and purchases. Usage's capability and row, so no role reaches
+      // anything it did not before.
+      { id: 'lead-magnets', label: 'Lead Magnets', was: 'usage', cap: 'usage.read' },
     ],
   },
 };
@@ -304,7 +307,7 @@ export function placeOf(pathname: string): Place | null {
     if (b === undefined) return at('summary');
     // Payments' lists have their own addresses (D-163): one tab, not records.
     if (b === 'payments' && (c === undefined || (one(c) && d === undefined))) return at('payments');
-    if (c === undefined && (b === 'plans' || b === 'usage')) return at(b);
+    if (c === undefined && (b === 'plans' || b === 'usage' || b === 'lead-magnets')) return at(b);
     return null;
   }
   for (const [group, rows] of R2_NAV)

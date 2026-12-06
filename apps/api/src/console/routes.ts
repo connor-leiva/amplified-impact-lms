@@ -85,6 +85,7 @@ import type { UsageDeps } from './email-usage';
 import { registerInfraRoutes } from './infra-routes';
 import { INSIGHTS_PATHS, registerInsightsRoutes } from './insights';
 import { SMS_REPORT_PATHS, registerSmsReportRoutes } from './sms-report';
+import { LEAD_MAGNET_REPORT_PATHS, registerLeadMagnetReportRoutes } from './lead-magnets';
 import type { InfraDeps } from './infra-routes';
 
 export const CONSOLE_PATHS = {
@@ -141,6 +142,8 @@ export const CONSOLE_PATHS = {
   ...INSIGHTS_PATHS,
   // D-288: the SMS tick-rate report (ops.read).
   ...SMS_REPORT_PATHS,
+  // D-291: Revenue › Lead Magnets (usage.read).
+  ...LEAD_MAGNET_REPORT_PATHS,
 } as const;
 
 /** Spec § 7: per minute, per session (the global limiter's key, `rateLimitKey`). */
@@ -422,6 +425,7 @@ export async function registerConsoleRoutes(app: FastifyInstance, deps: ConsoleD
     registerEmailUsageRoutes(scope, deps);
     registerInsightsRoutes(scope);
     registerSmsReportRoutes(scope);
+    registerLeadMagnetReportRoutes(scope);
     registerIncidentRoutes(scope);
     // PR 9 (D-168): Check now shares the exports' and billing's 5 a minute (spec § 7).
     registerInfraRoutes(scope, deps.infra ?? {}, { read: CONSOLE_RATE.read, write: CONSOLE_RATE.write, probe: CONSOLE_RATE.export });
