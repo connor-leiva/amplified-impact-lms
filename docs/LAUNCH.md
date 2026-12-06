@@ -81,6 +81,10 @@ Railway → **web** → Variables:
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | the bucket's **Credentials** tab |
 | `S3_URL_STYLE` | optional: `path` (the default) or `virtual`. The bucket's Credentials tab says which URL style it takes: Railway's buckets created since its move to virtual-hosted URLs want `virtual`. Production's `skills` bucket takes `path` (the pre-deploy uploads through it) |
 | `COHORT_OBSERVER_EMAILS` | optional (D-271): comma-separated addresses that each get one copy of every cohort-wide email per cohort send, never a sign-in, password, invite, nudge or receipt email. Used only until a list is saved in Admin › Environment Flags › Cohort observer emails, which wins (a saved empty list sends no copies). Not a secret |
+| `SMS_ENABLED` | D-290, the opt-in confirmation text. `true` turns on sending; anything else (or unset, the default) logs what would have been sent and calls Twilio for nothing. Consent storage, GoHighLevel tagging and STOP/START run either way. Set the three `TWILIO_*` first, then this |
+| `TWILIO_ACCOUNT_SID` | D-290: Twilio Console → Account Info, the Account SID (`AC…`) |
+| `TWILIO_AUTH_TOKEN` | D-290: Twilio Console → Account Info, the Auth Token. Also what checks every webhook's `X-Twilio-Signature`: until it is set both webhooks answer 503 and Twilio retries |
+| `TWILIO_MESSAGING_SERVICE_SID` | D-290: Twilio Console → Messaging → Services → the Amplified Impact service, its SID (`MG…`). Texts go from the service, never a From number. On that service → Integration: **Incoming Messages** → Send a webhook, `https://learn.amplifiedimpact.io/api/webhooks/twilio/inbound`, HTTP POST; **Delivery Status Callback** `https://learn.amplifiedimpact.io/api/webhooks/twilio/status`. Keep Advanced Opt-Out on: Twilio sends the STOP, START and HELP replies, the app sends none |
 
 `DATABASE_URL`, `SESSION_SECRET`, `APP_URL` and `VITE_DATA_SOURCE` are already set. Leave them.
 

@@ -532,6 +532,85 @@ export const smsFormConsents = pgTable('sms_form_consents', {
   check('sms_form_consents_checkout', sql`(${t.checkoutRef} is null) = (${t.cart} is null)`),
 ]);
 
+// D-290: every text the app sends through Twilio's Messaging API, one row per message, kept whether or not it went
+// out. Today the only kind is the opt-in confirmation (`@ai/core/sms-messaging`), queued when a save newly ticks a
+// box (`sms/confirmations.ts`). `program` and `marketing` say which boxes it confirms, `body` is the exact text,
+// and `source_form`, `source_url` and `consent_table` + `consent_id` name the consent behind it.
+//
+// `state` is the app's: `pending` (waiting to send), `sending` (claimed, with a lease in `next_attempt_at`),
+// `sent` (Twilio took it: `twilio_sid` is set), `disabled` (SMS_ENABLED was off, or Twilio was not configured: logged,
+// no call), `suppressed` (the number had replied STOP) or `failed` (Twilio refused it, or retries ran out).
+// `twilio_status` is Twilio's own (`accepted`, `queued`, `sent`, `delivered`, `undelivered`, `failed`, …), from its
+// answer and then its status callbacks, only ever moving forward. `error_code` is Twilio's error code or a short
+// failure kind, never a response body.
+//
+// ONCE PER NUMBER PER BOX. Two partial unique indexes: one confirmation of box 1, and one of box 2, per number,
+// among the messages still on their way or sent. A message that never went out (disabled, suppressed, refused)
+// holds nothing, so a later tick of the same box can still be confirmed.
+export const smsMessages = pgTable('sms_messages', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  phone: text('phone').notNull(), kind: text('kind').notNull(),
+  program: boolean('program').notNull().default(false), marketing: boolean('marketing').notNull().default(false),
+  body: text('body').notNull(), state: text('state').notNull(),
+  sourceForm: text('source_form').notNull(), sourceUrl: text('source_url'),
+  consentTable: text('consent_table'), consentId: text('consent_id'),
+  twilioSid: text('twilio_sid'), twilioStatus: text('twilio_status'), errorCode: text('error_code'),
+  attempts: integer('attempts').notNull().default(0), nextAttemptAt: ts('next_attempt_at'),
+  createdAt: ts('created_at').notNull(), sentAt: ts('sent_at'), statusAt: ts('status_at'),
+}, (t) => [
+  uniqueIndex('sms_messages_twilio_sid_idx').on(t.twilioSid),
+  uniqueIndex('sms_messages_program_once_idx')
+    .on(t.phone)
+    .where(sql`${t.kind} = 'optin_confirmation' and ${t.program} and ${t.state} in ('pending', 'sending', 'sent')`),
+  uniqueIndex('sms_messages_marketing_once_idx')
+    .on(t.phone)
+    .where(sql`${t.kind} = 'optin_confirmation' and ${t.marketing} and ${t.state} in ('pending', 'sending', 'sent')`),
+  index('sms_messages_due_idx').on(t.state, t.nextAttemptAt),
+  check('sms_messages_phone_e164', sql`${t.phone} ~ '^[+][0-9]{8,15}$'`),
+  check('sms_messages_kind', sql`${t.kind} in ('optin_confirmation')`),
+  check('sms_messages_state', sql`${t.state} in ('pending', 'sending', 'sent', 'disabled', 'suppressed', 'failed')`),
+  // A confirmation confirms at least one box, and a sent message has Twilio's id.
+  check('sms_messages_confirms', sql`${t.kind} <> 'optin_confirmation' or ${t.program} or ${t.marketing}`),
+  check('sms_messages_sent_sid', sql`${t.state} <> 'sent' or ${t.twilioSid} is not null`),
+  check('sms_messages_consent_table', sql`${t.consentTable} is null or ${t.consentTable} in ('sms_consents', 'sms_form_consents')`),
+]);
+
+// D-290: a number's STOP or START, what is on record now, one row per number. `opted_out` true stops every text of
+// both kinds to it (`sms/send.ts` checks it before any call to Twilio); a START clears it, for a number with a
+// consent on record only, and texts then resume for the kinds it consented to. A consent ticked on a form never
+// clears it: only START does. `revision` and the GHL columns are `sms_consents`' queue: jobs/ghl-sms.ts sets
+// `sms-optout` and SMS DND on the contact for a STOP, and takes both off for a START it honored.
+export const smsOptOuts = pgTable('sms_opt_outs', {
+  phone: text('phone').primaryKey(),
+  optedOut: boolean('opted_out').notNull(),
+  optedOutAt: ts('opted_out_at'), optOutKeyword: text('opt_out_keyword'),
+  optedInAt: ts('opted_in_at'), optInKeyword: text('opt_in_keyword'),
+  updatedAt: ts('updated_at').notNull(), revision: integer('revision').notNull().default(0),
+  ghlContactId: text('ghl_contact_id'), ghlSyncedAt: ts('ghl_synced_at'),
+  ghlAttempts: integer('ghl_attempts').notNull().default(0), ghlNextAttemptAt: ts('ghl_next_attempt_at'), ghlError: text('ghl_error'),
+  ghlSyncStamp: text('ghl_sync_stamp'), ghlLastAttemptAt: ts('ghl_last_attempt_at'),
+}, (t) => [
+  check('sms_opt_outs_phone_e164', sql`${t.phone} ~ '^[+][0-9]{8,15}$'`),
+  check('sms_opt_outs_when', sql`not ${t.optedOut} or ${t.optedOutAt} is not null`),
+]);
+
+// D-290: every STOP or START reply the inbound webhook read, appended and never updated: the number, the keyword,
+// and what it did (`opted_out`; `opted_in`; or `no_consent`, a START from a number with no consent on record, which
+// changes nothing). Keyed by Twilio's MessageSid, so a webhook delivered twice is recorded once. A reply that is not
+// a keyword is never stored, and the raw body never is.
+export const smsKeywordEvents = pgTable('sms_keyword_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  messageSid: text('message_sid').notNull(), phone: text('phone').notNull(),
+  kind: text('kind').notNull(), keyword: text('keyword').notNull(), outcome: text('outcome').notNull(),
+  at: ts('at').notNull(),
+}, (t) => [
+  uniqueIndex('sms_keyword_events_sid_idx').on(t.messageSid),
+  index('sms_keyword_events_phone_idx').on(t.phone, t.at),
+  check('sms_keyword_events_phone_e164', sql`${t.phone} ~ '^[+][0-9]{8,15}$'`),
+  check('sms_keyword_events_kind', sql`${t.kind} in ('stop', 'start')`),
+  check('sms_keyword_events_outcome', sql`${t.outcome} in ('opted_out', 'opted_in', 'no_consent')`),
+]);
+
 export const stripeEvents = pgTable('stripe_events', {
   id: text('id').primaryKey(), type: text('type').notNull(),
   receivedAt: ts('received_at').notNull(), processedAt: ts('processed_at'), error: text('error'),

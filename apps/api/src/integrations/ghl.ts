@@ -241,8 +241,8 @@ export type GhlResult =
     }
   | { ok: false; kind: GhlFailureKind; status?: number; step: GhlStep };
 
-/** Which call failed. `fields` and `opportunity` are D-134's, and come after the contact and its tags. */
-export type GhlStep = 'upsert' | 'tags' | 'fields' | 'opportunity';
+/** Which call failed. `fields` and `opportunity` are D-134's, and come after the contact and its tags. `dnd` is D-290's. */
+export type GhlStep = 'upsert' | 'tags' | 'fields' | 'opportunity' | 'dnd';
 
 export type Fetch = typeof fetch;
 
@@ -544,6 +544,51 @@ export async function syncSmsContact(contact: SmsContact, options: SyncOptions):
     const removed = await call(tagsPath, { tags: present }, options, 'DELETE');
     if (!removed.ok) return { ok: false, kind: removed.kind, step: 'tags', ...statusOf(removed) };
   }
+  return { ok: true, contactId, created, tagsDropped };
+}
+
+// --- D-290: a STOP or a START reply, on the contact ---------------------------------------------------------
+
+/** On a contact whose number replied STOP (D-290), until it replies START. */
+export const SMS_OPTOUT_TAG = 'sms-optout';
+
+/** A number's STOP or START, as the opt-out queue reads it: one contact, found by an address on record for that number. */
+export interface SmsOptOutContact {
+  email: string;
+  optedOut: boolean;
+}
+
+/**
+ * A STOP adds `sms-optout` (the union, as every tag here) and turns the contact's SMS DND on; a START takes the tag
+ * off if the contact has it and turns SMS DND off. Only `dndSettings.SMS`: never the all-channel `dnd`, so email and
+ * calls are untouched. The upsert carries the address alone, so no number reaches GHL from here (D-034), and no
+ * other tag changes: the consent tags stay, so texts resume for the kinds consented to. No workflow is started,
+ * edited or published.
+ */
+export async function syncSmsOptOut(contact: SmsOptOutContact, options: SyncOptions): Promise<GhlResult> {
+  const upserted = await call('/contacts/upsert', { locationId: options.config.locationId, email: contact.email }, options);
+  if (!upserted.ok) return { ok: false, kind: upserted.kind, step: 'upsert', ...statusOf(upserted) };
+  const body = asRecord(upserted.body);
+  const record = asRecord(body?.contact) ?? body;
+  const contactId = typeof record?.id === 'string' && record.id !== '' ? record.id : null;
+  if (!contactId) return { ok: false, kind: 'malformed', step: 'upsert' };
+  const created = body?.new === true;
+  const before = asTags(record?.tags);
+  const tagsPath = `/contacts/${encodeURIComponent(contactId)}/tags`;
+
+  let tagsDropped: string[] = [];
+  if (contact.optedOut) {
+    const tagged = await call(tagsPath, { tags: [...new Set([...before, SMS_OPTOUT_TAG])] }, options);
+    if (!tagged.ok) return { ok: false, kind: tagged.kind, step: 'tags', ...statusOf(tagged) };
+    const afterRaw = asRecord(tagged.body)?.tags;
+    const after = new Set(asTags(afterRaw));
+    tagsDropped = Array.isArray(afterRaw) ? before.filter((t) => !after.has(t)) : [];
+  } else if (before.includes(SMS_OPTOUT_TAG)) {
+    const removed = await call(tagsPath, { tags: [SMS_OPTOUT_TAG] }, options, 'DELETE');
+    if (!removed.ok) return { ok: false, kind: removed.kind, step: 'tags', ...statusOf(removed) };
+  }
+  const dnd = await call(`/contacts/${encodeURIComponent(contactId)}`, { dndSettings: { SMS: { status: contact.optedOut ? 'active' : 'inactive' } } }, options, 'PUT');
+  if (!dnd.ok) return { ok: false, kind: dnd.kind, step: 'dnd', ...statusOf(dnd) };
   return { ok: true, contactId, created, tagsDropped };
 }
 

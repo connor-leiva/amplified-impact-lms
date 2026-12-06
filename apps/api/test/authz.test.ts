@@ -634,6 +634,9 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/stripe/webhook', methods: 'POST', guard: 'open' },
   // D-263: Resend's delivery events, signed with RESEND_WEBHOOK_SECRET instead of a session.
   { path: '/api/webhooks/resend', methods: 'POST', guard: 'open' },
+  // D-290: Twilio's inbound replies and delivery statuses, signed with TWILIO_AUTH_TOKEN (X-Twilio-Signature) instead of a session.
+  { path: '/api/webhooks/twilio/inbound', methods: 'POST', guard: 'open' },
+  { path: '/api/webhooks/twilio/status', methods: 'POST', guard: 'open' },
   // The skill library (D-079): signed in, like the Vault.
   { path: '/api/skills', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/skills/:id/download/:kind', methods: 'GET, HEAD', guard: 'session' },
@@ -1595,6 +1598,9 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           ['/api/stripe/webhook', app.inject({ method: 'POST', url: '/api/stripe/webhook', payload: '{}', headers: { 'content-type': 'application/json' } })],
           // D-263: Resend's webhook, unsigned: refused for its signature (or 503 with no secret), never for a session.
           ['/api/webhooks/resend', app.inject({ method: 'POST', url: '/api/webhooks/resend', payload: '{}', headers: { 'content-type': 'application/json' } })],
+          // D-290: Twilio's two webhooks, unsigned: refused for the signature (403, or 503 with no token), never for a session.
+          ['/api/webhooks/twilio/inbound', app.inject({ method: 'POST', url: '/api/webhooks/twilio/inbound', payload: 'From=%2B18015550000&Body=STOP&MessageSid=SMprobe', headers: { 'content-type': 'application/x-www-form-urlencoded' } })],
+          ['/api/webhooks/twilio/status', app.inject({ method: 'POST', url: '/api/webhooks/twilio/status', payload: 'MessageSid=SMprobe&MessageStatus=delivered', headers: { 'content-type': 'application/x-www-form-urlencoded' } })],
         ];
 
         for (const [path, pending] of probes) {
@@ -1696,8 +1702,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
-    // And the AI Accelerator's pre-checkout form (D-288).
-    expect(EXECUTED.exempt).toBe(7 + GUIDE_SLUGS.length + 5 + 5 + 1 + 1);
+    // And the AI Accelerator's pre-checkout form (D-288). And Twilio's two webhooks (D-290).
+    expect(EXECUTED.exempt).toBe(7 + GUIDE_SLUGS.length + 5 + 5 + 1 + 1 + 2);
     const total = Object.values(EXECUTED).reduce((a, b) => a + b, 0);
     // The + 1: the AI Accelerator's course route (D-110), probed unauthenticated. The + 7: D-132's
     // password routes, two probed unauthenticated and five as exempt. The + 2: the CRM sync log and its
@@ -1733,7 +1739,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // the merged watch rows' read (D-281), probed unauthenticated. And + 1 for Time's read (D-282), probed unauthenticated.
     // And + 1 for the learner timeline's read (D-283), probed unauthenticated. And + 1 for the learner's SMS opt-in
     // (D-285), probed unauthenticated. And + 1 for the pre-checkout form (D-288), probed as exempt, and + 1 for the SMS
-    // tick-rate report (D-288), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1);
+    // tick-rate report (D-288), probed unauthenticated. And + 2 for Twilio's inbound and status webhooks (D-290), probed
+    // as exempt.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2);
   });
 });
