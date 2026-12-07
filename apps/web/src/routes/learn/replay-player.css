@@ -1,6 +1,7 @@
-/* The session replay uses the step page's player. These tokens are the step page's, so the player
-   draws the same way on a week page (which has no [data-step-page]) as it does on a step. */
-[data-replay-player]{
+/* The session replay uses the step page's player. Light tokens apply only while the person's theme is
+   light, so a week page (no [data-step-page]) still draws. In Dark the same names point at the design
+   tokens, which are oklch, the same way the step page does. */
+:root:not([data-theme='dark']) [data-replay-player]{
   --sp-forest:var(--r2-for, #1f4d40); --sp-energy:var(--r2-energy, #1f8a5c); --sp-energy-bright:var(--r2-mint, #6fd3a5);
   --sp-bone:#f1f0eb; --sp-black:var(--r2-wm-ink, #0a0d0c); --sp-on-forest:#f5f5f2; --sp-surface:var(--r2-sf, #fff);
   --sp-forest-hover:color-mix(in oklch, var(--sp-forest) 86%, var(--sp-black));
@@ -15,14 +16,29 @@
   --sp-ink-25:rgb(10 13 12 / .25);
   --sp-line:rgb(10 13 12 / .12); --sp-line-2:rgb(10 13 12 / .2);
   --sp-border:1px solid var(--sp-line);
-  --sp-s1:4px; --sp-s2:8px; --sp-s3:16px; --sp-s4:24px; --sp-s5:32px; --sp-s6:48px;
-  --sp-r-sm:4px; --sp-r-md:8px; --sp-r-lg:14px; --sp-r-pill:999px;
   --sp-sh-sm:0 2px 4px rgb(31 77 64 / .06);
   --sp-sh-md:0 8px 16px rgb(31 77 64 / .08);
+  --sp-white:#fff;
+}
+:root[data-theme='dark'] [data-lv-theme='dark'] [data-replay-player]{
+  --sp-forest:var(--action-primary); --sp-energy:var(--action-primary); --sp-energy-bright:var(--action-on-primary);
+  --sp-bone:var(--bg-canvas); --sp-black:var(--text-primary); --sp-on-forest:var(--action-on-primary); --sp-surface:var(--bg-surface);
+  --sp-forest-hover:var(--action-primary-hover); --sp-bright-hover:var(--action-primary-hover);
+  --sp-tint-bright:var(--action-primary-tint); --sp-tint-forest:var(--action-primary-tint);
+  --sp-ink-2:var(--text-secondary); --sp-ink-3:var(--text-tertiary);
+  --sp-ink-78:var(--text-secondary); --sp-ink-72:var(--text-secondary);
+  --sp-ink-45:var(--text-tertiary); --sp-ink-25:var(--line-strong);
+  --sp-line:var(--line-default); --sp-line-2:var(--line-strong);
+  --sp-white:var(--action-on-primary);
+  --sp-sh-sm:var(--shadow-xs); --sp-sh-md:var(--shadow-card);
+}
+[data-replay-player]{
+  --sp-s1:4px; --sp-s2:8px; --sp-s3:16px; --sp-s4:24px; --sp-s5:32px; --sp-s6:48px;
+  --sp-r-sm:4px; --sp-r-md:8px; --sp-r-lg:14px; --sp-r-pill:999px;
   --sp-font:'Geist',ui-sans-serif,system-ui,sans-serif;
   --sp-mono:'Geist Mono',ui-monospace,monospace;
   --sp-mask:#000;
-  --sp-white:#fff;
+  --sp-border:1px solid var(--sp-line);
   display:flex;flex-direction:column;gap:var(--sp-s3);min-width:0;
 }
 [data-replay-player] .rp-bar{

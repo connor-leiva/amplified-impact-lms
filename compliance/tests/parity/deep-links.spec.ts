@@ -61,6 +61,7 @@ test.describe('learner parity: email deep links', () => {
   test('replay-ready "Watch Replay" lands on a playable player @parity:M-3', async ({ browser }) => {
     const page = await tab(browser);
     await land(page, 'replay-ready');
+    await page.getByRole('button', { name: /Watch the replay/ }).click();
     const video = page.locator('video');
     await expect(video.first()).toBeAttached();
     await expect(page.getByRole('button', { name: /^Play/ }).first()).toBeVisible();

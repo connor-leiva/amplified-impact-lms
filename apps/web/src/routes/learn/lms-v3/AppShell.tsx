@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode, TransitionEvent } from 'react';
 import { Icon } from './Icons';
 import './week-status.css';
+import './account-block.css';
 import { CalMenu } from './CalMenu';
 import type { CalItem } from './CalMenu';
 import { RollLabel, isReducedMotion } from '@brand/ai-motion';

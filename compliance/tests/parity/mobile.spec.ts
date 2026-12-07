@@ -127,6 +127,7 @@ test.describe('learner parity: mobile', () => {
     browser,
   }) => {
     const page = await openWorld(browser, '/learn/week/1', { width: 390, height: 844 });
+    await page.getByRole('button', { name: /Watch the replay/ }).click();
     await expect(page.locator('video').first()).toBeAttached();
     await usable(page, /^Play/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(

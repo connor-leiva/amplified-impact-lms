@@ -1,0 +1,15 @@
+/* The learner account block at the bottom of the v3 sidebar (D-292). Kept out of lms.css, which stays
+   the package's file byte for byte. */
+.sh-acct{margin-left:0;gap:10px;min-height:44px}
+.sh-avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sp-tint-forest);color:var(--sp-forest);font:600 12px/1 var(--sp-font);flex:none}
+.sh-who{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.sh-name{font-weight:600}
+.sh-role{font:500 14px/1.3 var(--sp-font);color:var(--sp-ink-2)}
+.sh-app[data-collapsed="true"] .sh-who{display:none}
+.sh-app[data-collapsed="true"] .sh-acct{justify-content:center;padding-inline:0}
+@media (max-width:900px){
+  .sh-app[data-collapsed="true"] .sh-acct .sh-who{display:flex}
+  .sh-app[data-collapsed="true"] .sh-acct .sh-label{display:block}
+  .sh-acct,.sh-role,.sh-avatar{font-size:16px}
+  .sh-avatar{width:32px;height:32px}
+}
