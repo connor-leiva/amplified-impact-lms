@@ -19,6 +19,13 @@
   top: auto;
   bottom: calc(100% + 4px);
 }
+/* A control at the bottom of a left sidebar: the menu grows up, and out to the right of it. */
+.upRight {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 4px);
+  left: calc(100% + 12px);
+}
 .left {
   right: auto;
   left: 0;

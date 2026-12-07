@@ -57,6 +57,8 @@ beforeEach(() => {
   setViewerZone('America/Denver');
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
   mutate.mockClear();
+  sessionStorage.removeItem('ai-lms-replay-open-accelerator-week-1');
+  localStorage.removeItem('replay-accelerator-week-1-transcript');
 });
 afterEach(() => setViewerZone(null));
 
@@ -124,33 +126,20 @@ describe('Go Live and End Session (D-183)', () => {
     at('/learn/week/1');
     const player = await screen.findByRole('region', { name: 'Session replay' }, { timeout: 5000 });
     expect(screen.queryByRole('button', { name: /^Join/ })).toBeNull();
+    // Collapsed until the learner opens it. The saved position still reads.
     expect(player).toHaveTextContent('0:00 / 1:20:00');
-    const play = within(player).getByRole('button', { name: 'Play' });
-    fireEvent.click(play);
-    expect(within(player).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
-    fireEvent.click(within(player).getByRole('button', { name: 'Pause' }));
-    // The seek bar: arrow keys move 10 seconds.
-    const seek = within(player).getByRole('slider', { name: 'Seek' });
-    fireEvent.keyDown(seek, { key: 'ArrowRight' });
-    expect(seek).toHaveAttribute('aria-valuenow', '10');
-    fireEvent.click(within(player).getByRole('button', { name: 'Back 10 seconds' }));
-    expect(seek).toHaveAttribute('aria-valuenow', '0');
-    // Speed and captions.
-    fireEvent.click(within(player).getByRole('button', { name: 'Playback speed' }));
-    expect(within(player).getByRole('button', { name: 'Playback speed' })).toHaveTextContent('1.25×');
-    const cc = within(player).getByRole('button', { name: 'Captions' });
-    expect(cc).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(cc);
-    expect(cc).toHaveAttribute('aria-pressed', 'false');
-    // The transcript opens with the current portal's line while there is none.
-    fireEvent.click(within(player).getByRole('button', { name: 'Transcript' }));
+    expect(within(player).queryByRole('button', { name: 'Show transcript' })).toBeNull();
+    fireEvent.click(within(player).getByRole('button', { name: /Watch the replay/ }));
+    // The step page's player: a play pill, chapter chips, and the transcript panel.
+    expect(within(player).getByRole('button', { name: /^Play / })).toBeInTheDocument();
+    expect(within(player).getByRole('heading', { level: 2, name: /Watch/ })).toBeInTheDocument();
+    fireEvent.click(within(player).getByRole('button', { name: 'Show transcript' }));
     expect(within(player).getByRole('region', { name: 'Transcript' })).toHaveTextContent('The searchable transcript posts with the replay.');
-    // Each step's chapter, "Watch at mm:ss", seeks the player to it.
-    const chapter = within(player).getAllByRole('button', { name: /Watch at 10:00/ })[0]!;
+    // A chapter chip seeks to that step's time (checklist[i].t), and not past the module's length.
+    const chapter = within(player).getAllByRole('listitem', { name: /, 10:00$/ })[0]!;
     fireEvent.click(chapter);
     expect(player).toHaveTextContent('10:00 / 1:20:00');
-    // The chapters: one per build step, the done one ticked.
-    expect(within(player).getAllByRole('img', { name: 'Verified' })).toHaveLength(1);
+    expect(within(player).getByText('Chapters · 6')).toBeInTheDocument();
   });
 });
 
@@ -167,22 +156,25 @@ describe('the recording staff attach (D-183)', () => {
     attach('https://cdn.example.com/week1.mp4');
     at('/learn/week/1');
     const player = await screen.findByRole('region', { name: 'Session replay' }, { timeout: 5000 });
+    fireEvent.click(within(player).getByRole('button', { name: /Watch the replay/ }));
     const video = player.querySelector('video')!;
     expect(video).not.toBeNull();
     expect(video.getAttribute('src')).toBe('https://cdn.example.com/week1.mp4');
-    expect(within(player).getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(within(player).getByRole('button', { name: /^Play / })).toBeInTheDocument();
   });
 
   it('a page on another site: “Watch Replay” in a new tab, the chapters kept, no seek controls @parity:E-1 @parity:C-3', async () => {
     attach('https://us02web.zoom.us/rec/share/abc');
     at('/learn/week/1');
     const player = await screen.findByRole('region', { name: 'Session replay' }, { timeout: 5000 });
+    fireEvent.click(within(player).getByRole('button', { name: /Watch the replay/ }));
     const link = within(player).getByRole('link', { name: 'Watch Replay' });
     expect(link).toHaveAttribute('href', 'https://us02web.zoom.us/rec/share/abc');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener');
     expect(within(player).queryByRole('slider')).toBeNull();
-    expect(player).toHaveTextContent('Chapters Follow the 6 Build Steps');
+    expect(player.querySelector('video')).toBeNull();
+    expect(within(player).getByText('Chapters · 6')).toBeInTheDocument();
   });
 });
 
@@ -198,11 +190,10 @@ describe('the replay’s saved position (D-183)', () => {
     at('/learn/week/1');
     const player = await screen.findByRole('region', { name: 'Session replay' }, { timeout: 5000 });
     expect(player).toHaveTextContent('10:00 / 1:20:00');
-    const seek = within(player).getByRole('slider', { name: 'Seek' });
-    fireEvent.keyDown(seek, { key: 'ArrowRight' });
-    expect(seek).toHaveAttribute('aria-valuenow', '610');
+    fireEvent.click(within(player).getByRole('button', { name: /Watch the replay/ }));
+    fireEvent.click(within(player).getAllByRole('listitem', { name: /, 50:00$/ })[0]!);
     window.dispatchEvent(new Event('pagehide'));
-    expect(localStorage.getItem('ai-lms-pos-accelerator-week-1')).toBe('610');
+    expect(localStorage.getItem('ai-lms-pos-accelerator-week-1')).toBe('3000');
     localStorage.removeItem('ai-lms-pos-accelerator-week-1');
   });
 });
@@ -218,9 +209,10 @@ describe('a live-build step (D-183)', () => {
     localStorage.removeItem('ai-lms-pos-accelerator-week-1');
     at('/learn/week/1/step/3');
     const player = await screen.findByRole('region', { name: 'Session replay' }, { timeout: 5000 });
+    expect(within(player).queryByRole('button', { name: 'Show transcript' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Watch at 10:00' }));
     expect(player).toHaveTextContent('10:00 / 1:20:00');
-    expect(within(player).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    expect(within(player).getByRole('button', { name: 'Show transcript' })).toBeInTheDocument();
   });
 });
 

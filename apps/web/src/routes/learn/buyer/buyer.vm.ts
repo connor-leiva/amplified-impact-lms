@@ -191,6 +191,9 @@ export function buyerShell(input: {
   owned: readonly BuyerSkill[];
   weeks: readonly OutlineWeek[];
   initials: string;
+  /** The buyer's name and seat, for the sidebar account block. Both optional. */
+  name?: string;
+  role?: string;
   here: string;
   logo: string;
   account: { open: boolean; onClick: () => void };
@@ -210,7 +213,14 @@ export function buyerShell(input: {
     weeksLabel: COPY.shell.weeks,
     weeks: input.weeks.map((w) => ({ n: w.week, title: w.title, href: learnWeek(w.week), id: `week-${w.week}`, locked: true })),
     next: null,
-    account: { initials: input.initials, aria: 'Your account', onClick: input.account.onClick, open: input.account.open },
+    account: {
+      initials: input.initials,
+      aria: 'Your account',
+      ...(input.name ? { name: input.name } : {}),
+      ...(input.role ? { role: input.role } : {}),
+      onClick: input.account.onClick,
+      open: input.account.open,
+    },
     here: input.here,
   };
 }

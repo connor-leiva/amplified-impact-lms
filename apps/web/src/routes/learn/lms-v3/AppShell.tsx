@@ -3,8 +3,9 @@
 // along a guide line: numbered, full titles (they wrap rather than cut off), a status only when there is something to
 // say (a progress ring and "7 of 8", or a check); Get help; Collapse (a 64px rail of icons, with the week numbers in a
 // tray under the Weeks icon). On
-// phones it folds behind a Menu button.
-// Top bar: the next session and the account menu's trigger (the learner's initials). The strip has three modes:
+// phones it folds behind a Menu button. The account block is the last row of that sidebar (initials, name,
+// role), under Collapse, and it opens Account and Sign out. On a phone it is in the same menu.
+// Top bar: the next session. The strip has three modes:
 // next (label, title, when, one Add to calendar menu), starting soon (the join window is open: Join) and live now
 // (a "Live now" pill, "Started 1:00 PM CT", Join). Locked weeks carry a lock, a quiet label and an outlined number.
 // `now` () => ms, defaults to Date.now. The LMS may pass shell.next.mode itself and skip the clock. The header also holds the breadcrumb for screen readers; <main id="main"> wraps the page. Pages whose own hero is the next
@@ -44,7 +45,7 @@ export interface Shell {
   weeksLabel: string;
   weeks: ShellWeek[];
   next: ShellNext | null;
-  account: { initials: string; aria: string; onClick?: () => void; open?: boolean };
+  account: { initials: string; aria: string; onClick?: () => void; open?: boolean; name?: string; role?: string };
   here: string;
 }
 type Flip = { before: DOMRect[]; dur: string; ease: string } | null;
@@ -165,6 +166,17 @@ export function AppShell({ shell, current, hideNext, now = Date.now, defaultColl
           <ul className="sh-nav sh-foot">
             <li><a className="sh-link" href={shell.helpHref} onClick={stop(shell.helpHref)}><Icon name="help" size={16} /><span className="sh-label">Get help</span></a></li>
             <li><button className="sh-link sh-collapse" type="button" id="sh-collapse" aria-pressed={narrow ? 'true' : 'false'} onClick={toggleCollapse}><Icon name="side" size={16} /><span className="sh-label">{narrow ? 'Expand sidebar' : 'Collapse sidebar'}</span></button></li>
+            <li>
+              <button className="sh-link sh-acct" type="button" aria-label={shell.account.aria} aria-haspopup="menu" aria-expanded={shell.account.open ? 'true' : 'false'} title={shell.account.name ? `${shell.account.name}${shell.account.role ? ` · ${shell.account.role}` : ''}` : undefined} onClick={shell.account.onClick}>
+                <span className="sh-avatar" aria-hidden="true">{shell.account.initials}</span>
+                {shell.account.name ? (
+                  <span className="sh-who">
+                    <span className="sh-label sh-name">{shell.account.name}</span>
+                    {shell.account.role ? <span className="sh-role">{shell.account.role}</span> : null}
+                  </span>
+                ) : null}
+              </button>
+            </li>
           </ul>
         </div>
       </aside>
@@ -184,8 +196,6 @@ export function AppShell({ shell, current, hideNext, now = Date.now, defaultColl
             </>))}
           </div>
           <nav className="wk-sr" aria-label="Breadcrumb">{current === 'home' ? <span aria-current="page" id="sh-here">Home</span> : <><a href={shell.homeHref} onClick={stop(shell.homeHref)}>Home</a>{' / '}<span aria-current="page" id="sh-here">{shell.here}</span></>}</nav>
-          {/* The account menu's trigger: the learner's initials. The menu itself is the LMS's own (not in the mockup). */}
-          <button className="wk-btn wk-btn-ghost wk-btn-sm sh-acct" type="button" aria-label={shell.account.aria} aria-haspopup="menu" aria-expanded={shell.account.open ? 'true' : 'false'} onClick={shell.account.onClick}>{shell.account.initials}<Icon name="chev" /></button>
         </header>
         <main id="main">{children}</main>
       </div>

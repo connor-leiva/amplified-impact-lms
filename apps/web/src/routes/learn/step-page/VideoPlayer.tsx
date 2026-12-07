@@ -39,16 +39,24 @@ export function groupCues(cues: SpCue[]) {
 export const activeChapter = (chapters: SpChapter[], t: number) => { let ci = 0; chapters.forEach((c, i) => { if (t >= c.t - 0.05) ci = i; }); return ci; };
 export const activeCue = (cues: SpCue[], t: number) => { let cu = -1; for (let i = 0; i < cues.length; i++) { if (t >= cues[i]!.s - 0.05) cu = i; else break; } return cu; };
 
-export function VideoPlayer({ video, labels, videoRef, tick, started, buffering, onPlay, onSeek, transcriptKey, sectionTitle = labels.watch }: {
+export function VideoPlayer({ video, labels, videoRef, tick, started, buffering, onPlay, onSeek, transcriptKey, sectionTitle = labels.watch, idPrefix = '', emptyTranscript, playHref }: {
   video: SpVideo; labels: SpLabels; videoRef: RefObject<HTMLVideoElement | null>; tick: VideoTick; started: boolean; buffering: boolean;
   onPlay: () => void; onSeek: (t: number, andPlay?: boolean) => void; transcriptKey: string; sectionTitle?: string;
+  /** Keeps a second player on the same page (the session replay above a step video) from reusing #watch. */
+  idPrefix?: string;
+  /** Shown in the transcript panel when there are no cues yet. */
+  emptyTranscript?: string;
+  /** The play pill opens this address in a new tab instead of playing here (a recording on another site). */
+  playHref?: string;
 }) {
+  const id = (s: string) => `${idPrefix}${s}`;
   const { t, force } = tick;
   const { chapters, cues } = video;
   const dur = videoRef.current?.duration || video.durationS || 0;
-  const ci = activeChapter(chapters, t);
+  const ci = chapters.length ? activeChapter(chapters, t) : 0;
+  const current = chapters[ci];
   const end = chapters[ci + 1]?.t ?? dur;
-  const chapP = Math.min(1, Math.max(0, (t - chapters[ci]!.t) / (end - chapters[ci]!.t)));
+  const chapP = current ? Math.min(1, Math.max(0, (t - current.t) / (end - current.t))) : 0;
   const groups = useMemo(() => groupCues(cues), [cues]);
   const groupOf = useMemo(() => { const m: number[] = []; groups.forEach((g, gi) => g.forEach((i) => { m[i] = gi; })); return m; }, [groups]);
   const cu = activeCue(cues, t);
@@ -58,8 +66,8 @@ export function VideoPlayer({ video, labels, videoRef, tick, started, buffering,
   const hs = useHScroller<HTMLDivElement>();
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const chipP = useRef<number[]>([]); // a chip keeps its last --p, as the mockup's inline style does
-  chipP.current[ci] = chapP;
-  useLayoutEffect(() => { hs.center(chipRefs.current[ci], force); }, [ci]);
+  if (current) chipP.current[ci] = chapP;
+  useLayoutEffect(() => { if (current) hs.center(chipRefs.current[ci], force); }, [ci]);
 
   // transcript
   const [open, setOpen] = useState(false);
@@ -107,30 +115,49 @@ export function VideoPlayer({ video, labels, videoRef, tick, started, buffering,
     setCopied(true); setTimeout(() => setCopied(false), 1400);
   };
 
+  const pill = (
+    <span className="vgo"><i><Icon name="play" size={20} /></i><span className="vt aim-roll"><span>{video.playLabel}</span><span aria-hidden="true">{video.playLabel}</span></span><small>{video.clock}</small></span>
+  );
+
   return (
-    <section id="watch" className="aim-rise" style={{ '--i': 2 } as MotionStyle} aria-labelledby="watch-h">
-      <h2 className="sec-h" id="watch-h">{sectionTitle} <small>{video.sectionLength}</small></h2>
-      <div className={'vframe' + (started ? ' started' : '') + (buffering ? ' buffering' : '')} id="vframe">
-        <video key={video.id || video.src || video.captions} ref={videoRef} id="video" controls playsInline preload="metadata" poster={video.poster} aria-label={video.ariaLabel || video.title || 'Video'}>
-          {video.src && <source src={video.src} type={video.type} />}
-          {video.captions && <track key={video.captions} kind="captions" srcLang="en" label="English" src={video.captions} />}
-        </video>
-        <img key={video.poster} className="vposter" src={video.poster} alt="" />
+    <section id={id('watch')} className="aim-rise" style={{ '--i': 2 } as MotionStyle} aria-labelledby={id('watch-h')}>
+      <h2 className="sec-h" id={id('watch-h')}>{sectionTitle} <small>{video.sectionLength}</small></h2>
+      <div className={'vframe' + (started ? ' started' : '') + (buffering ? ' buffering' : '')} id={id('vframe')}>
+        {playHref ? null : (
+          <video key={video.id || video.src || video.captions} ref={videoRef} id={id('video')} controls playsInline preload="metadata" poster={video.poster} aria-label={video.ariaLabel || video.title || 'Video'}>
+            {video.src && <source src={video.src} type={video.type} />}
+            {video.captions && <track key={video.captions} kind="captions" srcLang="en" label="English" src={video.captions} />}
+          </video>
+        )}
+        {video.masthead && !video.poster ? (
+          <div className="vmast" aria-hidden="true">
+            <p className="vmast-b">amplified impact</p>
+            <p className="vmast-k">{video.masthead.kicker}</p>
+            <p className="vmast-t">{video.masthead.title}</p>
+            {video.masthead.sub ? <p className="vmast-s">{video.masthead.sub}</p> : null}
+          </div>
+        ) : (
+          <img key={video.poster} className="vposter" src={video.poster} alt="" />
+        )}
         <span className="vbuf aim-sweep" aria-hidden="true" />
-        <button className="vhit" type="button" id="vplay" aria-label={`Play ${video.title}`}
-          onClick={() => { onPlay(); videoRef.current?.focus(); }}>
-          <span className="vgo"><i><Icon name="play" size={20} /></i><span className="vt aim-roll"><span>{video.playLabel}</span><span aria-hidden="true">{video.playLabel}</span></span><small>{video.clock}</small></span>
-        </button>
+        {playHref ? (
+          <a className="vhit" id={id('vplay')} href={playHref} target="_blank" rel="noopener" aria-label={video.playLabel}>{pill}</a>
+        ) : (
+          <button className="vhit" type="button" id={id('vplay')} aria-label={`Play ${video.title}`}
+            onClick={() => { onPlay(); videoRef.current?.focus(); }}>
+            {pill}
+          </button>
+        )}
       </div>
 
       <div className="chapters">
-        <div className="chap-head"><span className="label" id="chap-l">{`${labels.chapters} · ${chapters.length}`}</span></div>
-        <div className="hs" id="chaps-hs">
+        <div className="chap-head"><span className="label" id={id('chap-l')}>{`${labels.chapters} · ${chapters.length}`}</span></div>
+        <div className="hs" id={id('chaps-hs')}>
           <button className="icon-btn hs-prev" type="button" aria-label={labels.scrollLeft} hidden={!hs.fadeL} onClick={hs.prev}><Icon name="left" /></button>
-          <div className={'hs-row' + (hs.fadeR ? ' fade-r' : '') + (hs.fadeL ? ' fade-l' : '')} id="chaps" role="list" aria-labelledby="chap-l" ref={hs.row}>
+          <div className={'hs-row' + (hs.fadeR ? ' fade-r' : '') + (hs.fadeL ? ' fade-l' : '')} id={id('chaps')} role="list" aria-labelledby={id('chap-l')} ref={hs.row}>
             {chapters.map((c, i) => (
-              <button key={c.t} ref={(el) => { chipRefs.current[i] = el; }} type="button" className="chip" role="listitem"
-                aria-label={`${c.label}, ${clock(c.t)}`} aria-current={i === ci ? 'true' : undefined}
+              <button key={`${c.t}-${i}`} ref={(el) => { chipRefs.current[i] = el; }} type="button" className="chip" role="listitem"
+                aria-label={`${c.label}, ${clock(c.t)}`} aria-current={i === ci && current ? 'true' : undefined}
                 style={chipP.current[i] !== undefined ? ({ '--p': chipP.current[i] } as MotionStyle) : undefined}
                 onClick={() => onSeek(c.t, true)}>
                 <time>{clock(c.t)}</time><span>{c.label}</span>
@@ -142,27 +169,28 @@ export function VideoPlayer({ video, labels, videoRef, tick, started, buffering,
       </div>
 
       <div className="tbar">
-        <button className="btn btn-ghost" type="button" id="ttoggle" aria-expanded={open ? 'true' : 'false'} aria-controls="tpanel" onClick={() => setTranscript(!open)}>
-          <Icon name="lines" /><span id="tlabel">{open ? labels.hideTranscript : labels.showTranscript}</span><Icon name="chev" className="chev" />
+        <button className="btn btn-ghost" type="button" id={id('ttoggle')} aria-expanded={open ? 'true' : 'false'} aria-controls={id('tpanel')} onClick={() => setTranscript(!open)}>
+          <Icon name="lines" /><span id={id('tlabel')}>{open ? labels.hideTranscript : labels.showTranscript}</span><Icon name="chev" className="chev" />
         </button>
         <span className="grow" />
-        <button className="btn btn-ghost btn-sm" type="button" id="tcopy" hidden={!open} onClick={copyTranscript}>
+        <button className="btn btn-ghost btn-sm" type="button" id={id('tcopy')} hidden={!open || cues.length === 0} onClick={copyTranscript}>
           <Icon name="copy" size={14} /><span>{copied ? labels.copied : labels.copyTranscript}</span>
         </button>
       </div>
-      <div className={'tpanel' + (open ? ' open' : '')} id="tpanel" role="region" aria-label={labels.transcript} inert={!open}>
-        <div className="tscroll" id="tscroll" tabIndex={0} ref={scroller}>
+      <div className={'tpanel' + (open ? ' open' : '')} id={id('tpanel')} role="region" aria-label={labels.transcript} inert={!open}>
+        <div className="tscroll" id={id('tscroll')} tabIndex={0} ref={scroller}>
+          {cues.length === 0 && emptyTranscript ? <p className="tempty">{emptyTranscript}</p> : null}
           {groups.map((g, gi) => (
-            <button key={gi} type="button" className="cue" id={'g' + gi} ref={(el) => { rowRefs.current[gi] = el; }} aria-current={gi === ag ? 'true' : undefined}
+            <button key={gi} type="button" className="cue" id={id('g' + gi)} ref={(el) => { rowRefs.current[gi] = el; }} aria-current={gi === ag ? 'true' : undefined}
               onClick={(e) => { const sp = (e.target as Element).closest<HTMLElement>('span.c'); onSeek(sp ? cues[+sp.dataset.i!]!.s : cues[g[0]!]!.s, true); }}>
               <time>{clock(cues[g[0]!]!.s)}</time>
               <span>{g.map((i, k) => (
-                <Fragment key={i}>{k > 0 && ' '}<span className={'c' + (i === cu ? ' now' : '')} id={'c' + i} data-g={gi} data-i={i}>{cues[i]!.text}</span></Fragment>
+                <Fragment key={i}>{k > 0 && ' '}<span className={'c' + (i === cu ? ' now' : '')} id={id('c' + i)} data-g={gi} data-i={i}>{cues[i]!.text}</span></Fragment>
               ))}</span>
             </button>
           ))}
         </div>
-        <button className={'btn btn-secondary btn-sm tback' + (showBack ? ' show' : '')} type="button" id="tback"
+        <button className={'btn btn-secondary btn-sm tback' + (showBack ? ' show' : '')} type="button" id={id('tback')}
           onClick={() => { userUntil.current = 0; follow(rowRefs.current[Math.max(0, agRef.current)], true); }}>
           <Icon name="down" size={14} /><RollLabel>{labels.backToCurrent}</RollLabel>
         </button>
