@@ -1,0 +1,84 @@
+/* D-293: Cohort > Notifications. Tokens only. */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--r2-line);
+  border-radius: 8px;
+  background: var(--r2-sf);
+  color: var(--r2-ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.row[aria-current='true'] {
+  border-color: var(--r2-for);
+}
+.row:focus-visible,
+.field input:focus-visible,
+.field textarea:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--r2-for);
+  outline-offset: 2px;
+}
+.row b {
+  font-weight: 600;
+}
+.meta {
+  color: var(--r2-ink);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field span {
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.preview {
+  display: grid;
+  gap: 8px;
+}
+.preview p {
+  margin: 0;
+}
+.error {
+  margin: 0;
+  color: var(--r2-bad);
+}
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -121,6 +121,7 @@ import { registerSubmissionRoutes } from './routes/submissions';
 import { registerSeatCardRoutes } from './routes/seat-card';
 import { registerPersonalizeRoute } from './routes/personalize';
 import { registerSmsConsentRoutes } from './routes/sms-consent';
+import { registerNoticeRoutes } from './routes/notices';
 import { registerTwilioWebhooks } from './routes/twilio-webhooks';
 import { registerStackRoute } from './routes/stack';
 import type { OfferPages } from './routes/offer';
@@ -723,6 +724,8 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerPersonalizeRoute(app);
     // D-285: the learner's SMS opt-in on /learn/account. Signed in, then the learner's own record.
     registerSmsConsentRoutes(app);
+    // D-293: in-app announcements. Publishing does not send email or text.
+    registerNoticeRoutes(app);
     // D-231: the cohort Community. Signed in, then a learner whose plan has the course, or staff.
     registerCommunityRoutes(app);
     // D-230: Turn in. Signed in, then a team's owner and operator; staff who may view learners for the list.

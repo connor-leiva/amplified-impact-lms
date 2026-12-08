@@ -33,6 +33,7 @@ import { LearnProvider } from '../data';
 import type { LearnContext } from '../data';
 import { LABELS } from '../learn.vm';
 import { AppShell } from '../lms-v3/AppShell';
+import { NoticeBanner, NoticeBell, Notices } from '../notices/Notices';
 import { Icon, IconSprite } from '../lms-v3/Icons';
 import { LOGOS } from '../lms-v3/logos';
 import { KEEP_TAP, NO_TAP, TODAY_TAP } from '../lms-v3/tap';
@@ -218,6 +219,7 @@ function Frame({ skills }: { skills: BuyerSkill[] }) {
     <div data-lms-v3="" data-buyer="" onClick={onClick} style={KEEP_TAP}>
       <IconSprite />
       <div style={NO_TAP}>
+        <Notices>
         <AppShell
           shell={shell}
           current={buyerCurrent(view)}
@@ -225,7 +227,10 @@ function Frame({ skills }: { skills: BuyerSkill[] }) {
           defaultCollapsed={prefs.sidebar === 'rail'}
           onCollapse={(on) => prefs.set({ sidebar: on ? 'rail' : 'full' })}
           strip={<Strip owned={owned} />}
+          end={<NoticeBell place="bar" />}
+          brandEnd={<NoticeBell place="brand" />}
         >
+          <NoticeBanner />
           {v3 ? (
             <div data-ai={view.kind}>{page}</div>
           ) : (
@@ -234,6 +239,7 @@ function Frame({ skills }: { skills: BuyerSkill[] }) {
             </div>
           )}
         </AppShell>
+        </Notices>
       </div>
       {anchor ? (
         <div data-r2-scope="" data-learner-v2="" data-lv-theme="light" style={anchor.style}>

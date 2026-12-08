@@ -672,6 +672,13 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/personalize', methods: 'GET, HEAD, POST', guard: 'session' },
   // D-285: the learner's own SMS opt-in on /learn/account. Signed in, then learners only (`test/sms-consent.test.ts`).
   { path: '/api/me/sms', methods: 'GET, HEAD, PUT', guard: 'session' },
+  // D-293: in-app announcements. Session-guarded; who may publish is the announce permission.
+  { path: '/api/me/notices', methods: 'GET, HEAD', guard: 'session' },
+  { path: '/api/me/notices/:id/read', methods: 'POST', guard: 'session' },
+  { path: '/api/me/notices/:id/dismiss', methods: 'POST', guard: 'session' },
+  { path: '/api/admin/notices', methods: 'GET, HEAD, POST', guard: 'session' },
+  { path: '/api/admin/notices/:id', methods: 'PUT', guard: 'session' },
+  { path: '/api/admin/notices/:id/publish', methods: 'POST', guard: 'session' },
   // D-231: the cohort Community. Signed in, then a learner whose plan has the course, or staff
   // (`test/community.test.ts`).
   { path: '/api/community', methods: 'GET, HEAD, POST', guard: 'session' },
@@ -1288,6 +1295,21 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/stack': () => app.inject({ method: 'GET', url: '/api/stack' }),
           '/api/personalize': () => app.inject({ method: 'GET', url: '/api/personalize' }),
           '/api/me/sms': () => app.inject({ method: 'GET', url: '/api/me/sms' }),
+          '/api/me/notices': () => app.inject({ method: 'GET', url: '/api/me/notices' }),
+          '/api/me/notices/:id/read': () =>
+            app.inject({ method: 'POST', url: '/api/me/notices/notice_add_mobile/read', headers: { 'content-type': 'application/json' }, payload: {} }),
+          '/api/me/notices/:id/dismiss': () =>
+            app.inject({ method: 'POST', url: '/api/me/notices/notice_add_mobile/dismiss', headers: { 'content-type': 'application/json' }, payload: {} }),
+          '/api/admin/notices': () => app.inject({ method: 'GET', url: '/api/admin/notices' }),
+          '/api/admin/notices/:id': () =>
+            app.inject({
+              method: 'PUT',
+              url: '/api/admin/notices/notice_add_mobile',
+              headers: { 'content-type': 'application/json' },
+              payload: { title: 'Add Your Mobile Number', body: 'A message.', senderName: 'Connor Leiva', ctaLabel: '', ctaHref: '', audience: 'all', cohortId: null },
+            }),
+          '/api/admin/notices/:id/publish': () =>
+            app.inject({ method: 'POST', url: '/api/admin/notices/notice_add_mobile/publish', headers: { 'content-type': 'application/json' }, payload: {} }),
           // D-231: the Community's five, each write with a valid body, so the guard is what answers.
           '/api/community': () => app.inject({ method: 'GET', url: '/api/community' }),
           '/api/community/:id': () => app.inject({ method: 'GET', url: '/api/community/1' }),

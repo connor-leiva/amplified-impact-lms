@@ -215,6 +215,9 @@ export const AUDIT_ACTIONS = [
   'announce.create',
   'announce.update',
   'announce.duplicate',
+  // D-293: publishing an in-app announcement. Same group as the others, so the Audit Log's Action
+  // filter does not grow. Nothing about this action sends email or text.
+  'announce.publish',
   // D-172: the existing Build writes behind an R2 Confirm (`build-audit.ts`), audited on `/api/mutate`.
   'module.publish',
   'module.unpublish',

@@ -8898,3 +8898,16 @@ No migration, env var, Railway variable, Stripe, billing data, role, tier, permi
 - **Not changed.** No billing, Stripe, users, roles, tiers, migrations, audit log, or `compliance/goldens/`. The stored role is only displayed. The Schedule's replay drawer is unchanged.
 
 **Blast radius.** The v3 shell no longer byte-matches the package's top-bar account button (`AppShell.equality.test.tsx` compares everything else). Learner e2e that opened the old replay controls or the heading "Session replay" follow the new player. No golden moves: these screens are not in the pixel set.
+
+## D-293 · In-app announcements: a learner bell, and a draft until someone publishes it
+
+**Date:** 2026-12-08
+**Asked for by:** Connor Leiva (repository owner): a notification area in the learner portal, and a way for staff to write an announcement, save it as a draft, preview it, and publish it. The first one asks learners to add a mobile number. It stays a draft until Connor approves the words. Nothing is emailed or texted.
+
+- **Where learners see it.** A bell in the v3 shell. On a desktop it sits at the right of the top bar. On a phone it sits in the brand row, next to Menu, so it stays on screen when the menu is open. The count is a number beside the icon. The panel lists title, body, sender, the date through `fmt.when` (Mountain and Central in the learner portal), an optional link, and Read or Unread. Mark as Read is stored per learner and the first time sticks. A banner shows the newest unread announcement until that learner dismisses it. Dismissing the banner does not mark it read.
+- **Where staff write it.** Cohort, Notifications, at `/admin/cohort/:cohortId/notifications`. The same `announce` permission as Announcements. No new role, tier, or capability. Save Draft and Publish are separate. A draft is not returned to learners. Publish writes one `announce.publish` row on `audit_log` and does not call email, SMS, GoHighLevel, or Twilio. Audience is all learners, or one cohort. The link has to be a page under `/learn`.
+- **The first announcement is a draft.** Migration `0059_inapp_notices` inserts it with `status = 'draft'` and `published_at` null. Title "Add Your Mobile Number". Body: "I want to make sure you never miss a live build or a reminder. Add your mobile number and check the text box so we can reach you by text. It takes 30 seconds." Sender "Connor Leiva". Button "Add My Number", link `/learn/account`. The insert does not publish it, and a later publish of that row is left alone if the migration is applied again.
+- **Who is counted.** The reach line leaves out `users.is_test` and invited learners. A published announcement is still shown to the test learner `accelerator-test@amplifiedimpact.io`, so it can be checked. Fixture mode draws no learner notice unless the address has `?review=notices`, which http mode ignores.
+- **Not changed.** No billing, Stripe, users, roles, tiers, or `/agreement`. `lms.css` is untouched. The bell is an optional slot on `AppShell`, so the package equality test still matches when the slot is empty.
+
+**Blast radius.** Cohort pages gain a Notifications tab, the same way Lead Magnets added a Revenue tab (D-291). `pnpm parity:admin-r2` is outside CI and will show the extra tab until a reference has it. The learner shell gains the bell wherever v3 draws, including the buyer shell.

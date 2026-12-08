@@ -261,6 +261,17 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     columns: ['first_seen_at', 'page', 'recorded_at', 'signup_id', 'src', 'user_id', 'utm_campaign', 'utm_content', 'utm_medium', 'utm_source', 'visitor_id'],
     gate: 9,
   },
+  // D-293: in-app announcements. Not `Db` records. A draft's published_at is null.
+  inappNotices: {
+    table: 'inapp_notices',
+    columns: ['audience', 'body', 'cohort_id', 'created_at', 'created_by', 'cta_href', 'cta_label', 'id', 'published_at', 'sender_name', 'status', 'title', 'updated_at'],
+    gate: 9,
+  },
+  inappNoticeState: {
+    table: 'inapp_notice_state',
+    columns: ['banner_dismissed_at', 'notice_id', 'read_at', 'user_id'],
+    gate: 9,
+  },
 };
 
 describe('§7.2 schema shape @g7', () => {
@@ -536,6 +547,9 @@ const EPOCH_COLUMNS: [string, string][] = [
   ['leadVisitors', 'firstSeenAt'], ['leadVisitors', 'lastSeenAt'], ['leadVisitors', 'linkedAt'],
   ['leadVisits', 'at'],
   ['userFirstTouch', 'firstSeenAt'], ['userFirstTouch', 'recordedAt'],
+  // D-293: when an announcement was saved and published, and when a learner read it or dismissed its banner.
+  ['inappNotices', 'createdAt'], ['inappNotices', 'updatedAt'], ['inappNotices', 'publishedAt'],
+  ['inappNoticeState', 'readAt'], ['inappNoticeState', 'bannerDismissedAt'],
   // D-279: an event's server stamp, a five-minute bucket floored from it, and a video's first, last and finished times.
   ['learnerEvents', 'at'],
   ['learnerTime', 'bucket'],
@@ -634,6 +648,8 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   leadVisitors: { unit: 'epoch-ms', why: 'D-291: clock.now() as routes/lead-magnets.ts writes it, compared with other visits' },
   leadVisits: { unit: 'epoch-ms', why: 'D-291: at is clock.now() at a visit; `day` is its program-zone calendar day' },
   userFirstTouch: { unit: 'epoch-ms', why: 'D-291: first_seen_at is the visitor’s, recorded_at is clock.now() when copied' },
+  inappNotices: { unit: 'epoch-ms', why: 'D-293: created_at, updated_at and published_at are clock.now(), and the learner portal prints them through fmt.*' },
+  inappNoticeState: { unit: 'epoch-ms', why: 'D-293: read_at and banner_dismissed_at are clock.now() when the learner marks or dismisses' },
 };
 
 const timestampTables = Object.entries(INSTANT_UNIT)
@@ -808,6 +824,8 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   cohortEnrollments: ['user_id', 'cohort_id'],
   // D-271: one observer copy per kind, cohort send and address, claimed with `on conflict do nothing` as job_runs is.
   observerCopies: ['kind', 'unit', 'address'],
+  // D-293: one read row per learner and announcement. A second mark updates the same row.
+  inappNoticeState: ['notice_id', 'user_id'],
 };
 
 describe('§7.2 composite primary keys @g7', () => {
@@ -967,6 +985,9 @@ describe('unique indexes @g9', () => {
       { name: 'lead_visits_day_idx', unique: false, columns: ['day'] },
       { name: 'lead_visits_visitor_idx', unique: false, columns: ['visitor_id', 'at'] },
     ],
+    // D-293: drafts and published rows by status, and one learner's read rows.
+    inappNotices: [{ name: 'inapp_notices_status_idx', unique: false, columns: ['status'] }],
+    inappNoticeState: [{ name: 'inapp_notice_state_user_idx', unique: false, columns: ['user_id'] }],
     skillPurchases: [
       { name: 'skill_purchases_session_idx', unique: true, columns: ['stripe_session_id'] },
       { name: 'skill_purchases_user_skill_idx', unique: true, columns: ['user_id', 'skill_id'] },
@@ -1045,6 +1066,11 @@ describe('unique indexes @g9', () => {
   it('gives Lead Magnets its lookup indexes, none unique (D-291) @g9', () => {
     expect(indexesOf(tableOf('leadVisitors'))).toEqual(LOOKUP_INDEXES.leadVisitors);
     expect(indexesOf(tableOf('leadVisits'))).toEqual(LOOKUP_INDEXES.leadVisits);
+  });
+
+  it('gives in-app announcements their lookup indexes, none unique (D-293) @g9', () => {
+    expect(indexesOf(tableOf('inappNotices'))).toEqual(LOOKUP_INDEXES.inappNotices);
+    expect(indexesOf(tableOf('inappNoticeState'))).toEqual(LOOKUP_INDEXES.inappNoticeState);
   });
 
   it('finds no other table carrying an index @g9', () => {
