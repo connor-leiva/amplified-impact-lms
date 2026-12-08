@@ -178,13 +178,11 @@ test.describe('learner portal v2, the live session (D-183) @g9', () => {
     const player = page.getByRole('region', { name: 'Session replay' });
     await expect(player).toContainText('0:00 / 1:20:00');
     await expect(page.getByRole('button', { name: /^Join/ })).toHaveCount(0);
-    await player.getByRole('button', { name: 'Play', exact: true }).click();
-    await expect(player.getByRole('slider', { name: 'Seek' })).not.toHaveAttribute('aria-valuenow', '0', { timeout: 5000 });
-    await player.getByRole('button', { name: 'Pause', exact: true }).click();
-    // Each step's chapter, "Watch at mm:ss", seeks the player to it.
-    await player.getByRole('button', { name: /Watch at 10:00/ }).first().click();
+    await player.getByRole('button', { name: /Watch the replay/ }).click();
+    await player.getByRole('button', { name: /^Play / }).click();
+    await player.getByRole('listitem', { name: /, 10:00$/ }).first().click();
     await expect(player).toContainText('10:00 / 1:20:00');
-    // A live-build step's player, and its own "Watch at".
+    // A live-build step's player, and its own "Watch at", which opens the collapsed replay.
     await page.goto(`${APP_BASE}/learn/week/1/step/5?as=agent&now=${encodeURIComponent(iso(REPLAY_AT))}`);
     await page.waitForSelector('body[data-app-ready="true"]');
     await page.getByRole('button', { name: 'Watch at 50:00', exact: true }).click();
@@ -220,15 +218,18 @@ test.describe('learner portal v2, the live session (D-183) @g9', () => {
     await page.goto(`${APP_BASE}/learn/week/1?as=agent&now=${encodeURIComponent(iso(REPLAY_AT))}`);
     await page.waitForSelector('body[data-app-ready="true"]');
     const player = page.getByRole('region', { name: 'Session replay' });
+    await player.getByRole('button', { name: /Watch the replay/ }).click();
     await expect(player.locator('video')).toHaveAttribute('src', ATTACHED);
-    await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(player.getByRole('button', { name: /^Play / })).toBeVisible();
     await expectAccessible(page);
     await ctx.close();
   });
 
   test('a recording on another site: "Watch Replay" opens it in a new tab @parity:E-1 @parity:C-3', async ({ browser }) => {
     const page = await open(browser, '/learn/week/1', 1440, REPLAY_AT, course(REPLAY_AT, false), zoomDb);
-    const link = page.getByRole('region', { name: 'Session replay' }).getByRole('link', { name: 'Watch Replay' });
+    const replay = page.getByRole('region', { name: 'Session replay' });
+    await replay.getByRole('button', { name: /Watch the replay/ }).click();
+    const link = replay.getByRole('link', { name: 'Watch Replay' });
     await expect(link).toHaveAttribute('href', ZOOM_SHARE);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener');
@@ -252,8 +253,9 @@ test.describe('learner portal v2, the live session (D-183) @g9', () => {
         const page = await open(browser, s.path, width, s.now, s.payload, s.db);
         await expect(page.locator('h1')).toHaveCount(1);
         if (s.path === '/learn/week/1' && s.db !== zoomDb) {
-          // The transcript panel open too.
-          await page.getByRole('button', { name: 'Transcript' }).click();
+          // The player starts collapsed. Open it, then its transcript, as the step videos do.
+          await page.getByRole('button', { name: /Watch the replay/ }).click();
+          await page.getByRole('button', { name: 'Show transcript' }).click();
         }
         await expectAccessible(page);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

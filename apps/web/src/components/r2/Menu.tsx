@@ -38,7 +38,7 @@ export interface MenuGroup {
 }
 export type MenuEntry = MenuItem | 'separator';
 
-export type MenuPlacement = 'below-right' | 'below-left' | 'above' | 'right';
+export type MenuPlacement = 'below-right' | 'below-left' | 'above' | 'right' | 'above-right';
 
 export interface MenuTrigger {
   open: boolean;
@@ -192,6 +192,7 @@ export function Menu({ items, placement = 'below-right', trigger, label, classNa
           className={clsx(
             s.pop,
             placement === 'above' && s.up,
+            placement === 'above-right' && s.upRight,
             placement === 'below-left' && s.left,
             placement === 'right' && s.right,
           )}

@@ -1,34 +1,49 @@
-// D-183: the replay player on the learner portal v2's week page and live-build steps, in the learner
-// frame's own look: the poster with its captions, the seek bar with a marker per chapter (arrow keys move
-// it 10 seconds), play and pause, back 10 seconds, the time, the chapter now, speed, captions, the
-// transcript (searchable, a line seeks), and the chapters for the build steps with their ticks and "Watch
-// at". What it shows and when is the current portal's AI Employee page's (`components/replay/replay.vm.ts`).
-//
-// What it plays (`components/replay/source.ts`): the module's HLS manifest, else the recording staff
-// attached to the session. A manifest or a video file plays in the poster's video element (HlsEngine); a
-// page on another site (Zoom, Vimeo, YouTube, Loom) opens in a new tab from "Watch Replay", with the
-// chapters and transcript kept; with nothing to play, the ticker runs, as on today's page. The position is
-// saved every 5 seconds of playback and on page hide, under the AI Employee page's own key.
-//
-// Markup and the browser's wiring only: every string is the view-model's.
+// D-183: the replay on the learner portal's week page and live-build steps. The picture, the chapter chips
+// and the transcript are the step page's own player (`step-page/VideoPlayer`), so a replay and a step
+// video look the same. What it plays is unchanged: the module's manifest, else the recording staff
+// attached, else a page on another site ("Watch Replay" in a new tab), else the ticker. Chapter times
+// are the build steps (`checklist[i].t`), a seek never goes past `module.dur`, and the position is saved
+// under the same key. It stays collapsed until the learner opens it.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, MouseEvent, MutableRefObject } from 'react';
+import type { MutableRefObject } from 'react';
+import { fmt } from '@ai/core';
 import type { AIEmployee } from '@ai/core';
-import { Icon } from '../../components/Icon';
 import { HlsEngine, createVideoEngine } from '../../components/replay/HlsEngine';
-import { SPEEDS } from '../../components/replay/engine';
-import type { Speed, VideoEngine } from '../../components/replay/engine';
+import type { VideoEngine } from '../../components/replay/engine';
 import { SAVE_EVERY, loadPos, savePos } from '../../components/replay/position';
-import type { ReplayUi } from '../../components/replay/replay.vm';
 import type { ReplaySource } from '../../components/replay/source';
-import { LABELS } from './learn.vm';
-import { REPLAY, idleUi, weekReplay } from './Replay.vm';
+import { watchLength } from './Step.vm';
+import { REPLAY, idleUi, weekReplay, withTranscript } from './Replay.vm';
 import type { ReplayWho } from './Replay.vm';
-import s from './Learn.module.css';
+import { Icon, IconSprite } from './step-page/Icons';
+import { VideoPlayer } from './step-page/VideoPlayer';
+import type { VideoTick } from './step-page/VideoPlayer';
+import { V6_LABELS } from './step-page/StepPage.vm';
+import type { SpCue, SpVideo } from './step-page/types';
+import './step-page/step-page.css';
+import './replay-player.css';
 
 /** How a live-build step's "Watch at" reaches the player. */
 export type SeekRef = MutableRefObject<((t: number, play: boolean) => void) | null>;
+
+const openKey = (id: string) => `ai-lms-replay-open-${id}`;
+
+function readOpen(id: string): boolean {
+  try {
+    return sessionStorage.getItem(openKey(id)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function storeOpen(id: string, on: boolean) {
+  try {
+    sessionStorage.setItem(openKey(id), on ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
 
 const reducedMotion = (): boolean => {
   try {
@@ -40,23 +55,42 @@ const reducedMotion = (): boolean => {
 
 /**
  * The engine for what the replay is. A manifest or a video file plays in the poster's own video element
- * (HlsEngine; a file with `direct`), in either data mode, since the recording is real data. With nothing to
- * play (no link, or a page on another site), today's page's choice (`createVideoEngine`: the ticker).
+ * (HlsEngine; a file with `direct`). With nothing to play here, the ticker.
  */
 function engineFor(source: ReplaySource, dur: number, t: number, media: HTMLVideoElement | null): VideoEngine {
-  // With no length from the module, the recording's own is learned from its metadata.
   if (media && (source?.kind === 'hls' || source?.kind === 'file'))
     return new HlsEngine({ src: source.src, dur, t, media, direct: source.kind === 'file', learnDuration: true });
   return createVideoEngine({ dur, t });
 }
 
+function cuesOf(m: AIEmployee): SpCue[] {
+  return m.transcript.map((x, i, all) => ({
+    s: x[0],
+    e: all[i + 1]?.[0] ?? x[0] + 4,
+    text: x[1],
+  }));
+}
+
 export function Replay({ who, m, now, seekRef, source = null }: { who: ReplayWho; m: AIEmployee; now: number; seekRef?: SeekRef; source?: ReplaySource }) {
   const playsHere = source?.kind === 'hls' || source?.kind === 'file';
-  // A saved position: within the module's length, or, while a real recording's is still loading, as saved
-  // (the element bounds it once it knows).
-  const [ui, setUi] = useState<ReplayUi>(() => idleUi(m.dur ? Math.min(loadPos(m.id), m.dur) : playsHere ? loadPos(m.id) : 0));
-  /** The recording's own length, once its metadata has loaded (D-183). */
+  const link = source?.kind === 'link' ? source.href : null;
+  const src = source?.kind === 'hls' || source?.kind === 'file' ? source.src : '';
+  const kind = source?.kind ?? null;
+  const media = kind === 'hls' || kind === 'file';
+
+  const [open, setOpen] = useState(() => readOpen(m.id));
+  const openRef = useRef(open);
+  openRef.current = open;
+  const setExpanded = useCallback((on: boolean) => {
+    openRef.current = on;
+    setOpen(on);
+    storeOpen(m.id, on);
+  }, [m.id]);
+
+  const [ui, setUi] = useState(() => idleUi(m.dur ? Math.min(loadPos(m.id), m.dur) : playsHere ? loadPos(m.id) : 0));
   const [mediaDur, setMediaDur] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [buffering, setBuffering] = useState(false);
   const dur = m.dur || mediaDur;
   const engine = useRef<VideoEngine | null>(null);
   const root = useRef<HTMLElement | null>(null);
@@ -64,25 +98,40 @@ export function Replay({ who, m, now, seekRef, source = null }: { who: ReplayWho
   const ticks = useRef(0);
   const pos = useRef(ui.t);
   pos.current = ui.t;
-  const media = source?.kind === 'hls' || source?.kind === 'file';
-  const link = source?.kind === 'link' ? source.href : null;
-  const src = source?.kind === 'hls' || source?.kind === 'file' ? source.src : '';
-  const kind = source?.kind ?? null;
+  const pending = useRef<{ t: number; play: boolean } | null>(null);
+  const limitRef = useRef(m.dur);
+  limitRef.current = m.dur > 0 ? m.dur : mediaDur;
+  const clamp = useCallback((t: number) => {
+    const limit = limitRef.current;
+    return limit > 0 ? Math.max(0, Math.min(limit, t)) : Math.max(0, t);
+  }, []);
+  const patch = useCallback((p: Partial<typeof ui>) => setUi((prev) => ({ ...prev, ...p })), []);
 
-  const patch = useCallback((p: Partial<ReplayUi>) => setUi((prev) => ({ ...prev, ...p })), []);
-
-  // Layout effects, not passive ones: the engine and the seek handle the step's "Watch at" calls exist as
-  // soon as the player is drawn, so a click that comes right away is never dropped.
+  // The engine exists once the player is open, so a "Watch at" that opens it is applied on the next layout.
   useLayoutEffect(() => {
+    if (!open || link) return undefined;
     const e = engineFor(kind === 'hls' || kind === 'file' ? { kind, src } : null, m.dur, pos.current, video.current);
     engine.current = e;
     ticks.current = 0;
     const offTime = e.onTime((t) => {
-      setUi((prev) => (prev.t === t ? prev : { ...prev, t }));
-      if (++ticks.current % SAVE_EVERY === 0) savePos(m.id, t);
+      const next = clamp(t);
+      setUi((prev) => (prev.t === next ? prev : { ...prev, t: next }));
+      if (++ticks.current % SAVE_EVERY === 0) savePos(m.id, next);
     });
     const offEnded = e.onEnded(() => patch({ playing: false }));
     const offDur = e.onDuration?.((d) => setMediaDur(d));
+    const queued = pending.current;
+    if (queued) {
+      pending.current = null;
+      const next = clamp(queued.t);
+      e.seek(next);
+      setUi((prev) => ({ ...prev, t: next, playing: queued.play }));
+      if (queued.play) {
+        e.play();
+        if (media) setStarted(true);
+        root.current?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }
+    }
     return () => {
       e.pause();
       offTime();
@@ -91,13 +140,32 @@ export function Replay({ who, m, now, seekRef, source = null }: { who: ReplayWho
       e.destroy?.();
       engine.current = null;
     };
-  }, [m.id, m.dur, src, kind, patch]);
+  }, [open, link, m.id, m.dur, src, kind, media, patch, clamp]);
 
-  useEffect(() => {
-    engine.current?.setRate(ui.speed);
-  }, [ui.speed]);
+  const seek = useCallback((t: number, play = false) => {
+    const next = clamp(t);
+    const e = engine.current;
+    if (!openRef.current || !e || (!dur && !playsHere)) {
+      pending.current = { t: next, play };
+      if (!openRef.current) setExpanded(true);
+      return;
+    }
+    e.seek(next);
+    patch(play ? { t: next, playing: true } : { t: next });
+    if (!play) return;
+    e.play();
+    if (media) setStarted(true);
+    root.current?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [clamp, dur, playsHere, patch, media, setExpanded]);
 
-  // The position persists on unmount, and on page hide (a hard navigation runs no React cleanup).
+  useLayoutEffect(() => {
+    if (!seekRef) return undefined;
+    seekRef.current = link ? null : seek;
+    return () => {
+      seekRef.current = null;
+    };
+  }, [seekRef, seek, link]);
+
   useEffect(() => {
     const save = () => savePos(m.id, pos.current);
     window.addEventListener('pagehide', save);
@@ -107,243 +175,113 @@ export function Replay({ who, m, now, seekRef, source = null }: { who: ReplayWho
     };
   }, [m.id]);
 
-  const seek = useCallback(
-    (t: number, play = false) => {
-      const e = engine.current;
-      if (!e || (!dur && !playsHere)) return;
-      const next = dur ? Math.max(0, Math.min(dur, t)) : Math.max(0, t);
-      e.seek(next);
-      patch(play ? { t: next, playing: true } : { t: next });
-      if (!play) return;
-      e.play();
-      root.current?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    },
-    [dur, playsHere, patch],
-  );
-
-  useLayoutEffect(() => {
-    if (!seekRef) return;
-    seekRef.current = link ? null : seek;
-    return () => {
-      seekRef.current = null;
+  // A drag on the video's own bar stops at the module's length.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !open || !(m.dur > 0)) return undefined;
+    const onSeeked = () => {
+      if (el.currentTime > m.dur + 0.05) {
+        el.currentTime = m.dur;
+        engine.current?.seek(m.dur);
+      }
     };
-  }, [seekRef, seek, link]);
+    el.addEventListener('seeked', onSeeked);
+    return () => el.removeEventListener('seeked', onSeeked);
+  }, [open, m.dur, started, src]);
+
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !open) return undefined;
+    const on = () => setBuffering(true);
+    const off = () => setBuffering(false);
+    el.addEventListener('waiting', on);
+    el.addEventListener('playing', off);
+    el.addEventListener('canplay', off);
+    return () => {
+      el.removeEventListener('waiting', on);
+      el.removeEventListener('playing', off);
+      el.removeEventListener('canplay', off);
+    };
+  }, [open, src]);
 
   const r = weekReplay(who, m, now, ui, mediaDur);
   const v = r.player;
+  const shown = withTranscript(m);
+  const cues = cuesOf(shown);
+  const model: SpVideo = {
+    id: m.id,
+    title: v.title,
+    ...(dur > 0 ? { sectionLength: watchLength(dur), clock: fmt.clock(dur), durationS: dur } : {}),
+    playLabel: link ? REPLAY.watchReplay : v.title || V6_LABELS.watch,
+    ...(media ? { src, type: kind === 'hls' ? 'application/vnd.apple.mpegurl' : 'video/mp4' } : {}),
+    ariaLabel: v.title,
+    chapters: m.checklist.map((s) => ({ t: s.t, label: s.ch })),
+    cues,
+    masthead: {
+      kicker: typeof v.n === 'number' ? `Week ${v.n}` : 'Session',
+      title: v.title,
+      sub: v.sub,
+    },
+  };
+  const tick: VideoTick = { t: ui.t, force: undefined };
 
-  const toggle = () => {
+  const onPlay = () => {
     const e = engine.current;
     if (!e || (!dur && !playsHere)) return;
-    const atEnd = dur > 0 && ui.t >= dur;
-    const next = !ui.playing;
+    const atEnd = dur > 0 && ui.t >= dur - 0.05;
+    if (media) {
+      if (atEnd) e.seek(0);
+      e.play();
+      setStarted(true);
+      patch(atEnd ? { playing: true, t: 0 } : { playing: true });
+      return;
+    }
+    if (ui.playing) {
+      e.pause();
+      patch({ playing: false });
+      return;
+    }
     if (atEnd) e.seek(0);
-    if (next) e.play();
-    else e.pause();
-    patch(atEnd ? { playing: next, t: 0 } : { playing: next });
+    e.play();
+    patch(atEnd ? { playing: true, t: 0 } : { playing: true });
   };
-
-  const onBar = (e: MouseEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    if (box.width > 0 && dur) seek(((e.clientX - box.left) / box.width) * dur);
-  };
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowLeft') seek(ui.t - 10);
-    else if (e.key === 'ArrowRight') seek(ui.t + 10);
-    else return;
-    e.preventDefault();
-  };
-  const cycle = () => patch({ speed: SPEEDS[(SPEEDS.indexOf(ui.speed) + 1) % SPEEDS.length] as Speed });
-  const heading = (
-    <>
-      <span className={s.rpk}>
-        {REPLAY.kicker} {v.n}
-      </span>
-      <span className={s.rpt}>{v.title}</span>
-      <span className={s.rps}>{v.sub}</span>
-    </>
-  );
 
   return (
-    <section ref={root} className={`${s.cd} ${s.rp}`} aria-labelledby="lv-rp-t" data-replay={kind ?? 'ticker'}>
-      <div className={s.cdh}>
-        <h2 className={`${s.h2} ${s.grow}`} id="lv-rp-t">
-          {REPLAY.section}
-        </h2>
-        <span className={s.pl} data-tone="done">
-          <Icon name="r2Check" size={12} strokeWidth={2.2} />
-          {LABELS.replayReady}
-        </span>
-      </div>
-
-      {link ? (
-        // A recording on another site: it opens there, in a new tab.
-        <div className={`${s.rpv} ${s.rpvLink}`}>
-          {heading}
-          <a className={`${s.b} ${s.rplink}`} href={link} target="_blank" rel="noopener">
-            <Icon name="play" size={12} filled />
-            {REPLAY.watchReplay}
-          </a>
-        </div>
-      ) : (
-        <>
-          {/* The poster is a bare click target, as the AI Employee page's is: every action it offers also
-              has a labelled button in the controls below. A real recording plays in its video element. */}
-          <div className={s.rpv} onClick={toggle} data-media={media ? 'true' : undefined}>
-            {media ? <video ref={video} className={s.rpvid} playsInline preload="metadata" aria-label={v.title} /> : null}
-            {media && (ui.playing || ui.t > 0) ? null : heading}
-            <span className={s.rpchip}>
-              {REPLAY.replay} · {v.speedLabel}
-            </span>
-            {v.showBigPlay ? (
-              <span className={s.rpbig} aria-hidden="true">
-                <Icon name="play" size={22} filled />
-              </span>
-            ) : null}
-            {v.caption ? <span className={s.rpcap}>{v.caption}</span> : null}
-          </div>
-
-          <div className={s.rpc}>
-            {v.indeterminate ? (
-              // The recording's length is still loading: an indeterminate bar, the times "--:--".
-              <div className={`${s.rpseek} ${s.rpwait}`} role="progressbar" aria-label={REPLAY.seek}>
-                <span className={s.rprail} />
-              </div>
-            ) : (
-              <div
-                className={s.rpseek}
-                role="slider"
-                tabIndex={0}
-                aria-label={REPLAY.seek}
-                aria-valuemin={0}
-                aria-valuemax={dur}
-                aria-valuenow={v.tNow}
-                aria-valuetext={`${v.time} / ${v.total}`}
-                onClick={onBar}
-                onKeyDown={onKey}
-              >
-                <span className={s.rprail} />
-                <span className={s.rpfill} style={{ '--pct': v.pct } as CSSProperties} />
-                {r.rail.map((c) => (
-                  <span key={c.n} title={c.label} className={s.rpmk} data-done={c.done ? 'true' : undefined} style={{ '--left': c.left } as CSSProperties} />
-                ))}
-                <span className={s.rpthumb} style={{ '--pct': v.pct } as CSSProperties} />
-              </div>
-            )}
-            <div className={s.rprow}>
-              <button type="button" className={`${s.b} ${s.bp} ${s.rpib}`} aria-label={v.playTitle} onClick={toggle}>
-                <Icon name={v.playIcon} size={16} filled />
-              </button>
-              <button type="button" className={`${s.b} ${s.rpib}`} aria-label={REPLAY.back} onClick={() => seek(ui.t - 10)}>
-                <Icon name="reset" size={16} strokeWidth={1.9} />
-              </button>
-              <span className={`${s.num} ${s.rptime}`}>
-                {v.time} <span className={s.mu}>/ {v.total}</span>
-              </span>
-              <span className={`${s.me} ${s.el} ${s.grow}`}>{v.chapter}</span>
-              <button type="button" className={s.b} aria-label={REPLAY.speed} onClick={cycle}>
-                {v.speedLabel}
-              </button>
-              <button type="button" className={`${s.b} ${s.rpib}`} aria-pressed={v.cc} aria-label={REPLAY.captions} onClick={() => patch({ cc: !ui.cc })}>
-                <Icon name="cc" size={17} strokeWidth={1.8} />
-              </button>
-              <button type="button" className={s.b} aria-pressed={r.trOn} onClick={() => patch({ transcript: !ui.transcript })}>
-                <Icon name="lines" size={14} strokeWidth={1.9} />
-                {REPLAY.transcript}
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-
-      {link && r.lines.length ? (
-        // With the recording elsewhere, its transcript still reads here; there is nothing here to seek.
-        <div className={s.rptr} role="region" aria-label={REPLAY.transcript}>
-          {r.lines.map((ln) => (
-            <p key={ln.at} className={`${s.p} ${s.rpline}`}>
-              <span className={`${s.num} ${s.me}`}>{ln.t}</span>
-              <span>{ln.parts.map((pt) => pt.s).join('')}</span>
-            </p>
-          ))}
+    <section ref={root} className="rp" aria-label={REPLAY.section} data-replay={kind ?? 'ticker'} data-replay-player="" data-open={open ? 'true' : 'false'}>
+      <IconSprite />
+      <p className="sr">{v.indeterminate ? '--:-- / --:--' : `${v.time} / ${v.total}`}</p>
+      <button type="button" className="rp-bar" aria-expanded={open} aria-controls={open ? `rp-${m.id}-player` : undefined} onClick={() => setExpanded(!open)}>
+        <span className="rp-k">{REPLAY.summary}</span>
+        <span className="rp-dot" aria-hidden="true">·</span>
+        <span className="rp-title">{v.title}</span>
+        {dur > 0 ? (
+          <>
+            <span className="rp-dot" aria-hidden="true">·</span>
+            <span className="rp-time">{fmt.clock(dur)}</span>
+          </>
+        ) : null}
+        <span className="rp-dot" aria-hidden="true">·</span>
+        <span className="rp-go">{REPLAY.watchTheReplay}</span>
+        <Icon name="chev" className="chev" />
+      </button>
+      {open ? (
+        <div id={`rp-${m.id}-player`}>
+          <VideoPlayer
+            video={model}
+            labels={V6_LABELS}
+            videoRef={video}
+            tick={tick}
+            started={started && media}
+            buffering={buffering}
+            onPlay={onPlay}
+            onSeek={(t, andPlay) => { if (!link) seek(t, !!andPlay); }}
+            transcriptKey={`replay-${m.id}-transcript`}
+            idPrefix={`rp-${m.id}-`}
+            emptyTranscript={shown.transcript.length ? undefined : REPLAY.noTranscript}
+            playHref={link ?? undefined}
+          />
         </div>
       ) : null}
-
-      {!link && r.trOpen ? (
-        <div className={s.rptr} role="region" aria-label={REPLAY.transcript}>
-          <div className={s.rptrh}>
-            <label className={s.rpq}>
-              <Icon name="search" size={15} strokeWidth={1.9} />
-              <input value={ui.q} onChange={(e) => patch({ q: e.target.value })} placeholder={REPLAY.search} aria-label={REPLAY.search} />
-            </label>
-            <span className={s.me}>{r.qCount}</span>
-          </div>
-          {r.noTranscript ? <p className={`${s.p} ${s.me} ${s.rptre}`}>{r.noTranscriptMsg}</p> : null}
-          {r.lines.map((ln) => (
-            <button key={ln.at} type="button" className={s.rpline} data-current={ln.current ? 'true' : undefined} onClick={() => seek(ln.at, true)}>
-              <span className={`${s.num} ${s.me}`}>{ln.t}</span>
-              <span>
-                {ln.parts.map((pt, i) =>
-                  pt.hit ? (
-                    <mark key={i} className={s.rphit}>
-                      {pt.s}
-                    </mark>
-                  ) : (
-                    <span key={i}>{pt.s}</span>
-                  ),
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div className={s.rpch}>
-        <div className={s.rpchh}>
-          <span className={s.w5}>{r.railTitle}</span>
-          <span className={s.me}>{REPLAY.chaptersFollow(r.rail.length)}</span>
-        </div>
-        <div className={s.rpchg}>
-          {r.rail.map((c) => {
-            const body = (
-              <>
-                <span className={s.rpcht}>
-                  <span className={s.num}>
-                    {REPLAY.step} {c.n} · {c.t}
-                  </span>
-                  {c.done ? <Icon name="r2Check" size={13} strokeWidth={2.4} label={REPLAY.verified} /> : null}
-                </span>
-                <span className={`${s.me} ${s.cl2}`}>{c.label}</span>
-              </>
-            );
-            // A recording elsewhere: the chapters list what it covers, with nothing here to seek.
-            return link ? (
-              <div key={c.n} className={s.rpchb} data-static="true">
-                {body}
-              </div>
-            ) : (
-              <button
-                key={c.n}
-                type="button"
-                className={s.rpchb}
-                data-active={c.active ? 'true' : undefined}
-                aria-current={c.active ? 'step' : undefined}
-                title={c.tip}
-                onClick={() => {
-                  if (c.seek !== null) seek(c.seek, true);
-                }}
-              >
-                {body}
-                {c.seek !== null ? (
-                  <span className={s.rpwat}>
-                    <Icon name="play" size={9} filled />
-                    {REPLAY.watchAt} {c.t}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
     </section>
   );
 }

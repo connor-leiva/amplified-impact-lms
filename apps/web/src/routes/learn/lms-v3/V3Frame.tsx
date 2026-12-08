@@ -15,7 +15,7 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Menu } from '../../../components/r2/Menu';
-import type { MenuEntry, MenuGroup } from '../../../components/r2/Menu';
+import type { MenuEntry, MenuGroup, MenuPlacement } from '../../../components/r2/Menu';
 import { useToaster } from '../../../components/primitives/Toaster';
 import { useJoin } from '../../../data/join';
 import { saveIcs } from '../ics';
@@ -47,14 +47,21 @@ const ACCOUNT = '.sh-acct';
 
 // The tap floor's exemption (D-225): `tap.ts`.
 
-/** Where today's account menu opens: under the account button, its right edge on the button's (`below-right`). */
-function useAnchor(open: boolean): CSSProperties | null {
-  const [at, setAt] = useState<CSSProperties | null>(null);
+/** Where the account menu opens from the sidebar block: up and to the right on a desktop, above it on a phone. */
+export function accountAnchor(r: DOMRect, width: number): { style: CSSProperties; placement: MenuPlacement } {
+  const phone = width <= 900;
+  return phone
+    ? { placement: 'above', style: { position: 'fixed', top: r.top, left: r.right, width: 0, height: 0, zIndex: 40 } }
+    : { placement: 'above-right', style: { position: 'fixed', top: r.bottom, left: r.right, width: 0, height: 0, zIndex: 40 } };
+}
+
+function useAnchor(open: boolean): { style: CSSProperties; placement: MenuPlacement } | null {
+  const [at, setAt] = useState<{ style: CSSProperties; placement: MenuPlacement } | null>(null);
   useLayoutEffect(() => {
     if (!open) return undefined;
     const place = () => {
       const r = document.querySelector(ACCOUNT)?.getBoundingClientRect();
-      setAt(r ? { position: 'fixed', top: r.bottom, left: r.right, width: 0, height: 0, zIndex: 40 } : null);
+      setAt(r ? accountAnchor(r, window.innerWidth) : null);
     };
     place();
     window.addEventListener('resize', place);
@@ -139,10 +146,11 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
         </AppShell>
       </div>
       {anchor ? (
-        <div data-r2-scope="" data-learner-v2="" data-lv-theme={theme} style={anchor}>
+        <div data-r2-scope="" data-learner-v2="" data-lv-theme={theme} style={anchor.style}>
           <Menu
             label={LABELS.account}
             items={menu}
+            placement={anchor.placement}
             trigger={() => null}
             control={{
               open: account,

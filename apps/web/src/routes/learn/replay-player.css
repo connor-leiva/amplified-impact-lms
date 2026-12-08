@@ -1,0 +1,75 @@
+/* The session replay uses the step page's player. Light tokens apply only while the person's theme is
+   light, so a week page (no [data-step-page]) still draws. In Dark the same names point at the design
+   tokens, which are oklch, the same way the step page does. */
+:root:not([data-theme='dark']) [data-replay-player]{
+  --sp-forest:var(--r2-for, #1f4d40); --sp-energy:var(--r2-energy, #1f8a5c); --sp-energy-bright:var(--r2-mint, #6fd3a5);
+  --sp-bone:#f1f0eb; --sp-black:var(--r2-wm-ink, #0a0d0c); --sp-on-forest:#f5f5f2; --sp-surface:var(--r2-sf, #fff);
+  --sp-forest-hover:color-mix(in oklch, var(--sp-forest) 86%, var(--sp-black));
+  --sp-bright-hover:color-mix(in oklch, var(--sp-energy-bright) 82%, var(--sp-energy));
+  --sp-tint-bright:color-mix(in oklch, var(--sp-energy-bright) 22%, transparent);
+  --sp-tint-forest:rgb(31 77 64 / .06);
+  --sp-ink-2:rgb(10 13 12 / .68);
+  --sp-ink-3:rgb(10 13 12 / .6);
+  --sp-ink-78:rgb(10 13 12 / .78);
+  --sp-ink-72:rgb(10 13 12 / .72);
+  --sp-ink-45:rgb(10 13 12 / .45);
+  --sp-ink-25:rgb(10 13 12 / .25);
+  --sp-line:rgb(10 13 12 / .12); --sp-line-2:rgb(10 13 12 / .2);
+  --sp-border:1px solid var(--sp-line);
+  --sp-sh-sm:0 2px 4px rgb(31 77 64 / .06);
+  --sp-sh-md:0 8px 16px rgb(31 77 64 / .08);
+  --sp-white:#fff;
+}
+:root[data-theme='dark'] [data-lv-theme='dark'] [data-replay-player]{
+  --sp-forest:var(--action-primary); --sp-energy:var(--action-primary); --sp-energy-bright:var(--action-on-primary);
+  --sp-bone:var(--bg-canvas); --sp-black:var(--text-primary); --sp-on-forest:var(--action-on-primary); --sp-surface:var(--bg-surface);
+  --sp-forest-hover:var(--action-primary-hover); --sp-bright-hover:var(--action-primary-hover);
+  --sp-tint-bright:var(--action-primary-tint); --sp-tint-forest:var(--action-primary-tint);
+  --sp-ink-2:var(--text-secondary); --sp-ink-3:var(--text-tertiary);
+  --sp-ink-78:var(--text-secondary); --sp-ink-72:var(--text-secondary);
+  --sp-ink-45:var(--text-tertiary); --sp-ink-25:var(--line-strong);
+  --sp-line:var(--line-default); --sp-line-2:var(--line-strong);
+  --sp-white:var(--action-on-primary);
+  --sp-sh-sm:var(--shadow-xs); --sp-sh-md:var(--shadow-card);
+}
+[data-replay-player]{
+  --sp-s1:4px; --sp-s2:8px; --sp-s3:16px; --sp-s4:24px; --sp-s5:32px; --sp-s6:48px;
+  --sp-r-sm:4px; --sp-r-md:8px; --sp-r-lg:14px; --sp-r-pill:999px;
+  --sp-font:'Geist',ui-sans-serif,system-ui,sans-serif;
+  --sp-mono:'Geist Mono',ui-monospace,monospace;
+  --sp-mask:#000;
+  --sp-border:1px solid var(--sp-line);
+  display:flex;flex-direction:column;gap:var(--sp-s3);min-width:0;
+}
+[data-replay-player] .rp-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;min-height:48px;
+  padding:10px 14px;border:var(--sp-border);border-radius:var(--sp-r-lg);background:var(--sp-surface);
+  color:var(--sp-black);font:500 16px/1.35 var(--sp-font);text-align:left;cursor:pointer;
+}
+[data-replay-player] .rp-bar:focus-visible{outline:2px solid var(--sp-forest);outline-offset:2px}
+[data-replay-player] .rp-k{font-weight:650}
+[data-replay-player] .rp-title{min-width:0}
+[data-replay-player] .rp-time,[data-replay-player] .rp-dot{color:var(--sp-ink-2)}
+[data-replay-player] .rp-go{color:var(--sp-forest);font-weight:600}
+[data-replay-player] .rp-bar .chev{margin-left:auto;flex:none;color:var(--sp-forest)}
+[data-replay-player] a.vhit{text-decoration:none;color:inherit}
+[data-replay-player] .vhit{padding-left:12px;padding-right:12px}
+[data-replay-player] .vgo{max-width:100%}
+[data-replay-player] .vmast{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;
+  padding:28px 28px 88px;background:var(--sp-bone);text-align:left;
+}
+[data-replay-player] .vmast-b{margin:0;font:500 13px/1 var(--sp-font);letter-spacing:.01em;color:var(--sp-ink-2)}
+[data-replay-player] .vmast-k{margin:0;font:500 13px/1 var(--sp-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sp-forest)}
+[data-replay-player] .vmast-t{margin:0;font:650 40px/1.05 var(--sp-font);letter-spacing:-.02em;color:var(--sp-black)}
+[data-replay-player] .vmast-s{margin:0;font:500 16px/1.4 var(--sp-font);color:var(--sp-ink-2)}
+[data-replay-player] .tempty{margin:0;padding:28px 16px;font:400 16px/1.5 var(--sp-font);color:var(--sp-ink-2)}
+@media (max-width:767px){
+  [data-replay-player] :is(.btn,.chip,.chip time,.label,.sec-h small,.vgo,.vgo small,.cue,.cue time,.vmast-b,.vmast-k,.tempty){font-size:16px}
+  [data-replay-player] :is(a[href],button){min-height:44px;min-width:44px}
+  [data-replay-player] .vmast{padding:20px 20px 80px}
+  [data-replay-player] .vmast-t{font-size:28px}
+}
+@media (max-width:640px){
+  [data-replay-player] .vmast-t{font-size:24px}
+}

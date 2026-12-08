@@ -38,6 +38,11 @@ export const REPLAY = {
   processing: 'Replay processing · usually within 2 hours',
   // D-183: a recording on another site (Zoom, Vimeo, YouTube, Loom): today's portal's own words for it.
   watchReplay: 'Watch Replay',
+  /** The collapsed row: Title Case, then the session, its length, and the action. */
+  summary: 'Session Replay',
+  watchTheReplay: 'Watch the replay',
+  /** Shown in the step player's transcript panel when the recording has no transcript yet. */
+  noTranscript: 'The searchable transcript posts with the replay.',
 } as const;
 
 /** A player that hasn't been touched: the start, paused, at 1×, captions on, the transcript closed. */

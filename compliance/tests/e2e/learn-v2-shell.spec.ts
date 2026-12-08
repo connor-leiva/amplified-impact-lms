@@ -140,7 +140,7 @@ const SCREENS: { name: string; path: string; as?: 'agent' | 'owner'; check: (pag
   {
     name: 'the replay player',
     path: '/learn/week/1',
-    check: (p) => expect(p.getByRole('heading', { level: 2, name: 'Session replay' })).toBeVisible(),
+    check: (p) => expect(p.getByRole('button', { name: /Session Replay/ })).toBeVisible(),
   },
 ];
 

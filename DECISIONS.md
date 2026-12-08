@@ -8886,3 +8886,15 @@ No migration, env var, Railway variable, Stripe, billing data, role, tier, permi
 - **Local only.** Postgres 16 here, 18 in CI; the parity screenshots run in Docker, which this session does not have.
 
 **Blast radius.** One more tab on every Revenue page for Owner, Admin and Support. The admin R2 pixel-parity cells that draw the Revenue tab strip (`pnpm parity:admin-r2`, outside CI) show the extra tab until a reference has it, as D-278's Insights tab did. The four guided free-skill pages and /voice-profile send one small request per view, and their opt-in bodies gain the browser id and the link's tags; every other page is unchanged. Review screenshots, beside the mockup's frames: `docs/pr-review/lead-magnets/`.
+
+## D-292 · The session replay uses the step video player, and the learner account block sits at the bottom of the sidebar
+
+**Date:** 2026-12-07
+**Asked for by:** Connor Leiva (repository owner), Dec 7, 2026: the session replay on a week's step should use the same player, chapter chips and transcript as the step videos, stay collapsed until the learner opens it, and the learner account menu should leave the top bar and sit at the bottom of the sidebar the way the admin sidebar does.
+
+- **One player.** The week page and a live-build step draw the session replay with the step page's `VideoPlayer` (poster, play pill, chapter chips, show and copy transcript). Chapter times stay `module.checklist[i].t`. A seek still stops at `module.dur`. The position is still saved under `ai-lms-pos-<moduleId>`. A recording on another site is still "Watch Replay" in a new tab. With no transcript yet, the panel says "The searchable transcript posts with the replay."
+- **Collapsed.** The replay is a row ("Session Replay · {session} · {length} · Watch the replay") until the learner opens it, or until a step's "Watch at" jumps into it. It does not open on its own when a step loads. An open or closed choice is remembered for that module in the tab.
+- **Account.** The initials button leaves the top bar. The sidebar's last row is the avatar, name and seat (Owner, AI Implementer, Sales Agent, Agent). It opens the same menu (Account, Team Hub when they have one, Theme, Sign out). On a phone it is inside the Menu drawer. The buyer's shell uses the same row.
+- **Not changed.** No billing, Stripe, users, roles, tiers, migrations, audit log, or `compliance/goldens/`. The stored role is only displayed. The Schedule's replay drawer is unchanged.
+
+**Blast radius.** The v3 shell no longer byte-matches the package's top-bar account button (`AppShell.equality.test.tsx` compares everything else). Learner e2e that opened the old replay controls or the heading "Session replay" follow the new player. No golden moves: these screens are not in the pixel set.

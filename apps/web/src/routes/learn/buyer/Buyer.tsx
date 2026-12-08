@@ -14,12 +14,14 @@ import '../lms-v3/lms.tokens.css';
 import '../lms-v3/lms.css';
 import './buyer.css';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import type { CSSProperties, MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { learnerOf } from '@ai/core/learner';
 import { Menu } from '../../../components/r2/Menu';
 import type { MenuEntry, MenuGroup } from '../../../components/r2/Menu';
+import { accountAnchor } from '../lms-v3/V3Frame';
+import { accountRole } from '../lms-v3/shell.vm';
 import { ToasterProvider, useToaster } from '../../../components/primitives/Toaster';
 import { useDb, useNow, useViewer } from '../../../data/hooks';
 import { SIGN_OUT_FAILED, signOut as endSession } from '../../../data/session';
@@ -61,14 +63,14 @@ async function fetchOutline(): Promise<OutlineWeek[]> {
   }
 }
 
-/** Where the account menu opens: under the account button, as the members' v3 frame places it. */
-function useAnchor(open: boolean): CSSProperties | null {
-  const [at, setAt] = useState<CSSProperties | null>(null);
+/** Where the account menu opens: the same place as the members' sidebar block. */
+function useAnchor(open: boolean) {
+  const [at, setAt] = useState<ReturnType<typeof accountAnchor> | null>(null);
   useLayoutEffect(() => {
     if (!open) return undefined;
     const place = () => {
       const r = document.querySelector(ACCOUNT)?.getBoundingClientRect();
-      setAt(r ? { position: 'fixed', top: r.bottom, left: r.right, width: 0, height: 0, zIndex: 40 } : null);
+      setAt(r ? accountAnchor(r, window.innerWidth) : null);
     };
     place();
     window.addEventListener('resize', place);
@@ -205,6 +207,8 @@ function Frame({ skills }: { skills: BuyerSkill[] }) {
     owned,
     weeks,
     initials: initialsOf(name),
+    ...(name ? { name } : {}),
+    ...(me?.role ? { role: accountRole(me.role) } : {}),
     here: buyerHere(view, skill?.title ?? null),
     logo: LOGOS.app,
     account: { open: account, onClick: () => setAccount((o) => !o) },
@@ -232,10 +236,11 @@ function Frame({ skills }: { skills: BuyerSkill[] }) {
         </AppShell>
       </div>
       {anchor ? (
-        <div data-r2-scope="" data-learner-v2="" data-lv-theme="light" style={anchor}>
+        <div data-r2-scope="" data-learner-v2="" data-lv-theme="light" style={anchor.style}>
           <Menu
             label={LABELS.account}
             items={menu}
+            placement={anchor.placement}
             trigger={() => null}
             control={{ open: account, onOpenChange: setAccount, anchor: () => document.querySelector<HTMLElement>(ACCOUNT) }}
           />

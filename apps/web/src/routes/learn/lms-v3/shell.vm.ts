@@ -4,7 +4,7 @@
 // count comes from the course.
 import { fmt, sessionCalendarCopy } from '@ai/core';
 import { PLAN_NAMES } from '@ai/core/offer';
-import type { Learner } from '@ai/core';
+import type { Learner, LearnerRole } from '@ai/core';
 import { joinableSession, progressOnModule, sessionEndsAt, sessionPhase, upcomingSessions } from '@ai/core/learner';
 import { calLinks } from '../../../components/calendar-links';
 import type { CourseSession } from '../../course/Course.vm';
@@ -174,9 +174,25 @@ export function programNameOf(a: { plans?: readonly { kind: string; status?: str
   return a?.accessGroups?.[0]?.name ?? '';
 }
 
+/**
+ * The seat, as the sidebar says it under the learner's name. Display only: the stored role is unchanged.
+ * The second seat is the AI Implementer (D-243). A team owner reads Owner, as the admin sidebar does.
+ */
+const ACCOUNT_ROLE: Record<LearnerRole, string> = {
+  'Team Owner': 'Owner',
+  'Operations Lead': 'AI Implementer',
+  'Sales Agent': 'Sales Agent',
+  Agent: 'Agent',
+};
+
+export function accountRole(role: LearnerRole | null | undefined): string {
+  return role ? ACCOUNT_ROLE[role] : '';
+}
+
 /** `AppShell`'s `shell` prop. */
 export function shellProps(x: ShellInput): Shell {
   const { nav, side } = x;
+  const role = accountRole(x.me?.role);
   const navRows: Shell['nav'] = [
     { icon: 'home', label: nav.home.label, href: nav.home.href, id: 'home' },
     ...(nav.cohort ? [{ icon: 'cal', label: nav.schedule.label, href: nav.schedule.href, id: 'schedule' }] : []),
@@ -194,7 +210,14 @@ export function shellProps(x: ShellInput): Shell {
     weeksLabel: SHELL_LABELS.weeks,
     weeks: x.rows.map((r) => shellWeek(r, x.me, x.sessions, x.now, nextSessionOf(x.sessions, x.now)?.s.id ?? null)),
     next: nav.cohort ? shellNext(x.sessions, x.now, x.saveIcs) : null,
-    account: { initials: fmt.initials(x.name), aria: LABELS.account, onClick: x.account.onClick, open: x.account.open },
+    account: {
+      initials: fmt.initials(x.name),
+      aria: LABELS.account,
+      name: x.name,
+      ...(role ? { role } : {}),
+      onClick: x.account.onClick,
+      open: x.account.open,
+    },
     here: x.here,
   };
 }

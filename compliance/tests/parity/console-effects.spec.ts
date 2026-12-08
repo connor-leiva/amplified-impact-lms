@@ -142,6 +142,7 @@ test.describe('learner parity: Console effects on an open learner screen', () =>
     await expect(p.admin.getByRole('dialog', { name: 'Attach replay' })).toHaveCount(0);
     // Attaching marks the replay ready for learners (D-172), which is what Publish Replay does for a recording.
     await expect.poll(async () => (await storedDb(p.admin)).sessions.find((x) => x.id === S1)?.replay).toBe('ready');
+    await p.learner.getByRole('button', { name: /Watch the replay/ }).click();
     await expect(p.learner.locator('video').first()).toBeAttached();
     await expect(p.learner.getByRole('button', { name: /^Play/ }).first()).toBeVisible();
     expect(loads()).toBe(0);

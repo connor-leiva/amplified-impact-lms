@@ -45,6 +45,11 @@ export interface SpVideo {
   ariaLabel?: string;
   chapters: SpChapter[];
   cues: SpCue[];
+  /**
+   * A title card drawn in the frame when there is no poster image (the session replay).
+   * Step videos pass a poster file and leave this unset.
+   */
+  masthead?: { kicker: string; title: string; sub?: string };
   /** The item that checks itself at `autoAt` of the video. */
   autoCheckItem?: string;
   autoAt?: number;

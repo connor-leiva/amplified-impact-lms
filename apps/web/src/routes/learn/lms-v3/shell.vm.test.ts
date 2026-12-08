@@ -4,7 +4,7 @@ import { fmt } from '@ai/core';
 import type { Learner } from '@ai/core';
 import type { CourseSession } from '../../course/Course.vm';
 import type { NavVM, SideVM, WeekRow } from '../learn.vm';
-import { JOIN_BEFORE_MIN, currentOf, joinOfHref, learnJoin, shellNext, shellProps, shellWeek } from './shell.vm';
+import { JOIN_BEFORE_MIN, accountRole, currentOf, joinOfHref, learnJoin, shellNext, shellProps, shellWeek } from './shell.vm';
 
 const START = Date.parse('2026-12-02T19:00:00Z');
 const MIN = 60_000;
@@ -59,6 +59,16 @@ const learner = (deployedAt: number | null): Learner =>
   ({
     progress: { 'accelerator-week-0': { steps: [], builtAt: null, deployedAt, runtime: null } },
   }) as unknown as Learner;
+
+describe('the sidebar account role', () => {
+  it('says Owner or AI Implementer, and never the stored seat name', () => {
+    expect(accountRole('Team Owner')).toBe('Owner');
+    expect(accountRole('Operations Lead')).toBe('AI Implementer');
+    expect(accountRole('Sales Agent')).toBe('Sales Agent');
+    expect(accountRole('Agent')).toBe('Agent');
+    expect(accountRole(undefined)).toBe('');
+  });
+});
 
 describe('currentOf', () => {
   it.each([
@@ -210,7 +220,7 @@ describe('shellProps', () => {
     ]);
     // D-233 (v7): one logo; the rail shows the same file through a 26px window.
     expect(s.logo).toEqual({ label: 'Amplified Impact Academy, Home', app: 'data:a' });
-    expect(s.account).toMatchObject({ initials: fmt.initials('Alex Morgan'), aria: 'Your account', open: false });
+    expect(s.account).toMatchObject({ initials: fmt.initials('Alex Morgan'), aria: 'Your account', name: 'Alex Morgan', open: false });
     expect(s.homeHref).toBe('/learn');
     expect(s.helpHref).toBe('mailto:support@example.com');
     expect(s.next?.title).toBe('Map Your Spend Live Build');
