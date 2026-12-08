@@ -1,0 +1,37 @@
+/* In-app announcements (D-293). Kept out of lms.css, which stays the package's file byte for byte. */
+
+.sh-notices{position:relative;display:flex;flex:none}
+.sh-notices[data-place="bar"]{margin-left:auto}
+.sh-bell{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border:0;border-radius:var(--sp-r-md);background:transparent;color:var(--sp-ink-2);font:500 16px/1.3 var(--sp-font);cursor:pointer}
+.sh-bell:focus-visible{outline:2px solid var(--sp-forest);outline-offset:2px}
+.sh-bell[aria-expanded="true"]{background:var(--sp-tint-forest);color:var(--sp-forest)}
+.sh-count{min-width:1.2em;font-variant-numeric:tabular-nums;color:var(--sp-forest);font-weight:600}
+.sh-panel{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;padding:14px;background:var(--sp-surface);border:var(--sp-border);border-radius:var(--sp-r-md)}
+.sh-panel-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sh-panel-h b{font:600 16px/1.3 var(--sp-font);color:var(--sp-black)}
+.sh-empty{margin:0;color:var(--sp-ink-2);font:400 16px/1.45 var(--sp-font)}
+.sh-item{display:grid;gap:6px;padding:12px 0;border-top:var(--sp-border)}
+.sh-item h3{margin:0;font:600 16px/1.35 var(--sp-font);color:var(--sp-black)}
+.sh-item p{margin:0;font:400 16px/1.45 var(--sp-font);color:var(--sp-ink-2)}
+.sh-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font:500 16px/1.35 var(--sp-font);color:var(--sp-ink-2)}
+.sh-state{color:var(--sp-forest)}
+.sh-item[data-read="true"] .sh-state{color:var(--sp-ink-3)}
+.sh-cta{justify-self:start;color:var(--sp-forest);font:600 16px/1.35 var(--sp-font)}
+.sh-cta:focus-visible,.sh-textbtn:focus-visible{outline:2px solid var(--sp-forest);outline-offset:2px}
+.sh-textbtn{justify-self:start;padding:0;border:0;background:none;color:var(--sp-forest);font:600 16px/1.35 var(--sp-font);cursor:pointer}
+.sh-banner{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:16px 20px 0;padding:14px;border:var(--sp-border);border-radius:var(--sp-r-md);background:var(--sp-tint-forest)}
+.sh-banner-copy{flex:1;min-width:0;display:grid;gap:4px}
+.sh-banner-copy b{font:600 16px/1.35 var(--sp-font)}
+.sh-banner-copy p{margin:0;font:400 16px/1.45 var(--sp-font);color:var(--sp-ink-2)}
+.sh-top:has(.sh-notices) .sh-next{flex:1;min-width:0}
+@media (max-width:900px){
+  .sh-notices[data-place="bar"]{display:none}
+  .sh-brand:has(.sh-notices){grid-template-columns:minmax(0,1fr) auto auto}
+  .sh-bell{min-width:44px;min-height:44px;justify-content:center}
+  .sh-bell-word{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .sh-panel{position:fixed;top:auto;right:12px;bottom:12px;left:12px;width:auto;max-height:70vh}
+  .sh-banner{margin:12px}
+}
+@media (min-width:901px){
+  .sh-notices[data-place="brand"]{display:none}
+}

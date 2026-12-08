@@ -139,6 +139,9 @@ export const AREAS: Readonly<Record<AreaId, AreaDef>> = {
       { id: 'insights', label: 'Insights', was: 'users', cap: 'users.read' },
       { id: 'community', label: 'Community', was: 'community', cap: 'console.view' },
       { id: 'announcements', label: 'Announcements', was: 'announce' },
+      // D-293: in-app announcements. The same permission as Announcements (`announce`), so no role
+      // gains or loses a page. Drafts stay off the learner bell until Publish.
+      { id: 'notifications', label: 'Notifications', was: 'announce' },
       { id: 'settings', label: 'Settings', was: 'cohorts' },
     ],
   },

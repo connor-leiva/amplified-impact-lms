@@ -23,6 +23,7 @@ import { useSessionZooms, withSessionZooms } from '../session-zooms';
 import { LABELS, icsEvents } from '../learn.vm';
 import { learnSchedule, LEARN_ROOT } from '../routes';
 import { AppShell } from './AppShell';
+import { NoticeBanner, NoticeBell, Notices } from '../notices/Notices';
 import { KEEP_TAP, NO_TAP, TODAY_TAP } from './tap';
 import { IconSprite } from './Icons';
 import { LOGOS } from './logos';
@@ -123,6 +124,7 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
   return (
     <div data-lms-v3="" onClick={onClick} style={KEEP_TAP}>
       <div style={NO_TAP}>
+        <Notices>
         <AppShell
           shell={shell}
           current={currentOf(pathname)}
@@ -130,7 +132,10 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
           now={() => input.now}
           defaultCollapsed={collapsed}
           onCollapse={onCollapse}
+          end={<NoticeBell place="bar" />}
+          brandEnd={<NoticeBell place="brand" />}
         >
+          <NoticeBanner />
           {v3Page ? (
             children
           ) : (
@@ -144,6 +149,7 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
             </>
           )}
         </AppShell>
+        </Notices>
       </div>
       {anchor ? (
         <div data-r2-scope="" data-learner-v2="" data-lv-theme={theme} style={anchor.style}>

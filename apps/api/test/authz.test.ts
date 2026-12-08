@@ -672,6 +672,13 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/personalize', methods: 'GET, HEAD, POST', guard: 'session' },
   // D-285: the learner's own SMS opt-in on /learn/account. Signed in, then learners only (`test/sms-consent.test.ts`).
   { path: '/api/me/sms', methods: 'GET, HEAD, PUT', guard: 'session' },
+  // D-293: in-app announcements. Session-guarded; who may publish is the announce permission.
+  { path: '/api/me/notices', methods: 'GET, HEAD', guard: 'session' },
+  { path: '/api/me/notices/:id/read', methods: 'POST', guard: 'session' },
+  { path: '/api/me/notices/:id/dismiss', methods: 'POST', guard: 'session' },
+  { path: '/api/admin/notices', methods: 'GET, HEAD, POST', guard: 'session' },
+  { path: '/api/admin/notices/:id', methods: 'PUT', guard: 'session' },
+  { path: '/api/admin/notices/:id/publish', methods: 'POST', guard: 'session' },
   // D-231: the cohort Community. Signed in, then a learner whose plan has the course, or staff
   // (`test/community.test.ts`).
   { path: '/api/community', methods: 'GET, HEAD, POST', guard: 'session' },
@@ -1288,6 +1295,21 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/stack': () => app.inject({ method: 'GET', url: '/api/stack' }),
           '/api/personalize': () => app.inject({ method: 'GET', url: '/api/personalize' }),
           '/api/me/sms': () => app.inject({ method: 'GET', url: '/api/me/sms' }),
+          '/api/me/notices': () => app.inject({ method: 'GET', url: '/api/me/notices' }),
+          '/api/me/notices/:id/read': () =>
+            app.inject({ method: 'POST', url: '/api/me/notices/notice_add_mobile/read', headers: { 'content-type': 'application/json' }, payload: {} }),
+          '/api/me/notices/:id/dismiss': () =>
+            app.inject({ method: 'POST', url: '/api/me/notices/notice_add_mobile/dismiss', headers: { 'content-type': 'application/json' }, payload: {} }),
+          '/api/admin/notices': () => app.inject({ method: 'GET', url: '/api/admin/notices' }),
+          '/api/admin/notices/:id': () =>
+            app.inject({
+              method: 'PUT',
+              url: '/api/admin/notices/notice_add_mobile',
+              headers: { 'content-type': 'application/json' },
+              payload: { title: 'Add Your Mobile Number', body: 'A message.', senderName: 'Connor Leiva', ctaLabel: '', ctaHref: '', audience: 'all', cohortId: null },
+            }),
+          '/api/admin/notices/:id/publish': () =>
+            app.inject({ method: 'POST', url: '/api/admin/notices/notice_add_mobile/publish', headers: { 'content-type': 'application/json' }, payload: {} }),
           // D-231: the Community's five, each write with a valid body, so the guard is what answers.
           '/api/community': () => app.inject({ method: 'GET', url: '/api/community' }),
           '/api/community/:id': () => app.inject({ method: 'GET', url: '/api/community/1' }),
@@ -1706,8 +1728,9 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // 120 with a learner's team role, changed by staff from the person page.
     // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
     // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285). 131 with the
-    // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291).
-    expect(EXECUTED.unauthenticated).toBe(132);
+    // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291). 138 with in-app
+    // announcements' six (D-293): the learner's list, read and dismiss, and staff's list, save, edit and publish.
+    expect(EXECUTED.unauthenticated).toBe(138);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1751,7 +1774,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // (D-285), probed unauthenticated. And + 1 for the pre-checkout form (D-288), probed as exempt, and + 1 for the SMS
     // tick-rate report (D-288), probed unauthenticated. And + 2 for Twilio's inbound and status webhooks (D-290), probed
     // as exempt. And + 2 for Revenue › Lead Magnets (D-291): the free-skill pages' visits, probed as exempt, and the
-    // report's read, probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2);
+    // report's read, probed unauthenticated. And + 6 for in-app announcements (D-293), probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 6);
   });
 });

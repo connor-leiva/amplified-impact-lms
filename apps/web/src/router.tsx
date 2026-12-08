@@ -143,6 +143,8 @@ const routes: RouteObject[] = [
           // D-238 (B-45): the cohort's Community, and a thread.
           { path: 'community', lazy: () => import('./routes/console/Community') },
           { path: 'announcements', lazy: () => import('./routes/admin/Announcements') },
+          // D-293: in-app announcements. Publish is separate from saving a draft.
+          { path: 'notifications', lazy: () => import('./routes/admin/notices/Notifications') },
           { path: 'settings', lazy: () => import('./routes/admin/cohort/CohortSettings') },
         ],
       },

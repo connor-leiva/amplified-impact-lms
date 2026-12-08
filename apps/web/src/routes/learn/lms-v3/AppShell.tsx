@@ -80,7 +80,7 @@ function WeekStat({ w }: { w: ShellWeek }) {
 
 // D-257: the Weeks group is drawn only when there are weeks (a learner without the course has none).
 // D-241: `strip` fills the top bar's strip in place of the next session (the $37 buyer's own skill, one click away).
-export function AppShell({ shell, current, hideNext, now = Date.now, defaultCollapsed = false, onCollapse, strip, children }: { shell: Shell; current?: string; hideNext?: boolean; now?: () => number; defaultCollapsed?: boolean; onCollapse?: (on: boolean) => void; strip?: ReactNode; children?: ReactNode }) {
+export function AppShell({ shell, current, hideNext, now = Date.now, defaultCollapsed = false, onCollapse, strip, end, brandEnd, children }: { shell: Shell; current?: string; hideNext?: boolean; now?: () => number; defaultCollapsed?: boolean; onCollapse?: (on: boolean) => void; strip?: ReactNode; end?: ReactNode; brandEnd?: ReactNode; children?: ReactNode }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);   // the rail's layout
   const [narrow, setNarrow] = useState(defaultCollapsed);         // the column's width
   const [anim, setAnim] = useState<'collapsing' | 'expanding' | null>(null);                         // 'collapsing' | 'expanding' | null, while it travels
@@ -138,6 +138,7 @@ export function AppShell({ shell, current, hideNext, now = Date.now, defaultColl
         <div className="sh-side-in">
           <div className="sh-brand">
             <a className="sh-logo" href={shell.homeHref} onClick={stop(shell.homeHref)} aria-label={shell.logo.label} data-brand-slot=""><img className="sh-logo-l" src={shell.logo.app} width={161} height={34} alt="" /></a>
+            {brandEnd}
             <button className="wk-btn wk-btn-ghost wk-btn-sm sh-menu" type="button" id="sh-menu" aria-expanded={menuOpen ? 'true' : 'false'} aria-controls="sh-scroll" onClick={() => setMenuOpen(!menuOpen)}><Icon name="menu" size={16} />Menu</button>
             <p className="sh-cohort">{shell.cohort[0]}<br />{shell.cohort[1]}</p>
           </div>
@@ -196,6 +197,7 @@ export function AppShell({ shell, current, hideNext, now = Date.now, defaultColl
               <a className="wk-btn wk-btn-accent wk-btn-sm" id="sh-join" href={next.joinHref} onClick={stop(next.joinHref)}><Icon name="video" /><RollLabel>{`Join on ${next.where}`}</RollLabel></a>
             </>))}
           </div>
+          {end}
           <nav className="wk-sr" aria-label="Breadcrumb">{current === 'home' ? <span aria-current="page" id="sh-here">Home</span> : <><a href={shell.homeHref} onClick={stop(shell.homeHref)}>Home</a>{' / '}<span aria-current="page" id="sh-here">{shell.here}</span></>}</nav>
         </header>
         <main id="main">{children}</main>

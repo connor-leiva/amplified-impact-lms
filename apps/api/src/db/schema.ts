@@ -1263,6 +1263,45 @@ export const leadVisits = pgTable('lead_visits', {
   check('lead_visits_day_fmt', sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
 ]);
 
+/**
+ * D-293: in-app announcements. Not a `Db` record, so a fixture snapshot never carries one. A row is a draft until
+ * someone publishes it (`published_at` stays null until then). Publishing writes an audit row and nothing else:
+ * no email, no text. The migration inserts the first announcement as a draft.
+ */
+export const inappNotices = pgTable('inapp_notices', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  senderName: text('sender_name').notNull(),
+  ctaLabel: text('cta_label'),
+  ctaHref: text('cta_href'),
+  audience: text('audience').notNull(),
+  cohortId: text('cohort_id'),
+  status: text('status').notNull(),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+  publishedAt: ts('published_at'),
+  createdBy: text('created_by'),
+}, (t) => [
+  index('inapp_notices_status_idx').on(t.status),
+  check('inapp_notices_status', sql`${t.status} in ('draft', 'published')`),
+  check('inapp_notices_audience', sql`${t.audience} in ('all', 'cohort')`),
+  check('inapp_notices_cohort', sql`(${t.audience} = 'all' and ${t.cohortId} is null) or (${t.audience} = 'cohort' and ${t.cohortId} is not null)`),
+  check('inapp_notices_published', sql`(${t.status} = 'draft' and ${t.publishedAt} is null) or (${t.status} = 'published' and ${t.publishedAt} is not null)`),
+  check('inapp_notices_cta', sql`(${t.ctaLabel} is null and ${t.ctaHref} is null) or (${t.ctaLabel} is not null and ${t.ctaHref} is not null)`),
+]);
+
+/** One learner's read time and banner dismissal for one announcement. Absent means unread and not dismissed. */
+export const inappNoticeState = pgTable('inapp_notice_state', {
+  noticeId: text('notice_id').notNull(),
+  userId: text('user_id').notNull(),
+  readAt: ts('read_at'),
+  bannerDismissedAt: ts('banner_dismissed_at'),
+}, (t) => [
+  primaryKey({ columns: [t.noticeId, t.userId] }),
+  index('inapp_notice_state_user_idx').on(t.userId),
+]);
+
 /** The first touch that brought a learner in, copied once from the first opt-in that carried one. Never overwritten. */
 export const userFirstTouch = pgTable('user_first_touch', {
   userId: text('user_id').primaryKey(),
