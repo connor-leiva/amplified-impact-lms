@@ -1728,8 +1728,9 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // 120 with a learner's team role, changed by staff from the person page.
     // 121 with the session calendar's Zoom URLs. 123 with Cohort › Insights' two reads (D-278). 125 with the pulse and
     // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285). 131 with the
-    // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291).
-    expect(EXECUTED.unauthenticated).toBe(132);
+    // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291). 138 with in-app
+    // announcements' six (D-293): the learner's list, read and dismiss, and staff's list, save, edit and publish.
+    expect(EXECUTED.unauthenticated).toBe(138);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1773,7 +1774,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // (D-285), probed unauthenticated. And + 1 for the pre-checkout form (D-288), probed as exempt, and + 1 for the SMS
     // tick-rate report (D-288), probed unauthenticated. And + 2 for Twilio's inbound and status webhooks (D-290), probed
     // as exempt. And + 2 for Revenue › Lead Magnets (D-291): the free-skill pages' visits, probed as exempt, and the
-    // report's read, probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2);
+    // report's read, probed unauthenticated. And + 6 for in-app announcements (D-293), probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 6);
   });
 });
