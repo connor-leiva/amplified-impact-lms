@@ -14,6 +14,7 @@ import './lms.css';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { upcomingSessions } from '@ai/core/learner';
 import { Menu } from '../../../components/r2/Menu';
 import type { MenuEntry, MenuGroup, MenuPlacement } from '../../../components/r2/Menu';
 import { useToaster } from '../../../components/primitives/Toaster';
@@ -24,10 +25,11 @@ import { LABELS, icsEvents } from '../learn.vm';
 import { learnSchedule, LEARN_ROOT } from '../routes';
 import { AppShell } from './AppShell';
 import { NoticeBanner, NoticeBell, Notices } from '../notices/Notices';
+import { nextBuildOf } from '../notices/notices.vm';
 import { KEEP_TAP, NO_TAP, TODAY_TAP } from './tap';
 import { IconSprite } from './Icons';
 import { LOGOS } from './logos';
-import { currentOf, joinOfHref, shellProps } from './shell.vm';
+import { calendarOf, currentOf, joinOfHref, shellProps } from './shell.vm';
 import type { ShellInput } from './shell.vm';
 
 export interface V3FrameProps {
@@ -91,6 +93,10 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
     saveIcs: (s) => saveIcs(icsEvents([s]), input.now),
   });
 
+  // D-294: the drawer's empty state names the next live build, from the sessions the shell already holds.
+  const build = input.nav.cohort ? upcomingSessions(sessions, input.now, 'build')[0] : undefined;
+  const nextBuild = nextBuildOf(build, build ? calendarOf(build, () => saveIcs(icsEvents([build]), input.now)) : []);
+
   const onClick = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -124,7 +130,7 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
   return (
     <div data-lms-v3="" onClick={onClick} style={KEEP_TAP}>
       <div style={NO_TAP}>
-        <Notices>
+        <Notices now={input.now} nextBuild={nextBuild}>
         <AppShell
           shell={shell}
           current={currentOf(pathname)}

@@ -2,7 +2,8 @@
 // them. Publishing is its own request. Nothing in this file sends email, text, or any other message.
 //
 //   GET  /api/me/notices                  published announcements for the signed-in learner
-//   POST /api/me/notices/:id/read         mark one read. The time sticks.
+//   POST /api/me/notices/:id/read         mark one read. The first time sticks while it stays read.
+//   POST /api/me/notices/:id/unread       D-294: the learner's own Mark as Unread. Clears their read time, nothing else.
 //   POST /api/me/notices/:id/dismiss      hide the banner. The announcement stays unread.
 //   GET  /api/admin/notices               every announcement, drafts included, for staff who may announce
 //   POST /api/admin/notices               save a new draft
@@ -26,6 +27,7 @@ import { clock, newIds } from '../lib/clock';
 
 export const LEARNER_NOTICES_PATH = '/api/me/notices';
 export const LEARNER_NOTICE_READ_PATH = '/api/me/notices/:id/read';
+export const LEARNER_NOTICE_UNREAD_PATH = '/api/me/notices/:id/unread';
 export const LEARNER_NOTICE_DISMISS_PATH = '/api/me/notices/:id/dismiss';
 export const ADMIN_NOTICES_PATH = '/api/admin/notices';
 export const ADMIN_NOTICE_PATH = '/api/admin/notices/:id';
@@ -115,7 +117,7 @@ export function registerNoticeRoutes(app: FastifyInstance): void {
     return reply.code(200).send({ notices: await publishedFor(getDb(), actor.userId) });
   });
 
-  const mark = (kind: 'read' | 'banner') =>
+  const mark = (kind: 'read' | 'unread' | 'banner') =>
     async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply): Promise<FastifyReply> => {
       const { actor } = viewerOrThrow(req);
       reply.header('cache-control', 'no-store');
@@ -131,7 +133,8 @@ export function registerNoticeRoutes(app: FastifyInstance): void {
         .from(inappNoticeState)
         .where(and(eq(inappNoticeState.noticeId, notice.id), eq(inappNoticeState.userId, actor.userId)))
         .limit(1);
-      const readAt = kind === 'read' ? (prev?.readAt ?? now) : (prev?.readAt ?? null);
+      // D-294: unread clears this learner's read time. The banner's dismissal is its own column and stays.
+      const readAt = kind === 'unread' ? null : kind === 'read' ? (prev?.readAt ?? now) : (prev?.readAt ?? null);
       const bannerDismissedAt = kind === 'banner' ? (prev?.bannerDismissedAt ?? now) : (prev?.bannerDismissedAt ?? null);
       await db
         .insert(inappNoticeState)
@@ -154,6 +157,7 @@ export function registerNoticeRoutes(app: FastifyInstance): void {
     };
 
   app.post<{ Params: { id: string } }>(LEARNER_NOTICE_READ_PATH, json, (req, reply) => mark('read')(req, reply));
+  app.post<{ Params: { id: string } }>(LEARNER_NOTICE_UNREAD_PATH, json, (req, reply) => mark('unread')(req, reply));
   app.post<{ Params: { id: string } }>(LEARNER_NOTICE_DISMISS_PATH, json, (req, reply) => mark('banner')(req, reply));
 
   app.get(ADMIN_NOTICES_PATH, { preHandler: requireSession }, async (req, reply): Promise<FastifyReply> => {

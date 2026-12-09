@@ -164,4 +164,34 @@ describe('staff compose, preview is client-side, and publish is separate', () =>
     expect((await app.inject({ method: 'GET', url: '/api/me/notices', headers: { cookie: outside } })).json().notices[0]).toMatchObject({ read: false, bannerDismissed: true });
     expect((await post(inside, '/api/me/notices/notice_add_mobile/read', {})).statusCode).toBe(404);
   });
+
+  it('Mark as Unread (D-294) clears one learner’s read time, keeps the banner’s dismissal, and writes nothing else', async () => {
+    const created = await post(owner, '/api/admin/notices', { ...draft, audience: 'all', cohortId: null });
+    const id = created.json().id as string;
+    await post(owner, `/api/admin/notices/${id}/publish`, {});
+    const mine = async (cookie: string) => (await app.inject({ method: 'GET', url: '/api/me/notices', headers: { cookie } })).json().notices[0];
+    await post(inside, `/api/me/notices/${id}/dismiss`, {});
+    await post(inside, `/api/me/notices/${id}/read`, {});
+    await post(outside, `/api/me/notices/${id}/read`, {});
+    const db = await testDatabase();
+    const audited = (await db.select().from(auditLog)).length;
+
+    const unread = await post(inside, `/api/me/notices/${id}/unread`, {});
+    expect(unread.statusCode).toBe(200);
+    expect(unread.json()).toMatchObject({ id, read: false, readAt: null, bannerDismissed: true });
+    expect(await mine(inside)).toMatchObject({ read: false, bannerDismissed: true });
+    // Another learner's read state is their own.
+    expect(await mine(outside)).toMatchObject({ read: true });
+    // Unread before it was ever read is the same answer, and reading it again stamps the new time.
+    expect((await post(inside, `/api/me/notices/${id}/unread`, {})).json()).toMatchObject({ read: false, readAt: null });
+    setNow(NOW + 9000);
+    expect((await post(inside, `/api/me/notices/${id}/read`, {})).json()).toMatchObject({ read: true, readAt: NOW + 9000 });
+    // A learner's read state is not an audited staff action: the log is as it was.
+    expect((await db.select().from(auditLog)).length).toBe(audited);
+
+    // A draft, another cohort's announcement and staff are refused, as for read.
+    expect((await post(inside, '/api/me/notices/notice_add_mobile/unread', {})).statusCode).toBe(404);
+    expect((await post(owner, `/api/me/notices/${id}/unread`, {})).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/api/me/notices/${id}/unread`, headers: JSON_HDR, payload: {} })).statusCode).toBe(401);
+  });
 });

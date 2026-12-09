@@ -219,7 +219,7 @@ function Frame({ skills }: { skills: BuyerSkill[] }) {
     <div data-lms-v3="" data-buyer="" onClick={onClick} style={KEEP_TAP}>
       <IconSprite />
       <div style={NO_TAP}>
-        <Notices>
+        <Notices now={now}>
         <AppShell
           shell={shell}
           current={buyerCurrent(view)}
