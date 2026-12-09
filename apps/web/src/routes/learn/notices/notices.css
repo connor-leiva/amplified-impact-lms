@@ -1,37 +1,303 @@
-/* In-app announcements (D-293). Kept out of lms.css, which stays the package's file byte for byte. */
+/* In-app announcements (D-293), redesigned as the notifications drawer (D-294).
+   Kept out of lms.css, which stays the package's file byte for byte. Sizes are the approved design's, px for px.
 
+   TOKENS. Each of the design's tokens is the app's own variable wherever the app has one (--sp-*, lms.tokens.css).
+   Three have no equivalent and are added here: the row hover, the banner's mint wash and its line.
+   The app has no dark values for --sp-* (a v3 frame draws light, D-260), so the dark block is the design's own
+   values. It answers the root's data-theme, and so stays unused until the frame's dark pass turns that on. */
+.sh-notices,.np,.sh-banner{
+  --nt-bg:var(--sp-bone);
+  --nt-surface:var(--sp-surface);
+  --nt-hover:#f7f8f6;
+  --nt-selected:var(--sp-tint-forest);
+  --nt-control:var(--sp-tint-forest);
+  --nt-control-hover:var(--sp-tint-forest-2);
+  --nt-border:var(--sp-line);
+  --nt-border-strong:var(--sp-line-2);
+  --nt-ink:var(--sp-black);
+  --nt-ink-2:var(--sp-ink-2);
+  --nt-ink-3:var(--sp-ink-3);
+  --nt-brand:var(--sp-forest);
+  --nt-mint-soft:var(--sp-tint-bright);
+  --nt-mint-wash:#eaf4ee;
+  --nt-mint-line:#c4dece;
+  --nt-btn-bg:var(--sp-forest);
+  --nt-btn-bg-hover:var(--sp-forest-hover);
+  --nt-btn-ink:var(--sp-on-forest);
+  --nt-tile-bg:var(--sp-forest);
+  --nt-tile-ink:var(--sp-energy-bright);
+  --nt-focus:var(--sp-forest);
+  --nt-tip-bg:var(--sp-black);
+  --nt-tip-ink:var(--sp-white);
+  --nt-shadow:var(--sp-sh-md);
+  --nt-ease:cubic-bezier(.2,.8,.2,1);
+  --nt-dur-1:120ms;
+  --nt-dur-2:180ms;
+  --nt-dur-3:260ms;
+}
+:root[data-theme='dark'] :is(.sh-notices,.np,.sh-banner){
+  --nt-bg:#0c1110;
+  --nt-surface:#141a18;
+  --nt-hover:#19211e;
+  --nt-selected:#1d2623;
+  --nt-control:#202a27;
+  --nt-control-hover:#29342f;
+  --nt-border:#26302c;
+  --nt-border-strong:#35423d;
+  --nt-ink:#eef1ee;
+  --nt-ink-2:#b5bdb8;
+  --nt-ink-3:#8f9994;
+  --nt-brand:#7fdab0;
+  --nt-mint-soft:#1d3a30;
+  --nt-mint-wash:#14241d;
+  --nt-mint-line:#25473a;
+  --nt-btn-bg:var(--sp-energy-bright);
+  --nt-btn-bg-hover:#8addb7;
+  --nt-btn-ink:#0a0d0c;
+  --nt-focus:var(--sp-energy-bright);
+  --nt-tip-bg:#eef1ee;
+  --nt-tip-ink:#0a0d0c;
+  --nt-shadow:0 1px 2px rgb(0 0 0 / .4),0 18px 44px -14px rgb(0 0 0 / .7);
+}
+
+.nx-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Keyboard focus: one 2px ring everywhere */
+:is(.sh-bell,.nx-btn,.nx-iconbtn):focus-visible{outline:2px solid var(--nt-focus);outline-offset:2px}
+
+/* Buttons */
+.nx-btn{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:var(--nt-btn-h,32px);min-height:0;min-width:0;padding:0 12px;
+  border:1px solid var(--nx-bd,transparent);border-radius:var(--sp-r-md);
+  background:var(--nx-bg);color:var(--nx-ink);
+  font:600 13px/1 var(--sp-font);text-decoration:none;white-space:nowrap;cursor:pointer;
+  transition:background-color var(--nt-dur-1) ease,border-color var(--nt-dur-1) ease,color var(--nt-dur-1) ease;
+}
+.nx-btn:hover{background:var(--nx-bg-h);text-decoration:none}
+.nx-btn-primary{--nx-bg:var(--nt-btn-bg);--nx-bg-h:var(--nt-btn-bg-hover);--nx-ink:var(--nt-btn-ink);--nx-bd:transparent}
+.nx-btn-ghost{--nx-bg:transparent;--nx-bg-h:var(--nt-control-hover);--nx-ink:var(--nt-brand);--nx-bd:transparent;padding:0 8px}
+.nx-btn[aria-disabled="true"]{--nx-ink:var(--nt-ink-3);--nx-bg-h:var(--nx-bg);cursor:default}
+.nx-iconbtn{
+  box-sizing:border-box;display:inline-grid;place-items:center;flex:none;
+  width:var(--nt-icon-btn,32px);height:var(--nt-icon-btn,32px);min-width:0;min-height:0;padding:0;
+  border:0;border-radius:var(--sp-r-md);background:transparent;color:var(--nt-ink-2);cursor:pointer;
+  transition:background-color var(--nt-dur-1) ease,color var(--nt-dur-1) ease;
+}
+.nx-iconbtn:hover{background:var(--nt-control-hover);color:var(--nt-ink)}
+
+/* Chip: the unread count in the header */
+.nx-chip{
+  display:inline-flex;align-items:center;height:20px;padding:0 7px;
+  border-radius:var(--sp-r-pill);background:var(--nt-mint-soft);color:var(--nt-brand);
+  font:500 11px/1 var(--sp-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+}
+
+/* Avatar: a circle for people, the brand tile for the program */
+.nx-av{
+  display:grid;place-items:center;flex:none;
+  width:var(--nt-avatar,36px);height:var(--nt-avatar,36px);border-radius:50%;
+  background:var(--nt-mint-soft);color:var(--nt-brand);
+  font:600 12px/1 var(--sp-font);letter-spacing:.02em;
+}
+.nx-av-tile{border-radius:10px;background:var(--nt-tile-bg);color:var(--nt-tile-ink)}
+
+/* Bell */
 .sh-notices{position:relative;display:flex;flex:none}
 .sh-notices[data-place="bar"]{margin-left:auto}
-.sh-bell{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border:0;border-radius:var(--sp-r-md);background:transparent;color:var(--sp-ink-2);font:500 16px/1.3 var(--sp-font);cursor:pointer}
-.sh-bell:focus-visible{outline:2px solid var(--sp-forest);outline-offset:2px}
-.sh-bell[aria-expanded="true"]{background:var(--sp-tint-forest);color:var(--sp-forest)}
-.sh-count{min-width:1.2em;font-variant-numeric:tabular-nums;color:var(--sp-forest);font-weight:600}
-.sh-panel{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;padding:14px;background:var(--sp-surface);border:var(--sp-border);border-radius:var(--sp-r-md)}
-.sh-panel-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.sh-panel-h b{font:600 16px/1.3 var(--sp-font);color:var(--sp-black)}
-.sh-empty{margin:0;color:var(--sp-ink-2);font:400 16px/1.45 var(--sp-font)}
-.sh-item{display:grid;gap:6px;padding:12px 0;border-top:var(--sp-border)}
-.sh-item h3{margin:0;font:600 16px/1.35 var(--sp-font);color:var(--sp-black)}
-.sh-item p{margin:0;font:400 16px/1.45 var(--sp-font);color:var(--sp-ink-2)}
-.sh-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font:500 16px/1.35 var(--sp-font);color:var(--sp-ink-2)}
-.sh-state{color:var(--sp-forest)}
-.sh-item[data-read="true"] .sh-state{color:var(--sp-ink-3)}
-.sh-cta{justify-self:start;color:var(--sp-forest);font:600 16px/1.35 var(--sp-font)}
-.sh-cta:focus-visible,.sh-textbtn:focus-visible{outline:2px solid var(--sp-forest);outline-offset:2px}
-.sh-textbtn{justify-self:start;padding:0;border:0;background:none;color:var(--sp-forest);font:600 16px/1.35 var(--sp-font);cursor:pointer}
-.sh-banner{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:16px 20px 0;padding:14px;border:var(--sp-border);border-radius:var(--sp-r-md);background:var(--sp-tint-forest)}
-.sh-banner-copy{flex:1;min-width:0;display:grid;gap:4px}
-.sh-banner-copy b{font:600 16px/1.35 var(--sp-font)}
-.sh-banner-copy p{margin:0;font:400 16px/1.45 var(--sp-font);color:var(--sp-ink-2)}
 .sh-top:has(.sh-notices) .sh-next{flex:1;min-width:0}
+.sh-bell{
+  box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;
+  height:36px;min-height:0;padding:0 12px;border:0;border-radius:var(--sp-r-md);
+  background:var(--nt-control);color:var(--nt-brand);
+  font:500 14px/1 var(--sp-font);cursor:pointer;
+  transition:background-color var(--nt-dur-1) ease;
+}
+.sh-bell:hover,.sh-bell[aria-expanded="true"]{background:var(--nt-control-hover)}
+.sh-count{
+  box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:var(--sp-r-pill);
+  background:var(--nt-btn-bg);color:var(--nt-btn-ink);
+  font:600 11px/20px var(--sp-mono);text-align:center;
+}
+
+/* Panel shell. Desktop: anchored 8px under the bell, right edges aligned. */
+.np-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:flex}
+.np{
+  --nt-pad-x:16px;--nt-gutter:30px;--nt-row-pt:12px;--nt-row-pb:14px;--nt-avatar:36px;--nt-btn-h:32px;--nt-icon-btn:32px;
+  box-sizing:border-box;display:flex;flex-direction:column;width:420px;max-width:calc(100vw - 24px);min-height:0;
+  max-height:min(720px,calc(100dvh - 80px));
+  background:var(--nt-surface);color:var(--nt-ink);
+  border:1px solid var(--nt-border);border-radius:12px;box-shadow:var(--nt-shadow);overflow:hidden;
+  font:400 14px/20px var(--sp-font);text-align:left;
+  transform-origin:top right;
+}
+.np:focus{outline:none}
+.np:focus-visible{outline:2px solid var(--nt-focus);outline-offset:-2px}
+.np-top{flex:none;border-bottom:1px solid var(--nt-border)}
+.np-head{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 12px 0 var(--nt-pad-x)}
+.np-title{margin:0;font:700 16px/24px var(--sp-font);letter-spacing:-.01em;color:var(--nt-ink)}
+.np-grow{flex:1}
+.np-allread{font:500 11px/1 var(--sp-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--nt-ink-3)}
+.np-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--nt-border-strong) transparent}
+.np-group{margin:0;padding:14px var(--nt-pad-x) 4px;font:500 11px/16px var(--sp-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--nt-ink-3)}
+.np-day + .np-day .np-group{border-top:1px solid var(--nt-border)}
+.np-list{list-style:none;margin:0;padding:0}
+
+/* Row */
+.nt{
+  position:relative;display:grid;grid-template-columns:var(--nt-avatar) minmax(0,1fr);column-gap:12px;
+  padding:var(--nt-row-pt) var(--nt-pad-x) var(--nt-row-pb) var(--nt-gutter);
+  transition:background-color var(--nt-dur-1) ease;
+}
+.nt + .nt::before{content:"";position:absolute;top:0;right:var(--nt-pad-x);left:calc(var(--nt-gutter) + var(--nt-avatar) + 12px);height:1px;background:var(--nt-border)}
+.nt:hover{background:var(--nt-hover)}
+.nt[data-open]{background:var(--nt-selected);box-shadow:inset 2px 0 0 var(--nt-brand)}
+.nt[data-open]::before,.nt[data-open] + .nt::before{opacity:0}
+
+/* Unread: a ring dot, with the bold title and the spoken word. Never colour alone. */
+.nt-dot{
+  position:absolute;left:11px;top:calc(var(--nt-row-pt) + var(--nt-avatar) / 2 - 4px);
+  width:8px;height:8px;border-radius:50%;
+  background:var(--nt-brand);box-shadow:0 0 0 3px var(--nt-mint-soft);
+  opacity:0;transform:scale(.4);
+  transition:opacity var(--nt-dur-2) ease,transform var(--nt-dur-2) var(--nt-ease);
+}
+.nt[data-unread] .nt-dot{opacity:1;transform:none}
+
+.nt-main{min-width:0}
+/* The toggle is a real button. Its ::after stretches over the whole row. */
+.nt-toggle{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nt-toggle::after{content:"";position:absolute;inset:0}
+.nt-toggle:focus-visible{outline:none}
+.nt-toggle:focus-visible::after{outline:2px solid var(--nt-focus);outline-offset:-2px;border-radius:10px}
+.nt-top{display:flex;align-items:center;gap:8px}
+.nt-sender{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/18px var(--sp-font);color:var(--nt-ink-2)}
+.nt-time{position:relative;z-index:1;flex:none;margin-left:auto;font:400 12px/18px var(--sp-mono);color:var(--nt-ink-3)}
+.nt-chev{color:var(--nt-ink-3);transition:transform var(--nt-dur-2) var(--nt-ease)}
+.nt[data-open] .nt-chev{transform:rotate(180deg)}
+.nt-title{display:block;margin-top:2px;font:500 15px/20px var(--sp-font);color:var(--nt-ink)}
+.nt[data-unread] .nt-title,.nt[data-open] .nt-title{font-weight:700}
+.nt-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;font:400 14px/20px var(--sp-font);color:var(--nt-ink-2)}
+.nt[data-open] .nt-text{display:block;overflow:visible;position:relative;z-index:1}
+
+/* The full date: a tooltip on the relative time, on hover and on keyboard focus of the row */
+.nx-tip{
+  position:absolute;right:0;bottom:calc(100% + 4px);z-index:5;
+  padding:4px 8px;border-radius:6px;background:var(--nt-tip-bg);color:var(--nt-tip-ink);
+  font:500 11px/14px var(--sp-mono);white-space:nowrap;pointer-events:none;
+  opacity:0;transform:translateY(2px);
+  transition:opacity var(--nt-dur-1) ease,transform var(--nt-dur-1) ease;
+}
+.nt-time:hover .nx-tip,.nt-toggle:focus-visible .nx-tip{opacity:1;transform:none}
+.nt[data-open] .nx-tip{display:none}
+/* The first row sits under the header, which would cut a tooltip drawn above it. */
+.np-day:first-child .nt:first-child .nx-tip{bottom:auto;top:calc(100% + 4px)}
+
+/* Expanded region: grid rows 0fr to 1fr, no height math */
+.nt-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--nt-dur-2) var(--nt-ease)}
+.nt-more > div{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s var(--nt-dur-2)}
+.nt[data-open] .nt-more{grid-template-rows:1fr;position:relative;z-index:1}
+.nt[data-open] .nt-more > div{visibility:visible;transition-delay:0s}
+.nt-abs{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;font:400 12px/16px var(--sp-mono);color:var(--nt-ink-3)}
+.nt-abs svg{margin-top:1.5px}
+
+/* Actions. One action per notification: filled while unread or open, outlined once read. */
+.nt-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.nt-cta{--nx-bg:var(--nt-surface);--nx-bg-h:var(--nt-selected);--nx-ink:var(--nt-brand);--nx-bd:var(--nt-border-strong)}
+.nt[data-unread] .nt-cta,.nt[data-open] .nt-cta{--nx-bg:var(--nt-btn-bg);--nx-bg-h:var(--nt-btn-bg-hover);--nx-ink:var(--nt-btn-ink);--nx-bd:transparent}
+
+/* The date tile of the next live build */
+.nx-ev{display:flex;align-items:center;gap:12px;margin-top:8px}
+.nx-ev-date{display:grid;place-content:center;flex:none;width:44px;height:44px;border:1px solid var(--nt-border);border-radius:var(--sp-r-md);background:var(--nt-surface);text-align:center}
+.nx-ev-dow{display:block;font:500 10px/12px var(--sp-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--nt-ink-2)}
+.nx-ev-day{display:block;font:700 16px/18px var(--sp-font);color:var(--nt-ink)}
+.nx-ev-info{min-width:0}
+.nx-ev-title{font:600 14px/18px var(--sp-font);color:var(--nt-ink)}
+.nx-ev-when{margin-top:2px;font:400 12px/16px var(--sp-mono);color:var(--nt-ink-2)}
+
+/* Empty state */
+.np-empty{display:flex;flex-direction:column;align-items:center;padding:36px 20px 20px;text-align:center}
+.np-art{width:132px;height:96px}
+.np-empty-title{margin:14px 0 0;font:700 17px/24px var(--sp-font);letter-spacing:-.01em;color:var(--nt-ink)}
+.np-empty-text{max-width:30ch;margin:6px 0 0;font:400 14px/20px var(--sp-font);color:var(--nt-ink-2)}
+.np-next{align-self:stretch;margin-top:28px;padding:12px;border:1px solid var(--nt-border);border-radius:12px;background:var(--nt-hover);text-align:left}
+.np-next-k{display:flex;align-items:center;gap:6px;margin:0;font:500 11px/16px var(--sp-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--nt-brand)}
+.np-next .sc-cal{display:flex;margin-top:12px}
+.np-next .sc-cal .wk-btn{width:100%;height:var(--nt-btn-h);color:var(--nt-brand);font-weight:600}
+.np-next .sc-menu{right:0}
+
+/* Phone sheet, under 640px: full height, sliding in from the right. Every target is at least 44px. */
+.np-sheet{position:fixed;inset:0;z-index:60;display:flex}
+.np[data-sheet]{
+  --nt-pad-x:20px;--nt-gutter:34px;--nt-row-pt:16px;--nt-row-pb:18px;--nt-avatar:40px;--nt-btn-h:44px;--nt-icon-btn:44px;
+  width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;
+}
+.np[data-sheet] .np-head{min-height:60px;padding-right:8px}
+.np[data-sheet] .np-title{font-size:20px;line-height:28px}
+.np-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:-6px;padding:0 8px 2px var(--nt-pad-x)}
+.np[data-sheet] .nt{min-height:44px}
+.np[data-sheet] .nt-dot{left:13px}
+.np[data-sheet] .nt-sender{font-size:14px;line-height:20px}
+.np[data-sheet] .nt-time{line-height:20px}
+.np[data-sheet] .nt-title{font-size:16px;line-height:22px}
+.np[data-sheet] .nt-text{font-size:15px;line-height:22px}
+.np[data-sheet] .nt-actions{margin-top:12px}
+.np[data-sheet] .nx-btn{font-size:15px;padding:0 16px}
+.np[data-sheet] .nx-btn-ghost{padding:0 12px}
+.np[data-sheet] .nt[data-open] .nt-actions{flex-direction:column;align-items:flex-start;gap:4px}
+.np[data-sheet] .nt-unread{margin-left:-12px}
+.np[data-sheet] .np-empty{padding-top:72px}
+
+/* Announcement banner: the newest unread item, slim, dismissible */
+.sh-banner{
+  --nt-avatar:28px;
+  box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:52px;margin:16px var(--sp-s5) 0;padding:8px 8px 8px 14px;
+  border:1px solid var(--nt-mint-line);border-radius:12px;background:var(--nt-mint-wash);color:var(--nt-ink);
+}
+.sh-banner .nx-av{font-size:10px}
+.sh-banner-copy{display:flex;align-items:baseline;gap:10px;flex:1;min-width:0;margin:0;overflow:hidden;font:400 14px/20px var(--sp-font)}
+.sh-banner-sender{flex:none;font-weight:500;color:var(--nt-ink-2)}
+.sh-banner-title{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.sh-banner-text{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--nt-ink-2)}
+.sh-banner-actions{display:flex;align-items:center;gap:4px;flex:none}
+/* Phone banner: stacks, 44px targets */
+.sh-banner[data-stack]{
+  --nt-btn-h:44px;--nt-icon-btn:44px;--nt-avatar:32px;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"av copy x" ". cta cta";
+  align-items:start;gap:10px 12px;margin:12px 16px 0;padding:12px 4px 14px 14px;
+}
+.sh-banner[data-stack] .nx-av{grid-area:av;margin-top:4px}
+.sh-banner[data-stack] .sh-banner-copy{grid-area:copy;display:block;padding-top:2px;overflow:visible}
+.sh-banner[data-stack] .sh-banner-sender{display:block;font-size:13px;line-height:18px}
+.sh-banner[data-stack] .sh-banner-title{display:block;overflow:visible;white-space:normal;font-size:16px;line-height:22px}
+.sh-banner[data-stack] .sh-banner-text{display:none}
+.sh-banner[data-stack] .sh-banner-actions{display:contents}
+.sh-banner[data-stack] .nx-btn{grid-area:cta;justify-self:start;font-size:15px;padding:0 16px}
+.sh-banner[data-stack] .nx-iconbtn{grid-area:x;margin-top:-6px}
+
+/* Open and close. The desktop panel fades and rises 4px in 180ms. The sheet slides from the right in 260ms. */
+@keyframes np-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes np-out{to{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes np-slide-in{from{transform:translateX(100%)}}
+@keyframes np-slide-out{to{transform:translateX(100%)}}
+.np[data-state="open"]{animation:np-in var(--nt-dur-2) var(--nt-ease) both}
+.np[data-state="closing"]{animation:np-out var(--nt-dur-2) ease both;pointer-events:none}
+.np[data-sheet][data-state="open"]{animation:np-slide-in var(--nt-dur-3) var(--nt-ease) both}
+.np[data-sheet][data-state="closing"]{animation:np-slide-out var(--nt-dur-3) var(--nt-ease) both}
+
+/* The bell on a phone and a tablet: in the brand row beside Menu, icon and count only, a 44px target */
 @media (max-width:900px){
   .sh-notices[data-place="bar"]{display:none}
   .sh-brand:has(.sh-notices){grid-template-columns:minmax(0,1fr) auto auto}
-  .sh-bell{min-width:44px;min-height:44px;justify-content:center}
+  .sh-bell{height:44px;min-width:44px;justify-content:center;background:var(--nt-selected)}
+  .sh-bell:hover,.sh-bell[aria-expanded="true"]{background:var(--nt-control-hover)}
   .sh-bell-word{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-  .sh-panel{position:fixed;top:auto;right:12px;bottom:12px;left:12px;width:auto;max-height:70vh}
-  .sh-banner{margin:12px}
 }
 @media (min-width:901px){
   .sh-notices[data-place="brand"]{display:none}
+}
+
+/* No motion: the panel, the sheet, a row, the dot and the tooltip all change at once. */
+@media (prefers-reduced-motion:reduce){
+  .np,.np *,.sh-bell,.sh-banner *{animation:none !important;transition:none !important}
 }
