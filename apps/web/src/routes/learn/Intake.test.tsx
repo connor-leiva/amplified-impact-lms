@@ -140,7 +140,8 @@ describe('H-10: a save sends only what changed, and editing waits for the load',
     expect(name).toHaveValue('Dana Lee');
     expect(name).toHaveAttribute('readonly');
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
-    expect(document.activeElement).toBe(screen.getByText(INTAKE_CONFLICT).closest('[role="alert"]'));
+    // The message takes focus in an effect, which can run a moment after the text is in the page.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText(INTAKE_CONFLICT).closest('[role="alert"]')));
     // Nothing more is sent.
     fireEvent.change(name, { target: { value: 'Dana Lee 2' } });
     await new Promise((r) => setTimeout(r, 700));
