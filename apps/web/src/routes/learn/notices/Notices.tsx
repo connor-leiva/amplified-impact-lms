@@ -4,6 +4,8 @@
 // Read state and the banner's dismissal are stored per learner. Fixture mode draws nothing unless
 // `?review=notices` (one sample) or `?review=notices-list` (four), which is how a local review sees them.
 // Http mode ignores that param.
+// D-295: rows print short times, a replay notice draws the replay mark, and an opened live build reminder shows
+// the build's date tile.
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,8 +15,8 @@ import type { LearnerNotice } from '@ai/core';
 import { Icon } from '../../../components/Icon';
 import { useViewportWidth } from '../../../shell/hooks';
 import { CalMenu } from '../lms-v3/CalMenu';
-import { bellBadge, bellLabel, noticeAvatar, noticeGroups, unreadChip } from './notices.vm';
-import type { NextBuild, NoticeAvatar, NoticeRow } from './notices.vm';
+import { bellBadge, bellLabel, noticeAvatar, noticeGroups, noticeKind, unreadChip } from './notices.vm';
+import type { NextBuild, NoticeAvatar, NoticeEvent, NoticeRow, NoticeSession } from './notices.vm';
 import './notices.css';
 
 /** Fixture builds only. Read at render so a test can stub the env. Http mode never treats the review param as data. */
@@ -34,6 +36,7 @@ interface NoticeContext {
   notices: LearnerNotice[];
   now: number;
   nextBuild: NextBuild | null;
+  sessions: readonly NoticeSession[];
   open: boolean;
   setOpen: (open: boolean) => void;
   unread: number;
@@ -80,7 +83,7 @@ const sampleList = (now: number): LearnerNotice[] => [
     body: 'Missed the live build, or want a second pass? The full replay is ready on the week’s page. Watch it before Wednesday.',
     senderName: 'Amplified AI Accelerator',
     ctaLabel: 'Watch Replay',
-    ctaHref: '/learn/schedule',
+    ctaHref: '/learn/week/1?replay=sample',
     publishedAt: now - 30 * HOUR,
     read: true,
     bannerDismissed: false,
@@ -119,9 +122,22 @@ async function postNotice(id: string, action: NoticeAction): Promise<boolean> {
 
 /**
  * `now` is the frame's clock (the fixture's frozen one); without it, the device's. `nextBuild` is the next live
- * build the shell already has, for the empty state; a shell with no sessions passes nothing.
+ * build the shell already has, for the empty state; a shell with no sessions passes nothing. `sessions` are the
+ * shell's sessions, which a live build reminder's date tile is read from (D-295).
  */
-export function Notices({ children, now, nextBuild = null }: { children: ReactNode; now?: number; nextBuild?: NextBuild | null }) {
+const NO_SESSIONS: readonly NoticeSession[] = [];
+
+export function Notices({
+  children,
+  now,
+  nextBuild = null,
+  sessions = NO_SESSIONS,
+}: {
+  children: ReactNode;
+  now?: number;
+  nextBuild?: NextBuild | null;
+  sessions?: readonly NoticeSession[];
+}) {
   const location = useLocation();
   const review = fixtureMode() ? new URLSearchParams(location.search).get('review') : null;
   const [notices, setNotices] = useState<LearnerNotice[]>([]);
@@ -182,6 +198,7 @@ export function Notices({ children, now, nextBuild = null }: { children: ReactNo
     notices,
     now: clock,
     nextBuild,
+    sessions,
     open,
     setOpen,
     unread: unreadCount(notices),
@@ -201,12 +218,32 @@ function useNotices(): NoticeContext | null {
 function Avatar({ avatar }: { avatar: NoticeAvatar }) {
   return avatar.kind === 'system' ? (
     <span className="nx-av nx-av-tile" aria-hidden="true">
-      <Icon name="radio" size={16} />
+      <Icon name={avatar.icon} size={16} />
     </span>
   ) : (
     <span className="nx-av" aria-hidden="true">
       {avatar.initials}
     </span>
+  );
+}
+
+function EventTile({ event }: { event: NoticeEvent }) {
+  return (
+    <div className="nx-ev">
+      <div className="nx-ev-date" aria-hidden="true">
+        <span className="nx-ev-dow">{event.dow}</span>
+        <span className="nx-ev-day">{event.day}</span>
+      </div>
+      <div className="nx-ev-info">
+        <div className="nx-ev-title">{event.title}</div>
+        <div className="nx-ev-when">
+          <span className="nx-sr">
+            {event.dow} {event.day},{' '}
+          </span>
+          {event.when}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -235,6 +272,11 @@ function Row({ row, open, uid, onToggle, onUnread, onCta }: { row: NoticeRow; op
         </p>
         <div className="nt-more" id={`${key}-more`}>
           <div>
+            {row.event ? (
+              <div className="nt-ev">
+                <EventTile event={row.event} />
+              </div>
+            ) : null}
             <p className="nt-abs">
               <Icon name="clock" size={13} />
               <span>
@@ -288,16 +330,7 @@ function Empty({ next }: { next: NextBuild | null }) {
             <Icon name="radio" size={16} />
             Next Live Build
           </p>
-          <div className="nx-ev">
-            <div className="nx-ev-date" aria-hidden="true">
-              <span className="nx-ev-dow">{next.dow}</span>
-              <span className="nx-ev-day">{next.day}</span>
-            </div>
-            <div className="nx-ev-info">
-              <div className="nx-ev-title">{next.title}</div>
-              <div className="nx-ev-when">{next.when}</div>
-            </div>
-          </div>
+          <EventTile event={next} />
           <CalMenu label="Add to Calendar" items={next.calendar} variant="wk-btn-secondary wk-btn-sm" />
         </div>
       ) : null}
@@ -312,7 +345,7 @@ function Panel({ ctx, sheet, state, onClose }: { ctx: NoticeContext; sheet: bool
   const panel = useRef<HTMLElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [said, setSaid] = useState('');
-  const groups = noticeGroups(ctx.notices, ctx.now);
+  const groups = noticeGroups(ctx.notices, ctx.now, ctx.sessions);
   const has = groups.length > 0;
   const chip = unreadChip(ctx.unread);
   const closing = state === 'closing';
@@ -530,7 +563,7 @@ export function NoticeBanner() {
   const cta = n.ctaLabel && n.ctaHref ? { label: n.ctaLabel, href: n.ctaHref } : null;
   return (
     <div className="sh-banner" role="region" aria-label="Newest Notification" data-stack={stack ? 'true' : undefined}>
-      <Avatar avatar={noticeAvatar(n.senderName)} />
+      <Avatar avatar={noticeAvatar(n.senderName, noticeKind(n))} />
       <p className="sh-banner-copy">
         <span className="sh-banner-sender">{n.senderName}</span>
         <span className="sh-banner-title">{n.title}</span>

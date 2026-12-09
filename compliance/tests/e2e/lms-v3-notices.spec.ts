@@ -265,3 +265,44 @@ test('reduced motion: the panel, the sheet and a row change at once', async ({ b
     await close();
   }
 });
+
+test('D-295: short times in rows, the replay mark, and the date tile in an opened live build reminder', async ({ browser }) => {
+  for (const width of [1280, 390]) {
+    const { page, close } = await open(browser, '/learn?review=notices-list', { width, course: true });
+    await bellOf(page).click();
+    const panel = panelOf(page);
+    await expect(panel).toBeVisible();
+    const rows = panel.getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+
+    // "2h ago", "5h ago", "Yesterday", then the date. The full Mountain and Central date stays in the tooltip.
+    const rel = await panel.locator('.nt-time').evaluateAll((els) => els.map((el) => el.firstChild?.textContent));
+    expect(rel).toEqual(['2h ago', '5h ago', 'Yesterday', 'Nov 16']);
+    await expect(rows.nth(3).locator('.nx-tip')).toHaveText(/^Mon, Nov 16 · \d+:\d\d [AP]M MT \/ \d+:\d\d [AP]M CT$/);
+
+    // The replay notice draws the replay mark, the reminder the live mark. A person keeps their initials.
+    const mark = (i: number) => rows.nth(i).locator('.nx-av-tile svg').innerHTML();
+    expect(await mark(2)).not.toBe(await mark(1));
+    await expect(rows.nth(0).locator('.nx-av-tile')).toHaveCount(0);
+    await expect(rows.nth(0).locator('.nx-av')).toHaveText('CL');
+
+    // No tile shows until the reminder is opened. Then it names the next live build, and the row keeps its full date.
+    await expect(panel.locator('.nt-ev')).toHaveCount(1);
+    const tile = rows.nth(1).locator('.nt-ev');
+    await expect(tile).toBeHidden();
+    await rows.nth(1).getByRole('button', { name: /Live Build Is Wednesday/ }).click();
+    await expect(tile).toBeVisible();
+    await expect(tile.locator('.nx-ev-dow')).toHaveText('Wed');
+    await expect(tile.locator('.nx-ev-day')).toHaveText('2');
+    await expect(tile.locator('.nx-ev-title')).not.toBeEmpty();
+    await expect(tile.locator('.nx-ev-when')).toHaveText(/12:00 PM MT \/ 1:00 PM CT$/);
+    await expect(rows.nth(1).locator('.nt-abs')).toContainText(/Wed, Nov 25 · 6:00 AM MT \/ 7:00 AM CT/);
+    // The tile stays inside the row at both widths.
+    const t = (await tile.boundingBox())!;
+    const r = (await rows.nth(1).boundingBox())!;
+    expect(t.x).toBeGreaterThanOrEqual(r.x);
+    expect(t.x + t.width).toBeLessThanOrEqual(r.x + r.width);
+    await expectAccessible(page);
+    await close();
+  }
+});
