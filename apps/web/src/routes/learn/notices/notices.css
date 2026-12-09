@@ -214,6 +214,9 @@
 .nx-ev-info{min-width:0}
 .nx-ev-title{font:600 14px/18px var(--sp-font);color:var(--nt-ink)}
 .nx-ev-when{margin-top:2px;font:400 12px/16px var(--sp-mono);color:var(--nt-ink-2)}
+/* D-295: the same tile inside an opened live build reminder, boxed as the approved design draws it. */
+.nt-ev .nx-ev{margin-top:10px;padding:8px;border:1px solid var(--nt-border);border-radius:10px;background:var(--nt-surface)}
+.nt-ev .nx-ev-date{border:0;background:var(--nt-bg)}
 
 /* Empty state */
 .np-empty{display:flex;flex-direction:column;align-items:center;padding:36px 20px 20px;text-align:center}

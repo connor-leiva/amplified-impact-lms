@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LearnerNotice } from '@ai/core';
 import { NoticeBanner, NoticeBell, Notices } from './Notices';
-import type { NextBuild } from './notices.vm';
+import type { NextBuild, NoticeSession } from './notices.vm';
 
 const NOW = Date.parse('2026-12-10T20:00:00Z');
 const width = (px: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value: px });
@@ -20,10 +20,10 @@ afterEach(() => {
   document.documentElement.style.overflow = '';
 });
 
-function frame(search = '', nextBuild: NextBuild | null = null, place: 'bar' | 'brand' = 'bar') {
+function frame(search = '', nextBuild: NextBuild | null = null, place: 'bar' | 'brand' = 'bar', sessions?: NoticeSession[]) {
   return render(
     <MemoryRouter initialEntries={[`/learn${search}`]}>
-      <Notices now={NOW} nextBuild={nextBuild}>
+      <Notices now={NOW} nextBuild={nextBuild} sessions={sessions}>
         <NoticeBell place={place} />
         <NoticeBanner />
       </Notices>
@@ -314,5 +314,47 @@ describe('http mode (D-293, D-294)', () => {
     fireEvent.click(row(/Office Hours Moved/));
     await waitFor(() => expect(row(/Office Hours Moved/).closest('li')).toHaveAttribute('data-unread', 'true'));
     expect(bell()).toHaveAccessibleName('Notifications, 2 unread');
+  });
+});
+
+describe('the follow-ups (D-295)', () => {
+  const sessions: NoticeSession[] = [{ id: 's3', kind: 'build', title: 'Build Three', start: Date.parse('2026-12-16T19:00:00Z') }];
+  const item = (title: RegExp) => row(title).closest('li')!;
+
+  it('rows print short times and keep the full date in the tooltip and the open row', () => {
+    frame('?review=notices-list');
+    openPanel();
+    expect([...panel().querySelectorAll('.nt-time')].map((t) => t.firstChild!.textContent)).toEqual(['2h ago', '5h ago', 'Yesterday', 'Dec 1']);
+    const last = item(/Welcome to the Accelerator/);
+    expect(last.querySelector('.nx-tip')).toHaveTextContent(/^Tue, Dec 1 · /);
+    expect(last.querySelector('.nt-abs')).toHaveTextContent(/Sent\s*Tue, Dec 1 · /);
+  });
+
+  it('a replay notice draws the replay mark; the reminder keeps the live mark', () => {
+    frame('?review=notices-list');
+    openPanel();
+    const mark = (title: RegExp) => item(title).querySelector('.nx-av-tile svg')!.innerHTML;
+    expect(mark(/Replay Is Up/)).not.toBe(mark(/Live Build Is Wednesday/));
+    expect(item(/Replay Is Up/).querySelector('a')).toHaveAttribute('href', expect.stringContaining('replay='));
+    expect(item(/Add Your Mobile Number/).querySelector('.nx-av-tile')).toBeNull();
+  });
+
+  it('an opened live build reminder shows the build’s date tile, and no other row does', () => {
+    frame('?review=notices-list', null, 'bar', sessions);
+    openPanel();
+    const tiles = [...panel().querySelectorAll('.nt-ev')];
+    expect(tiles).toHaveLength(1);
+    const reminder = item(/Live Build Is Wednesday/);
+    expect(reminder).toContainElement(tiles[0] as HTMLElement);
+    expect(tiles[0]!.querySelector('.nx-ev-dow')).toHaveTextContent('Wed');
+    expect(tiles[0]!.querySelector('.nx-ev-day')).toHaveTextContent('16');
+    expect(tiles[0]!.querySelector('.nx-ev-title')).toHaveTextContent('Build Three');
+    expect(tiles[0]!.querySelector('.nx-ev-when')).toHaveTextContent(/:00 PM/);
+  });
+
+  it('a shell with no sessions shows no tile', () => {
+    frame('?review=notices-list');
+    openPanel();
+    expect(panel().querySelector('.nt-ev')).toBeNull();
   });
 });

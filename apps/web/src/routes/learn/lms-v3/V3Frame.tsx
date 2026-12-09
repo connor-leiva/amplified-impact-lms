@@ -130,7 +130,7 @@ export function V3Frame({ input, pathname, collapsed, onCollapse, menu, v3Page, 
   return (
     <div data-lms-v3="" onClick={onClick} style={KEEP_TAP}>
       <div style={NO_TAP}>
-        <Notices now={input.now} nextBuild={nextBuild}>
+        <Notices now={input.now} nextBuild={nextBuild} sessions={input.nav.cohort ? sessions : undefined}>
         <AppShell
           shell={shell}
           current={currentOf(pathname)}

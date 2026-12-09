@@ -144,6 +144,11 @@ export interface Fmt {
    */
   activity: (t: number, now: number) => string;
   agoInline: (t: number, now: number) => string;
+  /**
+   * D-295: the notifications drawer's short form. "now" under a minute, "5m ago", "2h ago" for the rest of the same
+   * day, "Yesterday" for the day before, then the date ("Dec 1"). Days are the same days `fmt.day` prints.
+   */
+  agoShort: (t: number, now: number) => string;
   until: (t: number, now: number) => string;
   initials: (n: string | null | undefined) => string;
   isoDate: (t: number) => string;
@@ -223,6 +228,17 @@ export const fmt: Fmt = {
   agoInline: (t, now) => {
     const s = fmt.ago(t, now);
     return /^[A-Z][a-z]{2} \d/.test(s) ? 'on ' + s : s.charAt(0).toLowerCase() + s.slice(1);
+  },
+  agoShort: (t, now) => {
+    const day = (x: number) => dOf(x, dayZone(), { year: 'numeric', month: 'numeric', day: 'numeric' });
+    if (day(t) === day(now) || t > now) {
+      const m = Math.floor(Math.max(0, now - t) / 60000);
+      if (m < 1) return 'now';
+      return m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`;
+    }
+    // Noon of the day before, in the same zone, is always inside that day, daylight saving included.
+    const yesterday = [12, 24, 36].map((h) => day(now - h * 3600e3)).find((d) => d !== day(now));
+    return day(t) === yesterday ? 'Yesterday' : fmt.date(t);
   },
   until: (t, now) => {
     const d = (t - now) / 60000;

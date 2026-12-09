@@ -82,3 +82,35 @@ describe('fmt in the learner portal (setTimeStyle mtct)', () => {
     expect(fmt.clock(95)).toBe('1:35');
   });
 });
+
+describe('fmt.agoShort (D-295)', () => {
+  const at = (iso: string) => Date.parse(iso);
+  const NOW = at('2026-12-10T13:00:00-07:00'); // Thu, Dec 10, 1:00 PM Mountain
+
+  it('is "now" under a minute, then minutes and hours for the rest of the same day', () => {
+    setTimeStyle('mtct');
+    expect(fmt.agoShort(NOW, NOW)).toBe('now');
+    expect(fmt.agoShort(NOW - 59_000, NOW)).toBe('now');
+    expect(fmt.agoShort(NOW - 5 * 60_000, NOW)).toBe('5m ago');
+    expect(fmt.agoShort(NOW - 59 * 60_000, NOW)).toBe('59m ago');
+    expect(fmt.agoShort(NOW - 2 * 3_600_000, NOW)).toBe('2h ago');
+    expect(fmt.agoShort(at('2026-12-10T00:05:00-07:00'), NOW)).toBe('12h ago');
+  });
+
+  it('is "Yesterday" for the day before, by the calendar and not by 24 hours, then the date', () => {
+    setTimeStyle('mtct');
+    expect(fmt.agoShort(at('2026-12-09T23:55:00-07:00'), NOW)).toBe('Yesterday');
+    expect(fmt.agoShort(at('2026-12-09T00:05:00-07:00'), NOW)).toBe('Yesterday');
+    expect(fmt.agoShort(at('2026-12-08T23:55:00-07:00'), NOW)).toBe('Dec 8');
+    expect(fmt.agoShort(at('2026-12-01T09:00:00-07:00'), NOW)).toBe('Dec 1');
+    // Twenty minutes ago, across midnight: the row sits under Earlier, so it says Yesterday.
+    expect(fmt.agoShort(at('2026-12-09T23:50:00-07:00'), at('2026-12-10T00:10:00-07:00'))).toBe('Yesterday');
+  });
+
+  it('holds across the daylight saving change, and never prints a time ahead of now', () => {
+    setTimeStyle('mtct');
+    expect(fmt.agoShort(at('2026-11-01T10:00:00-07:00'), at('2026-11-02T00:30:00-07:00'))).toBe('Yesterday');
+    expect(fmt.agoShort(at('2026-03-07T10:00:00-07:00'), at('2026-03-08T23:30:00-06:00'))).toBe('Yesterday');
+    expect(fmt.agoShort(NOW + 60_000, NOW)).toBe('now');
+  });
+});
