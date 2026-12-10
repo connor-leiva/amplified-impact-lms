@@ -1,47 +1,16 @@
-# Intake: Five Doors
+# Intake: Two Paths
 
-The plan needs a 2026 baseline: closings, GCI, agent count, and lead sources with closings. Everything else adds a section. All of it lands in one file, `facts.json`, through `scripts/facts.py`. Each command adds to the same file and prints what it now holds, with the door every number came through.
+The plan needs a 2026 baseline: closings, GCI, agent count, and lead sources with closings. Everything else adds a section. All of it lands in one file, `facts.json`, through `scripts/facts.py`. Each command adds to the same file and prints what it now holds, with where every number came from.
 
-## What To Say
+## What To Ask
 
-Send one short message:
+First look in the chat and the Claude Project for files named `Map-Your-Spend-*.html` and `Lead-Source-Review-*.html`. If they are there, say so and use them. Otherwise ask one question:
 
-> Let's get your 2026 numbers in. Pick whatever is easiest, and you can mix them:
-> 1. I pull them from your connected tools (Sisu, QuickBooks, your CRM).
-> 2. You drop in exports: a P&L, your closings, a lead source report.
-> 3. I use your Map Your Spend and Lead Source Review reports.
-> 4. We run those two skills first, then use what they produce.
-> 5. You give me six ballpark numbers and we plan from those.
+> Do you already have your Map Your Spend and Lead Source Review reports? If yes, upload the two HTML files. If not, no problem: give me a few ballpark numbers and we plan from those.
 
-Before asking, look in the chat and the Claude Project for files named `Map-Your-Spend-*.html` and `Lead-Source-Review-*.html`. If they are there, say so and offer door 3 first.
+Only these two paths. Do not offer to pause and run the other skills first, and never make a missing report a problem. The ballpark path gets a full plan.
 
-Never make a missing report a problem. Door 5 gets a full plan.
-
-## Door 1: Connected Tools
-
-Use the connectors the same way Map Your Spend and Lead Source Review do: read only, 2026 only. Pull totals, then record each with the tool's name:
-
-```
-python scripts/facts.py set --door connected --from QuickBooks --gci 2400000 --advertising 192000 --people 312000 --other 144000 --company-dollar 1092000 --out facts.json
-python scripts/facts.py set --door connected --from Sisu --closings 150 --agents 10 --monthly "10,12,16,18,19,20,19,18,18,16,12,10" --out facts.json
-python scripts/facts.py source --door connected --from "Follow Up Boss" --name "Open Houses" --closings 15 --leads 600 --spend 24000 --out facts.json
-```
-
-Record a figure only as the tool reported it. If you would have to add rows up to get it, export the rows and use door 2, so a script does the adding. Never write to a connected tool.
-
-## Door 2: Exported Reports
-
-A closings list with one row per closing is counted by the script:
-
-```
-python scripts/facts.py tally closings.csv --date "Close Date" --gci GCI --source "Lead Source" --agent Agent --year 2026 --from "closings.csv" --out facts.json
-```
-
-It counts closings, GCI, closings by source, closings by month and the agents who closed. It stops if a column name is wrong. For a P&L, record the totals the P&L itself prints with `facts.py set --door export --from "P&L 2026"`. For lead counts and spend by source from a lead export, use `facts.py source --door export`.
-
-If the export is messy (card statements, a raw ledger), door 4 is the better path: Map Your Spend sorts it properly.
-
-## Door 3: The Two Reports
+## Path 1: They Have The Reports
 
 ```
 python scripts/facts.py reports --spend Map-Your-Spend-<Team>.html --leads Lead-Source-Review-<Team>.html --out facts.json
@@ -56,17 +25,19 @@ Pass one or both. Both reports carry their numbers inside the HTML file, so noth
 | Leader's own commission | What If, leader | not held |
 | Closings, leads, spend and company dollar by source | not held | Every Source and Cost Per Closing |
 | Whether a source is paid at closing, its return and verdict | not held | Every Source |
-| Agent count | not held | not held: ask, or pull it from Sisu |
+| Agent count | not held | not held: ask |
 
-The agent count is in neither report. Ask for it and record it: `facts.py set --door connected --from Sisu --agents 10` or `--door ballpark`.
+The agent count is in neither report. Ask for it and record it as a fact they gave you:
 
-A PDF or screenshot of a report cannot be read this way. Ask for the HTML file.
+```
+python scripts/facts.py set --door asked --agents 10 --out facts.json
+```
 
-## Door 4: Run The Skills First
+With only one report, take what it holds and ask for the rest as ballpark numbers (path 2). With only the spend map, that is the lead sources and their rough closings. With only the lead review, nothing more is needed to plan: the budget section shows the lines it has.
 
-If Map Your Spend or Lead Source Review is installed and has not been run, offer to run it now. Follow that skill's own instructions end to end, then come back here and use door 3 on what it wrote. If they would rather not, move to another door without comment.
+A PDF or screenshot of a report cannot be read this way. Ask for the HTML file, or use path 2.
 
-## Door 5: Ballpark Numbers
+## Path 2: Ballpark Numbers
 
 Ask for six things, one message, rough is fine:
 
@@ -83,11 +54,11 @@ python scripts/facts.py source --door ballpark --name "Sphere" --closings 35 --o
 python scripts/facts.py source --door ballpark --name "Zillow" --closings 15 --paid-at-close --out facts.json
 ```
 
-Every figure entered this way prints as Estimated, and the page carries one note to rerun the plan once the reports exist. Do not add more warnings than that.
+If they know leads or spend for a source, add `--leads` and `--spend`. Every figure entered this way prints as Estimated, and the page carries one note to rerun the plan once the reports exist. Do not add more warnings than that.
 
-## Mixing Doors
+## Checking The File
 
-Run the commands in any order against the same `facts.json`. A later command replaces an earlier number for the same field, so pull the better source last. `python scripts/facts.py show facts.json` prints the file with each number's door.
+`python scripts/facts.py show facts.json` prints every number and where it came from. A later command replaces an earlier number for the same field, so a report read after a ballpark number takes its place.
 
 ## The Team Name And The Sample
 
@@ -95,4 +66,4 @@ Run the commands in any order against the same `facts.json`. A later command rep
 python scripts/facts.py team --name "Their Team Name" --out facts.json
 ```
 
-For a demo, use the made-up Northline Realty Team in `assets/sample/`: its two reports go through door 3, the agent count is 10, and `sample-answers.json` and `sample-words.json` are a finished interview. The reports are marked as samples, so the plan is too.
+For a demo, use the made-up Northline Realty Team in `assets/sample/`: its two reports go through path 1, the agent count is 10, and `sample-answers.json` and `sample-words.json` are a finished interview. The reports are marked as samples, so the plan is too.

@@ -2,35 +2,34 @@
 """
 facts.py: the first step of Plan Your 2027. It builds facts.json, the 2026 baseline the plan is worked from.
 
-Numbers can come in through five doors, and the doors can be mixed. Every figure remembers its door,
-and the finished plan prints it.
+There are two paths, and every figure remembers where it came from. The finished plan prints it.
 
-    connected   pulled through a connected tool (Sisu, QuickBooks, a CRM)
-    export      counted from a report the owner exported (a P&L, a closings list, a lead source export)
     report      read from a Map Your Spend or Lead Source Review HTML report
     ballpark    typed in by hand as a rough number. Printed as Estimated.
+
+One more label, "asked", is for a plain fact neither report holds and the owner simply knows, such as
+the agent count. It prints as Asked In The Interview.
 
 Commands (each one adds to the same facts.json, and prints what it now holds):
 
     python facts.py reports --spend Map-Your-Spend-Team.html --leads Lead-Source-Review-Team.html --out facts.json
-    python facts.py tally closings.csv --date "Close Date" --gci GCI --source "Lead Source" --agent Agent --year 2026 --door export --from "closings.csv" --out facts.json
-    python facts.py set --door connected --from QuickBooks --advertising 192000 --people 312000 --out facts.json
-    python facts.py source --door ballpark --name "Open Houses" --closings 15 --leads 600 --spend 24000 --out facts.json
+    python facts.py set --door asked --agents 10 --out facts.json
+    python facts.py set --door ballpark --closings 60 --gci 900000 --agents 5 --monthly-lead-spend 4000 --out facts.json
+    python facts.py source --door ballpark --name "Open Houses" --closings 15 --out facts.json
     python facts.py team --name "Northline Realty Team" --out facts.json
     python facts.py show facts.json
 
 Standard library only.
 """
 import argparse
-import csv
 import html
 import json
 import os
 import re
 import sys
 
-DOORS = ("connected", "export", "report", "ballpark")
-DOOR_LABEL = {"connected": "Connected Tool", "export": "Exported Report", "report": "Skill Report", "ballpark": "Estimated"}
+DOORS = ("report", "ballpark", "asked")
+DOOR_LABEL = {"report": "Skill Report", "ballpark": "Estimated", "asked": "Asked In The Interview"}
 NUMBERS = ["closings", "gci", "avg_gci_per_deal", "avg_sale_price", "agents", "company_dollar", "advertising",
            "people", "other", "leader_commission"]
 DATA = re.compile(r'<script type="application/json" id="report-data">(.*?)</script>', re.S)
@@ -68,7 +67,7 @@ def origin_text(o):
     if not o:
         return ""
     label = DOOR_LABEL.get(o.get("door"), "")
-    return label + (": " + o["from"] if o.get("from") and o.get("door") != "ballpark" else "")
+    return label + (": " + o["from"] if o.get("from") and o.get("door") == "report" else "")
 
 
 def money(text):
@@ -297,7 +296,7 @@ def cmd_source(a):
            "paid_at_close": bool(a.paid_at_close), "gci": None, "kept": a.kept, "roi": None, "verdict": "", "band": "", "origin": org}
     facts["sources"] = [s for s in facts["sources"] if s["name"].lower() != row["name"].lower()] + [row]
     doors = {(s.get("origin") or {}).get("door") for s in facts["sources"]}
-    facts["origins"]["sources"] = org if len(doors) == 1 else {"door": "ballpark" if doors == {"ballpark"} else "export", "from": "mixed"}
+    facts["origins"]["sources"] = org if len(doors) == 1 else {"door": "ballpark" if "ballpark" in doors else "report", "from": "mixed"}
     save(finish(facts), a.out)
     show(facts)
 
@@ -314,65 +313,6 @@ def cmd_team(a):
     show(facts)
 
 
-def cmd_tally(a):
-    """One row per closing: counts closings, GCI, sources, months and agents for one year."""
-    facts = load(a.out)
-    org = origin(a.door, getattr(a, "from") or os.path.basename(a.file))
-    with open(a.file, encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f))
-    if not rows:
-        stop("%s has no rows." % a.file)
-    for col in [c for c in (a.date, a.gci, a.source, a.agent) if c]:
-        if col not in rows[0]:
-            stop("There is no column named '%s'. The columns are: %s." % (col, ", ".join(rows[0].keys())))
-    n, gci, by_source, by_month, agents, skipped = 0, 0.0, {}, {}, set(), 0
-    for r in rows:
-        d = (r.get(a.date) or "").strip()
-        m = re.search(r"(\d{4})-(\d{1,2})-\d{1,2}", d) or None
-        if m:
-            year, month = int(m.group(1)), int(m.group(2))
-        else:
-            m = re.search(r"(\d{1,2})/\d{1,2}/(\d{2,4})", d)
-            if not m:
-                skipped += 1
-                continue
-            month, year = int(m.group(1)), int(m.group(2))
-            year += 2000 if year < 100 else 0
-        if year != a.year:
-            continue
-        n += 1
-        if a.gci:
-            gci += money(r.get(a.gci)) or 0.0
-        if a.source:
-            key = (r.get(a.source) or "").strip() or "No Source Given"
-            by_source[key] = by_source.get(key, 0) + 1
-        by_month["%d-%02d" % (year, month)] = by_month.get("%d-%02d" % (year, month), 0) + 1
-        if a.agent and (r.get(a.agent) or "").strip():
-            agents.add(r[a.agent].strip())
-    if n == 0:
-        stop("No closings dated %d were found in %s. Check the --date column and the --year." % (a.year, a.file))
-    put(facts, "closings", float(n), org)
-    if a.gci:
-        put(facts, "gci", round(gci, 2), org)
-    facts["baseline"]["monthly_closings"] = {"%d-%02d" % (a.year, i): by_month.get("%d-%02d" % (a.year, i), 0) for i in range(1, 13)}
-    facts["origins"]["monthly_closings"] = org
-    if agents:
-        put(facts, "agents", float(len(agents)), org)
-    if by_source:
-        known = {s["name"].lower(): s for s in facts["sources"]}
-        for name, count in sorted(by_source.items(), key=lambda kv: -kv[1]):
-            if name.lower() in known:
-                known[name.lower()]["closings"] = count
-                known[name.lower()]["origin"] = org
-            else:
-                facts["sources"].append({"name": name, "bucket": "", "closings": count, "leads": None, "spend": None, "paid_at_close": False,
-                                         "gci": None, "kept": None, "roi": None, "verdict": "", "band": "", "origin": org})
-        facts["origins"]["sources"] = org
-    print("Counted %d closings dated %d. Rows with no readable date: %d." % (n, a.year, skipped))
-    save(finish(facts), a.out)
-    show(facts)
-
-
 def main():
     ap = argparse.ArgumentParser(description="Build facts.json, the 2026 baseline for Plan Your 2027.")
     sub = ap.add_subparsers(dest="cmd")
@@ -381,9 +321,9 @@ def main():
     p.add_argument("--leads", help="the Lead Source Review HTML report")
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_reports)
-    p = sub.add_parser("set", help="add totals from a connected tool, an export, or a ballpark")
+    p = sub.add_parser("set", help="add ballpark totals, or a fact the owner was asked for")
     p.add_argument("--door", required=True, choices=DOORS)
-    p.add_argument("--from", default="", help='where it came from, for example "QuickBooks" or "P&L 2026.pdf"')
+    p.add_argument("--from", default="", help="optional note on where it came from")
     for k in NUMBERS:
         p.add_argument("--" + k.replace("_", "-"), dest=k, type=float)
     p.add_argument("--monthly", help="12 closings counts, January to December, comma separated")
@@ -408,17 +348,6 @@ def main():
     p.add_argument("--sample", action="store_true")
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_team)
-    p = sub.add_parser("tally", help="count a closings export, one row per closing")
-    p.add_argument("file")
-    p.add_argument("--date", required=True)
-    p.add_argument("--gci")
-    p.add_argument("--source")
-    p.add_argument("--agent")
-    p.add_argument("--year", type=int, default=2026)
-    p.add_argument("--door", default="export", choices=DOORS)
-    p.add_argument("--from", default="")
-    p.add_argument("--out", required=True)
-    p.set_defaults(fn=cmd_tally)
     p = sub.add_parser("show", help="print what a facts file holds")
     p.add_argument("file")
     p.set_defaults(fn=lambda a: show(load(a.file)))

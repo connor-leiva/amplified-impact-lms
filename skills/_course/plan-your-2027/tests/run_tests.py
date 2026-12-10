@@ -53,7 +53,7 @@ def write(path, data):
         json.dump(data, f)
 
 
-def facts(sources, door="export", **base):
+def facts(sources, door="report", **base):
     o = {"door": door, "from": "test"}
     b = {"closings": 100, "gci": 1000000, "agents": 10}
     b.update(base)
@@ -164,7 +164,7 @@ def months(folder):
     check(len(m) == 12 and sum(m) == 100 and max(m) - min(m) <= 1, "even months: %s" % m)
     check(p["report"]["months"]["est"] is True, "an even split is marked as estimated")
     f["baseline"]["monthly_closings"] = {"2026-%02d" % (i + 1): n for i, n in enumerate([2, 2, 6, 10, 14, 16, 14, 12, 10, 8, 4, 2])}
-    f["origins"]["monthly_closings"] = {"door": "export", "from": "test"}
+    f["origins"]["monthly_closings"] = {"door": "report", "from": "test"}
     p = P.build(f, {"goal": {"type": "closings", "value": 200}, "sources": [{"name": "Sphere", "decision": "grow"}]})
     m = [x["closings"] for x in p["numbers"]["monthly"]]
     check(m == [4, 4, 12, 20, 28, 32, 28, 24, 20, 16, 8, 4], "seasonal months double the 2026 shape: %s" % m)
@@ -211,28 +211,24 @@ def ballpark_path(folder):
 
 
 @test
-def mixed_doors(folder):
-    """10. Doors mix, and each number keeps its own"""
-    fj, csvf = os.path.join(folder, "facts.json"), os.path.join(folder, "closings.csv")
-    rows = ["Close Date,GCI,Lead Source,Agent"]
-    for i in range(24):
-        rows.append('%d/15/2026,"$10,000",%s,Agent %d' % (i % 12 + 1, "Sphere" if i % 3 else "Open House", i % 4))
-    rows.append("12/20/2025,9000,Sphere,Agent 1")
-    with open(csvf, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(rows) + "\n")
-    run("facts.py", "tally", csvf, "--date", "Close Date", "--gci", "GCI", "--source", "Lead Source", "--agent", "Agent", "--out", fj)
-    run("facts.py", "set", "--door", "connected", "--from", "QuickBooks", "--advertising", 30000, "--out", fj)
-    run("facts.py", "source", "--door", "ballpark", "--name", "Open House", "--closings", 8, "--leads", 400, "--out", fj)
+def one_report_plus_ballpark(folder):
+    """10. One report plus ballpark numbers for the rest, and each number keeps its own label"""
+    fj = os.path.join(folder, "facts.json")
+    run("facts.py", "reports", "--spend", os.path.join(SAMPLE, "Map-Your-Spend-Northline-Realty-Team.html"), "--out", fj)
+    printed = run("facts.py", "set", "--door", "asked", "--agents", 10, "--out", fj)
+    check("at least one lead source" in printed, "it asks for just the missing piece")
+    run("facts.py", "source", "--door", "ballpark", "--name", "Sphere", "--closings", 90, "--out", fj)
+    run("facts.py", "source", "--door", "ballpark", "--name", "Zillow", "--closings", 60, "--paid-at-close", "--out", fj)
     f = read(fj)
-    check(f["baseline"]["closings"] == 24 and f["baseline"]["gci"] == 240000 and f["baseline"]["agents"] == 4, "the export is counted for 2026 only")
-    check(f["origins"]["closings"]["door"] == "export" and f["origins"]["advertising"] == {"door": "connected", "from": "QuickBooks"}, "each number keeps its door")
-    p = P.build(f, {"goal": {"type": "closings", "value": 24}})
-    doors = {d["number"]: d["door"] for d in p["report"]["doors"]["rows"]}
-    check(doors["Advertising"] == "Connected Tool: QuickBooks" and doors["2026 Closings"] == "Exported Report: closings.csv", "the page prints them: %s" % doors)
-    check(doors["Source: Open House"] == "Estimated" and doors["Source: Sphere"].startswith("Exported Report"), "one estimated source among exported ones")
+    check(f["origins"]["closings"]["door"] == "report" and f["origins"]["agents"]["door"] == "asked", "each number keeps its label")
+    p = P.build(f, {"goal": {"type": "closings", "value": 150}})
+    doors = {d["number"]: d for d in p["report"]["doors"]["rows"]}
+    check(doors["Advertising"]["door"] == "Skill Report: Map Your Spend" and not doors["Advertising"]["est"], "the page prints them: %s" % doors["Advertising"])
+    check(doors["Agent Count"]["door"] == "Asked In The Interview" and not doors["Agent Count"]["est"], "an asked fact is not an estimate")
+    check(doors["Source: Sphere"]["est"] and doors["Source: Zillow"]["est"], "the typed sources are Estimated")
     check(p["report"]["estimated"] is not None, "one ballpark number is enough for the note")
-    run("facts.py", "tally", csvf, "--date", "Closed", "--out", fj, ok=False)
-    print("  Export, QuickBooks and one ballpark source in one plan, each labeled.")
+    check("--door" in run("facts.py", "set", "--door", "connected", "--agents", 3, "--out", fj, ok=False), "only the two paths exist")
+    print("  The spend map plus two ballpark sources in one plan, each labeled.")
 
 
 @test
@@ -272,7 +268,7 @@ def sample_run(folder):
     spend = os.path.join(SAMPLE, "Map-Your-Spend-Northline-Realty-Team.html")
     leads = os.path.join(SAMPLE, "Lead-Source-Review-Northline-Realty-Team.html")
     run("facts.py", "reports", "--spend", spend, "--leads", leads, "--out", fj)
-    run("facts.py", "set", "--door", "connected", "--from", "Sisu", "--agents", 10, "--out", fj)
+    run("facts.py", "set", "--door", "asked", "--agents", 10, "--out", fj)
     f = read(fj)
     b = f["baseline"]
     check((b["closings"], b["gci"], b["company_dollar"], b["advertising"], b["people"], b["other"]) == (150, 2400000, 1092000, 192000, 312000, 144000),

@@ -141,8 +141,8 @@
    "from": "Map Your Spend"
   },
   "agents": {
-   "door": "connected",
-   "from": "Sisu"
+   "door": "asked",
+   "from": ""
   }
  },
  "spend_lines": [

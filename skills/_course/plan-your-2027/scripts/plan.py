@@ -37,7 +37,7 @@ import os
 import sys
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-DOOR_LABEL = {"connected": "Connected Tool", "export": "Exported Report", "report": "Skill Report", "ballpark": "Estimated"}
+DOOR_LABEL = {"report": "Skill Report", "ballpark": "Estimated", "asked": "Asked In The Interview", "interview": "Set In The Interview"}
 STANDARD = {"company_dollar": (50.0, "min", "50% or more"), "advertising": (5.0, "max", "5% or less"),
             "people": (10.0, "max", "About 10%"), "other": (5.0, "max", "About 5%"), "noi": (30.0, "min", "30% or more")}
 LINE_NAME = {"company_dollar": "Company Dollar", "advertising": "Advertising", "fees": "Fees Paid At Closing",
@@ -105,7 +105,7 @@ def door_text(o):
     if not o:
         return ""
     label = DOOR_LABEL.get(o.get("door"), "")
-    return label + (": " + o["from"] if o.get("from") and o.get("door") != "ballpark" else "")
+    return label + (": " + o["from"] if o.get("from") and o.get("door") == "report" else "")
 
 
 def is_est(o):
@@ -555,8 +555,8 @@ def build(facts, answers, today=None):
                    "caption": "" if None not in (noi26, noi27) else "Company dollar, staffing and other operating cost come from Map Your Spend. Lines not on file are left out, never guessed."},
         "watch": {"label": "Who Watches This", "finding": "One name on every number.", "note": "Each number has one person who checks it and one report that feeds it.",
                   "rows": watch_rows, "hint": "Add a name"},
-        "doors": {"label": "Where Each Number Came From", "finding": "Every 2026 number, and the door it came through.",
-                  "note": "Connected tool, exported report, skill report, or an estimate typed in by hand.", "rows": doors_used},
+        "doors": {"label": "Where Each Number Came From", "finding": "Every 2026 number, and where it came from.",
+                  "note": "Read from your Map Your Spend and Lead Source Review reports, or an estimate typed in by hand.", "rows": doors_used},
         "checkin": {"label": "Monthly Check-In", "finding": "Compare actual against plan every month.",
                     "note": "Paste this into the assistant after the monthly Map Your Spend and Lead Source Review have run, or schedule it for the 6th.", "prompt": prompt},
         "assumed": assumed,
