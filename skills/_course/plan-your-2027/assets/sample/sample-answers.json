@@ -1,0 +1,24 @@
+{
+ "goal": {"type": "gci", "value": 3000000},
+ "sources": [
+  {"name": "Sphere", "decision": "grow"},
+  {"name": "Open Houses", "decision": "grow"},
+  {"name": "Zillow Flex / Preferred", "decision": "keep"},
+  {"name": "Facebook And Instagram Ads", "decision": "cut"}
+ ],
+ "new_sources": [{"name": "Google Local Services Ads", "closings": 8, "leads": 320, "spend": 28800}],
+ "costs": [
+  {"line": "people", "decision": "cut", "change": -52000, "note": "One open seat is not refilled. Its repeat work goes to an AI Employee."},
+  {"line": "other", "decision": "watch", "change": 0}
+ ],
+ "agents": {"target": 12, "plan": "Two hires by April, one from the open house pipeline."},
+ "owner_take_home": 900000,
+ "watchers": [
+  {"number": "closings", "who": "Jordan Avery"},
+  {"number": "sources", "who": "Wren Marlowe"},
+  {"number": "spend", "who": "Casey Hollis"},
+  {"number": "misses", "who": "Wren Marlowe"},
+  {"number": "recruiting", "who": "Jordan Avery"},
+  {"number": "takehome", "who": "Jordan Avery"}
+ ]
+}

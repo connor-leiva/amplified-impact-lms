@@ -1,0 +1,13 @@
+{
+ "headline": ["$3,000,000 takes 188 closings.", "Zillow is still over a quarter."],
+ "findings": [
+  {"status": "on", "text": "Every one of the 188 closings has a source. Sphere grows from 70 to 107 and Open Houses from 15 to 23."},
+  {"status": "off", "text": "Zillow stays at 50 closings, which is 26.6% of the plan against a 25% line. Growing the other sources clears it. Cutting Zillow does not have to."},
+  {"status": "hold", "text": "Advertising drops to $175,657 but is still 5.9% of GCI against a 5% standard."}
+ ],
+ "risks": [
+  {"key": "source:Sphere", "title": "Sphere carries 37 new closings with no lead count.", "text": "The plan counts on Sphere for 107 closings. Nobody can size the conversations behind that until sphere contacts are counted."},
+  {"key": "concentration", "title": "Zillow is still more than a quarter of the plan.", "text": "Zillow Flex / Preferred is 26.6% of planned closings against a 25% line. Grow around it, do not cut it."},
+  {"key": "source:Google Local Services Ads", "title": "Google Local Services Ads has no track record.", "text": "Treat its 8 closings as a test. Check its leads and closings every month before adding spend."}
+ ]
+}

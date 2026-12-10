@@ -1,0 +1,198 @@
+{
+ "team": {
+  "name": "Northline Realty Team",
+  "sample": true,
+  "period": "Nov 2025 to Oct 2026"
+ },
+ "baseline": {
+  "gci": 2400000.0,
+  "company_dollar": 1092000.0,
+  "advertising": 192000.0,
+  "people": 312000.0,
+  "other": 144000.0,
+  "leader_commission": 360000.0,
+  "monthly_closings": {
+   "2025-11": 10,
+   "2025-12": 8,
+   "2026-01": 8,
+   "2026-02": 10,
+   "2026-03": 13,
+   "2026-04": 14,
+   "2026-05": 15,
+   "2026-06": 16,
+   "2026-07": 15,
+   "2026-08": 14,
+   "2026-09": 14,
+   "2026-10": 13
+  },
+  "closings": 150.0,
+  "avg_gci_per_deal": 16000.0,
+  "agents": 10.0
+ },
+ "sources": [
+  {
+   "name": "Sphere",
+   "bucket": "Sphere",
+   "closings": 70,
+   "leads": null,
+   "spend": 72000,
+   "paid_at_close": false,
+   "gci": 1120000,
+   "kept": 560000,
+   "roi": 678,
+   "verdict": "Not enough data",
+   "band": "Very good",
+   "origin": {
+    "door": "report",
+    "from": "Lead Source Review"
+   }
+  },
+  {
+   "name": "Zillow Flex / Preferred",
+   "bucket": "Pay At Close",
+   "closings": 50,
+   "leads": 1000,
+   "spend": 216000,
+   "paid_at_close": true,
+   "gci": 800000,
+   "kept": 292000,
+   "roi": null,
+   "verdict": "Paid at closing",
+   "band": "Paid at closing",
+   "origin": {
+    "door": "report",
+    "from": "Lead Source Review"
+   }
+  },
+  {
+   "name": "Facebook And Instagram Ads",
+   "bucket": "Paid Leads",
+   "closings": 15,
+   "leads": 2400,
+   "spend": 96000,
+   "paid_at_close": false,
+   "gci": 240000,
+   "kept": 120000,
+   "roi": 25,
+   "verdict": "Off on conversion",
+   "band": "Below the floor",
+   "origin": {
+    "door": "report",
+    "from": "Lead Source Review"
+   }
+  },
+  {
+   "name": "Open Houses",
+   "bucket": "Open Houses",
+   "closings": 15,
+   "leads": 600,
+   "spend": 24000,
+   "paid_at_close": false,
+   "gci": 240000,
+   "kept": 120000,
+   "roi": 400,
+   "verdict": "In line",
+   "band": "Good",
+   "origin": {
+    "door": "report",
+    "from": "Lead Source Review"
+   }
+  }
+ ],
+ "origins": {
+  "gci": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "company_dollar": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "advertising": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "people": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "other": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "leader_commission": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "monthly_closings": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "closings": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "sources": {
+   "door": "report",
+   "from": "Lead Source Review"
+  },
+  "avg_gci_per_deal": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "agents": {
+   "door": "connected",
+   "from": "Sisu"
+  }
+ },
+ "spend_lines": [
+  {
+   "line": "company_dollar",
+   "name": "Company Dollar",
+   "amount": 1092000.0,
+   "share": 45.5,
+   "standard": "50% or more",
+   "status": "off"
+  },
+  {
+   "line": "advertising",
+   "name": "Advertising",
+   "amount": 192000.0,
+   "share": 8.0,
+   "standard": "5% or less",
+   "status": "off"
+  },
+  {
+   "line": "people",
+   "name": "Salaries, Wages And Contract Labor",
+   "amount": 312000.0,
+   "share": 13.0,
+   "standard": "About 10%",
+   "status": "off"
+  },
+  {
+   "line": "other",
+   "name": "All Other Operating Cost",
+   "amount": 144000.0,
+   "share": 6.0,
+   "standard": "About 5%",
+   "status": "hold"
+  },
+  {
+   "line": "operating",
+   "name": "Total Operating Cost",
+   "amount": 648000.0,
+   "share": 27.0,
+   "standard": "20% or less",
+   "status": "off"
+  },
+  {
+   "line": "noi",
+   "name": "Net Operating Income",
+   "amount": 444000.0,
+   "share": 18.5,
+   "standard": "30% or more",
+   "status": "off"
+  }
+ ]
+}
