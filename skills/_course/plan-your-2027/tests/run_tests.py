@@ -497,6 +497,10 @@ def house_style(folder):
                 bad.append("%s has a dash" % os.path.relpath(path, SKILL))
             if name.endswith(".md") and (re.search(r"\boperators?\b", text.replace("never \"Operator\"", ""), re.I) or re.search(r"an industry standard|the industry standard", text, re.I)):
                 bad.append("%s has a banned word" % os.path.relpath(path, SKILL))
+    head = open(os.path.join(SKILL, "SKILL.md"), encoding="utf-8").read()
+    desc = re.search(r"^description: (.*)$", head, re.M).group(1)
+    if len(desc) > 1024:
+        bad.append("the SKILL.md description is %d characters. Claude refuses a skill upload over 1024." % len(desc))
     check(not bad, "; ".join(bad))
     print("  Clean.")
 
