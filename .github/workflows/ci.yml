@@ -30,6 +30,8 @@ jobs:
       # when DATABASE_URL goes missing is a suite that reports green while testing nothing, and
       # the `api` job losing its service is exactly the case that has to stay loud.
       - run: pnpm --filter @ai/core --filter @ai/web test
+      # The course skills in skills/_course/ (D-296): their math tests, and the committed zip against its source.
+      - run: python3 skills/_course/plan-your-2027/tests/run_tests.py && python3 skills/_course/build.py --check
 
   goldens: # proves the goldens are exactly what the reference renders, and nothing else
     runs-on: ubuntu-latest

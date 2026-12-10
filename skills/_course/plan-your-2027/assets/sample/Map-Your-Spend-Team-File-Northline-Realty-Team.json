@@ -1,0 +1,1616 @@
+{
+ "team": {
+  "name": "Northline Realty Team",
+  "sample": true,
+  "as_of": "2026-11-14",
+  "agents": 10,
+  "staff": 6,
+  "tc_files": 60,
+  "leader": {
+   "name": "Jordan Avery",
+   "sells": true,
+   "paid_commission": true
+  }
+ },
+ "map": [
+  {
+   "account": "Commission Income",
+   "vendor": "*",
+   "code": "4010"
+  },
+  {
+   "account": "Agent Commissions",
+   "vendor": "*",
+   "code": "5010"
+  },
+  {
+   "account": "Advertising & Marketing",
+   "vendor": "Zillow",
+   "code": "5050",
+   "flag": "portal_as_advertising",
+   "note": "Zillow takes this out of the commission at closing."
+  },
+  {
+   "account": "Advertising & Marketing",
+   "vendor": "PostcardMania",
+   "code": "6010"
+  },
+  {
+   "account": "Advertising & Marketing",
+   "vendor": "Desert Garden Events",
+   "code": "6090",
+   "note": "Client appreciation events."
+  },
+  {
+   "account": "Advertising & Marketing",
+   "vendor": "AJs Catering",
+   "code": "6090",
+   "note": "Open house weekends."
+  },
+  {
+   "account": "Dues & Subscriptions",
+   "vendor": "Summit Realty Brokerage",
+   "code": "5110",
+   "flag": "broker_as_overhead",
+   "note": "Per-closing transaction fees from the brokerage."
+  },
+  {
+   "account": "Transaction Coordinator Fees",
+   "vendor": "*",
+   "code": "5120"
+  },
+  {
+   "account": "Payroll Expenses:Wages",
+   "vendor": "*",
+   "code": "8010"
+  },
+  {
+   "account": "Payroll Expenses:Taxes",
+   "vendor": "*",
+   "code": "8020"
+  },
+  {
+   "account": "Payroll Expenses:Fees",
+   "vendor": "*",
+   "code": "8040"
+  },
+  {
+   "account": "Insurance",
+   "vendor": "Blue Shield",
+   "code": "8030",
+   "note": "Staff health plan."
+  },
+  {
+   "account": "Insurance",
+   "vendor": "Hartford",
+   "code": "8610"
+  },
+  {
+   "account": "Contract Labor",
+   "vendor": "*",
+   "code": "8050"
+  },
+  {
+   "account": "Ask My Accountant",
+   "vendor": "J Alvarez",
+   "code": "8050",
+   "flag": "uncategorized",
+   "note": "Video editor, paid monthly. The owner confirmed."
+  },
+  {
+   "account": "Software & Subscriptions",
+   "vendor": "MyOutDesk",
+   "code": "8060",
+   "flag": "people_outside",
+   "note": "A VA company booked as software."
+  },
+  {
+   "account": "Education & Training",
+   "vendor": "*",
+   "code": "6550"
+  },
+  {
+   "account": "Rent",
+   "vendor": "*",
+   "code": "7010"
+  },
+  {
+   "account": "Utilities",
+   "vendor": "*",
+   "code": "7020"
+  },
+  {
+   "account": "Repairs & Maintenance",
+   "vendor": "*",
+   "code": "7030"
+  },
+  {
+   "account": "Telephone",
+   "vendor": "Verizon",
+   "code": "7530"
+  },
+  {
+   "account": "Telephone",
+   "vendor": "Cox Business",
+   "code": "7520"
+  },
+  {
+   "account": "Office Supplies",
+   "vendor": "Amazon",
+   "code": "7550"
+  },
+  {
+   "account": "Office Supplies",
+   "vendor": "USPS",
+   "code": "7560"
+  },
+  {
+   "account": "Professional Fees",
+   "vendor": "*",
+   "code": "8540"
+  },
+  {
+   "account": "Charitable Contributions",
+   "vendor": "*",
+   "code": "9410"
+  },
+  {
+   "account": "Owner Draw",
+   "vendor": "*",
+   "code": "3100"
+  },
+  {
+   "account": "Uncategorized Expense",
+   "vendor": "Venmo",
+   "code": "6090",
+   "flag": "uncategorized",
+   "note": "Taco truck for open house weekends. The owner confirmed."
+  },
+  {
+   "account": "Credit Card Payments",
+   "vendor": "*",
+   "code": "SKIP"
+  },
+  {
+   "vendor": "payment thank you*",
+   "code": "SKIP"
+  },
+  {
+   "vendor": "autopay payment*",
+   "code": "SKIP"
+  },
+  {
+   "vendor": "followupboss*",
+   "code": "8520",
+   "tool": "CRM",
+   "name": "Follow Up Boss"
+  },
+  {
+   "vendor": "kvcore*",
+   "code": "8520",
+   "tool": "CRM",
+   "name": "kvCORE"
+  },
+  {
+   "vendor": "lofty*",
+   "code": "8520",
+   "tool": "CRM",
+   "name": "Lofty"
+  },
+  {
+   "vendor": "sisu*",
+   "code": "8520",
+   "tool": "Reporting",
+   "name": "Sisu"
+  },
+  {
+   "vendor": "dotloop*",
+   "code": "8520",
+   "tool": "Transaction Management",
+   "name": "Dotloop"
+  },
+  {
+   "vendor": "docusign*",
+   "code": "8520",
+   "tool": "E-Signature",
+   "name": "DocuSign"
+  },
+  {
+   "vendor": "canva*",
+   "code": "8520",
+   "tool": "Design",
+   "name": "Canva"
+  },
+  {
+   "vendor": "zoom*",
+   "code": "8520",
+   "tool": "Meetings",
+   "name": "Zoom"
+  },
+  {
+   "vendor": "google*",
+   "code": "8520",
+   "tool": "Email And Files",
+   "name": "Google Workspace"
+  },
+  {
+   "vendor": "bombbomb*",
+   "code": "8520",
+   "tool": "Video Messaging",
+   "name": "BombBomb"
+  },
+  {
+   "vendor": "loom*",
+   "code": "8520",
+   "tool": "Video Messaging",
+   "name": "Loom"
+  },
+  {
+   "vendor": "slack*",
+   "code": "8520",
+   "tool": "Team Chat",
+   "name": "Slack"
+  },
+  {
+   "vendor": "openai*",
+   "code": "8520",
+   "tool": "AI",
+   "name": "ChatGPT Team"
+  },
+  {
+   "vendor": "facebk*",
+   "code": "6050",
+   "name": "Meta Ads"
+  },
+  {
+   "vendor": "client giant*",
+   "code": "6090",
+   "note": "Closing gifts."
+  },
+  {
+   "vendor": "oakley signs*",
+   "code": "6070"
+  },
+  {
+   "vendor": "spacio*",
+   "code": "6090",
+   "note": "Open house sign-in tool. Its only job is leads."
+  },
+  {
+   "vendor": "interest charge*",
+   "code": "9110"
+  },
+  {
+   "vendor": "southwest*",
+   "code": "6510"
+  },
+  {
+   "vendor": "postino*",
+   "code": "6530"
+  },
+  {
+   "vendor": "culinary dropout*",
+   "code": "6530"
+  },
+  {
+   "vendor": "the henry*",
+   "code": "6530"
+  },
+  {
+   "vendor": "sedona red rock*",
+   "code": "6560",
+   "note": "Team retreat."
+  },
+  {
+   "vendor": "nordstrom*",
+   "code": "3100"
+  },
+  {
+   "vendor": "disney*",
+   "code": "3100"
+  },
+  {
+   "vendor": "scottsdale golf*",
+   "code": "3100"
+  },
+  {
+   "vendor": "whole foods*",
+   "code": "3100"
+  }
+ ],
+ "months": {
+  "2025-11": {
+   "gci": 164800.0,
+   "closings": 10,
+   "leader_gci": 53600.0,
+   "leader_closings": 3,
+   "leader_pay": 26800.0,
+   "deal_costs": {
+    "agent_pay": 69156.0,
+    "referral_fees": 21047.0,
+    "broker_fees": 3200.0,
+    "tc": 2000.0
+   },
+   "sides": {
+    "listing_gci": 66200.0,
+    "buyer_gci": 98600.0,
+    "listing_pay": 26855.0,
+    "buyer_pay": 42301.0
+   },
+   "referred": {
+    "closings": 5,
+    "gci": 77950.0,
+    "agent_pay": 28451.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Dana Whitfield": [
+     13250.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     53600.0,
+     3,
+     true
+    ],
+    "Luis Ortega": [
+     14900.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     18950.0,
+     1,
+     false
+    ],
+    "Tessa Nguyen": [
+     14150.0,
+     1,
+     false
+    ],
+    "Maya Chen": [
+     12750.0,
+     1,
+     false
+    ],
+    "Priya Shah": [
+     18850.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     18350.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 164800.0,
+    "5010": 69156.0,
+    "5050": 21047.0,
+    "5110": 3200.0,
+    "5120": 2000.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2025-12": {
+   "gci": 133900.0,
+   "closings": 8,
+   "leader_gci": 54050.0,
+   "leader_closings": 3,
+   "leader_pay": 27025.0,
+   "deal_costs": {
+    "agent_pay": 56839.0,
+    "referral_fees": 18158.0,
+    "broker_fees": 2560.0,
+    "tc": 2000.0
+   },
+   "sides": {
+    "listing_gci": 65550.0,
+    "buyer_gci": 68350.0,
+    "listing_pay": 27497.0,
+    "buyer_pay": 29342.0
+   },
+   "referred": {
+    "closings": 4,
+    "gci": 67250.0,
+    "agent_pay": 24545.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Jordan Avery": [
+     54050.0,
+     3,
+     true
+    ],
+    "Dana Whitfield": [
+     15600.0,
+     1,
+     false
+    ],
+    "Hannah Kim": [
+     16900.0,
+     1,
+     false
+    ],
+    "Luis Ortega": [
+     12600.0,
+     1,
+     false
+    ],
+    "Maya Chen": [
+     14550.0,
+     1,
+     false
+    ],
+    "Caleb Stone": [
+     20200.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 133900.0,
+    "5010": 56839.0,
+    "5050": 18158.0,
+    "5110": 2560.0,
+    "5120": 2000.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0,
+    "9410": 6000.0
+   }
+  },
+  "2026-01": {
+   "gci": 111150.0,
+   "closings": 8,
+   "leader_gci": 14100.0,
+   "leader_closings": 1,
+   "leader_pay": 7050.0,
+   "deal_costs": {
+    "agent_pay": 45669.0,
+    "referral_fees": 9977.0,
+    "broker_fees": 2560.0,
+    "tc": 1600.0
+   },
+   "sides": {
+    "listing_gci": 32750.0,
+    "buyer_gci": 78400.0,
+    "listing_pay": 13076.0,
+    "buyer_pay": 32593.0
+   },
+   "referred": {
+    "closings": 3,
+    "gci": 36950.0,
+    "agent_pay": 13486.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Luis Ortega": [
+     10950.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     21500.0,
+     1,
+     false
+    ],
+    "Caleb Stone": [
+     10150.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     12000.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     14100.0,
+     1,
+     true
+    ],
+    "Hannah Kim": [
+     11650.0,
+     1,
+     false
+    ],
+    "Priya Shah": [
+     13300.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     17500.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 111150.0,
+    "5010": 45669.0,
+    "5050": 9977.0,
+    "5110": 2560.0,
+    "5120": 1600.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "8540": 2000.0,
+    "8610": 1000.0,
+    "9110": 300.0
+   }
+  },
+  "2026-02": {
+   "gci": 156500.0,
+   "closings": 10,
+   "leader_gci": 62550.0,
+   "leader_closings": 4,
+   "leader_pay": 31275.0,
+   "deal_costs": {
+    "agent_pay": 68028.0,
+    "referral_fees": 12879.0,
+    "broker_fees": 3200.0,
+    "tc": 1600.0
+   },
+   "sides": {
+    "listing_gci": 88950.0,
+    "buyer_gci": 67550.0,
+    "listing_pay": 37997.0,
+    "buyer_pay": 30031.0
+   },
+   "referred": {
+    "closings": 3,
+    "gci": 47700.0,
+    "agent_pay": 17412.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Marcus Bell": [
+     19100.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     62550.0,
+     4,
+     true
+    ],
+    "Priya Shah": [
+     15350.0,
+     1,
+     false
+    ],
+    "Maya Chen": [
+     14700.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     13900.0,
+     1,
+     false
+    ],
+    "Caleb Stone": [
+     14250.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     16650.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 156500.0,
+    "5010": 68028.0,
+    "5050": 12879.0,
+    "5110": 3200.0,
+    "5120": 1600.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2026-03": {
+   "gci": 199600.0,
+   "closings": 13,
+   "leader_gci": 27400.0,
+   "leader_closings": 2,
+   "leader_pay": 13700.0,
+   "deal_costs": {
+    "agent_pay": 82737.0,
+    "referral_fees": 15106.0,
+    "broker_fees": 4160.0,
+    "tc": 3600.0
+   },
+   "sides": {
+    "listing_gci": 61450.0,
+    "buyer_gci": 138150.0,
+    "listing_pay": 24887.0,
+    "buyer_pay": 57850.0
+   },
+   "referred": {
+    "closings": 3,
+    "gci": 55950.0,
+    "agent_pay": 20422.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Tessa Nguyen": [
+     36250.0,
+     2,
+     false
+    ],
+    "Caleb Stone": [
+     29000.0,
+     2,
+     false
+    ],
+    "Dana Whitfield": [
+     15250.0,
+     1,
+     false
+    ],
+    "Hannah Kim": [
+     24550.0,
+     2,
+     false
+    ],
+    "Owen Brooks": [
+     15450.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     27400.0,
+     2,
+     true
+    ],
+    "Luis Ortega": [
+     29950.0,
+     2,
+     false
+    ],
+    "Marcus Bell": [
+     21750.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 199600.0,
+    "5010": 82737.0,
+    "5050": 15106.0,
+    "5110": 4160.0,
+    "5120": 3600.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "6560": 3000.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2026-04": {
+   "gci": 218350.0,
+   "closings": 14,
+   "leader_gci": 53050.0,
+   "leader_closings": 4,
+   "leader_pay": 26525.0,
+   "deal_costs": {
+    "agent_pay": 93241.0,
+    "referral_fees": 12230.0,
+    "broker_fees": 4480.0,
+    "tc": 1600.0
+   },
+   "sides": {
+    "listing_gci": 42350.0,
+    "buyer_gci": 176000.0,
+    "listing_pay": 19747.0,
+    "buyer_pay": 73494.0
+   },
+   "referred": {
+    "closings": 3,
+    "gci": 45300.0,
+    "agent_pay": 16535.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Priya Shah": [
+     11950.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     34100.0,
+     2,
+     false
+    ],
+    "Jordan Avery": [
+     53050.0,
+     4,
+     true
+    ],
+    "Tessa Nguyen": [
+     31850.0,
+     2,
+     false
+    ],
+    "Luis Ortega": [
+     14750.0,
+     1,
+     false
+    ],
+    "Hannah Kim": [
+     18000.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     21300.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     11400.0,
+     1,
+     false
+    ],
+    "Maya Chen": [
+     21950.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 218350.0,
+    "5010": 93241.0,
+    "5050": 12230.0,
+    "5110": 4480.0,
+    "5120": 1600.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 12500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "8540": 2000.0,
+    "8610": 1000.0,
+    "9110": 300.0
+   }
+  },
+  "2026-05": {
+   "gci": 224250.0,
+   "closings": 15,
+   "leader_gci": 59700.0,
+   "leader_closings": 4,
+   "leader_pay": 29850.0,
+   "deal_costs": {
+    "agent_pay": 93871.0,
+    "referral_fees": 24327.0,
+    "broker_fees": 4800.0,
+    "tc": 2400.0
+   },
+   "sides": {
+    "listing_gci": 76150.0,
+    "buyer_gci": 148100.0,
+    "listing_pay": 31365.0,
+    "buyer_pay": 62506.0
+   },
+   "referred": {
+    "closings": 6,
+    "gci": 90100.0,
+    "agent_pay": 32887.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Hannah Kim": [
+     12400.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     59700.0,
+     4,
+     true
+    ],
+    "Maya Chen": [
+     25750.0,
+     2,
+     false
+    ],
+    "Priya Shah": [
+     12800.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     15000.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     12700.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     36100.0,
+     2,
+     false
+    ],
+    "Luis Ortega": [
+     18500.0,
+     1,
+     false
+    ],
+    "Caleb Stone": [
+     19500.0,
+     1,
+     false
+    ],
+    "Tessa Nguyen": [
+     11800.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 224250.0,
+    "5010": 93871.0,
+    "5050": 24327.0,
+    "5110": 4800.0,
+    "5120": 2400.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2026-06": {
+   "gci": 268950.0,
+   "closings": 16,
+   "leader_gci": 101550.0,
+   "leader_closings": 6,
+   "leader_pay": 50775.0,
+   "deal_costs": {
+    "agent_pay": 116326.0,
+    "referral_fees": 22599.0,
+    "broker_fees": 5120.0,
+    "tc": 2000.0
+   },
+   "sides": {
+    "listing_gci": 98850.0,
+    "buyer_gci": 170100.0,
+    "listing_pay": 40688.0,
+    "buyer_pay": 75638.0
+   },
+   "referred": {
+    "closings": 5,
+    "gci": 83700.0,
+    "agent_pay": 30550.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Caleb Stone": [
+     14950.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     101550.0,
+     6,
+     true
+    ],
+    "Owen Brooks": [
+     38300.0,
+     2,
+     false
+    ],
+    "Marcus Bell": [
+     12450.0,
+     1,
+     false
+    ],
+    "Maya Chen": [
+     13250.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     13500.0,
+     1,
+     false
+    ],
+    "Hannah Kim": [
+     38750.0,
+     2,
+     false
+    ],
+    "Luis Ortega": [
+     16950.0,
+     1,
+     false
+    ],
+    "Tessa Nguyen": [
+     19250.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 268950.0,
+    "5010": 116326.0,
+    "5050": 22599.0,
+    "5110": 5120.0,
+    "5120": 2000.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2026-07": {
+   "gci": 241400.0,
+   "closings": 15,
+   "leader_gci": 22750.0,
+   "leader_closings": 2,
+   "leader_pay": 11375.0,
+   "deal_costs": {
+    "agent_pay": 98331.0,
+    "referral_fees": 22731.0,
+    "broker_fees": 4800.0,
+    "tc": 2000.0
+   },
+   "sides": {
+    "listing_gci": 116700.0,
+    "buyer_gci": 124700.0,
+    "listing_pay": 47157.0,
+    "buyer_pay": 51174.0
+   },
+   "referred": {
+    "closings": 5,
+    "gci": 84200.0,
+    "agent_pay": 30734.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Caleb Stone": [
+     31550.0,
+     2,
+     false
+    ],
+    "Marcus Bell": [
+     20900.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     14450.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     39700.0,
+     2,
+     false
+    ],
+    "Hannah Kim": [
+     14600.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     22750.0,
+     2,
+     true
+    ],
+    "Maya Chen": [
+     14800.0,
+     1,
+     false
+    ],
+    "Luis Ortega": [
+     32600.0,
+     2,
+     false
+    ],
+    "Priya Shah": [
+     35250.0,
+     2,
+     false
+    ],
+    "Tessa Nguyen": [
+     14800.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 241400.0,
+    "5010": 98331.0,
+    "5050": 22731.0,
+    "5110": 4800.0,
+    "5120": 2000.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "8540": 2000.0,
+    "8610": 1000.0,
+    "9110": 300.0
+   }
+  },
+  "2026-08": {
+   "gci": 223450.0,
+   "closings": 14,
+   "leader_gci": 93800.0,
+   "leader_closings": 6,
+   "leader_pay": 46900.0,
+   "deal_costs": {
+    "agent_pay": 99719.0,
+    "referral_fees": 7101.0,
+    "broker_fees": 4480.0,
+    "tc": 800.0
+   },
+   "sides": {
+    "listing_gci": 135700.0,
+    "buyer_gci": 87750.0,
+    "listing_pay": 61767.0,
+    "buyer_pay": 37952.0
+   },
+   "referred": {
+    "closings": 2,
+    "gci": 26300.0,
+    "agent_pay": 9599.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Jordan Avery": [
+     93800.0,
+     6,
+     true
+    ],
+    "Maya Chen": [
+     10700.0,
+     1,
+     false
+    ],
+    "Tessa Nguyen": [
+     18400.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     18300.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     17200.0,
+     1,
+     false
+    ],
+    "Priya Shah": [
+     20650.0,
+     1,
+     false
+    ],
+    "Luis Ortega": [
+     11300.0,
+     1,
+     false
+    ],
+    "Caleb Stone": [
+     18100.0,
+     1,
+     false
+    ],
+    "Hannah Kim": [
+     15000.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 223450.0,
+    "5010": 99719.0,
+    "5050": 7101.0,
+    "5110": 4480.0,
+    "5120": 800.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2026-09": {
+   "gci": 231250.0,
+   "closings": 14,
+   "leader_gci": 88450.0,
+   "leader_closings": 5,
+   "leader_pay": 44225.0,
+   "deal_costs": {
+    "agent_pay": 99689.0,
+    "referral_fees": 21588.0,
+    "broker_fees": 4480.0,
+    "tc": 2000.0
+   },
+   "sides": {
+    "listing_gci": 61550.0,
+    "buyer_gci": 169700.0,
+    "listing_pay": 25335.0,
+    "buyer_pay": 74354.0
+   },
+   "referred": {
+    "closings": 5,
+    "gci": 79950.0,
+    "agent_pay": 29181.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Jordan Avery": [
+     88450.0,
+     5,
+     true
+    ],
+    "Dana Whitfield": [
+     13850.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     35550.0,
+     2,
+     false
+    ],
+    "Caleb Stone": [
+     13600.0,
+     1,
+     false
+    ],
+    "Tessa Nguyen": [
+     20700.0,
+     1,
+     false
+    ],
+    "Priya Shah": [
+     13900.0,
+     1,
+     false
+    ],
+    "Luis Ortega": [
+     18400.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     26800.0,
+     2,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25783.0,
+    "4010": 231250.0,
+    "5010": 99689.0,
+    "5050": 21588.0,
+    "5110": 4480.0,
+    "5120": 2000.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 3500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "6560": 3000.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "9110": 300.0
+   }
+  },
+  "2026-10": {
+   "gci": 226400.0,
+   "closings": 13,
+   "leader_gci": 89000.0,
+   "leader_closings": 5,
+   "leader_pay": 44500.0,
+   "deal_costs": {
+    "agent_pay": 96394.0,
+    "referral_fees": 28257.0,
+    "broker_fees": 4160.0,
+    "tc": 2400.0
+   },
+   "sides": {
+    "listing_gci": 122050.0,
+    "buyer_gci": 104350.0,
+    "listing_pay": 54451.0,
+    "buyer_pay": 41943.0
+   },
+   "referred": {
+    "closings": 6,
+    "gci": 104650.0,
+    "agent_pay": 38198.0,
+    "has_pay": true
+   },
+   "agents": {
+    "Tessa Nguyen": [
+     20550.0,
+     1,
+     false
+    ],
+    "Marcus Bell": [
+     16000.0,
+     1,
+     false
+    ],
+    "Jordan Avery": [
+     89000.0,
+     5,
+     true
+    ],
+    "Hannah Kim": [
+     12700.0,
+     1,
+     false
+    ],
+    "Caleb Stone": [
+     20250.0,
+     1,
+     false
+    ],
+    "Maya Chen": [
+     16750.0,
+     1,
+     false
+    ],
+    "Priya Shah": [
+     14750.0,
+     1,
+     false
+    ],
+    "Dana Whitfield": [
+     15150.0,
+     1,
+     false
+    ],
+    "Owen Brooks": [
+     21250.0,
+     1,
+     false
+    ]
+   },
+   "accounts": {
+    "3100": 25787.0,
+    "4010": 226400.0,
+    "5010": 96394.0,
+    "5050": 28257.0,
+    "5110": 4160.0,
+    "5120": 2400.0,
+    "6010": 2500.0,
+    "6050": 8000.0,
+    "6070": 500.0,
+    "6090": 12500.0,
+    "6510": 500.0,
+    "6530": 500.0,
+    "6550": 2500.0,
+    "7010": 3000.0,
+    "7020": 300.0,
+    "7030": 200.0,
+    "7520": 150.0,
+    "7530": 450.0,
+    "7550": 300.0,
+    "7560": 100.0,
+    "8010": 16000.0,
+    "8020": 1400.0,
+    "8030": 900.0,
+    "8040": 100.0,
+    "8050": 3600.0,
+    "8060": 4000.0,
+    "8520": 2500.0,
+    "8540": 2000.0,
+    "8610": 1000.0,
+    "9110": 300.0
+   }
+  }
+ },
+ "seen": [
+  "advertising & marketing|ajs catering",
+  "advertising & marketing|desert garden events",
+  "advertising & marketing|postcardmania",
+  "advertising & marketing|zillow",
+  "agent commissions|caleb stone",
+  "agent commissions|dana whitfield",
+  "agent commissions|hannah kim",
+  "agent commissions|jordan avery",
+  "agent commissions|luis ortega",
+  "agent commissions|marcus bell",
+  "agent commissions|maya chen",
+  "agent commissions|owen brooks",
+  "agent commissions|priya shah",
+  "agent commissions|tessa nguyen",
+  "ask my accountant|j alvarez",
+  "charitable contributions|valley childrens foundation",
+  "commission income|summit realty brokerage",
+  "contract labor|riley park",
+  "credit card payments|business visa",
+  "credit card payments|owner rewards card",
+  "dues & subscriptions|summit realty brokerage",
+  "education & training|elevate coaching",
+  "insurance|blue shield",
+  "insurance|hartford",
+  "office supplies|amazon",
+  "office supplies|usps",
+  "owner draw|jordan avery",
+  "payroll expenses:fees|gusto",
+  "payroll expenses:taxes|gusto",
+  "payroll expenses:wages|gusto",
+  "professional fees|ledger and co cpa",
+  "rent|camelback office partners",
+  "repairs & maintenance|sparkle cleaning",
+  "software & subscriptions|myoutdesk",
+  "telephone|cox business",
+  "telephone|verizon",
+  "transaction coordinator fees|closing desk",
+  "uncategorized expense|venmo",
+  "utilities|srp",
+  "|autopay payment received",
+  "|bombbomb",
+  "|canva",
+  "|client giant gifts",
+  "|culinary dropout",
+  "|disney plus",
+  "|docusign",
+  "|dotloop inc",
+  "|facebk ads",
+  "|followupboss.com",
+  "|google gsuite",
+  "|interest charge on purchases",
+  "|kvcore inside",
+  "|loom subscription",
+  "|nordstrom",
+  "|oakley signs",
+  "|openai chatgpt team",
+  "|payment thank you",
+  "|postino",
+  "|scottsdale golf club",
+  "|sedona red rock lodge",
+  "|sisu.co",
+  "|slack t02",
+  "|southwest airlines",
+  "|spacio open house",
+  "|the henry",
+  "|whole foods market",
+  "|zoom.us"
+ ],
+ "runs": [
+  {
+   "period": "Nov 2025 to Oct 2026",
+   "gci": 2400000.0,
+   "lines": {
+    "company_dollar": 45.5,
+    "advertising": 8.0,
+    "people": 13.0,
+    "other": 6.0,
+    "operating": 27.0,
+    "noi": 18.5
+   },
+   "status": {
+    "company_dollar": "off",
+    "advertising": "off",
+    "people": "off",
+    "other": "hold",
+    "operating": "off",
+    "noi": "off"
+   },
+   "as_of": "2026-11-14",
+   "mode": "baseline"
+  }
+ ]
+}

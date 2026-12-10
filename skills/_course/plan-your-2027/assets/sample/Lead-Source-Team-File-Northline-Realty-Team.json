@@ -1,0 +1,81 @@
+{
+ "kind": "lead-source-team-file",
+ "version": 1,
+ "team": {
+  "name": "Northline Realty Team",
+  "agents": 10,
+  "owner_share": 30
+ },
+ "period_kind": "trailing_12",
+ "confirmed": "2026-11-14",
+ "calls": {},
+ "pillars": {
+  "sphere": {
+   "owner": true,
+   "number": true
+  },
+  "pay_at_close": {
+   "owner": true,
+   "number": true
+  },
+  "paid_leads": {
+   "owner": false,
+   "number": false
+  },
+  "open_houses": {
+   "owner": false,
+   "number": false
+  }
+ },
+ "sphere": {
+  "people": 1000
+ },
+ "legacy": {
+  "people": 1500
+ },
+ "starts": {
+  "Facebook And Instagram Ads": "2024-10"
+ },
+ "history": [
+  {
+   "run": "2026-11-14",
+   "period": "Nov 2025 to Oct 2026",
+   "period_end": "2026-10-31",
+   "closings": 150,
+   "gci": 2400000,
+   "sphere_closings": 70,
+   "sphere_share": 47,
+   "ceiling": 60,
+   "top_company": {
+    "name": "Zillow",
+    "share": 33
+   },
+   "pay_at_close_share": 33,
+   "company_dollar_pct": 45.5,
+   "advertising_pct": 8.0,
+   "pillars": 2,
+   "unassigned_share": 0,
+   "tests_on": 3,
+   "tests": 5,
+   "sources": {
+    "Sphere": {
+     "return": 678,
+     "verdict": "Very good"
+    },
+    "Open Houses": {
+     "return": 400,
+     "verdict": "Good"
+    },
+    "Facebook And Instagram Ads": {
+     "return": 25,
+     "verdict": "Below the floor"
+    }
+   },
+   "moves": [
+    "Fix follow-up on the Facebook and Instagram leads now.",
+    "Give paid leads and open houses an owner and a number.",
+    "Grow around Zillow."
+   ]
+  }
+ ]
+}
