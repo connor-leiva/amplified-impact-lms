@@ -2,7 +2,7 @@
 """
 build.py: packages each course skill in this folder into the one zip a learner uploads.
 
-    python skills/_course/build.py            write dist/<name>.zip for every skill here
+    python skills/_course/build.py            write downloads/<name>.zip for every skill here
     python skills/_course/build.py --check    exit 1 when a committed zip and its source differ
 
 The zip holds one folder, <name>/, with SKILL.md at its top beside scripts/, references/, assets/
@@ -13,7 +13,7 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIST = os.path.join(HERE, "dist")
+DIST = os.path.join(HERE, "downloads")
 SKIP_TOP = {"sample-run"}
 JUNK = {"__pycache__", ".DS_Store", "Thumbs.db"}
 

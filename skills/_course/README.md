@@ -4,7 +4,7 @@ Skills taught inside the Amplified AI Accelerator. They are not in the free libr
 
 | Skill | What It Does | Zip |
 |---|---|---|
-| Plan Your 2027 (working title) | A planning interview that turns 2026's real numbers into a 2027 plan, as one branded HTML page | `dist/plan-your-2027.zip` |
+| Plan Your 2027 (working title) | A planning interview that turns 2026's real numbers into a 2027 plan, as one branded HTML page | `downloads/plan-your-2027.zip` |
 
 ## How A Course Skill Is Built
 
@@ -37,12 +37,12 @@ To check an install, ask the assistant to run `python tests/run_tests.py` inside
 ## Building And Checking
 
 ```
-python3 skills/_course/build.py            # writes dist/<name>.zip
+python3 skills/_course/build.py            # writes downloads/<name>.zip
 python3 skills/_course/build.py --check    # CI: the committed zip matches its source
 python3 skills/_course/plan-your-2027/tests/run_tests.py
 ```
 
-Never edit a zip in `dist/` by hand. Edit the source and rebuild. CI runs both the tests and the check.
+Never edit a zip in `downloads/` by hand. Edit the source and rebuild. CI runs both the tests and the check.
 
 ## Copy Rules
 
