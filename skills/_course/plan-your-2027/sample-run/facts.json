@@ -5,12 +5,11 @@
   "period": "Nov 2025 to Oct 2026"
  },
  "baseline": {
+  "agents": 10.0,
+  "closings": 150.0,
   "gci": 2400000.0,
   "company_dollar": 1092000.0,
   "advertising": 192000.0,
-  "people": 312000.0,
-  "other": 144000.0,
-  "leader_commission": 360000.0,
   "monthly_closings": {
    "2025-11": 10,
    "2025-12": 8,
@@ -25,9 +24,10 @@
    "2026-09": 14,
    "2026-10": 13
   },
-  "closings": 150.0,
-  "avg_gci_per_deal": 16000.0,
-  "agents": 10.0
+  "people": 312000.0,
+  "other": 144000.0,
+  "leader_commission": 360000.0,
+  "avg_gci_per_deal": 16000.0
  },
  "sources": [
   {
@@ -100,6 +100,14 @@
   }
  ],
  "origins": {
+  "agents": {
+   "door": "report",
+   "from": "Map Your Spend team file"
+  },
+  "closings": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
   "gci": {
    "door": "report",
    "from": "Map Your Spend"
@@ -109,6 +117,14 @@
    "from": "Map Your Spend"
   },
   "advertising": {
+   "door": "report",
+   "from": "Map Your Spend"
+  },
+  "sources": {
+   "door": "report",
+   "from": "Lead Source Review"
+  },
+  "monthly_closings": {
    "door": "report",
    "from": "Map Your Spend"
   },
@@ -124,27 +140,29 @@
    "door": "report",
    "from": "Map Your Spend"
   },
-  "monthly_closings": {
-   "door": "report",
-   "from": "Map Your Spend"
-  },
-  "closings": {
-   "door": "report",
-   "from": "Map Your Spend"
-  },
-  "sources": {
-   "door": "report",
-   "from": "Lead Source Review"
-  },
   "avg_gci_per_deal": {
    "door": "report",
    "from": "Map Your Spend"
-  },
-  "agents": {
-   "door": "asked",
-   "from": ""
   }
  },
+ "known_sources": {
+  "Sphere": {
+   "roi": 678,
+   "verdict": "Very good",
+   "bucket": ""
+  },
+  "Open Houses": {
+   "roi": 400,
+   "verdict": "Good",
+   "bucket": ""
+  },
+  "Facebook And Instagram Ads": {
+   "roi": 25,
+   "verdict": "Below the floor",
+   "bucket": ""
+  }
+ },
+ "notes": [],
  "spend_lines": [
   {
    "line": "company_dollar",

@@ -1,10 +1,10 @@
 ---
 name: plan-your-2027
-description: Runs a planning interview with a real estate team owner or their AI Implementer and turns this year's real numbers into a 2027 plan, built as a designed one-page HTML report. Works backward from the 2027 GCI or closings goal to closings by lead source, lead volume, lead spend, agent count, budget changes and owner take-home, flags every place the plan does not add up, sets 12 monthly targets, names the top 3 risks and who watches each number. Reads 2026 numbers from the Map Your Spend and Lead Source Review reports when they exist, and otherwise plans from ballpark numbers marked Estimated. Use it whenever someone asks to plan next year, set a 2027 goal, work out how many closings or leads a GCI goal takes, build a 2027 budget or business plan, or asks for a monthly check-in against plan, even if they never say "plan your 2027". Not for sorting this year's books (use Map Your Spend) or judging lead sources (use Lead Source Review).
+description: Runs a planning interview with a real estate team owner or their AI Implementer and turns this year's real numbers into a 2027 plan, built as a designed one-page HTML report. Works backward from the 2027 GCI or closings goal to closings by lead source, lead volume, lead spend, agent count, budget changes and owner take-home, flags every place the plan does not add up, sets 12 monthly targets, names the top 3 risks and who watches each number. Finds 2026 numbers on its own: connected tools, exported reports, or Map Your Spend and Lead Source Review output (HTML reports or team files, in the Project, Google Drive or the chat), with ballpark numbers marked Estimated as the last resort. Use it whenever someone asks to plan next year, set a 2027 goal, work out how many closings or leads a GCI goal takes, build a 2027 budget or business plan, or asks for a monthly check-in against plan, even if they never say "plan your 2027". Not for sorting this year's books (use Map Your Spend) or judging lead sources (use Lead Source Review).
 metadata:
   author: Amplified Impact
   version: "1.0"
-compatibility: Needs code execution with Python 3.7 or later. Standard library only, no internet.
+compatibility: Needs code execution with Python 3.7 or later. Standard library only, no internet. Connected tools such as Sisu, QuickBooks, Google Drive or a CRM are optional.
 ---
 
 # Plan Your 2027
@@ -25,16 +25,31 @@ The page layout lives in `assets/plan-template.html`. Never open it, rewrite it 
 
 Work in a new empty folder, never inside the skill folder. Every script prints its options with `--help` and the full path of each file it writes.
 
-## 1. Intake: Two Paths
+## 1. Intake: Look First, Then Five Doors
 
-Ask one question: "Do you already have your Map Your Spend and Lead Source Review reports?" Look in the chat and the Claude Project for them before you ask. `references/intake.md` has the wording, the commands and where each number sits.
+**Look before you ask anything.** Map Your Spend and Lead Source Review leave two kinds of output: an HTML report and a team file (JSON). Learners keep them in three places. Check all three, then read everything you found with one command:
 
-- **Yes.** Have them upload the HTML reports, or use the ones already in the chat or Project, and work from those. One report is enough to start: whatever the other would have supplied comes in as ballpark numbers.
-- **No.** Go straight to ballpark numbers: 2026 closings, GCI, average GCI per deal, agent count, top lead sources with rough closings, and rough monthly lead spend. Estimates are fine.
+1. **The Claude Project's files.** Usually the team files: `Lead-Source-Team-File-<Team>.json` and the Map Your Spend team file.
+2. **Google Drive, when a Drive connector is available.** `My Drive / AI Office / Lead Source Review` and `My Drive / AI Office / Map Your Spend`, each holding the HTML report and the team file. Download what is there. Read only: never change, move or delete a Drive file.
+3. **This chat.** Earlier artifacts and uploads, and any Drive file or link the user points to.
 
-Only these two paths. Do not offer to pause and run the other skills, and never block a plan or lecture anyone for missing reports. Someone with six rough numbers still gets a full plan. Every ballpark figure is marked Estimated on the page, with one short note to rerun the plan once the reports exist.
+Match names loosely: spaces or hyphens, any team name, any capitalisation. Names do not have to match at all, because the script recognises each file by what is inside it:
 
-`facts.py` stops only when it has no closings, no GCI, no agent count or no lead source. Ask for just the missing piece.
+```
+python scripts/facts.py use <every file and folder you found> --out facts.json
+```
+
+It reads HTML reports and team files in any mix, takes every field they carry, and prints what it found, what it now holds and what is still missing. A team file is a first-class input, not a summary: a plan can be built from team files alone. Only ask for what it lists as missing. `references/intake.md` has the search steps, the commands and where each number sits.
+
+**Then offer the five doors, in this order, in one short message. They can pick or mix** (QuickBooks for spend plus a lead export, for example). Lead with what you already found, so the question is only about the gaps.
+
+1. **Run it on its own.** Pull 2026 numbers through their connected tools (Sisu, QuickBooks, Google Drive, their CRM), the same way Map Your Spend and Lead Source Review pull data. Read only.
+2. **Drop in exported reports.** A P&L, a closings list, a lead source export.
+3. **Use the Map Your Spend and Lead Source Review output.** HTML reports or team files, found automatically as above.
+4. **Run those two skills first.** If they are installed but have not been run, run them, then use their output.
+5. **Ballpark numbers by hand.** The last resort: closings, GCI, agent count, top lead sources with rough closings, rough monthly lead spend. Each is labeled Estimated, with one note to rerun the plan once real data exists.
+
+Every number remembers its door and the page prints it. Never block a plan or lecture anyone for missing reports. `facts.py` stops only when it has no closings, no GCI, no agent count or no lead source.
 
 ## 2. The Interview
 
@@ -76,7 +91,7 @@ python scripts/build_plan.py Plan-Your-2027-Plan-File.json --words words.json --
 
 How to write: talk to the owner as "you". Plain words, short sentences. Every number comes from the plan file. Say "AI Implementer", never "Operator". Say "the standard", never "industry standard". Title Case headings. No em dashes.
 
-The page holds the 2027 goal tiles, the source by source plan, the gap check, 12 monthly targets (shaped by their 2026 closings when those are on file, even otherwise), the budget changes, the top 3 risks, Who Watches This, the monthly check-in prompt, and where each number came from.
+The page holds the 2027 goal tiles, the source by source plan, the gap check, 12 monthly targets (shaped by their 2026 closings when those are on file, even otherwise), the budget changes, the top 3 risks, Who Watches This, the monthly check-in prompt, and the door each number came through.
 
 ## 5. Hand It Over And Offer The Check-In
 
@@ -86,7 +101,7 @@ Then offer the monthly check-in: a prompt they can schedule for the 6th, after t
 
 ## Rules That Protect The Owner
 
-- **It reads. It never posts.** Nothing here changes their books or their CRM.
+- **It reads. It never posts.** Nothing here changes their books, their CRM, their Drive or any connected tool.
 - **No invented numbers.** Not in the facts, not in the sentences, not as a placeholder. A missing line is left out and the page says what feeds it.
 - **Estimates are named.** A ballpark number goes in with `--door ballpark` and is printed as Estimated.
 - **Made-up data gets labeled.** For a demo, run the sample team in `assets/sample/` (`references/intake.md`). It is marked as made-up.

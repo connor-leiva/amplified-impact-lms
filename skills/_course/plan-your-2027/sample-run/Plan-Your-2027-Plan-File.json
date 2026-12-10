@@ -892,8 +892,8 @@
   },
   "doors": {
    "label": "Where Each Number Came From",
-   "finding": "Every 2026 number, and where it came from.",
-   "note": "Read from your Map Your Spend and Lead Source Review reports, or an estimate typed in by hand.",
+   "finding": "Every 2026 number, and the door it came through.",
+   "note": "A connected tool, an exported report, Map Your Spend or Lead Source Review output, or an estimate typed in by hand.",
    "rows": [
     {
      "number": "2026 Closings",
@@ -916,7 +916,7 @@
     {
      "number": "Agent Count",
      "value": "10",
-     "door": "Asked In The Interview",
+     "door": "Skill Report: Map Your Spend team file",
      "est": false
     },
     {

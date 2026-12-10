@@ -227,13 +227,87 @@ def one_report_plus_ballpark(folder):
     check(doors["Agent Count"]["door"] == "Asked In The Interview" and not doors["Agent Count"]["est"], "an asked fact is not an estimate")
     check(doors["Source: Sphere"]["est"] and doors["Source: Zillow"]["est"], "the typed sources are Estimated")
     check(p["report"]["estimated"] is not None, "one ballpark number is enough for the note")
-    check("--door" in run("facts.py", "set", "--door", "connected", "--agents", 3, "--out", fj, ok=False), "only the two paths exist")
     print("  The spend map plus two ballpark sources in one plan, each labeled.")
 
 
 @test
+def mixed_doors(folder):
+    """11. Doors mix: an export, a connected tool and one ballpark source, each labeled"""
+    fj, csvf = os.path.join(folder, "facts.json"), os.path.join(folder, "closings.csv")
+    rows = ["Close Date,GCI,Lead Source,Agent"]
+    for i in range(24):
+        rows.append('%d/15/2026,"$10,000",%s,Agent %d' % (i % 12 + 1, "Sphere" if i % 3 else "Open House", i % 4))
+    rows.append("12/20/2025,9000,Sphere,Agent 1")
+    with open(csvf, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(rows) + "\n")
+    run("facts.py", "tally", csvf, "--date", "Close Date", "--gci", "GCI", "--source", "Lead Source", "--agent", "Agent", "--out", fj)
+    run("facts.py", "set", "--door", "connected", "--from", "QuickBooks", "--advertising", 30000, "--out", fj)
+    run("facts.py", "source", "--door", "ballpark", "--name", "Open House", "--closings", 8, "--leads", 400, "--out", fj)
+    f = read(fj)
+    check(f["baseline"]["closings"] == 24 and f["baseline"]["gci"] == 240000 and f["baseline"]["agents"] == 4, "the export is counted for 2026 only")
+    p = P.build(f, {"goal": {"type": "closings", "value": 24}})
+    doors = {d["number"]: d["door"] for d in p["report"]["doors"]["rows"]}
+    check(doors["Advertising"] == "Connected Tool: QuickBooks" and doors["2026 Closings"] == "Exported Report: closings.csv", "the page prints them: %s" % doors)
+    check(doors["Source: Open House"] == "Estimated" and doors["Source: Sphere"].startswith("Exported Report"), "one estimated source among exported ones")
+    run("facts.py", "tally", csvf, "--date", "Closed", "--out", fj, ok=False)
+    print("  Export, QuickBooks and one ballpark source in one plan, each labeled.")
+
+
+@test
+def team_file_only(folder):
+    """12. A Lead Source Review team file alone is enough, found in a folder under any name"""
+    drive = os.path.join(folder, "My Drive", "AI Office", "Lead Source Review")
+    os.makedirs(os.path.join(drive, "inbox"))
+    shutil.copy(os.path.join(SAMPLE, "Lead-Source-Team-File-Northline-Realty-Team.json"), os.path.join(drive, "lead source team file NORTHLINE realty team (1).json"))
+    write(os.path.join(drive, "inbox", "notes.json"), {"hello": 1})
+    with open(os.path.join(drive, "readme.html"), "w") as fh:
+        fh.write("<html>not a report</html>")
+    fj = os.path.join(folder, "facts.json")
+    printed = run("facts.py", "use", os.path.join(folder, "My Drive"), "--out", fj)
+    check("Lead Source Review team file" in printed and "No Map Your Spend output" in printed and "Ready for plan.py." in printed, printed[:500])
+    check("Open Houses, Facebook And Instagram Ads" in printed, "it names the sources still without a count, and asks for nothing else")
+    f = read(fj)
+    b = f["baseline"]
+    check((b["closings"], b["gci"], b["agents"], b["company_dollar"], b["advertising"]) == (150, 2400000, 10, 1092000, 192000), "every field it carries: %s" % b)
+    rows = {r["name"]: r for r in f["sources"]}
+    check(rows["Sphere"]["closings"] == 70 and rows["Zillow"]["closings"] == 50 and rows["Zillow"]["paid_at_close"] and rows["All Other Sources"]["closings"] == 30,
+          "Sphere exactly, the top company from its share, the rest as one line: %s" % {k: v["closings"] for k, v in rows.items()})
+    p = P.build(f, {"goal": {"type": "closings", "value": 165}, "sources": [{"name": "Sphere", "decision": "grow"}]})
+    check(p["numbers"]["closings_planned"] == 165 and p["report"]["estimated"] is None, "a whole plan, nothing estimated")
+    check(any("rounded share" in a for a in p["report"]["assumed"]) and any("does not split" in a for a in p["report"]["assumed"]), "the page says what was worked out")
+    check(all(d["door"] == "Skill Report: Lead Source Review team file" for d in p["report"]["doors"]["rows"]), "every number names the team file")
+    run("facts.py", "source", "--door", "ballpark", "--name", "open houses", "--closings", 15, "--out", fj)
+    f = read(fj)
+    rows = {r["name"]: r for r in f["sources"]}
+    check(rows["All Other Sources"]["closings"] == 15 and rows["open houses"]["roi"] == 400 and rows["open houses"]["band"] == "Good",
+          "a named source comes out of the remainder and keeps its verdict")
+    run("facts.py", "source", "--door", "ballpark", "--name", "Facebook And Instagram Ads", "--closings", 15, "--out", fj)
+    f = read(fj)
+    check("All Other Sources" not in [r["name"] for r in f["sources"]] and sum(r["closings"] for r in f["sources"]) == 150, "the remainder is gone when the counts are in")
+    p = P.build(f, {"goal": {"type": "closings", "value": 165}, "sources": [{"name": "Facebook And Instagram Ads", "decision": "grow"}]})
+    fb = src(p, "Facebook And Instagram Ads")
+    check(fb["status"] == "off" and fb["flag"] == "Growing A Source That Is Off", "the team file's verdict still guards the plan: %s" % fb)
+    print("  150 closings, 10 agents, Sphere 70, Zillow 50, 30 unsplit, from one loosely named JSON in a Drive-shaped folder.")
+
+
+@test
+def spend_team_file(folder):
+    """13. A Map Your Spend team file gives the same numbers as its report"""
+    a, b2 = os.path.join(folder, "a.json"), os.path.join(folder, "b.json")
+    run("facts.py", "use", os.path.join(SAMPLE, "Map-Your-Spend-Team-File-Northline-Realty-Team.json"), "--out", a)
+    run("facts.py", "use", os.path.join(SAMPLE, "Map-Your-Spend-Northline-Realty-Team.html"), "--out", b2)
+    A, B = read(a)["baseline"], read(b2)["baseline"]
+    for k in ("closings", "gci", "company_dollar", "advertising", "people", "other", "leader_commission", "monthly_closings"):
+        check(A[k] == B[k], "%s: team file %s, report %s" % (k, A[k], B[k]))
+    check(A["agents"] == 10 and "agents" not in B, "and it adds the agent count the report lacks")
+    printed = run("facts.py", "use", os.path.join(SAMPLE, "sample-words.json"), "--out", os.path.join(folder, "c.json"))
+    check("FOUND NOTHING" in printed, "a file that is neither is ignored, not guessed at")
+    print("  GCI $2,400,000, company dollar $1,092,000, advertising $192,000, staffing $312,000: the same either way.")
+
+
+@test
 def fail_loud(folder):
-    """11. Missing inputs stop the plan, and a wrong headline stops the build"""
+    """14. Missing inputs stop the plan, and a wrong headline stops the build"""
     fj, aj, pj = (os.path.join(folder, n) for n in ("facts.json", "answers.json", "plan.json"))
     f = facts([{"name": "Sphere", "closings": 100}])
     write(fj, f)
@@ -263,14 +337,15 @@ def fail_loud(folder):
 
 @test
 def sample_run(folder):
-    """12. The Northline sample, from its two reports to the finished page and a check-in"""
+    """15. The Northline sample, from its two reports to the finished page and a check-in"""
     fj, pj, out = (os.path.join(folder, n) for n in ("facts.json", "Plan-Your-2027-Plan-File.json", "Plan-Your-2027-Northline-Realty-Team.html"))
-    spend = os.path.join(SAMPLE, "Map-Your-Spend-Northline-Realty-Team.html")
-    leads = os.path.join(SAMPLE, "Lead-Source-Review-Northline-Realty-Team.html")
-    run("facts.py", "reports", "--spend", spend, "--leads", leads, "--out", fj)
-    run("facts.py", "set", "--door", "asked", "--agents", 10, "--out", fj)
+    printed = run("facts.py", "use", SAMPLE, "--out", fj)
+    check(printed.count("team file ") == 2 and "Map Your Spend report" in printed and "Lead Source Review report" in printed, "all four files are found:\n%s" % printed[:600])
+    check("Ready for plan.py." in printed, "nothing is left to ask")
     f = read(fj)
     b = f["baseline"]
+    check(b["agents"] == 10 and f["origins"]["agents"]["from"] == "Map Your Spend team file", "the agent count comes from a team file")
+    check(f["origins"]["gci"]["from"] == "Map Your Spend" and f["origins"]["sources"]["from"] == "Lead Source Review", "the HTML reports win where they overlap")
     check((b["closings"], b["gci"], b["company_dollar"], b["advertising"], b["people"], b["other"]) == (150, 2400000, 1092000, 192000, 312000, 144000),
           "the six numbers read from the spend map: %s" % b)
     check(len(b["monthly_closings"]) == 12 and len(f["sources"]) == 4 and f["team"]["sample"] is True, "months, sources and the sample mark come across")
@@ -303,7 +378,7 @@ def sample_run(folder):
 
 @test
 def house_style(folder):
-    """13. No em dashes or en dashes, Operator or "industry standard" anywhere in the skill"""
+    """16. No em dashes or en dashes, Operator or "industry standard" anywhere in the skill"""
     bad = []
     for base, dirs, files in os.walk(SKILL):
         dirs[:] = [d for d in dirs if d not in ("__pycache__", "sample")]
