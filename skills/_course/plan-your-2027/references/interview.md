@@ -1,15 +1,30 @@
 # The Interview
 
-One question at a time. Each question shows their number and offers a default. Write the answers into `answers.json` as you go.
+Three big questions, one at a time. Each shows their number and offers a default. Write the answers into `answers.json` as you go. Everything else is a slider on the page, starting from their 2026 number.
 
-## The Questions
+## The Three Questions
 
 1. **The goal.** "You closed 150 deals for $2,400,000 in GCI in 2026. What is the 2027 goal? Give me a GCI number or a closings number." Default to offer: their 2026 GCI plus a growth figure they name. Never suggest a goal as a prediction.
-2. **Sources, one at a time, biggest first.** "Sphere brought 70 closings and returns well. Grow, keep or cut?" Seed each default from the Lead Source Review: a source judged Good or better defaults to grow, one in line defaults to keep, one below the floor defaults to cut or fix. With no review, default to keep. If they name a closings number for a source, record it. Ask once about anything new for 2027: a new source needs a closings target, and may carry planned leads and spend.
-3. **Costs.** Seed from the spend map: read out each line that is off the standard with its 2026 dollars, and ask whether to cut it (by how many dollars), watch it or leave it. With no spend map, ask only about lead spend.
-4. **Agents.** "You have 10 agents at 15 closings each. How many will you have in 2027, and what is the recruiting plan?" One sentence for the plan is enough.
-5. **Take-home.** "What do you want to take home in 2027?" Skip it if they would rather not say.
-6. **Who watches each number.** A real name for each: closings against target, closings and leads by source, lead spend and the budget lines, speed to lead misses, the recruiting plan, and take-home. A blank is fine: they can type a name into the page.
+2. **Sources, in one question.** List every source with its 2026 closings and a suggested call, and ask them to confirm or change it: "Sphere 70, grow. Zillow 50, keep. Facebook 15, cut. Open Houses 15, grow. Right?" Seed each call from the Lead Source Review: a source judged Good or better defaults to grow, one in line defaults to keep, one below the floor defaults to cut. With no review, default to keep. If they name a closings number for a source, record it. A new source needs a closings target, and may carry planned leads and spend. Add one only if they bring it up.
+3. **Take-home.** "What do you want to take home in 2027?" Skip it if they would rather not say. It is a slider too.
+
+## What You Do Not Ask
+
+Agent count, deals per agent, average GCI per deal, each source's share, conversion and cost, the company dollar split, staffing, other operating cost and advertising not tied to a source all start at their 2026 numbers. The owner moves them on the page. Record one only when they volunteer it:
+
+- A cost to cut goes under `costs`, with the dollars.
+- A hiring target and a one sentence recruiting plan go under `agents`.
+- A name for who watches a number goes under `watchers`. A blank is fine: they can type a name into the page.
+
+## When The Answer Is A Tool
+
+"Find it in Sisu." "It is in QuickBooks." "Check my CRM." That is door 1, not a non-answer. Pull the number through that connector, read only, and record where it came from:
+
+```
+python scripts/facts.py set --agents 102 --door connected --from Sisu --out facts.json
+```
+
+Never ask the same question again and never fill in a guess. If the connector is not available in this chat, say so in one line and offer an export or a ballpark, which is marked Estimated.
 
 ## answers.json
 
@@ -65,5 +80,7 @@ One question at a time. Each question shows their number and offers a default. W
 4. **Leads to spend.** Leads times that source's 2026 cost per lead. A fee paid at closing scales with closings and sits in cost of sale, not advertising.
 5. **Spend to the budget.** Company dollar follows each source's own 2026 company dollar per closing. Staffing and other operating cost move only by what the owner said. Net operating income is what is left. Take-home adds the leader's own commission, held at 2026.
 6. **Months.** The year's closings spread across 12 months in the shape of their 2026 closings, or evenly when months are not on file.
+
+The page runs these same steps each time a slider moves. A source's share of closings times the goal gives its closings; when the shares add to 100% every closing lands on a source, and when they do not the gap check says how many are missing or extra. Agent capacity compares the closings each agent needs with the deals per agent on the slider.
 
 Flags: 2x the leads is a watch and 3x is off, a source with no 2026 closings has no track record, growing a source the review judged off is off, and one company above a quarter of closings is off.

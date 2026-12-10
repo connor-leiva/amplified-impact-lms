@@ -804,6 +804,81 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
   .est-note { flex-direction: column; gap: 4px; }
 }
 @media print { .prompt .btn { display: none !important; } .who-in { border-color: transparent; padding-left: 0; } .py-table tr, .mo27 { break-inside: avoid; } }
+/* ---------- the scenario planner ---------- */
+.live { display: contents; }
+.planner { padding: 40px 0 8px; border-top: 1px solid var(--line); }
+.pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.pl-head h2 { margin-top: 10px; font-weight: 500; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -0.02em; }
+.pl-head .note { margin-top: 10px; max-width: 640px; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.pl-reset { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pl-state { color: var(--ink-3); font: 400 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.pl-changed { margin: 12px 0 0; color: var(--ink-3); font: 400 12px/1.5 var(--mono); letter-spacing: .04em; }
+.pl-live { position: sticky; top: 0; z-index: 6; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 16px; padding: 12px 0;
+  background: var(--surface); border-block: 1px solid var(--line-2); }
+.pl-stat { min-width: 0; }
+.pl-stat .label { display: block; }
+.pl-stat b { display: block; margin-top: 2px; font-weight: 500; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pl-stat b.is-off { color: var(--off-ink); } .pl-stat b.is-hold { color: var(--hold-ink); } .pl-stat b.is-on { color: var(--on-ink); }
+.pl-group { border-bottom: 1px solid var(--line); }
+.pl-group > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none;
+  font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.pl-group > summary::-webkit-details-marker { display: none; }
+.pl-group > summary::after { content: '+'; font: 400 20px/1 var(--sans); color: var(--ink-3); }
+.pl-group[open] > summary::after { content: '\2212'; }
+.pl-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pl-body { padding: 4px 0 24px; }
+.pl-seg { margin-bottom: 16px; }
+.pl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ctl { --here: var(--raised); min-width: 0; padding: 14px 16px 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.ctl.is-derived { opacity: .72; }
+.ctl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+.ctl-label { font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.ctl-base { color: var(--ink-3); font: 400 11px/1.4 var(--mono); letter-spacing: .04em; }
+.ctl-in { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.ctl-range { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ctl-num { flex: none; width: 112px; height: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface);
+  color: var(--ink); font: 500 15px/1 var(--sans); font-variant-numeric: tabular-nums; text-align: right; }
+.ctl-range:focus-visible, .ctl-num:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl-delta { display: block; min-height: 16px; margin-top: 8px; color: var(--ink-2); font: 400 11px/1.4 var(--mono); letter-spacing: .04em; }
+.pl-sharebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.pl-share { color: var(--ink-2); font: 400 12px/1.5 var(--mono); letter-spacing: .04em; }
+.pl-share.is-off { color: var(--off-ink); }
+.pl-small { height: 34px; padding: 0 12px; font-size: 13px; }
+.pl-src { padding: 16px 0; border-top: 1px solid var(--line); }
+.pl-src:first-of-type { border-top: 0; padding-top: 0; }
+.pl-src-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.pl-src-head h3 { font-weight: 500; font-size: 17px; line-height: 1.3; letter-spacing: -0.01em; }
+.pl-src-out { color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pl-scn { padding: 28px 0 32px; }
+.pl-h { font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.pl-scn .note { margin-top: 10px; max-width: 720px; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.scn-save { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.scn-own { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.scn-name { width: 220px; }
+.scn-table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.scn-table th, .scn-table td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
+.scn-table thead th { color: var(--ink-3); font: 400 11px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; border-bottom-color: var(--line-2); }
+.scn-table tbody th { font-weight: 400; color: var(--ink-2); }
+.scn-table .num { text-align: right; padding-left: 16px; }
+.scn-table .is-now { font-weight: 500; color: var(--ink); }
+.scn-table .scn-acts td, .scn-table .scn-acts th { border-bottom: 0; }
+.scn-btns { display: inline-flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.scn-file { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+@media (pointer: coarse) { .pl-small { height: 44px; } .ctl-range { height: 44px; } .ctl-num { height: 44px; } }
+@media (max-width: 900px) { .pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .pl-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pl-live { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; padding: 10px 0; }
+  .pl-live .pl-wide { display: none; }
+  .pl-stat b { font-size: 15px; }
+  .pl-head { align-items: flex-start; }
+  .ctl-num { width: 104px; height: 44px; font-size: 16px; }
+  .ctl-range { height: 44px; }
+  .scn-name { width: 100%; }
+  .scn-own { width: 100%; }
+  .scn-table { font-size: 13.5px; }
+}
+@media print { .pl-live { position: static; } .ctl-range, .scn-save, .scn-file, .scn-acts, .pl-reset, .pl-seg, .pl-sharebar .btn { display: none !important; } .pl-group > summary::after { content: none; } }
 </style>
 </head>
 <body>
@@ -811,13 +886,14 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
 <noscript><p style="padding:24px">This report needs JavaScript turned on to draw its charts.</p></noscript>
 <div class="tip" id="tip" role="tooltip"></div>
 
-<!-- The only part that changes from team to team. build_plan.py fills it in. -->
+<!-- The only part that changes from team to team: the 2026 model, the plan inputs and the words. build_plan.py fills it in. -->
 <script type="application/json" id="report-data">/*REPORT_DATA*/</script>
 
 <script>
 (function () {
   'use strict';
-  var D = JSON.parse(document.getElementById('report-data').textContent);
+  var P = JSON.parse(document.getElementById('report-data').textContent);
+  var M = P.model, PLAN = P.inputs, WORDS = P.words || null;
   var root = document.getElementById('report');
   var SVG = 'http://www.w3.org/2000/svg';
 
@@ -981,7 +1057,452 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
     return h('div.math', btn, body);
   }
 
-  /* ----- Plan Your 2027 sections ----- */
+  /*ENGINE-START*/
+  /* The math. This is plan.py's engine, line for line, so the sliders give the same numbers the script does.
+     Change one and change the other: tests/run_tests.py runs both on the sample and compares every value. */
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var STD_BAR = { company_dollar: 50.0, advertising: 5.0, people: 10.0, other: 5.0, noi: 30.0 };
+  var STD_KIND = { company_dollar: 'min', advertising: 'max', people: 'max', other: 'max', noi: 'min' };
+  var STD_TEXT = { company_dollar: '50% or more', advertising: '5% or less', people: 'About 10%', other: 'About 5%', noi: '30% or more' };
+  var LINE_NAME = { company_dollar: 'Company Dollar', advertising: 'Advertising', fees: 'Fees Paid At Closing', people: 'Staffing',
+    other: 'All Other Operating Cost', noi: 'Net Operating Income', takehome: 'Owner Take-Home' };
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function rnd(x) { return Math.floor(x + 0.5); }
+  function ceilg(x) { return Math.ceil(x - 1e-9); }
+  function commas(v) {
+    var s = String(Math.trunc(v)), out = '';
+    while (s.length > 3) { out = ',' + s.slice(-3) + out; s = s.slice(0, -3); }
+    return s + out;
+  }
+  function usd(n) {
+    if (n == null) return 'Not given';
+    var v = rnd(n);
+    return (v < 0 ? '-$' : '$') + commas(Math.abs(v));
+  }
+  function signed(n) {
+    var v = rnd(n);
+    return (v > 0 ? '+$' : (v < 0 ? '-$' : '$')) + commas(Math.abs(v));
+  }
+  function num(n) {
+    if (n == null) return 'Not given';
+    var v = rnd(n);
+    return (v < 0 ? '-' : '') + commas(Math.abs(v));
+  }
+  function f1(x) {
+    var s = rnd(Math.abs(x) * 10);
+    return ((x < 0 && s > 0) ? '-' : '') + commas(Math.floor(s / 10)) + '.' + String(s % 10);
+  }
+  function pct(x) { return f1(x) + '%'; }
+  function times(x) { return f1(x) + 'x'; }
+  function spread(total, weights) {
+    var n = weights.length, out = [], s = 0.0, i;
+    for (i = 0; i < n; i++) { out.push(0); s += weights[i]; }
+    if (total <= 0 || n === 0) return out;
+    var use = weights;
+    if (s <= 0) { use = []; for (i = 0; i < n; i++) use.push(1.0); s = n; }
+    var raw = [], got = 0, order = [];
+    for (i = 0; i < n; i++) raw.push(total * use[i] / s);
+    for (i = 0; i < n; i++) { out[i] = Math.floor(raw[i] + 1e-9); got += out[i]; order.push(i); }
+    var frac = raw.map(function (r, k) { return r - out[k]; });
+    order.sort(function (a, b) { if (frac[a] > frac[b]) return -1; if (frac[a] < frac[b]) return 1; return a - b; });
+    var left = total - got;
+    for (var j = 0; j < n; j++) if (j < left) out[order[j]] += 1;
+    return out;
+  }
+  function judge(line, share) {
+    if (share == null || !has(STD_BAR, line)) return 'quiet';
+    var bar = STD_BAR[line];
+    if ((STD_KIND[line] === 'min' && share >= bar) || (STD_KIND[line] === 'max' && share <= bar)) return 'on';
+    return Math.abs(share - bar) <= 1.0 ? 'hold' : 'off';
+  }
+  function compute(M, I) {
+    var b = M.b, E = M.est, S = M.sources, i;
+    var c26 = b.c26, gci26 = b.gci26, agents26 = b.agents26;
+    var avg = I.avg;
+    var assumed = M.assumed.slice();
+    if (Math.abs(avg - b.avg26) < 0.005) assumed.push('Average GCI per deal holds at the 2026 figure, ' + usd(avg) + '.');
+    else assumed.push('Average GCI per deal for 2027 is set at ' + usd(avg) + '. In 2026 it was ' + usd(b.avg26) + '.');
+
+    /* 1. the goal, in closings */
+    var gci27, c27;
+    if (I.goal_type === 'gci') { gci27 = I.goal_value; c27 = avg > 0 ? ceilg(gci27 / avg) : 0; }
+    else { c27 = rnd(I.goal_value); gci27 = c27 * avg; }
+    var growth = (c27 / c26 - 1) * 100;
+
+    /* 2. closings by source, from each source's share of the goal */
+    var shares = [], share_total = 0.0;
+    for (i = 0; i < S.length; i++) { shares.push(I.sources[i].share); share_total += I.sources[i].share; }
+    var alloc;
+    if (Math.abs(share_total - 100) < 0.05) alloc = spread(c27, shares);
+    else alloc = shares.map(function (x) { return rnd(c27 * x / 100); });
+    var plan_total = 0;
+    for (i = 0; i < alloc.length; i++) plan_total += alloc[i];
+
+    /* 3. leads and spend by source */
+    var rows = [], leads26_total = 0, leads27_total = 0, ad27_sources = 0.0, fees27 = 0.0, kept27 = 0.0, kept_known = true;
+    for (i = 0; i < S.length; i++) {
+      var s = S[i], inp = I.sources[i], n26 = s.c26, n27 = alloc[i];
+      var r = { name: s.name, c26: n26, c27: n27, 'new': s['new'], est: s.est, pac: s.pac, leads26: s.leads26, spend26: s.spend26, leads27: null,
+        mult: null, conv: inp.conv, spend27: null, door: s.door, status: 'on', chip: 'Adds Up', why: '' };
+      if (n27 > n26 && !s['new']) r.decision = 'Grow';
+      else if (s['new']) r.decision = 'New';
+      else if (n27 === 0) r.decision = 'Cut';
+      else if (n27 < n26) r.decision = 'Trim';
+      else r.decision = 'Keep';
+      if (inp.conv != null && inp.conv > 0) {
+        r.leads27 = ceilg(n27 * 100 / inp.conv);
+        leads27_total += r.leads27;
+        if (s.leads26) r.mult = r.leads27 / s.leads26;
+      }
+      if (s.leads26) leads26_total += s.leads26;
+      var mode = s.cost_mode;
+      if (mode === 'cpl' && r.leads27 != null) r.spend27 = rnd(r.leads27 * inp.cost);
+      else if (mode === 'fee') r.spend27 = rnd(n27 * inp.cost);
+      else if (mode === 'monthly') r.spend27 = rnd(inp.cost * 12);
+      if (r.spend27 != null) {
+        if (s.pac) fees27 += r.spend27; else ad27_sources += r.spend27;
+      }
+      if (n27 > 0) {
+        var kp = s.kept_pct != null ? s.kept_pct : b.cd_rate26;
+        if (kp == null) kept_known = false;
+        else kept27 += n27 * avg * (kp + I.cd_shift) / 100;
+      }
+      var off_source = s.verdict_off;
+      if (n27 === 0 && n26 > 0) { r.status = 'quiet'; r.chip = 'Cut'; r.why = 'Dropped from the 2027 plan.'; }
+      else if (n27 === 0) { r.status = 'quiet'; r.chip = 'Not In The Plan'; r.why = ''; }
+      else if (n26 === 0) {
+        r.status = 'hold'; r.chip = 'No Track Record';
+        r.why = 'No 2026 closings to judge it on. Treat its ' + num(n27) + ' closings as a test, not a promise.';
+      } else if (r.mult != null && r.mult >= 3) {
+        r.status = 'off'; r.chip = times(r.mult) + ' The Leads';
+        r.why = 'Needs ' + num(r.leads27) + ' leads against ' + num(s.leads26) + ' in 2026.';
+      } else if (n27 > n26 && off_source) {
+        r.status = 'off'; r.chip = 'Growing A Source That Is Off';
+        r.why = 'The Lead Source Review judged it ' + s.band_lower + '. Fix it before adding closings to it.';
+      } else if (r.mult != null && r.mult >= 2) {
+        r.status = 'hold'; r.chip = times(r.mult) + ' The Leads';
+        r.why = 'Needs ' + num(r.leads27) + ' leads against ' + num(s.leads26) + ' in 2026.';
+      } else if (n27 > n26 && r.leads27 == null) {
+        r.status = 'hold'; r.chip = 'No Lead Count';
+        r.why = 'Growing by ' + num(n27 - n26) + ' closings with no lead count on file, so the work behind it cannot be sized.';
+      } else if (n27 === n26) r.why = 'Same closings as 2026.';
+      else if (r.leads27 != null && s.leads26) r.why = 'Needs ' + num(r.leads27) + ' leads against ' + num(s.leads26) + ' in 2026.';
+      rows.push(r);
+    }
+
+    /* 4. the budget */
+    var ad26 = b.ad26, ad27 = null;
+    if (ad26 != null) ad27 = ad27_sources + I.other_ad;
+    if (I.other_ad > 0 && ad26 != null) assumed.push(usd(I.other_ad) + ' of 2027 advertising is not tied to a source.');
+    var people27 = I.people, other27 = I.other;
+    var cd27 = (kept_known && b.cd26 != null) ? kept27 : null;
+    var gci_plan = c27 > 0 ? gci27 * plan_total / c27 : 0.0;
+    var noi27 = null;
+    if (cd27 != null && ad27 != null && people27 != null && other27 != null) noi27 = cd27 - ad27 - people27 - other27;
+    var leader = I.leader, take27 = null;
+    if (noi27 != null) {
+      take27 = noi27 + (leader != null ? leader : 0.0);
+      if (leader) assumed.push("The leader's own commission is " + usd(leader) + '. Owner take-home is net operating income plus that commission.');
+    }
+    var fees26 = b.fees26;
+    var has_fees = (fees26 > 0) || (fees27 > 0);
+    var budget = [];
+    var lines = [['company_dollar', b.cd26, cd27], ['fees', has_fees ? fees26 : null, has_fees ? fees27 : null], ['advertising', ad26, ad27],
+      ['people', b.people26, people27], ['other', b.other26, other27], ['noi', b.noi26, noi27], ['takehome', b.take26, take27]];
+    var ad_share = null;
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i][0], v26 = lines[i][1], v27 = lines[i][2];
+      if (v26 == null && v27 == null) continue;
+      var s27 = (v27 != null && gci_plan > 0) ? v27 / gci_plan * 100 : null;
+      if (line === 'advertising') ad_share = s27;
+      var note = has(M.cost_notes, line) ? M.cost_notes[line] : '';
+      if (line === 'fees') note = 'Owed only when a deal closes. Already taken out of company dollar.';
+      var est_line = (line === 'people' || line === 'other') ? E[line] : E.budget;
+      budget.push({ line: line, name: LINE_NAME[line], y26: usd(v26), y27: usd(v27),
+        change: (v26 != null && v27 != null) ? signed(v27 - v26) : '',
+        share27: (s27 != null && line !== 'takehome') ? pct(s27) : '',
+        standard: has(STD_TEXT, line) ? STD_TEXT[line] : '', status: judge(line, s27), note: note, est: est_line });
+    }
+
+    /* 5. agents */
+    var agents = I.agents, dpa = I.dpa, per26 = b.per26;
+    var need_each = agents > 0 ? c27 / agents : 0.0;
+    var need_agents = dpa > 0 ? ceilg(c27 / dpa) : 0;
+    var capacity = agents * dpa;
+
+    /* 6. the gap check */
+    var checks = [];
+    if (plan_total === c27) checks.push({ key: 'closings', status: 'on', test: 'Closings Add Up', you: num(plan_total) + ' planned', standard: num(c27) + ' needed',
+      note: 'Every closing in the goal has a source.', chip: null });
+    else if (plan_total < c27) checks.push({ key: 'closings', status: 'off', test: 'Closings Add Up', you: num(plan_total) + ' planned', standard: num(c27) + ' needed',
+      note: num(c27 - plan_total) + " closings have no source. Raise a source's share, or add one.", chip: null });
+    else checks.push({ key: 'closings', status: 'hold', test: 'Closings Add Up', you: num(plan_total) + ' planned', standard: num(c27) + ' needed',
+      note: 'The sources add to ' + num(plan_total - c27) + ' more closings than the goal. The goal may be low.', chip: 'Over The Goal' });
+    var counted26 = 0, counted27 = 0;
+    rows.forEach(function (r) {
+      if (r.leads26 && r.leads27 != null && r.c27 > 0) { counted26 += r.leads26; counted27 += r.leads27; }
+    });
+    var lead_mult = counted26 > 0 ? counted27 / counted26 : null;
+    if (lead_mult == null) checks.push({ key: 'leads', status: 'quiet', test: 'Lead Volume', you: 'No lead counts on file', standard: 'Under 2.0x the 2026 leads',
+      note: 'The Lead Source Review adds lead counts by source. The plan sizes this once they exist.', chip: 'Not Checked Yet' });
+    else {
+      var st = lead_mult >= 3 ? 'off' : (lead_mult >= 2 ? 'hold' : 'on');
+      checks.push({ key: 'leads', status: st, test: 'Lead Volume', you: num(counted27) + ' leads, ' + times(lead_mult) + ' the 2026 count',
+        standard: 'Under 2.0x the 2026 leads', note: 'Those same sources brought ' + num(counted26) + ' leads in 2026.', chip: null });
+    }
+    var ast;
+    if (need_each <= dpa + 1e-9) ast = 'on';
+    else if (need_each <= dpa * 1.1 + 1e-9) ast = 'hold';
+    else ast = 'off';
+    var anote;
+    if (need_agents > agents) anote = 'At ' + f1(dpa) + ' closings an agent the goal takes ' + num(need_agents) + ' agents. The plan has ' + num(agents) + '.';
+    else anote = num(agents) + ' agents at ' + f1(dpa) + ' closings each covers the goal.';
+    if (dpa > per26 * 1.1) {
+      anote += ' That pace is ' + pct((dpa / per26 - 1) * 100) + ' above 2026.';
+      if (ast === 'on') ast = 'hold';
+    }
+    checks.push({ key: 'agents', status: ast, test: 'Agent Capacity', you: f1(need_each) + ' closings an agent needed, with ' + num(agents) + ' agents',
+      standard: f1(dpa) + ' an agent planned, ' + f1(per26) + ' in 2026', note: anote, chip: null });
+    if (ad_share == null) checks.push({ key: 'advertising', status: 'quiet', test: 'Advertising Against The Standard', you: 'No advertising total on file',
+      standard: STD_TEXT.advertising, note: 'Map Your Spend adds the advertising line. The plan checks this once it exists.', chip: 'Not Checked Yet' });
+    else checks.push({ key: 'advertising', status: judge('advertising', ad_share), test: 'Advertising Against The Standard',
+      you: usd(ad27) + ', ' + pct(ad_share) + ' of GCI', standard: STD_TEXT.advertising, note: '2026 advertising was ' + usd(ad26) + '.', chip: null });
+    var want = I.take_home;
+    if (want != null && want > 0 && take27 != null) {
+      var short = want - take27;
+      var per_close = plan_total > 0 ? cd27 / plan_total : 0.0;
+      if (short <= 0) checks.push({ key: 'takehome', status: 'on', test: 'Owner Take-Home', you: usd(take27), standard: usd(want) + ' goal',
+        note: 'The plan clears the take-home goal by ' + usd(-short) + '.', chip: null });
+      else {
+        var more = per_close > 0 ? ceilg(short / per_close) : 0;
+        checks.push({ key: 'takehome', status: 'off', test: 'Owner Take-Home', you: usd(take27), standard: usd(want) + ' goal',
+          note: 'Short by ' + usd(short) + '. That is ' + num(more) + " more closings at this plan's company dollar per closing, or the same amount in cuts.", chip: null });
+      }
+    } else if (want != null && want > 0) checks.push({ key: 'takehome', status: 'quiet', test: 'Owner Take-Home', you: 'Not figured yet', standard: usd(want) + ' goal',
+      note: 'Take-home needs company dollar, staffing and other operating cost. Map Your Spend supplies all three.', chip: 'Not Checked Yet' });
+    var untested = 0;
+    rows.forEach(function (r) { if (r.chip === 'No Track Record') untested += r.c27; });
+    var ut_share = c27 > 0 ? untested / c27 * 100 : 0.0;
+    checks.push({ key: 'track', status: ut_share <= 10 ? 'on' : (ut_share <= 25 ? 'hold' : 'off'), test: 'Closings With No Track Record',
+      you: num(untested) + ' closings, ' + pct(ut_share) + ' of the goal', standard: '10% or less',
+      note: 'Closings planned from sources with no 2026 closings.', chip: null });
+    var big = -1;
+    for (i = 0; i < rows.length; i++) if (big < 0 || rows[i].c27 > rows[big].c27) big = i;
+    var big_share = plan_total > 0 ? rows[big].c27 / plan_total * 100 : 0.0;
+    var comp = -1;
+    for (i = 0; i < rows.length; i++) {
+      if (S[i].is_sphere || S[i].remainder || rows[i].c27 <= 0) continue;
+      if (comp < 0 || rows[i].c27 > rows[comp].c27) comp = i;
+    }
+    if (comp >= 0) {
+      var cs = rows[comp].c27 / plan_total * 100;
+      checks.push({ key: 'concentration', status: cs <= 25 ? 'on' : 'off', test: 'No Company Above A Quarter',
+        you: rows[comp].name + ', ' + pct(cs) + ' of closings', standard: '25% or less',
+        note: 'The same test the Lead Source Review runs, on the 2027 mix.', chip: null });
+    }
+    var by_key = {};
+    checks.forEach(function (c) { by_key[c.key] = c; });
+
+    /* 7. the months */
+    var weights = M.weights;
+    var m_close = spread(plan_total, weights);
+    var m_leads = leads27_total > 0 ? spread(leads27_total, weights) : null;
+    var months = [], monthly = [], run = 0, slow = 0, peak = 0, top = 1;
+    for (i = 0; i < 12; i++) {
+      run += m_close[i];
+      if (m_close[i] < m_close[slow]) slow = i;
+      if (m_close[i] > m_close[peak]) peak = i;
+      if (m_close[i] > top) top = m_close[i];
+      var g = plan_total > 0 ? gci_plan * m_close[i] / plan_total : 0.0;
+      months.push({ label: MONTHS[i], 'short': MONTHS[i].slice(0, 3), closings: m_close[i], gci: usd(g), cum: run,
+        leads: m_leads != null ? num(m_leads[i]) : '', spend: ad27 != null ? usd(ad27 / 12) : '' });
+      monthly.push({ month: '2027-' + (i < 9 ? '0' : '') + String(i + 1), closings: m_close[i], gci: g,
+        leads: m_leads != null ? m_leads[i] : null, lead_spend: ad27 != null ? ad27 / 12 : null });
+    }
+
+    /* 8. risks, ranked */
+    var risks = [];
+    rows.forEach(function (r) {
+      if (r.c27 > 0 && (r.status === 'off' || r.status === 'hold')) {
+        risks.push({ key: 'source:' + r.name, weight: (r.status === 'off' ? 100 : 50) + r.c27, title: r.name + ': ' + r.chip.toLowerCase() + '.',
+          text: r.why + ' The plan counts on it for ' + num(r.c27) + ' closings.', tag: r.name, size: num(r.c27) + ' closings' });
+      }
+    });
+    var titles = [['closings', 'The plan is short of the goal.'], ['leads', 'The plan needs far more leads than 2026 brought.'],
+      ['agents', 'The goal outruns the agents on the plan.'], ['advertising', 'Advertising runs past the standard.'],
+      ['takehome', "The plan misses the owner's take-home goal."], ['track', 'Too much of the goal rests on untested sources.'],
+      ['concentration', 'One company carries more than a quarter of the plan.']];
+    titles.forEach(function (t) {
+      if (has(by_key, t[0])) {
+        var c = by_key[t[0]];
+        if (c.status === 'off' || c.status === 'hold') {
+          var w = (c.status === 'off' ? 100 : 50) + ((t[0] === 'closings' || t[0] === 'takehome') ? 40 : 20);
+          risks.push({ key: t[0], weight: w, title: t[1], text: c.you + ' against ' + c.standard + '. ' + c.note, tag: c.test, size: c.you });
+        }
+      }
+    });
+    var drop = ceilg(c27 / 0.9) - c27;
+    risks.push({ key: 'price', weight: 10, title: 'A softer market moves the closings target.',
+      text: 'The plan holds average GCI per deal at ' + usd(avg) + '. If it falls 10%, the same GCI takes ' + num(drop) + ' more closings.',
+      tag: 'Average GCI Per Deal', size: num(drop) + ' closings' });
+    risks.push({ key: 'season', weight: 9, title: MONTHS[slow] + ' is the thin month.',
+      text: MONTHS[slow] + ' carries ' + num(m_close[slow]) + ' closings and ' + MONTHS[peak] + ' carries ' + num(m_close[peak]) + '. Fixed costs do not follow the calendar.',
+      tag: 'Monthly Targets', size: num(m_close[slow]) + ' closings' });
+    risks.push({ key: 'mix', weight: 8, title: rows[big].name + ' is the biggest single source.',
+      text: rows[big].name + ' is ' + pct(big_share) + ' of planned closings. A bad quarter there moves the whole year.',
+      tag: rows[big].name, size: pct(big_share) });
+    var rorder = risks.map(function (_, k) { return k; });
+    rorder.sort(function (a, b2) { if (risks[a].weight !== risks[b2].weight) return risks[b2].weight - risks[a].weight; return a - b2; });
+    risks = rorder.map(function (k) { return risks[k]; });
+
+    /* 9. the page */
+    var any_src_est = false, any_lead_est = false;
+    rows.forEach(function (r) {
+      if (r.est) { any_src_est = true; if (r.leads27 != null) any_lead_est = true; }
+    });
+    var c_goal_est = I.goal_type === 'gci' ? E.avg : false;
+    var tiles = [];
+    tiles.push({ label: '2027 GCI Goal', value: usd(gci27), unit: 'against ' + usd(gci26) + ' in 2026', status: 'quiet', chip: 'The Goal',
+      note: (gci27 >= gci26 ? 'Up ' : 'Down ') + pct(Math.abs(gci27 / gci26 - 1) * 100) + ' on 2026.', est: (I.goal_type === 'closings' ? E.avg : false) });
+    var cc = by_key.closings;
+    tiles.push({ label: 'Closings Needed', value: num(c27), unit: 'against ' + num(c26) + ' in 2026', status: cc.status,
+      chip: cc.chip != null ? cc.chip : (cc.status === 'on' ? 'Sourced' : 'Short'),
+      note: 'At ' + usd(avg) + ' average GCI per deal. ' + (growth >= 0 ? 'Up ' : 'Down ') + pct(Math.abs(growth)) + ' on 2026.', est: c_goal_est });
+    tiles.push({ label: 'Leads Needed', value: leads27_total > 0 ? num(leads27_total) : 'Not sized',
+      unit: lead_mult != null ? (times(lead_mult) + ' the 2026 count') : 'no lead counts on file',
+      status: by_key.leads.status, chip: by_key.leads.chip, note: "At each source's conversion.", est: any_lead_est });
+    tiles.push({ label: 'Agents', value: num(agents), unit: 'against ' + num(agents26) + ' today', status: by_key.agents.status, chip: null,
+      note: f1(need_each) + ' closings an agent needed. 2026 ran ' + f1(per26) + '.', est: (E.agents || c_goal_est) });
+    if (want != null && want > 0) {
+      var tk = by_key.takehome;
+      tiles.push({ label: 'Owner Take-Home', value: take27 != null ? usd(take27) : 'Not figured', unit: 'against a ' + usd(want) + ' goal',
+        status: tk.status, chip: tk.chip, note: tk.note, est: (E.budget && take27 != null) });
+    }
+    if (ad27 != null) tiles.push({ label: 'Lead Spend', value: usd(ad27), unit: pct(ad_share) + ' of GCI, against ' + usd(ad26) + ' in 2026',
+      status: by_key.advertising.status, chip: null, note: 'Standard: 5% or less of GCI.', est: (E.ad || any_src_est) });
+
+    var table = [], sum26 = 0, spend26_total = 0.0;
+    rows.forEach(function (r) {
+      sum26 += r.c26;
+      if (r.spend26 != null) spend26_total += r.spend26;
+      table.push({ name: r.name, decision: r.decision, c26: num(r.c26), c27: num(r.c27),
+        conv: r.conv != null ? pct(r.conv) : '',
+        leads26: r.leads26 ? num(r.leads26) : '', leads27: r.leads27 != null ? num(r.leads27) : '',
+        spend26: r.spend26 != null ? usd(r.spend26) : '', spend27: r.spend27 != null ? usd(r.spend27) : '',
+        pac: r.pac, status: r.status, chip: r.chip, note: r.why, door: r.door, est: r.est });
+    });
+    var total_row = { name: 'Total', c26: num(sum26), c27: num(plan_total), leads26: leads26_total > 0 ? num(leads26_total) : '',
+      leads27: leads27_total > 0 ? num(leads27_total) : '', spend26: usd(spend26_total), spend27: usd(ad27_sources + fees27) };
+
+    var offs = [], holds = [], ons = [];
+    checks.forEach(function (c) {
+      if (c.status === 'off') offs.push(c); else if (c.status === 'hold') holds.push(c); else if (c.status === 'on') ons.push(c);
+    });
+    var headline;
+    if (offs.length > 0) headline = ['The 2027 plan does not add up yet.', offs[0].test + ' is the biggest gap.'];
+    else if (holds.length > 0) headline = [holds.length === 1 ? 'The 2027 plan adds up, with one thing to watch.' : 'The 2027 plan adds up, with ' + num(holds.length) + ' things to watch.',
+      'Start with ' + holds[0].test.toLowerCase() + '.'];
+    else headline = ['The 2027 plan adds up.', 'Every gap check passes.'];
+    var findings = [{ status: 'quiet', chip: 'The Goal', text: usd(gci27) + ' in GCI takes ' + num(c27) + ' closings at ' + usd(avg) + ' a deal. 2026 closed ' + num(c26) + '.' }];
+    var flagged = offs.concat(holds);
+    flagged.slice(0, 2).forEach(function (c) {
+      findings.push({ status: c.status, chip: null, text: c.test + ': ' + c.you + ' against ' + c.standard + '. ' + c.note });
+    });
+    ons.forEach(function (c) {
+      if (findings.length < 3) findings.push({ status: 'on', chip: null, text: c.test + ': ' + c.you + ' against ' + c.standard + '. ' + c.note });
+    });
+
+    var watch_rows = [];
+    M.watchers.forEach(function (w) {
+      if (w.key === 'takehome' && !(want != null && want > 0)) return;
+      watch_rows.push(w);
+    });
+    var seasonal = M.seasonal;
+    var top3 = risks.slice(0, 3).map(function (r) { return { key: r.key, title: r.title, text: r.text, tag: r.tag, size: r.size }; });
+    var passing = ons.length;
+    var both_noi = (b.noi26 != null && noi27 != null);
+    var report = {
+      report: 'Plan Your 2027',
+      sample: M.team.sample ? 'Sample team. Every number is made up.' : null,
+      meta: [{ label: 'Team', value: M.team.name }, { label: 'Baseline', value: M.team.period },
+        { label: '2027 GCI Goal', value: usd(gci27) }, { label: 'Closings Needed', value: num(c27) },
+        { label: 'Agents Planned', value: num(agents) }],
+      headline: headline, findings: findings, risks: top3, risksLabel: 'Top 3 Risks',
+      estimated: M.estimated, lockup: 'Brought to you by Amplified Impact',
+      goal: { label: 'The 2027 Goal', finding: num(c27) + ' closings gets you to ' + usd(gci27) + '.',
+        note: 'The goal, worked backward into closings, leads, agents and spend.' + (M.agents_plan ? (' Recruiting plan: ' + M.agents_plan) : ''),
+        tiles: tiles },
+      sources: { label: 'Source By Source Plan', finding: 'Where the ' + num(plan_total) + ' closings come from.',
+        note: 'Each source at its own conversion and its own cost per lead. Growing a source means buying or earning the leads shown.',
+        rows: table, total: total_row,
+        caption: 'Spend on a source paid at closing is a fee owed only when a deal closes. It sits in cost of sale, not advertising.' },
+      gapcheck: { label: 'Gap Check', finding: num(passing) + ' of ' + num(checks.length) + ' checks pass.',
+        note: 'Where the plan does and does not add up. A check that could not be run says what feeds it.', rows: checks },
+      months: { label: 'Monthly Targets',
+        finding: seasonal ? (MONTHS[peak] + ' is the peak at ' + num(m_close[peak]) + ' closings. ' + MONTHS[slow] + ' is the low at ' + num(m_close[slow]) + '.')
+          : 'Twelve even months, about ' + num(plan_total / 12) + ' closings each.',
+        note: seasonal ? 'Shaped by when your 2026 closings landed.'
+          : 'No 2026 closings by month were on file, so the year is split evenly. Add them and the months take your own shape.',
+        rows: months, est: E.months, max: top, caption: 'Lead spend is spread evenly. Leads follow the same shape as closings.' },
+      budget: { label: 'Budget Changes',
+        finding: both_noi ? ('Net operating income moves from ' + usd(b.noi26) + ' to ' + usd(noi27) + '.') : 'What the plan does to the lines on file.',
+        note: "The plan's effect on the spend map. Shares are of 2027 GCI at the plan's own closings.", rows: budget,
+        caption: both_noi ? '' : 'Company dollar, staffing and other operating cost come from Map Your Spend. Lines not on file are left out, never guessed.' },
+      watch: { label: 'Who Watches This', finding: 'One name on every number.', note: 'Each number has one person who checks it and one report that feeds it.',
+        rows: watch_rows, hint: 'Add a name' },
+      doors: { label: 'Where Each Number Came From', finding: 'Every 2026 number, and the door it came through.',
+        note: 'A connected tool, an exported report, Map Your Spend or Lead Source Review output, or an estimate typed in by hand.', rows: M.doors },
+      checkin: { label: 'Monthly Check-In', finding: 'Compare actual against plan every month.',
+        note: 'Paste this into the assistant after the monthly Map Your Spend and Lead Source Review have run, or schedule it for the 6th. Attach the plan file you downloaded from this page.',
+        prompt: M.prompt },
+      assumed: assumed,
+      judged: [
+        { term: 'Goal To Closings', text: 'The GCI goal divided by average GCI per deal, rounded up to a whole closing.' },
+        { term: 'Closings To Leads', text: "Each source's 2027 closings divided by its conversion. A source with no lead count is not sized." },
+        { term: 'Leads To Spend', text: "Leads needed times that source's cost per lead. Fees paid at closing scale with closings." },
+        { term: 'The Standard', text: 'Company dollar 50% or more, advertising 5% or less, net operating income 30% or more, from the Standard Chart.' }
+      ],
+      closing: 'A plan is a set of assumptions. Have a person check every number against your books before anyone acts on it.',
+      stamp: M.stamp
+    };
+    var src_numbers = rows.map(function (r) {
+      return { name: r.name, decision: r.decision, closings_2026: r.c26, closings_2027: r.c27, leads_2026: r.leads26, leads_2027: r.leads27,
+        spend_2026: r.spend26, spend_2027: r.spend27, paid_at_close: r.pac, status: r.status, flag: r.chip, estimated: r.est };
+    });
+    var numbers = {
+      gci_2026: gci26, closings_2026: c26, agents_2026: agents26, avg_gci_per_deal: avg, gci_goal: gci27, closings_goal: c27,
+      closings_planned: plan_total, unassigned: plan_total < c27 ? (c27 - plan_total) : 0, share_total: share_total,
+      leads_2026: leads26_total, leads_2027: leads27_total, lead_multiple: lead_mult,
+      advertising_2026: ad26, advertising_2027: ad27, fees_2026: fees26, fees_2027: fees27, company_dollar_2027: cd27,
+      people_2027: people27, other_2027: other27, noi_2026: b.noi26, noi_2027: noi27, take_home_2026: b.take26, take_home_2027: take27,
+      take_home_goal: want, agents_target: agents, deals_per_agent: dpa, agent_capacity: capacity, agents_needed: need_agents,
+      per_agent_2026: per26, per_agent_needed: need_each, seasonal: seasonal, checks_passing: passing, checks_total: checks.length,
+      monthly: monthly, sources: src_numbers
+    };
+    return { numbers: numbers, checks: checks, risks_ranked: risks, report: report };
+  }
+  /*ENGINE-END*/
+
+  /* ----- Plan Your 2027: the page recalculates itself. State is the inputs; everything else is compute(). ----- */
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  var I = clone(PLAN), OUT = compute(M, I), D = OUT.report;
+  var scenarioName = 'My Plan';
+  function worded() {
+    /* The assistant's own sentences describe the plan from the interview. Once a slider moves, the page writes them from the numbers. */
+    if (!WORDS || !same(I, PLAN)) return false;
+    if (WORDS.headline) D.headline = WORDS.headline;
+    if (WORDS.findings) D.findings = WORDS.findings;
+    if (WORDS.risks) D.risks = WORDS.risks;
+    Object.keys(WORDS.sections || {}).forEach(function (k) {
+      if (!D[k]) return;
+      if (WORDS.sections[k].finding) D[k].finding = WORDS.sections[k].finding;
+      if (WORDS.sections[k].note) D[k].note = WORDS.sections[k].note;
+    });
+    return true;
+  }
+  worded();
+
   function estTag() { return h('span.est', 'Estimated'); }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
   function copyButton(label, getText, note) {
@@ -998,17 +1519,10 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
     var words = String(D.lockup || 'Brought to you by Amplified Impact').replace(/\s*Amplified Impact\s*$/, '');
     return h(spec, { role: 'group', 'aria-label': D.lockup || 'Brought to you by Amplified Impact' }, h('span.lockup-by', words), wordmark());
   }
-  function dataCheck() {
-    var C = D.dataCheck;
-    if (!C || !C.items || !C.items.length) return null;
-    return h('section.data-check', { role: 'alert', 'aria-label': C.label },
-      h('p.data-check-label', icon('off'), h('span', C.label)),
-      h('ul', C.items.map(function (t) { return h('li', t); })));
-  }
   var whos = {};
-  var WHO_KEY = 'py27-who:' + D.meta.map(function (m) { return m.value; }).slice(0, 1).join('|') + ':';
-  function recall(k) { try { return window.localStorage.getItem(WHO_KEY + k); } catch (e) { return null; } }
-  function remember(k, v) { try { window.localStorage.setItem(WHO_KEY + k, v); } catch (e) { /* storage is off: the name stays for this visit */ } }
+  var STORE = 'py27:' + M.team.name + ':';
+  function recall(k) { try { return window.localStorage.getItem(STORE + k); } catch (e) { return null; } }
+  function remember(k, v) { try { window.localStorage.setItem(STORE + k, v); return true; } catch (e) { return false; } }
   function summaryText() {
     var out = [D.report + ': ' + D.meta.map(function (m) { return m.label + ' ' + m.value; }).join(', ')];
     if (D.sample) out.push(D.sample);
@@ -1028,7 +1542,6 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
     var note = h('p.copy-note', { role: 'status', hidden: 'hidden' });
     return [
       lockup('div.lockup.lockup-top'),
-      dataCheck(),
       h('header.top',
         h('div.top-id', h('p.eyebrow', D.report)),
         h('div.top-act', D.sample ? h('span.sample', D.sample) : null, copyButton('Copy Summary', summaryText, note))),
@@ -1036,11 +1549,12 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
       h('dl.strip', D.meta.map(function (m) { return h('div', h('dt.label', m.label), h('dd', m.value)); }))
     ];
   }
-  function bottom() {
+  function bottom(isWorded) {
     return h('section.bottom', { 'aria-label': 'Bottom line' },
       D.estimated ? h('p.est-note', { role: 'note' }, h('b', D.estimated.label), h('span', D.estimated.note)) : null,
       h('p.eyebrow', 'Bottom Line'),
       h('h1.headline', D.headline.map(function (l) { return h('span', l + ' '); })),
+      (WORDS && !isWorded) ? h('p.pl-changed', 'You changed the plan, so these lines are now written from the numbers on screen.') : null,
       h('div.summary',
         h('div.found',
           h('h2.label', 'What We Found'),
@@ -1103,24 +1617,23 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
     });
     return row(T, table);
   }
-  function monthsView(M) {
-    var bars = h('div.mo27', { role: 'img', 'aria-label': 'Closings target by month: ' + M.rows.map(function (m) { return m.label + ' ' + m.closings; }).join(', ') });
+  function monthsView(Mo) {
+    var bars = h('div.mo27', { role: 'img', 'aria-label': 'Closings target by month: ' + Mo.rows.map(function (m) { return m.label + ' ' + m.closings; }).join(', ') });
     var labs = h('div.mo27-labs', { 'aria-hidden': 'true' });
-    M.rows.forEach(function (m) {
+    Mo.rows.forEach(function (m) {
       var bar = h('span.mo27-bar');
-      bar.style.height = Math.max(1, Math.round(m.closings / M.max * 100)) + '%';
-      var col = h('div.mo27-col', { tabindex: '0', 'data-tip': m.label + ': ' + m.closings + ' closings, ' + m.gci + ' GCI. ' + m.cum + ' for the year so far.' },
-        h('span.mo27-n', m.closings), bar);
-      bars.appendChild(col);
-      labs.appendChild(h('span', m.short));
+      bar.style.height = Math.max(1, Math.round(m.closings / Mo.max * 100)) + '%';
+      bars.appendChild(h('div.mo27-col', { tabindex: '0', 'data-tip': m.label + ': ' + m.closings + ' closings, ' + m.gci + ' GCI. ' + m.cum + ' for the year so far.' },
+        h('span.mo27-n', m.closings), bar));
+      labs.appendChild(h('span', m['short']));
     });
     var head = [{ t: 'Month' }, { t: 'Closings', num: 1 }, { t: 'GCI', num: 1 }, { t: 'Year To Date', num: 1 }, { t: 'Leads', num: 1 }, { t: 'Lead Spend', num: 1 }];
-    var body = M.rows.map(function (m) {
+    var body = Mo.rows.map(function (m) {
       return h('tr', cell('Month', '', h('b', m.label)), cell('Closings', '.num.py-27', m.closings), cell('GCI', '.num', m.gci),
         cell('Year To Date', '.num', m.cum), cell('Leads', '.num', m.leads), cell('Lead Spend', '.num', m.spend));
     });
-    var sec = row(M, [h('div', bars, labs), tableOf(head, body), M.caption ? h('p.fig-cap', M.caption) : null]);
-    if (M.est) sec.querySelector('.eyebrow').appendChild(estTag());
+    var sec = row(Mo, [h('div', bars, labs), tableOf(head, body), Mo.caption ? h('p.fig-cap', Mo.caption) : null]);
+    if (Mo.est) sec.querySelector('.eyebrow').appendChild(estTag());
     return sec;
   }
   function budgetView(B) {
@@ -1137,11 +1650,10 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
   function watchView(Wt) {
     var head = [{ t: 'Number' }, { t: 'Who Checks It' }, { t: 'Fed By' }, { t: 'How Often' }];
     var body = Wt.rows.map(function (w) {
-      var id = 'who-' + w.key;
-      var input = h('input.who-in', { id: id, type: 'text', value: w.who || '', placeholder: Wt.hint || 'Add a name', autocomplete: 'off', 'aria-label': 'Who checks ' + w.number });
-      var saved = recall(w.key);
+      var input = h('input.who-in', { id: 'who-' + w.key, type: 'text', value: w.who || '', placeholder: Wt.hint || 'Add a name', autocomplete: 'off', 'aria-label': 'Who checks ' + w.number });
+      var saved = recall('who:' + w.key);
       if (saved != null && !w.who) input.value = saved;
-      input.addEventListener('input', function () { remember(w.key, input.value); });
+      input.addEventListener('input', function () { remember('who:' + w.key, input.value); });
       whos[w.key] = input;
       return h('tr', cell('Number', '', h('b', w.number)), cell('Who Checks It', '', input), cell('Fed By', '', w.report), cell('How Often', '', w.cadence));
     });
@@ -1172,13 +1684,293 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
       lockup('div.lockup.lockup-end'));
   }
 
-  put(root, [
-    top(), bottom(),
-    goalView(D.goal), sourcesView(D.sources), gapView(D.gapcheck), monthsView(D.months),
-    D.budget.rows.length ? budgetView(D.budget) : null,
-    watchView(D.watch), checkinView(D.checkin), doorsView(D.doors),
-    judged()
+  /* ----- the scenario planner: a slider and a typed number for every input ----- */
+  var controls = [];
+  function nice(x) {
+    if (!(x > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), m = x / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  }
+  function show(v, c) {
+    if (c.unit === 'usd') return usd(v);
+    if (c.unit === 'pct') return pct(v);
+    if (c.unit === 'pts') return (v > 0 ? '+' : '') + f1(v) + ' points';
+    return c.dec ? f1(v) : num(v);
+  }
+  function deltaText(v, c) {
+    if (c.delta) return c.delta(v);
+    if (c.base == null) return 'New for 2027';
+    var d = v - c.base;
+    if (Math.abs(d) < Math.pow(10, -c.dec) / 2) return 'Same as 2026';
+    if (c.unit === 'usd') return 'Change: ' + signed(d) + (c.base > 0 ? ' (' + (d > 0 ? '+' : '') + pct(d / c.base * 100) + ')' : '');
+    if (c.unit === 'pct') return 'Change: ' + (d > 0 ? '+' : '') + f1(d) + ' points';
+    return 'Change: ' + (d > 0 ? '+' : '') + (c.dec ? f1(d) : num(d)) + (c.base > 0 ? ' (' + (d > 0 ? '+' : '') + pct(d / c.base * 100) + ')' : '');
+  }
+  var ctlCount = 0;
+  function control(c) {
+    /* c: label, get(), set(v), unit ('usd' | 'pct' | 'num' | 'pts'), dec, step, min, max, base, baseText, delta(v) */
+    var id = 'ctl-' + (++ctlCount);
+    c.dec = c.dec || 0;
+    c.min = c.min == null ? 0 : c.min;
+    var range = h('input.ctl-range', { type: 'range', min: c.min, max: c.max, step: c.step, 'aria-label': c.label + ', slider' });
+    var box = h('input.ctl-num', { id: id, type: 'number', inputmode: 'decimal', min: c.min, step: 'any' });
+    var delta = h('span.ctl-delta');
+    function shown(v) { var k = Math.pow(10, c.dec); return String(Math.round(v * k) / k); }
+    c.update = function (from) {
+      var v = c.get();
+      if (v == null) v = 0;
+      if (v > Number(range.max)) range.max = String(nice(v * 1.5));
+      if (from !== range) range.value = String(v);
+      if (from !== box) box.value = shown(v);
+      delta.textContent = deltaText(v, c);
+    };
+    function take(node) {
+      var v = parseFloat(node.value);
+      if (!isFinite(v)) return;
+      if (v < c.min) v = c.min;
+      c.set(v);
+      refresh(node);
+    }
+    range.addEventListener('input', function () { take(range); });
+    box.addEventListener('input', function () { take(box); });
+    box.addEventListener('blur', function () { c.update(); });
+    c.node = h('div.ctl',
+      h('div.ctl-top', h('label.ctl-label', { 'for': id }, c.label), h('span.ctl-base', c.baseText != null ? c.baseText : (c.base != null ? '2026: ' + show(c.base, c) : 'New for 2027'))),
+      h('div.ctl-in', range, box),
+      delta);
+    controls.push(c);
+    return c.node;
+  }
+  function field(obj, key) { return { get: function () { return obj()[key]; }, set: function (v) { obj()[key] = v; } }; }
+  function mix(a, b) { Object.keys(b).forEach(function (k) { a[k] = b[k]; }); return a; }
+  function inputsNow() { return I; }
+  function group(title, open, kids) {
+    var d = h('details.pl-group', open ? { open: 'open' } : null, h('summary', h('span', title)));
+    put(d, h('div.pl-body', kids));
+    return d;
+  }
+  var B = M.b, BASE = M.base_inputs;
+  var wide = !(window.matchMedia && window.matchMedia('(max-width: 639px)').matches);
+
+  /* the goal */
+  var goalBtns = {}, goalCtl = {};
+  function setGoalType(t) {
+    if (I.goal_type === t) return;
+    I.goal_value = t === 'closings' ? OUT.numbers.closings_goal : OUT.numbers.gci_goal;
+    I.goal_type = t;
+    refresh();
+  }
+  ['gci', 'closings'].forEach(function (t) {
+    goalBtns[t] = h('button.seg-btn', { type: 'button', 'aria-pressed': 'false' }, t === 'gci' ? 'Set A GCI Goal' : 'Set A Closings Goal');
+    goalBtns[t].addEventListener('click', function () { setGoalType(t); });
+  });
+  var gMax = nice(Math.max(B.gci26, PLAN.goal_type === 'gci' ? PLAN.goal_value : PLAN.goal_value * PLAN.avg) * 2);
+  goalCtl.gci = control(mix({ label: '2027 GCI Goal', unit: 'usd', step: 10000, max: gMax, base: B.gci26 },
+    { get: function () { return I.goal_type === 'gci' ? I.goal_value : OUT.numbers.gci_goal; }, set: function (v) { I.goal_type = 'gci'; I.goal_value = v; } }));
+  goalCtl.closings = control(mix({ label: '2027 Closings Goal', unit: 'num', step: 1, max: nice(gMax / B.avg26), base: B.c26 },
+    { get: function () { return I.goal_type === 'closings' ? I.goal_value : OUT.numbers.closings_goal; }, set: function (v) { I.goal_type = 'closings'; I.goal_value = Math.round(v); } }));
+  var goalGroup = group('The Goal', true, [
+    h('div.segmented.pl-seg', { role: 'group', 'aria-label': 'Goal type' }, goalBtns.gci, goalBtns.closings),
+    h('div.pl-grid', goalCtl.gci, goalCtl.closings,
+      control(mix({ label: 'Average GCI Per Deal', unit: 'usd', step: 100, max: nice(Math.max(B.avg26, PLAN.avg) * 2), base: B.avg26 }, field(inputsNow, 'avg'))))
   ]);
+
+  /* lead sources */
+  var srcOut = [], shareNote = h('span.pl-share'), scaleBtn = h('button.btn.pl-small', { type: 'button' }, 'Scale Shares To 100%');
+  scaleBtn.addEventListener('click', function () {
+    var t = 0;
+    I.sources.forEach(function (s) { t += s.share; });
+    if (t > 0) I.sources.forEach(function (s) { s.share = s.share * 100 / t; });
+    refresh();
+  });
+  var COST = { cpl: ['Cost Per Lead', 1], fee: ['Fee Per Closing', 50], monthly: ['Monthly Spend', 50] };
+  var srcBlocks = M.sources.map(function (s, i) {
+    function src() { return I.sources[i]; }
+    var base = BASE.sources[i], plan = PLAN.sources[i];
+    var out = h('span.pl-src-out');
+    srcOut.push(out);
+    var kids = [control(mix({ label: 'Share Of Closings', unit: 'pct', dec: 1, step: 0.1, max: 100, base: s['new'] ? null : base.share,
+      baseText: s['new'] ? 'New for 2027' : '2026: ' + pct(base.share) + ', ' + num(s.c26) + ' closings' }, field(src, 'share')))];
+    if (plan.conv != null) kids.push(control(mix({ label: 'Lead To Closing Rate', unit: 'pct', dec: 1, step: 0.1, min: 0.1,
+      max: Math.min(100, nice(Math.max(plan.conv, s.conv26 || 0) * 2.5)), base: s.conv26 }, field(src, 'conv'))));
+    if (s.cost_mode !== 'none' && plan.cost != null) kids.push(control(mix({ label: COST[s.cost_mode][0], unit: 'usd', step: COST[s.cost_mode][1],
+      max: nice(Math.max(plan.cost, s.cost26 || 0, 1) * 2.5), base: s.cost26 }, field(src, 'cost'))));
+    return h('div.pl-src', h('div.pl-src-head', h('h3', s.name, s.est ? estTag() : null), out), h('div.pl-grid', kids));
+  });
+  var srcGroup = group('Lead Sources', wide, [h('div.pl-sharebar', shareNote, scaleBtn), srcBlocks]);
+
+  /* team */
+  var teamGroup = group('Team', wide, h('div.pl-grid',
+    control(mix({ label: 'Agent Count', unit: 'num', step: 1, max: nice(Math.max(B.agents26, PLAN.agents) * 2), base: B.agents26 },
+      { get: function () { return I.agents; }, set: function (v) { I.agents = Math.round(v); } })),
+    control(mix({ label: 'Deals Per Agent', unit: 'num', dec: 1, step: 0.1, max: nice(B.per26 * 2.5), base: B.per26 }, field(inputsNow, 'dpa')))));
+
+  /* budget */
+  var budgetKids = [];
+  function money(label, key, base, extra) {
+    if (PLAN[key] == null && key !== 'take_home') return;
+    budgetKids.push(control(mix(mix({ label: label, unit: 'usd', step: 1000, max: nice(Math.max(base || 0, PLAN[key] || 0, 50000) * 2), base: base }, field(inputsNow, key)), extra || {})));
+  }
+  if (B.cd26 != null) budgetKids.push(control(mix({ label: 'Company Dollar Split', unit: 'pts', dec: 1, step: 0.5, min: -15, max: 15, base: 0,
+    baseText: '2026: ' + pct(B.cd_rate26) + ' of GCI kept',
+    delta: function () { var n = OUT.numbers; return n.company_dollar_2027 != null && n.gci_goal > 0 && n.closings_goal > 0
+      ? '2027: ' + pct(n.company_dollar_2027 / (n.gci_goal * n.closings_planned / n.closings_goal) * 100) + ' of GCI kept' : ''; } }, field(inputsNow, 'cd_shift'))));
+  if (B.ad26 != null) money('Advertising Not Tied To A Source', 'other_ad', B.other_ad26);
+  money('Staffing', 'people', B.people26);
+  money('All Other Operating Cost', 'other', B.other26);
+  money("Leader's Own Commission", 'leader', B.leader26);
+  money('Owner Take-Home Goal', 'take_home', B.take26, { baseText: B.take26 != null ? '2026 take-home: ' + usd(B.take26) : 'No 2026 take-home on file',
+    delta: function (v) { var t = OUT.numbers.take_home_2027; return (t == null || !(v > 0)) ? '' : (t >= v ? 'The plan clears it by ' + usd(t - v) : 'The plan is short by ' + usd(v - t)); } });
+  var budgetGroup = group('Budget And Take-Home', wide, h('div.pl-grid', budgetKids));
+
+  /* the live strip and the reset buttons */
+  var liveBox = h('div.pl-live', { role: 'status', 'aria-live': 'polite' });
+  var stateTag = h('span.pl-state');
+  function liveStat(label, value, status, cls) {
+    return h('div.pl-stat' + (cls || ''), h('span.label', label), h('b' + (status ? '.is-' + status : ''), value));
+  }
+  function drawLive() {
+    var n = OUT.numbers, by = {};
+    OUT.checks.forEach(function (c) { by[c.key] = c.status; });
+    clear(liveBox);
+    put(liveBox, [
+      liveStat('GCI Goal', usd(n.gci_goal), null, '.pl-wide'),
+      liveStat('Closings', num(n.closings_goal), by.closings),
+      liveStat('Leads', n.leads_2027 > 0 ? num(n.leads_2027) : 'Not sized', by.leads, '.pl-wide'),
+      liveStat('Lead Spend', n.advertising_2027 != null ? usd(n.advertising_2027) : 'Not on file', by.advertising, '.pl-wide'),
+      liveStat('Take-Home', n.take_home_2027 != null ? usd(n.take_home_2027) : 'Not figured', by.takehome),
+      liveStat('Gap Checks', n.checks_passing + ' of ' + n.checks_total + ' pass', n.checks_passing === n.checks_total ? 'on' : null)
+    ]);
+  }
+  function button(label, fn, cls) {
+    var b = h('button.btn' + (cls || ''), { type: 'button' }, label);
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function load(inputs, name) { I = clone(inputs); scenarioName = name; refresh(); }
+
+  /* scenarios: saved in this browser, compared side by side, downloaded as the plan file */
+  var saved = [];
+  try { saved = JSON.parse(recall('scenarios') || '[]') || []; } catch (e) { saved = []; }
+  if (!Array.isArray(saved)) saved = [];
+  var scnBox = h('div.scn-box'), scnNote = h('p.copy-note', { role: 'status', hidden: 'hidden' });
+  function say(text) { scnNote.textContent = text; scnNote.removeAttribute('hidden'); }
+  function store() {
+    if (!remember('scenarios', JSON.stringify(saved))) say('This browser will not keep scenarios after the page closes. Download the plan file to keep one.');
+  }
+  function saveAs(name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name) { say('Give the scenario a name first.'); return; }
+    var item = { name: name, inputs: clone(I) }, at = -1;
+    saved.forEach(function (s, i) { if (s.name.toLowerCase() === name.toLowerCase()) at = i; });
+    if (at >= 0) saved[at] = item; else saved.push(item);
+    scenarioName = name;
+    store();
+    say('Saved "' + name + '".');
+    drawScenarios();
+  }
+  function planFile(name, inputs) {
+    var out = compute(M, inputs);
+    return { kind: 'plan-your-2027-plan-file', scenario: name, team: M.team, model: M, inputs: inputs,
+      numbers: out.numbers, checks: out.checks, risks_ranked: out.risks_ranked, report: out.report, warnings: [] };
+  }
+  function fileName(name) {
+    return 'Plan-Your-2027-Plan-File-' + (String(name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Scenario') + '.json';
+  }
+  function download(name, inputs) {
+    try {
+      var blob = new Blob([JSON.stringify(planFile(name, inputs), null, 1)], { type: 'application/json' });
+      var a = h('a', { href: URL.createObjectURL(blob), download: fileName(name) });
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      say('Downloaded ' + fileName(name) + '. Attach it to the monthly check-in.');
+    } catch (e) { say('Downloads are blocked here. Use Copy Plan File and paste it into a file named ' + fileName(name) + '.'); }
+  }
+  function drawScenarios() {
+    var cols = [{ name: '2026 Baseline', inputs: BASE, kind: 'base' }];
+    saved.forEach(function (s, i) { cols.push({ name: s.name, inputs: s.inputs, kind: 'saved', at: i }); });
+    cols.push({ name: 'On Screen Now', inputs: I, kind: 'now' });
+    var outs = cols.map(function (c) { return compute(M, c.inputs).numbers; });
+    var lines = [
+      ['2027 GCI Goal', function (n) { return usd(n.gci_goal); }],
+      ['Closings Needed', function (n) { return num(n.closings_goal); }],
+      ['Leads Needed', function (n) { return n.leads_2027 > 0 ? num(n.leads_2027) : 'Not sized'; }],
+      ['Agents', function (n) { return num(n.agents_target); }],
+      ['Deals Per Agent Needed', function (n) { return f1(n.per_agent_needed); }],
+      ['Lead Spend', function (n) { return n.advertising_2027 != null ? usd(n.advertising_2027) : 'Not on file'; }],
+      ['Net Operating Income', function (n) { return n.noi_2027 != null ? usd(n.noi_2027) : 'Not figured'; }],
+      ['Owner Take-Home', function (n) { return n.take_home_2027 != null ? usd(n.take_home_2027) : 'Not figured'; }],
+      ['Gap Checks Passing', function (n) { return n.checks_passing + ' of ' + n.checks_total; }]
+    ];
+    var table = h('table.scn-table',
+      h('thead', h('tr', h('th', { scope: 'col' }, 'Scenario'), cols.map(function (c) {
+        return h('th.num' + (c.kind === 'now' ? '.is-now' : ''), { scope: 'col' }, c.name);
+      }))),
+      h('tbody', lines.map(function (l) {
+        return h('tr', h('th', { scope: 'row' }, l[0]), outs.map(function (n, i) { return h('td.num' + (cols[i].kind === 'now' ? '.is-now' : ''), l[1](n)); }));
+      }), h('tr.scn-acts', h('th', { scope: 'row' }, ''), cols.map(function (c) {
+        if (c.kind === 'now') return h('td.num.is-now', '');
+        var acts = [button('Load', function () { load(c.inputs, c.kind === 'base' ? 'My Plan' : c.name); }, '.pl-small')];
+        if (c.kind === 'saved') {
+          acts.push(button('Download', function () { download(c.name, c.inputs); }, '.pl-small'));
+          acts.push(button('Delete', function () { saved.splice(c.at, 1); store(); say('Deleted "' + c.name + '".'); drawScenarios(); }, '.pl-small'));
+        }
+        return h('td.num', h('div.scn-btns', { role: 'group', 'aria-label': c.name }, acts));
+      }))));
+    clear(scnBox);
+    put(scnBox, h('div.py-wrap', table));
+  }
+  var nameIn = h('input.who-in.scn-name', { type: 'text', placeholder: 'Name this scenario', maxlength: '40', autocomplete: 'off', 'aria-label': 'Scenario name' });
+  var scenarios = h('div.pl-scn',
+    h('h3.pl-h', 'Scenarios'),
+    h('p.note', 'Save what is on screen under a name, then compare the scenarios side by side. They are kept in this browser. The plan file you download is what the monthly check-in reads.'),
+    h('div.scn-save',
+      ['Conservative', 'Target', 'Stretch'].map(function (n) { return button('Save As ' + n, function () { saveAs(n); }, '.pl-small'); }),
+      h('span.scn-own', nameIn, button('Save Scenario', function () { saveAs(nameIn.value); nameIn.value = ''; }, '.pl-small'))),
+    scnBox,
+    h('div.scn-file',
+      button('Download Plan File', function () { download(scenarioName, I); }),
+      copyButton('Copy Plan File', function () { return JSON.stringify(planFile(scenarioName, I), null, 1); }, scnNote)),
+    scnNote);
+
+  var planner = h('section.planner', { 'aria-label': 'Scenario Planner' },
+    h('div.pl-head',
+      h('div', h('p.eyebrow', 'Scenario Planner'), h('h2', 'Move a slider. Every number on this page follows.'),
+        h('p.note', 'Each control starts on the plan from your interview and shows its 2026 number beside it. Drag it or type a number. Nothing leaves this page.')),
+      h('div.pl-reset', stateTag,
+        button('Reset To Baseline', function () { load(BASE, 'My Plan'); }),
+        same(PLAN, BASE) ? null : button('Back To My Plan', function () { load(PLAN, 'My Plan'); }))),
+    liveBox, goalGroup, srcGroup, teamGroup, budgetGroup, scenarios);
+
+  /* ----- draw, and draw again on every change ----- */
+  var liveTop = h('div.live'), liveMid = h('div.live'), liveEnd = h('div.live');
+  function refresh(from) {
+    OUT = compute(M, I);
+    D = OUT.report;
+    var isWorded = worded();
+    clear(liveTop); put(liveTop, [top(), bottom(isWorded)]);
+    clear(liveMid); put(liveMid, [goalView(D.goal), sourcesView(D.sources), gapView(D.gapcheck), monthsView(D.months), D.budget.rows.length ? budgetView(D.budget) : null]);
+    clear(liveEnd); put(liveEnd, judged());
+    controls.forEach(function (c) { c.update(from); });
+    goalBtns.gci.setAttribute('aria-pressed', String(I.goal_type === 'gci'));
+    goalBtns.closings.setAttribute('aria-pressed', String(I.goal_type === 'closings'));
+    goalCtl.gci.classList.toggle('is-derived', I.goal_type !== 'gci');
+    goalCtl.closings.classList.toggle('is-derived', I.goal_type !== 'closings');
+    var n = OUT.numbers;
+    OUT.numbers.sources.forEach(function (s, i) {
+      srcOut[i].textContent = num(s.closings_2027) + ' closings' + (s.leads_2027 != null ? ', ' + num(s.leads_2027) + ' leads' : '') + (s.spend_2027 != null ? ', ' + usd(s.spend_2027) : '');
+    });
+    var off = Math.abs(n.share_total - 100) >= 0.05;
+    shareNote.textContent = 'Shares add to ' + pct(n.share_total) + '. ' + num(n.closings_planned) + ' of ' + num(n.closings_goal) + ' closings have a source.';
+    shareNote.className = 'pl-share' + (off ? ' is-off' : '');
+    scaleBtn.hidden = !off;
+    stateTag.textContent = same(I, PLAN) ? 'Showing: your plan' : (same(I, BASE) ? 'Showing: the 2026 baseline' : 'Showing: your changes');
+    drawLive();
+    drawScenarios();
+    fit();
+  }
+  put(root, [liveTop, planner, liveMid, watchView(D.watch), checkinView(D.checkin), doorsView(D.doors), liveEnd]);
+  refresh();
 
   /* ----- a share printed on a block only when it fits; otherwise it moves to the legend ----- */
   function fit() {

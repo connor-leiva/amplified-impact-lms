@@ -178,10 +178,14 @@ def agents(folder):
     """8. Agent capacity is checked against the 2026 pace"""
     f = facts([{"name": "Sphere", "closings": 100}])
     p = P.build(f, {"goal": {"type": "closings", "value": 150}, "sources": [{"name": "Sphere", "decision": "grow"}]})
-    check(by(p, "agents")["status"] == "off" and p["numbers"]["agents_needed_at_2026_pace"] == 15, "150 closings at 10 an agent takes 15 agents")
+    check(by(p, "agents")["status"] == "off" and p["numbers"]["agents_needed"] == 15, "150 closings at 10 an agent takes 15 agents")
     p = P.build(f, {"goal": {"type": "closings", "value": 150}, "sources": [{"name": "Sphere", "decision": "grow"}], "agents": {"target": 15}})
     check(by(p, "agents")["status"] == "on", "15 agents covers it")
-    print("  150 closings takes 15 agents at the 2026 pace.")
+    i = json.loads(json.dumps(p["inputs"]))
+    i["agents"], i["dpa"] = 10, 15.0
+    q = P.compute(p["model"], i)
+    check(next(c for c in q["checks"] if c["key"] == "agents")["status"] == "hold", "15 deals an agent covers it, but a pace half again above 2026 is a watch")
+    print("  150 closings takes 15 agents at the 2026 pace. Raising deals per agent instead is a watch.")
 
 
 @test
@@ -376,9 +380,111 @@ def sample_run(folder):
     print("  188 closings, Sphere 107, Open Houses 23 (920 leads, $36,800). NOI $810,583. The page is self-contained with no dashes.")
 
 
+def differences(a, b, path="", out=None):
+    """Every place two results differ. Numbers must be equal, strings identical, nothing missing."""
+    out = [] if out is None else out
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            if k not in a or k not in b:
+                out.append("%s/%s is in only one" % (path, k))
+            else:
+                differences(a[k], b[k], path + "/" + k, out)
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            out.append("%s has %d against %d items" % (path, len(a), len(b)))
+        else:
+            for i, (x, y) in enumerate(zip(a, b)):
+                differences(x, y, "%s/%d" % (path, i), out)
+    elif isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+        if abs(a - b) > 1e-6 * max(1.0, abs(a)):
+            out.append("%s: script %r, page %r" % (path, a, b))
+    elif a != b or type(a) is not type(b):
+        out.append("%s: script %r, page %r" % (path, a, b))
+    return out
+
+
+def sample_model(folder):
+    fj, pj = os.path.join(folder, "facts.json"), os.path.join(folder, "plan.json")
+    run("facts.py", "use", SAMPLE, "--out", fj)
+    run("plan.py", fj, os.path.join(SAMPLE, "sample-answers.json"), "--as-of", "2026-12-10", "--out", pj)
+    return read(pj), pj
+
+
+def scenarios(p):
+    """The plan, the 2026 baseline, and four sets of slider moves that touch every input."""
+    def moved(**kw):
+        i = json.loads(json.dumps(p["inputs"]))
+        for k, v in kw.items():
+            if k == "sources":
+                for at, patch in v.items():
+                    i["sources"][at].update(patch)
+            else:
+                i[k] = v
+        return i
+    return [
+        ("the plan", p["inputs"]),
+        ("the 2026 baseline", p["model"]["base_inputs"]),
+        ("a closings goal, a new deal size, every team and budget slider", moved(goal_type="closings", goal_value=205, avg=15250.5, agents=11, dpa=17.5,
+                                                                              cd_shift=-1.5, other_ad=12000, people=300000, other=151500, leader=400000, take_home=1500000)),
+        ("shares that do not add to 100", moved(sources={0: {"share": 40.0}, 1: {"share": 33.3}})),
+        ("conversion and cost on every source", moved(sources={0: {"cost": 7000}, 1: {"conv": 4.2, "cost": 4500}, 2: {"share": 5.0, "conv": 0.9, "cost": 33},
+                                                              3: {"conv": 1.1, "cost": 55}, 4: {"share": 9.9, "conv": 3.3, "cost": 71}})),
+        ("a small goal with nothing sized up", moved(goal_value=900000, agents=3, dpa=4.2, take_home=0)),
+    ]
+
+
+@test
+def page_math_matches_the_script(folder):
+    """16. The page's sliders run the same math as plan.py: every number and sentence, on the Northline sample"""
+    node = shutil.which("node")
+    if not node:
+        check(not os.environ.get("CI"), "node is needed to run the page's math in CI")
+        print("  SKIPPED: node is not installed here, so the page's JavaScript could not be run.")
+        return
+    p, _ = sample_model(folder)
+    cases = scenarios(p)
+    cj = os.path.join(folder, "cases.json")
+    write(cj, [{"model": p["model"], "inputs": i} for _, i in cases])
+    for where in (os.path.join(SKILL, "assets", "plan-template.html"), os.path.join(SKILL, "sample-run", "Plan-Your-2027-Northline-Realty-Team.html")):
+        if not os.path.exists(where):
+            continue  # the installed zip leaves sample-run/ out
+        r = subprocess.run([node, os.path.join(HERE, "page_engine.cjs"), where, cj], capture_output=True, text=True)
+        check(r.returncode == 0, "the page's math did not run:\n%s" % r.stderr[:800])
+        got = json.loads(r.stdout)
+        for (name, i), js in zip(cases, got):
+            py = json.loads(json.dumps(P.compute(p["model"], i)))
+            d = differences(py, js)
+            check(not d, "%s, %s: the page and plan.py disagree in %d places. First: %s" % (os.path.basename(where), name, len(d), "; ".join(d[:4])))
+    check(P.compute(p["model"], p["model"]["base_inputs"])["numbers"]["take_home_2027"] == 804000, "Reset To Baseline lands on the 2026 take-home")
+    print("  %d scenarios, in the template and in the sample page where it is present: every value and sentence equal." % len(cases))
+
+
+@test
+def a_downloaded_scenario_feeds_the_check_in(folder):
+    """17. A scenario downloaded from the page is a plan file: plan.py recomputes it and checkin.py reads it"""
+    p, pj = sample_model(folder)
+    i = scenarios(p)[2][1]
+    sc = os.path.join(folder, "Plan-Your-2027-Plan-File-Stretch.json")
+    write(sc, dict(P.plan_file(p["model"], i, "Stretch")))
+    out = os.path.join(folder, "again.json")
+    printed = run("plan.py", "--scenario", sc, "--out", out)
+    again = read(out)
+    check(again == read(sc) and again["scenario"] == "Stretch" and again["numbers"]["closings_goal"] == 205, "the scenario comes back unchanged:\n%s" % printed[:300])
+    target = again["numbers"]["monthly"][0]["closings"]
+    printed = run("checkin.py", sc, "--month", "2027-01", "--closings", target, "--gci", again["numbers"]["monthly"][0]["gci"], "--lead-spend", 1000)
+    check("plan %d" % target in printed and "ON PLAN" in printed, "the check-in reads the scenario's own January target:\n%s" % printed)
+    page = os.path.join(folder, "page.html")
+    run("build_plan.py", sc, "--out", page)
+    data = json.loads(re.search(r'<script type="application/json" id="report-data">(.*?)</script>', open(page, encoding="utf-8").read(), re.S).group(1).replace("<\\/", "</"))
+    check(data["inputs"] == again["inputs"] and data["model"]["base_inputs"] == p["model"]["base_inputs"] and data["words"] is None,
+          "the page opens on the scenario and can reset to the 2026 baseline")
+    run("plan.py", "--scenario", os.path.join(folder, "facts.json"), "--out", out, ok=False)
+    print("  Stretch: 205 closings, January target %d. Recomputed, checked in and rebuilt into a page." % target)
+
+
 @test
 def house_style(folder):
-    """16. No em dashes or en dashes, Operator or "industry standard" anywhere in the skill"""
+    """18. No em dashes or en dashes, Operator or "industry standard" anywhere in the skill"""
     bad = []
     for base, dirs, files in os.walk(SKILL):
         dirs[:] = [d for d in dirs if d not in ("__pycache__", "sample")]

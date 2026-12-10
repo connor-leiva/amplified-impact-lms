@@ -1,9 +1,9 @@
 ---
 name: plan-your-2027
-description: Runs a planning interview with a real estate team owner or their AI Implementer and turns this year's real numbers into a 2027 plan, built as a designed one-page HTML report. Works backward from the 2027 GCI or closings goal to closings by lead source, lead volume, lead spend, agent count, budget changes and owner take-home, flags every place the plan does not add up, sets 12 monthly targets, names the top 3 risks and who watches each number. Finds 2026 numbers on its own: connected tools, exported reports, or Map Your Spend and Lead Source Review output (HTML reports or team files, in the Project, Google Drive or the chat), with ballpark numbers marked Estimated as the last resort. Use it whenever someone asks to plan next year, set a 2027 goal, work out how many closings or leads a GCI goal takes, build a 2027 budget or business plan, or asks for a monthly check-in against plan, even if they never say "plan your 2027". Not for sorting this year's books (use Map Your Spend) or judging lead sources (use Lead Source Review).
+description: Runs a planning interview with a real estate team owner or their AI Implementer and turns this year's real numbers into a 2027 plan, built as a designed, interactive one-page HTML scenario planner with a slider for every input. Works backward from the 2027 GCI or closings goal to closings by lead source, lead volume, lead spend, agent count, budget changes and owner take-home, flags every place the plan does not add up, sets 12 monthly targets, names the top 3 risks and who watches each number. Finds 2026 numbers on its own: connected tools, exported reports, or Map Your Spend and Lead Source Review output (HTML reports or team files, in the Project, Google Drive or the chat), with ballpark numbers marked Estimated as the last resort. Use it whenever someone asks to plan next year, set a 2027 goal, work out how many closings or leads a GCI goal takes, build a 2027 budget or business plan, or asks for a monthly check-in against plan, even if they never say "plan your 2027". Not for sorting this year's books (use Map Your Spend) or judging lead sources (use Lead Source Review).
 metadata:
   author: Amplified Impact
-  version: "1.0"
+  version: "1.1"
 compatibility: Needs code execution with Python 3.7 or later. Standard library only, no internet. Connected tools such as Sisu, QuickBooks, Google Drive or a CRM are optional.
 ---
 
@@ -17,8 +17,8 @@ Every number in the plan is counted by the Python scripts in `scripts/`. **If yo
 
 ## Who Does What
 
-- **You ask and listen.** One question at a time, each with a default drawn from their own numbers.
-- **The scripts do all the math.** `facts.py` collects the 2026 baseline, `plan.py` works the plan backward from the goal and runs the gap check, `checkin.py` compares actual with plan. Never do this math yourself and never adjust a result. If a number looks wrong, an input is wrong: fix it and run again.
+- **You ask and listen.** Three big questions, one at a time, each with a default drawn from their own numbers. The sliders on the page handle the rest.
+- **The scripts do all the math.** `facts.py` collects the 2026 baseline, `plan.py` works the plan backward from the goal and runs the gap check, the page runs that same math again each time a slider moves, `checkin.py` compares actual with plan. Never do this math yourself and never adjust a result. If a number looks wrong, an input is wrong: fix it and run again.
 - **You write a few sentences.** The headline, three findings and the top 3 risks. The script supplies defaults for all of them.
 
 The page layout lives in `assets/plan-template.html`. Never open it, rewrite it or restyle it. `scripts/build_plan.py` fills it in.
@@ -51,16 +51,23 @@ It reads HTML reports and team files in any mix, takes every field they carry, a
 
 Every number remembers its door and the page prints it. Never block a plan or lecture anyone for missing reports. `facts.py` stops only when it has no closings, no GCI, no agent count or no lead source.
 
-## 2. The Interview
+## 2. The Interview: Three Big Questions, Then The Sliders
 
-Ask one question at a time and wait for the answer. Lead each question with their own number and a suggested default, so "yes" is a complete answer. `references/interview.md` has the questions, the defaults and how each answer lands in `answers.json`.
+The page is a scenario planner, so the interview stays short. Ask one question at a time and wait for the answer. Lead each with their own number and a suggested default, so "yes" is a complete answer. `references/interview.md` has the wording and how each answer lands in `answers.json`.
 
 1. The 2027 goal, in GCI or in closings.
-2. Each lead source: grow, keep or cut. Seed it from the lead report (scale what returns well, fix or cut what is below the floor).
-3. Which costs to cut or watch. Seed it from the spend map's lines that are off the standard.
-4. Agent headcount and the recruiting plan.
-5. The owner's take-home goal.
-6. Who watches each number. Ask for a real name for each.
+2. Each lead source: grow, keep or cut, in one question. Seed it from the lead report (scale what returns well, fix or cut what is below the floor). Ask about a brand new source only if they bring one up.
+3. The owner's take-home goal.
+
+Do not ask about anything else. Agent count, deals per agent, average GCI per deal, each source's share, conversion and cost, the company dollar split and every budget line all start from their 2026 numbers and are sliders on the page. If they volunteer a cost to cut, a hiring target or who watches a number, record it. Otherwise leave the defaults.
+
+**When an answer points to a tool, use door 1.** If they answer any question with "find it in Sisu", "check QuickBooks", "it is in my CRM" or the like, do not ask again and do not guess. Pull the number through that connector, read only, and record it with its door:
+
+```
+python scripts/facts.py set --agents 102 --door connected --from Sisu --out facts.json
+```
+
+If that connector is not available in this chat, say so in one line and offer the next door (an export, or a ballpark marked Estimated).
 
 Say back what you heard in three lines before running the math.
 
@@ -76,7 +83,7 @@ It works backward: goal to closings, closings to each source at its own 2026 con
 - **RISKS** is the ranked list you pick the top 3 from, each with a `key`.
 - **PLAN STOPPED** means an input is missing or wrong. It says which.
 
-When a check is off, do not quietly fix it. Tell the owner in one line what does not add up and ask what they want to change (the goal, a source, a cost, the agent count). Change `answers.json` and run again. An owner may also keep a gap on purpose: the page shows it honestly.
+When a check is off, do not quietly fix it and do not reopen the interview. Name it in one line when you hand the page over. Closing that gap is what the sliders are for, and an owner may keep a gap on purpose: the page shows it honestly.
 
 ## 4. Write The Sentences And Build
 
@@ -91,13 +98,20 @@ python scripts/build_plan.py Plan-Your-2027-Plan-File.json --words words.json --
 
 How to write: talk to the owner as "you". Plain words, short sentences. Every number comes from the plan file. Say "AI Implementer", never "Operator". Say "the standard", never "industry standard". Title Case headings. No em dashes.
 
-The page holds the 2027 goal tiles, the source by source plan, the gap check, 12 monthly targets (shaped by their 2026 closings when those are on file, even otherwise), the budget changes, the top 3 risks, Who Watches This, the monthly check-in prompt, and the door each number came through.
+**The page is interactive.** It carries the 2026 model and the same math as `plan.py`, so it recalculates in the browser with no rerun:
 
-## 5. Hand It Over And Offer The Check-In
+- A slider and a typed number for every input: the GCI or closings goal, average GCI per deal, each source's share of closings, its lead to closing rate and its cost (per lead, per closing or per month), agent count, deals per agent, the company dollar split, advertising not tied to a source, staffing, other operating cost, the leader's commission and the take-home goal. Each shows its 2026 number and the change.
+- Every tile, the source table, the gap check, the 12 monthly targets, the budget lines, the headline, findings and top 3 risks follow the sliders. Your sentences show while the page sits on the plan you built. Once a slider moves, the page writes those lines from the numbers.
+- **Reset To Baseline** puts every input back to 2026. **Back To My Plan** returns to the interview plan.
+- **Scenarios**: save what is on screen under a name (Conservative, Target, Stretch, or their own), compare them side by side, and **Download Plan File** or **Copy Plan File** for the one they choose. Scenarios are kept in their browser.
 
-Give them the HTML file and the plan file (`Plan-Your-2027-Plan-File.json`), using the paths the scripts printed. Then four short lines: the goal in closings, the biggest gap, the first risk, and that a person should check the numbers before acting. If any figure is Estimated, say so once.
+## 5. Hand It Over, Tell Them To Play, Offer The Check-In
 
-Then offer the monthly check-in: a prompt they can schedule for the 6th, after the monthly Map Your Spend and Lead Source Review have run. `references/check-in.md` has the prompt and how `checkin.py` compares actual with plan.
+Give them the HTML file, using the path the script printed. Then, in a few short lines: the goal in closings, the biggest gap, and this: **open the page and move the sliders. Save a Conservative, a Target and a Stretch, pick one, and download its plan file.** Say a person should check the numbers before acting. If any figure is Estimated, say so once.
+
+The downloaded plan file is the plan of record. If they bring one back, `python scripts/plan.py --scenario <that file> --out Plan-Your-2027-Plan-File.json` recomputes it, and `build_plan.py` turns it into a page that opens on that scenario.
+
+Then offer the monthly check-in: a prompt they can schedule for the 6th, after the monthly Map Your Spend and Lead Source Review have run. It reads the plan file they downloaded. `references/check-in.md` has the prompt and how `checkin.py` compares actual with plan.
 
 ## Rules That Protect The Owner
 
@@ -110,4 +124,4 @@ Then offer the monthly check-in: a prompt they can schedule for the 6th, after t
 
 ## Running This In Any Assistant
 
-Nothing here depends on one assistant. Upload the zip to Claude as a skill, or add its files to a ChatGPT Project and tell it to read `SKILL.md` first. It needs Python 3.7 or later and nothing else. To check an install: `python tests/run_tests.py`. All tests should pass before a real team's numbers go in.
+Nothing here depends on one assistant. Upload the zip to Claude as a skill, or add its files to a ChatGPT Project and tell it to read `SKILL.md` first. It needs Python 3.7 or later and nothing else. To check an install: `python tests/run_tests.py` (the test that holds the page to the script also needs Node, and skips itself without it). All tests should pass before a real team's numbers go in.

@@ -4,7 +4,7 @@ Skills taught inside the Amplified AI Accelerator. They are not in the free libr
 
 | Skill | What It Does | Zip |
 |---|---|---|
-| Plan Your 2027 (working title) | A planning interview that turns 2026's real numbers into a 2027 plan, as one branded HTML page | `downloads/plan-your-2027.zip` |
+| Plan Your 2027 (working title) | A planning interview that turns 2026's real numbers into a 2027 plan, as one branded, interactive HTML page with a slider for every input | `downloads/plan-your-2027.zip` |
 
 ## How A Course Skill Is Built
 
@@ -16,7 +16,7 @@ The same pattern as Map Your Spend and Lead Source Review:
   scripts/             every number is counted here, standard library Python only
   references/          read only when SKILL.md says to
   assets/              the HTML template (never rewritten) and the sample team's files
-  tests/run_tests.py   the math tests, also the install check
+  tests/run_tests.py   the math tests, also the install check (one of them runs the page's own math in Node against plan.py)
   sample-run/          one kept sample output, with screenshots at 1280 and 390 (not shipped)
 ```
 

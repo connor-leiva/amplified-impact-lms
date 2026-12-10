@@ -6,6 +6,10 @@ Drops the plan into the page template and writes one self-contained HTML file. F
 script and data are all inside it, so it opens offline with a double-click. The template is never
 rewritten, so every team gets the same layout.
 
+The page is a scenario planner. It carries the 2026 model, the plan's inputs and the same math as
+plan.py, so every input is a slider and every number recalculates in the browser. The sentences in
+words.json describe the plan as it was built; once a slider moves, the page writes its own.
+
     python build_plan.py plan.json --out Plan-Your-2027-Team.html
     python build_plan.py plan.json --words words.json --out Plan-Your-2027-Team.html
 
@@ -144,7 +148,7 @@ def main():
     with open(args.plan, encoding="utf-8") as f:
         plan = json.load(f)
     report = plan.get("report")
-    if not isinstance(report, dict):
+    if not isinstance(report, dict) or not isinstance(plan.get("model"), dict) or not isinstance(plan.get("inputs"), dict):
         sys.exit("That file has no plan in it. Run plan.py first and pass the file it writes.")
     allowed = numbers_in(json.dumps(plan, ensure_ascii=False)) | ALWAYS
     notes, problems = [], []
@@ -161,16 +165,16 @@ def main():
         for p in problems:
             sys.stderr.write("  - %s\n" % p)
         sys.exit(1)
-    warnings = [str(w) for w in (plan.get("warnings") or []) if str(w).strip()]
-    report.pop("dataCheck", None)
-    if warnings:
-        report["dataCheck"] = {"label": "Data check", "items": warnings}
     strays = sorted(numbers_in(said) - allowed, key=lambda t: float(t))
     with open(args.template, encoding="utf-8") as f:
         template = f.read()
     if SLOT not in template:
         sys.exit("The template has no data slot. Use the plan-template.html that ships with the skill.")
-    payload = json.dumps(report, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
+    words_out = None
+    if args.words:
+        words_out = {"headline": report["headline"], "findings": report["findings"], "risks": report["risks"],
+                     "sections": {k: {"finding": report[k]["finding"], "note": report[k]["note"]} for k in (words.get("sections") or {})}}
+    payload = json.dumps({"model": plan["model"], "inputs": plan["inputs"], "words": words_out}, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
     page = template.replace(SLOT, payload)
     out_dir = os.path.dirname(os.path.abspath(args.out))
     if out_dir and not os.path.isdir(out_dir):
@@ -179,6 +183,7 @@ def main():
         f.write(page)
     print("BUILT %s (%d KB)" % (os.path.abspath(args.out), round(len(page.encode("utf-8")) / 1024)))
     print("One self-contained file. It opens offline, with nothing fetched from the web.")
+    print("It is interactive. Tell them: move the sliders, save a scenario or three, then download the plan file for the monthly check-in.")
     if report.get("estimated"):
         print("ESTIMATED: this plan carries ballpark numbers. Each one is marked on the page, with a note to rerun once the reports exist.")
     if strays:

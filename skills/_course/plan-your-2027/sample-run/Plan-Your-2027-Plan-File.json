@@ -1,8 +1,389 @@
 {
+ "kind": "plan-your-2027-plan-file",
+ "scenario": "My Plan",
  "team": {
   "name": "Northline Realty Team",
   "sample": true,
   "period": "Nov 2025 to Oct 2026"
+ },
+ "model": {
+  "kind": "plan-your-2027-model",
+  "team": {
+   "name": "Northline Realty Team",
+   "sample": true,
+   "period": "Nov 2025 to Oct 2026"
+  },
+  "b": {
+   "c26": 150.0,
+   "gci26": 2400000.0,
+   "agents26": 10.0,
+   "avg26": 16000.0,
+   "cd26": 1092000.0,
+   "cd_rate26": 45.5,
+   "ad26": 192000.0,
+   "people26": 312000.0,
+   "other26": 144000.0,
+   "leader26": 360000.0,
+   "noi26": 444000.0,
+   "take26": 804000.0,
+   "per26": 15.0,
+   "fees26": 216000.0,
+   "other_ad26": 0.0,
+   "total26": 150
+  },
+  "est": {
+   "avg": false,
+   "agents": false,
+   "ad": false,
+   "people": false,
+   "other": false,
+   "budget": false,
+   "months": false
+  },
+  "sources": [
+   {
+    "name": "Sphere",
+    "c26": 70,
+    "leads26": null,
+    "spend26": 72000.0,
+    "pac": false,
+    "kept_pct": 50.0,
+    "new": false,
+    "est": false,
+    "door": "Skill Report: Lead Source Review",
+    "cost_mode": "monthly",
+    "conv26": null,
+    "cost26": 6000.0,
+    "verdict_off": false,
+    "band_lower": "very good",
+    "band": "Very good",
+    "is_sphere": true,
+    "remainder": false,
+    "decision": "grow"
+   },
+   {
+    "name": "Zillow Flex / Preferred",
+    "c26": 50,
+    "leads26": 1000.0,
+    "spend26": 216000.0,
+    "pac": true,
+    "kept_pct": 36.5,
+    "new": false,
+    "est": false,
+    "door": "Skill Report: Lead Source Review",
+    "cost_mode": "fee",
+    "conv26": 5.0,
+    "cost26": 4320.0,
+    "verdict_off": false,
+    "band_lower": "paid at closing",
+    "band": "Paid at closing",
+    "is_sphere": false,
+    "remainder": false,
+    "decision": "keep"
+   },
+   {
+    "name": "Facebook And Instagram Ads",
+    "c26": 15,
+    "leads26": 2400.0,
+    "spend26": 96000.0,
+    "pac": false,
+    "kept_pct": 50.0,
+    "new": false,
+    "est": false,
+    "door": "Skill Report: Lead Source Review",
+    "cost_mode": "cpl",
+    "conv26": 0.625,
+    "cost26": 40.0,
+    "verdict_off": true,
+    "band_lower": "below the floor",
+    "band": "Below the floor",
+    "is_sphere": false,
+    "remainder": false,
+    "decision": "cut"
+   },
+   {
+    "name": "Open Houses",
+    "c26": 15,
+    "leads26": 600.0,
+    "spend26": 24000.0,
+    "pac": false,
+    "kept_pct": 50.0,
+    "new": false,
+    "est": false,
+    "door": "Skill Report: Lead Source Review",
+    "cost_mode": "cpl",
+    "conv26": 2.5,
+    "cost26": 40.0,
+    "verdict_off": false,
+    "band_lower": "good",
+    "band": "Good",
+    "is_sphere": false,
+    "remainder": false,
+    "decision": "grow"
+   },
+   {
+    "name": "Google Local Services Ads",
+    "c26": 0,
+    "leads26": null,
+    "spend26": null,
+    "pac": false,
+    "kept_pct": null,
+    "new": true,
+    "est": false,
+    "door": "Set In The Interview",
+    "cost_mode": "cpl",
+    "conv26": null,
+    "cost26": null,
+    "verdict_off": false,
+    "band_lower": "off",
+    "band": "",
+    "is_sphere": false,
+    "remainder": false,
+    "decision": "new",
+    "plan_conv": 2.5,
+    "plan_cost": 90.0
+   }
+  ],
+  "weights": [
+   8.0,
+   10.0,
+   13.0,
+   14.0,
+   15.0,
+   16.0,
+   15.0,
+   14.0,
+   14.0,
+   13.0,
+   10.0,
+   8.0
+  ],
+  "seasonal": true,
+  "cost_notes": {
+   "people": "One open seat is not refilled. Its repeat work goes to an AI Employee.",
+   "other": "Marked to watch in the interview."
+  },
+  "agents_plan": "Two hires by April, one from the open house pipeline.",
+  "watchers": [
+   {
+    "key": "closings",
+    "number": "Closings Against The Monthly Target",
+    "who": "Jordan Avery",
+    "report": "Lead Source Review",
+    "cadence": "Monthly"
+   },
+   {
+    "key": "sources",
+    "number": "Closings And Leads By Source",
+    "who": "Wren Marlowe",
+    "report": "Lead Source Review",
+    "cadence": "Monthly"
+   },
+   {
+    "key": "spend",
+    "number": "Lead Spend And The Budget Lines",
+    "who": "Casey Hollis",
+    "report": "Map Your Spend, the monthly spend map",
+    "cadence": "Monthly, on the 5th"
+   },
+   {
+    "key": "misses",
+    "number": "Speed To Lead Misses",
+    "who": "Wren Marlowe",
+    "report": "The misses list",
+    "cadence": "Daily"
+   },
+   {
+    "key": "recruiting",
+    "number": "Agent Count Against The Recruiting Plan",
+    "who": "Jordan Avery",
+    "report": "The team roster",
+    "cadence": "Monthly"
+   },
+   {
+    "key": "takehome",
+    "number": "Owner Take-Home",
+    "who": "Jordan Avery",
+    "report": "Map Your Spend, the monthly spend map",
+    "cadence": "Monthly, on the 5th"
+   }
+  ],
+  "doors": [
+   {
+    "number": "2026 Closings",
+    "value": "150",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "2026 GCI",
+    "value": "$2,400,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Average GCI Per Deal",
+    "value": "$16,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Agent Count",
+    "value": "10",
+    "door": "Skill Report: Map Your Spend team file",
+    "est": false
+   },
+   {
+    "number": "Company Dollar",
+    "value": "$1,092,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Advertising",
+    "value": "$192,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Staffing",
+    "value": "$312,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "All Other Operating Cost",
+    "value": "$144,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Leader's Own Commission",
+    "value": "$360,000",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Closings By Month",
+    "value": "12 months",
+    "door": "Skill Report: Map Your Spend",
+    "est": false
+   },
+   {
+    "number": "Source: Sphere",
+    "value": "70 closings",
+    "door": "Skill Report: Lead Source Review",
+    "est": false
+   },
+   {
+    "number": "Source: Zillow Flex / Preferred",
+    "value": "50 closings",
+    "door": "Skill Report: Lead Source Review",
+    "est": false
+   },
+   {
+    "number": "Source: Facebook And Instagram Ads",
+    "value": "15 closings",
+    "door": "Skill Report: Lead Source Review",
+    "est": false
+   },
+   {
+    "number": "Source: Open Houses",
+    "value": "15 closings",
+    "door": "Skill Report: Lead Source Review",
+    "est": false
+   },
+   {
+    "number": "Source: Google Local Services Ads",
+    "value": "New for 2027",
+    "door": "Set In The Interview",
+    "est": false
+   }
+  ],
+  "assumed": [],
+  "estimated": null,
+  "prompt": "Run the Plan Your 2027 monthly check-in for Northline Realty Team. Use last month's Map Your Spend and Lead Source Review reports and my plan file (the scenario I downloaded from my plan page). Run checkin.py, then tell me in five lines: closings against the monthly target, GCI against plan, lead spend against budget, the source furthest behind, and the one thing to decide this month. Do not change any numbers in the plan.",
+  "stamp": "Plan Your 2027. Run December 10, 2026.",
+  "base_inputs": {
+   "goal_type": "gci",
+   "goal_value": 2400000.0,
+   "avg": 16000.0,
+   "sources": [
+    {
+     "share": 46.666666666666664,
+     "conv": null,
+     "cost": 6000.0
+    },
+    {
+     "share": 33.33333333333333,
+     "conv": 5.0,
+     "cost": 4320.0
+    },
+    {
+     "share": 10.0,
+     "conv": 0.625,
+     "cost": 40.0
+    },
+    {
+     "share": 10.0,
+     "conv": 2.5,
+     "cost": 40.0
+    },
+    {
+     "share": 0.0,
+     "conv": 2.5,
+     "cost": 90.0
+    }
+   ],
+   "agents": 10.0,
+   "dpa": 15.0,
+   "cd_shift": 0.0,
+   "other_ad": 0.0,
+   "people": 312000.0,
+   "other": 144000.0,
+   "leader": 360000.0,
+   "take_home": 900000.0
+  }
+ },
+ "inputs": {
+  "goal_type": "gci",
+  "goal_value": 3000000.0,
+  "avg": 16000.0,
+  "sources": [
+   {
+    "share": 56.91489361702128,
+    "conv": null,
+    "cost": 9171.416666666666
+   },
+   {
+    "share": 26.595744680851062,
+    "conv": 5.0,
+    "cost": 4320.0
+   },
+   {
+    "share": 0.0,
+    "conv": 0.625,
+    "cost": 40.0
+   },
+   {
+    "share": 12.23404255319149,
+    "conv": 2.5,
+    "cost": 40.0
+   },
+   {
+    "share": 4.25531914893617,
+    "conv": 2.5,
+    "cost": 90.0
+   }
+  ],
+  "agents": 12.0,
+  "dpa": 15.0,
+  "cd_shift": 0.0,
+  "other_ad": 0.0,
+  "people": 260000.0,
+  "other": 144000.0,
+  "leader": 360000.0,
+  "take_home": 900000.0
  },
  "numbers": {
   "gci_2026": 2400000.0,
@@ -13,7 +394,8 @@
   "closings_goal": 188,
   "closings_planned": 188,
   "unassigned": 0,
-  "leads_2026": 4000,
+  "share_total": 99.99999999999999,
+  "leads_2026": 4000.0,
   "leads_2027": 2240,
   "lead_multiple": 1.2,
   "advertising_2026": 192000.0,
@@ -27,107 +409,111 @@
   "noi_2027": 810583.0,
   "take_home_2026": 804000.0,
   "take_home_2027": 1170583.0,
-  "take_home_goal": 900000,
+  "take_home_goal": 900000.0,
   "agents_target": 12.0,
-  "agents_needed_at_2026_pace": 13,
+  "deals_per_agent": 15.0,
+  "agent_capacity": 180.0,
+  "agents_needed": 13,
   "per_agent_2026": 15.0,
-  "per_agent_2027": 15.666666666666666,
+  "per_agent_needed": 15.666666666666666,
   "seasonal": true,
+  "checks_passing": 4,
+  "checks_total": 7,
   "monthly": [
    {
     "month": "2027-01",
     "closings": 10,
-    "gci": 159574.47,
+    "gci": 159574.46808510637,
     "leads": 120,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-02",
     "closings": 12,
-    "gci": 191489.36,
+    "gci": 191489.36170212767,
     "leads": 149,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-03",
     "closings": 16,
-    "gci": 255319.15,
+    "gci": 255319.1489361702,
     "leads": 194,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-04",
     "closings": 18,
-    "gci": 287234.04,
+    "gci": 287234.0425531915,
     "leads": 209,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-05",
     "closings": 19,
-    "gci": 303191.49,
+    "gci": 303191.4893617021,
     "leads": 224,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-06",
     "closings": 20,
-    "gci": 319148.94,
+    "gci": 319148.93617021275,
     "leads": 239,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-07",
     "closings": 19,
-    "gci": 303191.49,
+    "gci": 303191.4893617021,
     "leads": 224,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-08",
     "closings": 18,
-    "gci": 287234.04,
+    "gci": 287234.0425531915,
     "leads": 209,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-09",
     "closings": 18,
-    "gci": 287234.04,
+    "gci": 287234.0425531915,
     "leads": 209,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-10",
     "closings": 16,
-    "gci": 255319.15,
+    "gci": 255319.1489361702,
     "leads": 194,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-11",
     "closings": 12,
-    "gci": 191489.36,
+    "gci": 191489.36170212767,
     "leads": 149,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    },
    {
     "month": "2027-12",
     "closings": 10,
-    "gci": 159574.47,
+    "gci": 159574.46808510637,
     "leads": 120,
-    "lead_spend": 14638.08
+    "lead_spend": 14638.083333333334
    }
   ],
   "sources": [
    {
     "name": "Sphere",
-    "decision": "grow",
+    "decision": "Grow",
     "closings_2026": 70,
     "closings_2027": 107,
     "leads_2026": null,
     "leads_2027": null,
-    "spend_2026": 72000,
+    "spend_2026": 72000.0,
     "spend_2027": 110057,
     "paid_at_close": false,
     "status": "hold",
@@ -136,12 +522,12 @@
    },
    {
     "name": "Zillow Flex / Preferred",
-    "decision": "keep",
+    "decision": "Keep",
     "closings_2026": 50,
     "closings_2027": 50,
-    "leads_2026": 1000,
+    "leads_2026": 1000.0,
     "leads_2027": 1000,
-    "spend_2026": 216000,
+    "spend_2026": 216000.0,
     "spend_2027": 216000,
     "paid_at_close": true,
     "status": "on",
@@ -150,13 +536,13 @@
    },
    {
     "name": "Facebook And Instagram Ads",
-    "decision": "cut",
+    "decision": "Cut",
     "closings_2026": 15,
     "closings_2027": 0,
-    "leads_2026": 2400,
+    "leads_2026": 2400.0,
     "leads_2027": 0,
-    "spend_2026": 96000,
-    "spend_2027": 0.0,
+    "spend_2026": 96000.0,
+    "spend_2027": 0,
     "paid_at_close": false,
     "status": "quiet",
     "flag": "Cut",
@@ -164,12 +550,12 @@
    },
    {
     "name": "Open Houses",
-    "decision": "grow",
+    "decision": "Grow",
     "closings_2026": 15,
     "closings_2027": 23,
-    "leads_2026": 600,
+    "leads_2026": 600.0,
     "leads_2027": 920,
-    "spend_2026": 24000,
+    "spend_2026": 24000.0,
     "spend_2027": 36800,
     "paid_at_close": false,
     "status": "on",
@@ -178,13 +564,13 @@
    },
    {
     "name": "Google Local Services Ads",
-    "decision": "new",
+    "decision": "New",
     "closings_2026": 0,
     "closings_2027": 8,
     "leads_2026": null,
     "leads_2027": 320,
     "spend_2026": null,
-    "spend_2027": 28800.0,
+    "spend_2027": 28800,
     "paid_at_close": false,
     "status": "hold",
     "flag": "No Track Record",
@@ -213,11 +599,11 @@
   },
   {
    "key": "agents",
-   "status": "on",
+   "status": "hold",
    "test": "Agent Capacity",
-   "you": "15.7 closings an agent with 12 agents",
-   "standard": "15.0 an agent in 2026",
-   "note": "At the 2026 pace the goal takes 13 agents. The plan has 12.",
+   "you": "15.7 closings an agent needed, with 12 agents",
+   "standard": "15.0 an agent planned, 15.0 in 2026",
+   "note": "At 15.0 closings an agent the goal takes 13 agents. The plan has 12.",
    "chip": null
   },
   {
@@ -273,6 +659,14 @@
    "text": "Zillow Flex / Preferred, 26.6% of closings against 25% or less. The same test the Lead Source Review runs, on the 2027 mix.",
    "tag": "No Company Above A Quarter",
    "size": "Zillow Flex / Preferred, 26.6% of closings"
+  },
+  {
+   "key": "agents",
+   "weight": 70,
+   "title": "The goal outruns the agents on the plan.",
+   "text": "15.7 closings an agent needed, with 12 agents against 15.0 an agent planned, 15.0 in 2026. At 15.0 closings an agent the goal takes 13 agents. The plan has 12.",
+   "tag": "Agent Capacity",
+   "size": "15.7 closings an agent needed, with 12 agents"
   },
   {
    "key": "advertising",
@@ -352,11 +746,13 @@
    },
    {
     "status": "off",
+    "chip": null,
     "text": "No Company Above A Quarter: Zillow Flex / Preferred, 26.6% of closings against 25% or less. The same test the Lead Source Review runs, on the 2027 mix."
    },
    {
     "status": "hold",
-    "text": "Advertising Against The Standard: $175,657, 5.9% of GCI against 5% or less. 2026 advertising was $192,000."
+    "chip": null,
+    "text": "Agent Capacity: 15.7 closings an agent needed, with 12 agents against 15.0 an agent planned, 15.0 in 2026. At 15.0 closings an agent the goal takes 13 agents. The plan has 12."
    }
   ],
   "risks": [
@@ -375,11 +771,11 @@
     "size": "Zillow Flex / Preferred, 26.6% of closings"
    },
    {
-    "key": "advertising",
-    "title": "Advertising runs past the standard.",
-    "text": "$175,657, 5.9% of GCI against 5% or less. 2026 advertising was $192,000.",
-    "tag": "Advertising Against The Standard",
-    "size": "$175,657, 5.9% of GCI"
+    "key": "agents",
+    "title": "The goal outruns the agents on the plan.",
+    "text": "15.7 closings an agent needed, with 12 agents against 15.0 an agent planned, 15.0 in 2026. At 15.0 closings an agent the goal takes 13 agents. The plan has 12.",
+    "tag": "Agent Capacity",
+    "size": "15.7 closings an agent needed, with 12 agents"
    }
   ],
   "risksLabel": "Top 3 Risks",
@@ -414,16 +810,16 @@
      "unit": "1.2x the 2026 count",
      "status": "on",
      "chip": null,
-     "note": "At each source's own 2026 conversion.",
+     "note": "At each source's conversion.",
      "est": false
     },
     {
      "label": "Agents",
      "value": "12",
      "unit": "against 10 today",
-     "status": "on",
+     "status": "hold",
      "chip": null,
-     "note": "15.7 closings an agent. 2026 ran 15.0.",
+     "note": "15.7 closings an agent needed. 2026 ran 15.0.",
      "est": false
     },
     {
@@ -449,7 +845,7 @@
   "sources": {
    "label": "Source By Source Plan",
    "finding": "Where the 188 closings come from.",
-   "note": "Each source keeps its own 2026 conversion and its own 2026 cost per lead. Growing a source means buying or earning the leads shown.",
+   "note": "Each source at its own conversion and its own cost per lead. Growing a source means buying or earning the leads shown.",
    "rows": [
     {
      "name": "Sphere",
@@ -492,7 +888,7 @@
      "c27": "0",
      "conv": "0.6%",
      "leads26": "2,400",
-     "leads27": "",
+     "leads27": "0",
      "spend26": "$96,000",
      "spend27": "$0",
      "pac": false,
@@ -524,7 +920,7 @@
      "decision": "New",
      "c26": "0",
      "c27": "8",
-     "conv": "",
+     "conv": "2.5%",
      "leads26": "",
      "leads27": "320",
      "spend26": "",
@@ -550,7 +946,7 @@
   },
   "gapcheck": {
    "label": "Gap Check",
-   "finding": "5 of 7 checks pass.",
+   "finding": "4 of 7 checks pass.",
    "note": "Where the plan does and does not add up. A check that could not be run says what feeds it.",
    "rows": [
     {
@@ -573,11 +969,11 @@
     },
     {
      "key": "agents",
-     "status": "on",
+     "status": "hold",
      "test": "Agent Capacity",
-     "you": "15.7 closings an agent with 12 agents",
-     "standard": "15.0 an agent in 2026",
-     "note": "At the 2026 pace the goal takes 13 agents. The plan has 12.",
+     "you": "15.7 closings an agent needed, with 12 agents",
+     "standard": "15.0 an agent planned, 15.0 in 2026",
+     "note": "At 15.0 closings an agent the goal takes 13 agents. The plan has 12.",
      "chip": null
     },
     {
@@ -630,8 +1026,7 @@
      "gci": "$159,574",
      "cum": 10,
      "leads": "120",
-     "spend": "$14,638",
-     "share26": 8
+     "spend": "$14,638"
     },
     {
      "label": "February",
@@ -640,8 +1035,7 @@
      "gci": "$191,489",
      "cum": 22,
      "leads": "149",
-     "spend": "$14,638",
-     "share26": 10
+     "spend": "$14,638"
     },
     {
      "label": "March",
@@ -650,8 +1044,7 @@
      "gci": "$255,319",
      "cum": 38,
      "leads": "194",
-     "spend": "$14,638",
-     "share26": 13
+     "spend": "$14,638"
     },
     {
      "label": "April",
@@ -660,8 +1053,7 @@
      "gci": "$287,234",
      "cum": 56,
      "leads": "209",
-     "spend": "$14,638",
-     "share26": 14
+     "spend": "$14,638"
     },
     {
      "label": "May",
@@ -670,8 +1062,7 @@
      "gci": "$303,191",
      "cum": 75,
      "leads": "224",
-     "spend": "$14,638",
-     "share26": 15
+     "spend": "$14,638"
     },
     {
      "label": "June",
@@ -680,8 +1071,7 @@
      "gci": "$319,149",
      "cum": 95,
      "leads": "239",
-     "spend": "$14,638",
-     "share26": 16
+     "spend": "$14,638"
     },
     {
      "label": "July",
@@ -690,8 +1080,7 @@
      "gci": "$303,191",
      "cum": 114,
      "leads": "224",
-     "spend": "$14,638",
-     "share26": 15
+     "spend": "$14,638"
     },
     {
      "label": "August",
@@ -700,8 +1089,7 @@
      "gci": "$287,234",
      "cum": 132,
      "leads": "209",
-     "spend": "$14,638",
-     "share26": 14
+     "spend": "$14,638"
     },
     {
      "label": "September",
@@ -710,8 +1098,7 @@
      "gci": "$287,234",
      "cum": 150,
      "leads": "209",
-     "spend": "$14,638",
-     "share26": 14
+     "spend": "$14,638"
     },
     {
      "label": "October",
@@ -720,8 +1107,7 @@
      "gci": "$255,319",
      "cum": 166,
      "leads": "194",
-     "spend": "$14,638",
-     "share26": 13
+     "spend": "$14,638"
     },
     {
      "label": "November",
@@ -730,8 +1116,7 @@
      "gci": "$191,489",
      "cum": 178,
      "leads": "149",
-     "spend": "$14,638",
-     "share26": 10
+     "spend": "$14,638"
     },
     {
      "label": "December",
@@ -740,8 +1125,7 @@
      "gci": "$159,574",
      "cum": 188,
      "leads": "120",
-     "spend": "$14,638",
-     "share26": 8
+     "spend": "$14,638"
     }
    ],
    "est": false,
@@ -990,12 +1374,12 @@
   "checkin": {
    "label": "Monthly Check-In",
    "finding": "Compare actual against plan every month.",
-   "note": "Paste this into the assistant after the monthly Map Your Spend and Lead Source Review have run, or schedule it for the 6th.",
-   "prompt": "Run the Plan Your 2027 monthly check-in for Northline Realty Team. Use last month's Map Your Spend and Lead Source Review reports and my plan file (Plan-Your-2027-Plan-File.json). Run checkin.py, then tell me in five lines: closings against the monthly target, GCI against plan, lead spend against budget, the source furthest behind, and the one thing to decide this month. Do not change any numbers in the plan."
+   "note": "Paste this into the assistant after the monthly Map Your Spend and Lead Source Review have run, or schedule it for the 6th. Attach the plan file you downloaded from this page.",
+   "prompt": "Run the Plan Your 2027 monthly check-in for Northline Realty Team. Use last month's Map Your Spend and Lead Source Review reports and my plan file (the scenario I downloaded from my plan page). Run checkin.py, then tell me in five lines: closings against the monthly target, GCI against plan, lead spend against budget, the source furthest behind, and the one thing to decide this month. Do not change any numbers in the plan."
   },
   "assumed": [
    "Average GCI per deal holds at the 2026 figure, $16,000.",
-   "The leader's own commission holds at the 2026 figure, $360,000. Owner take-home is net operating income plus that commission."
+   "The leader's own commission is $360,000. Owner take-home is net operating income plus that commission."
   ],
   "judged": [
    {
@@ -1004,11 +1388,11 @@
    },
    {
     "term": "Closings To Leads",
-    "text": "Each source's 2027 closings divided by its own 2026 conversion. A source with no lead count is not sized."
+    "text": "Each source's 2027 closings divided by its conversion. A source with no lead count is not sized."
    },
    {
     "term": "Leads To Spend",
-    "text": "Leads needed times that source's 2026 cost per lead. Fees paid at closing scale with closings."
+    "text": "Leads needed times that source's cost per lead. Fees paid at closing scale with closings."
    },
    {
     "term": "The Standard",
