@@ -338,6 +338,50 @@ describe('the cohort welcome: from data, not typed', () => {
   });
 });
 
+// D-297: production stores the cohort as "Amplified AI Accelerator · December 2026". The eyebrow and the intro say the
+// program themselves, so the welcome said it twice in the eyebrow, and once too often in the subject, the <title>, the
+// intro, the confetti's alt text and the enrollment note.
+describe('the cohort welcome: the cohort is named once, whatever its stored name leads with (D-297)', () => {
+  const STORED = [
+    'Amplified AI Accelerator · December 2026',
+    'Amplified AI Accelerator · December 2026 Cohort',
+    'Amplified AI Accelerator · Amplified AI Accelerator · December 2026',
+    'AMPLIFIED AI ACCELERATOR · December 2026',
+    'Amplified AI Accelerator - December 2026',
+  ];
+
+  it('is the same email, byte for byte, as for the cohort’s own name, in every version', () => {
+    for (const cohortName of STORED) {
+      expect(cohortWelcomeHtml(input({ cohortName })), cohortName).toBe(html);
+      expect(cohortWelcomeText(input({ cohortName })), cohortName).toBe(text);
+      expect(cohortWelcomeHtml(late({ cohortName })), cohortName).toBe(lateHtml);
+      expect(cohortWelcomeText(late({ cohortName })), cohortName).toBe(lateText);
+    }
+  });
+
+  it('says the program once in the eyebrow and once in the intro, and nowhere else', () => {
+    for (const cohortName of STORED) {
+      const t = cohortWelcomeText(input({ cohortName })).split('\n');
+      expect(t[2], cohortName).toBe('Amplified AI Accelerator · December 2026 Cohort');
+      expect(t[4], cohortName).toBe(
+        'Welcome to the December 2026 Cohort. Your access to the Amplified AI Accelerator is live, Week 0 is already open, and we couldn’t be more excited to build with you.',
+      );
+      expect(t.at(-1), cohortName).toBe('Amplified Impact, LLC. You’re getting this because you enrolled in the December 2026 Cohort.');
+      expect(t.join('\n').match(/Amplified AI Accelerator/gi), cohortName).toHaveLength(2);
+      const h = cohortWelcomeHtml(input({ cohortName }));
+      expect(h, cohortName).toContain('<title>Welcome to the December 2026 Cohort: You’re In</title>');
+      expect(h, cohortName).toContain('alt="Confetti popping to welcome you to the December 2026 Cohort"');
+      expect(visible(h).match(/Amplified AI Accelerator/gi), cohortName).toHaveLength(2);
+    }
+  });
+
+  it('names another cohort the same way', () => {
+    const jan = { week0DueAt: Date.parse('2027-01-02T19:00:00Z'), liveBuildAt: Date.parse('2027-01-05T19:00:00Z') };
+    expect(cohortWelcomeHtml(input({ ...jan, cohortName: 'Amplified AI Accelerator · January 2027' }))).toBe(cohortWelcomeHtml(input({ ...jan, cohortName: 'January 2027 Cohort' })));
+    expect(cohortWelcomeText(input({ ...jan, cohortName: 'Amplified AI Accelerator · January 2027' })).split('\n')[2]).toBe('Amplified AI Accelerator · January 2027 Cohort');
+  });
+});
+
 describe('the cohort welcome: copy rules', () => {
   it('has no em dash or en dash, never says Operator, and none of the banned lines', () => {
     for (const out of [html, text, cohortWelcomeHtml(input({ tour: false, setPasswordUrl: LINK })), lateHtml, lateText, cohortWelcomeHtml(input({ week0DuePassed: true, tour: false, setPasswordUrl: LINK }))]) {

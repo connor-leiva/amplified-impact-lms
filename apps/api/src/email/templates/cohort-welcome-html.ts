@@ -42,7 +42,10 @@ import {
 import { absolute } from './links';
 
 export interface CohortWelcomeInput {
-  /** The cohort's stored name ("December 2026"). The copy gives it its noun. */
+  /**
+   * The cohort's stored name ("December 2026", or production's "Amplified AI Accelerator · December 2026"). The copy
+   * names it once, with its noun and without the program's name (`cohortLabel`, D-297).
+   */
   cohortName: string;
   /** The reader's first name, or '' for none. */
   firstName: string;

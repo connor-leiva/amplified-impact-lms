@@ -179,6 +179,10 @@ describe('email subjects @g8', () => {
     // U+2019, as `staff-invite`'s "You’ve" and the Week 0 email's copy.
     expect([...SUBJECTS['cohort-welcome']({ cohortName: 'December 2026' })].map((c) => c.codePointAt(0)!)).toContain(0x2019);
     expect(SUBJECTS['cohort-welcome']({ cohortName: 'December 2026' })).not.toMatch(/[–—]/);
+    // D-297: production stores the cohort as "Amplified AI Accelerator · December 2026". The subject names the cohort alone.
+    for (const stored of ['Amplified AI Accelerator · December 2026', 'Amplified AI Accelerator · December 2026 Cohort', 'AMPLIFIED AI ACCELERATOR · December 2026']) {
+      expect(SUBJECTS['cohort-welcome']({ cohortName: stored }), stored).toBe('🎉 Welcome to the December 2026 Cohort: You’re In');
+    }
   });
 
   it('names the two password emails plainly (D-132)', () => {

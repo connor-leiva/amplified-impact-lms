@@ -223,6 +223,26 @@ describe('the Week 0 Is Open email: the confetti', () => {
   });
 });
 
+// D-297: this email already named a cohort by its own name (`week0CohortName`); held here so it stays that way.
+describe('the Week 0 Is Open email: the cohort is named once, whatever its stored name leads with (D-297)', () => {
+  const jan = { week0DueAt: Date.parse('2027-01-02T19:00:00Z'), liveBuildAt: Date.parse('2027-01-05T19:00:00Z') };
+
+  it('is the same email for a stored name that leads with the program as for the cohort’s own', () => {
+    for (const cohortName of ['Amplified AI Accelerator · January 2027', 'Amplified AI Accelerator · January 2027 Cohort', 'Amplified AI Accelerator · Amplified AI Accelerator · January 2027']) {
+      expect(week0OpenHtml(input({ ...jan, cohortName })), cohortName).toBe(week0OpenHtml(input({ ...jan, cohortName: 'January 2027 Cohort' })));
+      expect(week0OpenText(input({ ...jan, cohortName })), cohortName).toBe(week0OpenText(input({ ...jan, cohortName: 'January 2027 Cohort' })));
+      expect(week0OpenText(input({ ...jan, cohortName })).split('\n')[2], cohortName).toBe('Amplified AI Accelerator · January 2027 Cohort');
+    }
+  });
+
+  it('is December’s own email, byte for byte, when December’s stored name is passed', () => {
+    for (const cohortName of ['Amplified AI Accelerator · December 2026', 'Amplified AI Accelerator · December 2026 Cohort', 'December 2026']) {
+      expect(week0OpenHtml(input({ cohortName })), cohortName).toBe(html);
+      expect(week0OpenText(input({ cohortName })), cohortName).toBe(text);
+    }
+  });
+});
+
 describe('the other branded emails are unchanged by the new parts', () => {
   // sha256 of each output, taken on main at 25e234a (Nov 24, 2026) before `branded-html.ts` gained the Week 0 rows.
   // The purchase email's own hashes are `branded-html.test.ts`'s.

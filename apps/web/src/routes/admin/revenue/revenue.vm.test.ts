@@ -74,6 +74,13 @@ describe('revenueVM (D-269)', () => {
     expect(refunds).toEqual({ value: '$0', line: 'None' });
   });
 
+  // D-297: core's `cohortLabel` names a cohort without the program's name, as the admin's own does everywhere else
+  // (D-238). Production stores "Amplified AI Accelerator · December 2026"; under "AI Accelerator" the card says the cohort.
+  it('names the card’s cohort alone when its stored name leads with the program', () => {
+    const stored = { ...db, cohorts: db.cohorts.map((c) => (c.id === 'dec26' ? { ...c, name: 'Amplified AI Accelerator · December 2026' } : c)) };
+    expect(revenueVM(all, stored, NOW).cards.map((c) => [c.title, c.sub])).toEqual([['AI Accelerator', 'December 2026 Cohort']]);
+  });
+
   it('By Product: a row per cohort, per billing line, and Skills', () => {
     const { products } = revenueVM(all, db, NOW);
     expect(products.map((p) => [p.product, p.line, p.collected, p.still, p.total, p.mrr, p.to])).toEqual([

@@ -576,6 +576,53 @@ describe('email templates · the transport seam @g8', () => {
   });
 });
 
+// D-297: the replay email's eyebrow read "Amplified AI Accelerator · Amplified AI Accelerator · December 2026 Cohort",
+// because production stores the cohort as "Amplified AI Accelerator · December 2026" and the eyebrow says the program
+// itself. `SAMPLE` is total over `TemplateName`, so an email added later, or one that starts to read `cohortName`, is
+// held to this without anyone remembering to add it here.
+describe('email templates · the program is never said twice over a cohort’s stored name (D-297)', () => {
+  const STORED = [
+    'Amplified AI Accelerator · December 2026',
+    'Amplified AI Accelerator · December 2026 Cohort',
+    'Amplified AI Accelerator · Amplified AI Accelerator · December 2026',
+    'AMPLIFIED AI ACCELERATOR · December 2026',
+    'Amplified AI Accelerator · January 2027',
+  ];
+  /** The program's name twice with nothing between but marks, spaces and tags. */
+  const TWICE = /amplified ai accelerator(?:[\s·•|:,\-\u2010-\u2015]|<[^>]*>)*amplified ai accelerator/i;
+
+  it('holds for every template, in the subject, the HTML and the plain text', async () => {
+    expect('Amplified AI Accelerator · Amplified AI Accelerator · December 2026 Cohort').toMatch(TWICE);
+    expect('AMPLIFIED AI ACCELERATOR ·</td><td> Amplified AI Accelerator').toMatch(TWICE);
+    for (const name of TEMPLATE_NAMES) {
+      for (const cohortName of STORED) {
+        const out = await renderTemplate(name, { ...(SAMPLE[name] as Record<string, unknown>), cohortName });
+        for (const part of [out.subject, out.html, out.text ?? '']) expect(part, `${name} · ${cohortName}`).not.toMatch(TWICE);
+      }
+    }
+  });
+
+  it('renders each email that names its cohort the same for the stored name as for the cohort’s own', async () => {
+    for (const name of ['replay-ready', 'cohort-welcome', 'week0-open'] as const) {
+      for (const [stored, own] of [
+        ['Amplified AI Accelerator · December 2026', 'December 2026'],
+        ['Amplified AI Accelerator · January 2027', 'January 2027'],
+        ['Amplified AI Accelerator · January 2027 Cohort', 'January 2027 Cohort'],
+      ] as const) {
+        const a = await renderTemplate(name, { ...(SAMPLE[name] as Record<string, unknown>), cohortName: stored });
+        const b = await renderTemplate(name, { ...(SAMPLE[name] as Record<string, unknown>), cohortName: own });
+        expect(a.subject, `${name} · ${stored}`).toBe(b.subject);
+        expect(a.html, `${name} · ${stored}`).toBe(b.html);
+        expect(a.text, `${name} · ${stored}`).toBe(b.text);
+      }
+    }
+    // The welcome's subject and <title> name the cohort alone.
+    const welcome = await renderTemplate('cohort-welcome', { ...(SAMPLE['cohort-welcome'] as Record<string, unknown>), cohortName: 'Amplified AI Accelerator · December 2026' });
+    expect(welcome.subject).toBe('🎉 Welcome to the December 2026 Cohort: You’re In');
+    expect(welcome.html).toContain('<title>Welcome to the December 2026 Cohort: You’re In</title>');
+  });
+});
+
 describe('the sign-in link back to a guided setup (D-151)', () => {
   it('carries `next` when there is one, and only a guided setup in learn', async () => {
     const { signInPath } = await import('./links');

@@ -6,6 +6,7 @@ import {
   WELCOME_TEST_ADDRESS,
   accessOpensAt,
   cohortLabel,
+  cohortOwnName,
   enrolledBeforeSwitch,
   week0DueAt,
   week0DuePassed,
@@ -121,6 +122,44 @@ describe('the subject, the cohort label and the test list', () => {
     expect(cohortLabel('December 2026')).toBe('December 2026 Cohort');
     expect(cohortLabel(' December Cohort ')).toBe('December Cohort');
     expect(cohortLabel('Spring cohort')).toBe('Spring cohort');
+  });
+
+  // D-297: production stores the December cohort as "Amplified AI Accelerator · December 2026". Every email says the
+  // program itself, so the cohort's part must not: the replay email's eyebrow read the program's name twice.
+  it('names a cohort whose stored name leads with the program by its own name, once', () => {
+    for (const stored of [
+      'Amplified AI Accelerator · December 2026',
+      'Amplified AI Accelerator · December 2026 Cohort',
+      'Amplified AI Accelerator · Amplified AI Accelerator · December 2026',
+      'AMPLIFIED AI ACCELERATOR · December 2026',
+      '  Amplified  AI Accelerator  ·  December 2026 ',
+      'Amplified AI Accelerator - December 2026',
+      'Amplified AI Accelerator: December 2026',
+      'Amplified AI Accelerator | December 2026',
+      'Amplified AI Accelerator \u2013 December 2026',
+      'Amplified AI Accelerator \u2014 December 2026',
+      'Amplified AI Accelerator December 2026',
+    ]) {
+      expect(cohortOwnName(stored).replace(/ Cohort$/, ''), stored).toBe('December 2026');
+      expect(cohortLabel(stored), stored).toBe('December 2026 Cohort');
+      expect(welcomeSubject(stored), stored).toBe('🎉 Welcome to the December 2026 Cohort: You’re In');
+      expect(cohortLabel(stored), stored).not.toMatch(/amplified ai accelerator/i);
+    }
+    expect(welcomeSubject('Amplified AI Accelerator · January 2027')).toBe(welcomeSubject('January 2027'));
+  });
+
+  it('drops only the program’s whole name, and only from the front', () => {
+    expect(cohortLabel('Amplified AI Accelerators Club')).toBe('Amplified AI Accelerators Club Cohort');
+    expect(cohortLabel('Amplified AI Accelerator’s Winter')).toBe('Amplified AI Accelerator’s Winter Cohort');
+    expect(cohortLabel('December 2026 · Evening')).toBe('December 2026 · Evening Cohort');
+    expect(cohortLabel('Winter · Amplified AI Accelerator')).toBe('Winter · Amplified AI Accelerator Cohort');
+    expect(cohortOwnName('December 2026')).toBe('December 2026');
+  });
+
+  it('calls a cohort named for the program alone "Cohort", so the eyebrow still says the program once', () => {
+    for (const stored of ['Amplified AI Accelerator', 'Amplified AI Accelerator · ', 'Amplified AI Accelerator Cohort', 'amplified ai accelerator']) {
+      expect(cohortLabel(stored), stored).toBe('Cohort');
+    }
   });
 
   it('computes the week-open clock from a real instant when Week 1 has no Opens, so CT follows that date', () => {
