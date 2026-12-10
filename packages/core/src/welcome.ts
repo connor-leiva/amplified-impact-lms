@@ -34,7 +34,7 @@
 
 import { courseOpensAt } from './curriculum-week';
 import type { CurriculumWeekRef } from './curriculum-week';
-import { COURSE_DEFAULT_TIME, zonedInputs, zonedInstant } from './course-actions';
+import { COURSE_DEFAULT_TIME, PROGRAM_NAME, zonedInputs, zonedInstant } from './course-actions';
 import type { Cohort } from './types';
 
 /** The Console flag. Off until a flip turns it on. */
@@ -256,12 +256,37 @@ function clockOnDay(hhmm: string, day: number): number {
   return Number.isNaN(at) ? zonedInstant(date, COURSE_DEFAULT_TIME, MT) : at;
 }
 
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** What may stand between the program's name and the cohort's own: a space, a dot, a bullet, a bar, a colon, a comma or a dash. */
+const LEAD_MARKS = '[\\s·•|:,\\-\\u2010-\\u2015]';
+
 /**
- * The cohort as the copy names it, with its noun: "December 2026" is "December 2026 Cohort", as the Week 0 email and the
- * admin's Learners page say it. A name that already ends in "Cohort" is left as it is.
+ * The program's name where it leads a cohort's stored name, with the marks after it, however many times it is there
+ * and in any case. Production's December cohort is stored as "Amplified AI Accelerator · December 2026" (D-238), and a
+ * name typed in the cohort's Settings may lead with the program too. Only the whole name counts: "Amplified AI
+ * Accelerators Club" keeps every word.
+ */
+const PROGRAM_LEAD = new RegExp(`^(?:${escapeRe(PROGRAM_NAME)}(?=$|${LEAD_MARKS})${LEAD_MARKS}*)+`, 'iu');
+
+/**
+ * A cohort's own name: its stored name without the program's in front ("Amplified AI Accelerator · December 2026" is
+ * "December 2026"). Every email that names a cohort says the program itself, in its eyebrow or in its sentence, so the
+ * cohort's part must not say it again. Without this the replay email's eyebrow read "Amplified AI Accelerator ·
+ * Amplified AI Accelerator · December 2026 Cohort" (D-297).
+ */
+export function cohortOwnName(name: string): string {
+  return name.replace(/\s+/g, ' ').trim().replace(PROGRAM_LEAD, '').trim();
+}
+
+/**
+ * The cohort as the copy names it, with its noun and without the program's name: "December 2026" and "Amplified AI
+ * Accelerator · December 2026" are both "December 2026 Cohort", as the Week 0 email and the admin's Learners page say
+ * it. A name that already ends in "Cohort" is left as it is. A name that is the program's alone is "Cohort".
  */
 export function cohortLabel(name: string): string {
-  const n = name.trim();
+  const n = cohortOwnName(name);
+  if (!n) return 'Cohort';
   return /\bcohort$/i.test(n) ? n : `${n} Cohort`;
 }
 
