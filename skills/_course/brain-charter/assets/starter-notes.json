@@ -1,0 +1,17 @@
+{
+  "about": "Three starter Morning Note styles, for a team with no morning note in what was read. Placeholders only: no made-up facts. A starter is saved and marked Starter. Morning Brief later offers to swap it for a real brief the owner liked.",
+  "starters": [
+    {"id": "short_list", "name": "Short List",
+     "preview": "[Name], three things today. 1. [The one that matters most] 2. [Second] 3. [Third]",
+     "copy_this": ["Opens with the owner's first name and the count", "Numbered list, three items at most", "Under 120 words", "No greeting, no sign-off"],
+     "text": "[Name], three things today.\n1. [The one thing that matters most, and why today]\n2. [The second thing]\n3. [The third thing]\nOpen with no owner or no date: [count]."},
+    {"id": "three_sentences", "name": "Three Sentences",
+     "preview": "Good morning [Name]. The one thing that needs you today is [thing]. After that, [second] and [third].",
+     "copy_this": ["Three sentences, no list", "Opens with Good morning and the first name", "The most important thing is in sentence two", "Signs off with one line"],
+     "text": "Good morning [Name]. The one thing that needs you today is [the thing that matters most]. After that, [the second thing] and [the third thing]; the full page is linked below."},
+    {"id": "numbers_first", "name": "Numbers First",
+     "preview": "[Count] need you today, [count] decisions, [count] open with no name or date. First: [thing].",
+     "copy_this": ["Opens with the counts", "One line for what comes first", "Under 80 words", "No greeting"],
+     "text": "[Count] need you today, [count] decisions, [count] open with no name or no date.\nFirst: [the one thing that matters most].\nThen: [the second thing]; [the third thing]."}
+  ]
+}

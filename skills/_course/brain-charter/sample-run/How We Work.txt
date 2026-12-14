@@ -1,0 +1,149 @@
+How We Work
+Northline Realty Team. Last confirmed Dec 16, 2026 by Jordan Avery. Ready For Morning Brief: 5 of 5.
+To fix a line, type over it here or tell your AI "fix the brain".
+
+Who We Are                                 Signed: not yet
+What We Do: A residential real estate team that helps people buy and sell homes.
+  [Found: AI Office files, About My Business, What I'm Known For]
+Who We Serve: Resale homes, new construction and move-up sales and purchases.
+  [Found: northlinerealty.example, Home page, What We Do]
+Where We Work: Arizona: Mesa, Gilbert, Chandler and Queen Creek.
+  [Found: AI Office files, About My Business, My Market]
+Team Size: 10 agents
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+Brokerage: Cobalt Peak Realty
+  [Found: AI Office files, About My Business, My Brokerage And Team]
+Main Tools: Follow Up Boss, Sisu, QuickBooks and Google Workspace.
+  [Found: AI Office files, About My Business, My Tools]
+Where Business Comes From: Sphere is 47% of closings and Zillow is 33%.
+  [Found: AI Office files, Lead Source Team File, the Nov 14, 2026 review]
+Goals: 2027 goal: 3,000,000 in GCI.
+  [Found: AI Office files, Plan Your 2027 plan file, the goal]
+Time Zone And Hours: 
+  [Missing: What time zone and hours does the team keep?]
+What We Are Known For: Listings that launch with photos, video and a full marketing plan in the first week.
+  [Found: northlinerealty.example, Sell page]
+Brand: Colors: Primary #1B3A5C, Accent #C8793A, Background #F6F3EE. Fonts: Fraunces, Inter. Logo: https://northlinerealty.example/assets/northline-logo.svg
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+
+Team And Roles                             Signed: Jordan Avery, Dec 16, 2026
+The Roster: 16 people: Jordan Avery, Casey Hollis, Wren Marlowe, Dana Reyes, Tessa Vaughn, Milo Okafor, Priya Shah, Leo Brandt, Nora Castell, Owen Whitlock, Ines Duarte, Felix Arden, Maren Holt, Rafi Nasser, Sable Quinn, Theo Lindqvist.
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+The Roles: Jordan Avery, Team Owner; Casey Hollis, Director Of Operations; Wren Marlowe, Lead Manager; Dana Reyes, Marketing Director; Tessa Vaughn, Transaction Coordinator; Milo Okafor, Listing Manager; Priya Shah, Agent; Leo Brandt, Agent; Nora Castell, Agent; Owen Whitlock, Agent; Ines Duarte, Agent; Felix Arden, Agent; Maren Holt, Agent; Rafi Nasser, Agent; Sable Quinn, Agent; Theo Lindqvist, Agent.
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+People
+Name | Role
+Jordan Avery | Team Owner
+Casey Hollis | Director Of Operations
+Wren Marlowe | Lead Manager
+Dana Reyes | Marketing Director
+Tessa Vaughn | Transaction Coordinator
+Milo Okafor | Listing Manager
+Priya Shah | Agent
+Leo Brandt | Agent
+Nora Castell | Agent
+Owen Whitlock | Agent
+Ines Duarte | Agent
+Felix Arden | Agent
+Maren Holt | Agent
+Rafi Nasser | Agent
+Sable Quinn | Agent
+Theo Lindqvist | Agent
+AI Employee Roster. One row for each AI employee. It gains a row every week.
+Name | Job | Person In Charge | Runs When | Status | Last Checked
+Map Your Spend | Maps the month's spend onto the Standard Chart and writes the Owner Note. | Casey Hollis | Monthly on the 5th, on a schedule | Running | Dec 16, 2026
+Lead Source Review | Reviews every lead source against the standard. | Wren Marlowe | When asked | Installed, no schedule | Dec 16, 2026
+Lead Desk | Lists the leads that missed the speed standard. | Wren Marlowe | Weekdays, on a schedule | Running | Dec 16, 2026
+Brain Charter | Reads what the team already has and writes the brain. | Casey Hollis | When asked, and at the top of each later week | Set up this week | Dec 16, 2026
+Morning Brief | Reads the brain and leaves one draft for a person to send. | Casey Hollis | Not scheduled yet. Weekdays at 6:40 AM after hand off | Installed, no schedule | Dec 16, 2026
+
+Owner's Desk (Chief Of Staff)              Signed: Jordan Avery, Dec 16, 2026
+What It Does: Runs the Monday huddle, keeps the task list and brings the owner only what needs the owner.
+  [Found: Google Drive, Chief Of Staff Role Sheet, section 1]
+How Often: Weekly, Mondays at 8:30.
+  [Corrected by Jordan Avery, Dec 16, 2026]
+Who's In Charge: Casey Hollis
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+What Good Looks Like: Three priorities named by 8:00, and nothing open without a name and a date.
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+Good Work Example: Monday priorities note. See Good Work, Morning Note.
+Where It Lives: Gmail, Google Calendar, Google Drive
+
+Money                                      Signed: Jordan Avery, Dec 16, 2026
+What It Does: Maps every dollar of spend onto the Standard Chart and reads company dollar and net operating income.
+  [Found: AI Office files, Map Your Spend team file]
+How Often: Monthly, on the 5th.
+  [Found: AI Office files, Owner Note 2026-11, the header]
+Who's In Charge: Casey Hollis
+  [Found: AI Office files, Plan Your 2027 plan file, who watches spend]
+What Good Looks Like: Books closed by the 5th, and every line on or inside the standard.
+  [Corrected by Jordan Avery, Dec 16, 2026]
+Good Work Example: none yet.
+Where It Lives: QuickBooks
+
+Lead Sources                               Signed: Jordan Avery, Dec 16, 2026
+What It Does: Sorts every lead source into the nine standard buckets and checks each paid source against the floor.
+  [Found: AI Office files, Lead Source Team File]
+How Often: Monthly
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+Who's In Charge: Wren Marlowe
+  [Found: AI Office files, Plan Your 2027 plan file, who watches sources]
+What Good Looks Like: Every paid source at or above the floor, and every new lead reached inside 5 minutes.
+  [Found: AI Office files, Lead Source Review report, What To Do This Month]
+Good Work Example: none yet.
+Where It Lives: Sisu, Follow Up Boss (not connected)
+
+Marketing                                  Signed: not yet
+What It Does: Launches every new listing with photos, video and a social post.
+  [Found: northlinerealty.example, Sell page, Our Marketing Plan]
+How Often: Weekly, Tuesdays.
+  [Guessed: because "Marketing Sync" repeats every Tuesday at 10:00]
+Who's In Charge: Dana Reyes
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+What Good Looks Like: Every new listing is live on every channel inside 48 hours of the photos.
+  [Found: Google Drive, Listing Launch Checklist, step 9]
+Good Work Example: none yet. Comes in Week 4.
+Where It Lives: no connected tool found
+
+Transactions                               Signed: not yet
+What It Does: Opens the file at contract, tracks every deadline and closes the file out.
+  [Found: Google Drive, Contract To Close SOP, page 1]
+How Often: Daily
+  [Guessed: because your Sisu stages move files through Under Contract, Inspection, Appraisal, Clear To Close and Closed]
+Who's In Charge: Tessa Vaughn
+  [Confirmed by Jordan Avery, Dec 16, 2026]
+What Good Looks Like: No missed deadline, and every file complete 3 days before closing.
+  [Found: Google Drive, Contract To Close SOP, page 2]
+Good Work Example: none yet. Comes in Week 5.
+Where It Lives: Sisu
+
+Listings                                   Signed: not yet
+What It Does: Takes a signed listing from Coming Soon to Active.
+  [Guessed: because your Sisu listing stages are Signed, Coming Soon and Active]
+How Often: Weekly, Wednesdays.
+  [Guessed: because "Listing Pipeline" repeats every Wednesday at 2:00]
+Who's In Charge: Jordan Avery
+  [Corrected by Jordan Avery, Dec 16, 2026]
+What Good Looks Like: Photos booked inside 2 days of the signed agreement.
+  [Found: Google Drive, Listing Intake Checklist, step 3]
+Good Work Example: none yet. Comes in Week 6.
+Where It Lives: no connected tool found
+
+Recruiting                                 Signed: not yet
+What It Does: Hires new agents and trains them through a 90 day program.
+  [Found: northlinerealty.example, Careers page]
+How Often: Every two weeks
+  [Guessed: because "Recruiting Coffee" appears about every two weeks, with no fixed day]
+Who's In Charge: Nobody yet
+  [Not Yet, said by Jordan Avery, Dec 16, 2026]
+What Good Looks Like: 
+  [Missing: Finish this: a great week in Recruiting is when...]
+Good Work Example: none yet. Comes in Week 7.
+Where It Lives: no connected tool found
+
+Lines We Never Cross
+Every AI employee reads these before it writes anything.
+- Fair housing: we describe properties, documents and terms, never people. Nothing about who a home suits, and nothing about a neighborhood's people, schools or safety.   [Kept by Jordan Avery, Dec 16, 2026]
+- Texting consent (TCPA): no marketing text or automated call to anyone who has not given written consent, and every text says how to opt out.   [Kept by Jordan Avery, Dec 16, 2026]
+- Draft only until Week 7: AI employees draft and save. A person reads it and presses send.   [Kept by Jordan Avery, Dec 16, 2026]
+- Wire and account numbers: never asked for, repeated, saved or sent by an AI employee. Wire instructions come from title, confirmed by phone.   [Kept by Jordan Avery, Dec 16, 2026]

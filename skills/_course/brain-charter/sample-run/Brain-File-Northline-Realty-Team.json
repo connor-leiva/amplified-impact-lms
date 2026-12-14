@@ -1,0 +1,1035 @@
+{
+  "kind": "brain-file",
+  "version": 1,
+  "team": {
+    "name": "Northline Realty Team",
+    "owner": "Jordan Avery",
+    "implementer": "Casey Hollis",
+    "timezone": "America/Phoenix",
+    "state": "AZ",
+    "website": "northlinerealty.example"
+  },
+  "run": {
+    "today": "2026-12-16",
+    "last_find": "2026-12-16",
+    "last_confirm": "2026-12-16",
+    "seat": "owner",
+    "mail_pass": "sent_to_team",
+    "window_days": 90,
+    "questions_asked": 16,
+    "extra_taps": 3,
+    "answered": [
+      "conflict:who_we_are.team_size",
+      "roster",
+      "in_charge:owners_desk",
+      "in_charge:marketing",
+      "in_charge:transactions",
+      "in_charge:listings",
+      "in_charge:recruiting",
+      "line:owners_desk.how_often",
+      "line:owners_desk.good_looks_like",
+      "line:money.good_looks_like",
+      "line:lead_sources.how_often",
+      "rules:money",
+      "rules:people",
+      "good_work:morning_note",
+      "baseline",
+      "sign",
+      "lines_never_cross",
+      "voice",
+      "brand"
+    ],
+    "notes": [
+      "Conflict: who_we_are.team_size. Two sources disagree."
+    ],
+    "draft_counts": {
+      "found": 23,
+      "guessed": 13,
+      "conflict": 1,
+      "missing": 3,
+      "confirmed": 0,
+      "corrected": 0,
+      "not_yet": 0
+    }
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "kind": "ai_office",
+      "name": "AI Office files",
+      "status": "read",
+      "dated": "2026-11-18",
+      "items": 6,
+      "scope": "About My Business, the Week 1 team file and Owner Note, the Week 2 team file and misses list, the Plan Your 2027 plan file"
+    },
+    {
+      "id": "s2",
+      "kind": "tools",
+      "name": "Connected tools and installed skills",
+      "status": "read",
+      "dated": "2026-12-16",
+      "items": 11,
+      "scope": "The connector list, the skill list and the scheduled task list"
+    },
+    {
+      "id": "s3",
+      "kind": "website",
+      "name": "northlinerealty.example",
+      "status": "read",
+      "dated": "2026-10-02",
+      "items": 6,
+      "scope": "Home, About, Team, Sell, Areas, Careers"
+    },
+    {
+      "id": "s4",
+      "kind": "crm",
+      "name": "Sunburst by Sisu",
+      "status": "read",
+      "dated": "2026-12-15",
+      "items": 4,
+      "scope": "Roster, roles, goals, lead source names and stage names. No client record."
+    },
+    {
+      "id": "s5",
+      "kind": "calendar",
+      "name": "Google Calendar",
+      "status": "read",
+      "dated": "2026-12-16",
+      "items": 212,
+      "skipped_private": 31,
+      "scope": "90 days back, 30 ahead. Repeating meetings only."
+    },
+    {
+      "id": "s6",
+      "kind": "drive",
+      "name": "Google Drive",
+      "status": "read",
+      "dated": "2026-08-20",
+      "items": 11,
+      "scope": "11 documents whose names look like SOPs, checklists and role sheets"
+    },
+    {
+      "id": "s7",
+      "kind": "sent_mail",
+      "name": "Gmail sent mail",
+      "status": "read",
+      "dated": "2026-12-16",
+      "items": 40,
+      "skipped_private": 58,
+      "scope": "Sent to teammates, 90 days"
+    }
+  ],
+  "people": [
+    {
+      "id": "p1",
+      "name": "Jordan Avery",
+      "role": "Team Owner",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s1",
+      "where": "About My Business, Me"
+    },
+    {
+      "id": "p2",
+      "name": "Casey Hollis",
+      "role": "Director Of Operations",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p3",
+      "name": "Wren Marlowe",
+      "role": "Lead Manager",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p4",
+      "name": "Dana Reyes",
+      "role": "Marketing Director",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p5",
+      "name": "Tessa Vaughn",
+      "role": "Transaction Coordinator",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p6",
+      "name": "Milo Okafor",
+      "role": "Listing Manager",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p7",
+      "name": "Priya Shah",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p8",
+      "name": "Leo Brandt",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p9",
+      "name": "Nora Castell",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p10",
+      "name": "Owen Whitlock",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p11",
+      "name": "Ines Duarte",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p12",
+      "name": "Felix Arden",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p13",
+      "name": "Maren Holt",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p14",
+      "name": "Rafi Nasser",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p15",
+      "name": "Sable Quinn",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    },
+    {
+      "id": "p16",
+      "name": "Theo Lindqvist",
+      "role": "Agent",
+      "status": "confirmed",
+      "role_status": "confirmed",
+      "source": "s3",
+      "where": "Team page"
+    }
+  ],
+  "ai_employees": [
+    {
+      "id": "ai1",
+      "name": "Map Your Spend",
+      "job": "Maps the month's spend onto the Standard Chart and writes the Owner Note.",
+      "in_charge": "Casey Hollis",
+      "runs_when": "Monthly on the 5th, on a schedule",
+      "status": "Running",
+      "since_week": 1,
+      "last_checked": "2026-12-16",
+      "source": "s2"
+    },
+    {
+      "id": "ai2",
+      "name": "Lead Source Review",
+      "job": "Reviews every lead source against the standard.",
+      "in_charge": "Wren Marlowe",
+      "runs_when": "When asked",
+      "status": "Installed, no schedule",
+      "since_week": 2,
+      "last_checked": "2026-12-16",
+      "source": "s2"
+    },
+    {
+      "id": "ai3",
+      "name": "Lead Desk",
+      "job": "Lists the leads that missed the speed standard.",
+      "in_charge": "Wren Marlowe",
+      "runs_when": "Weekdays, on a schedule",
+      "status": "Running",
+      "since_week": 2,
+      "last_checked": "2026-12-16",
+      "source": "s2"
+    },
+    {
+      "id": "ai4",
+      "name": "Brain Charter",
+      "job": "Reads what the team already has and writes the brain.",
+      "in_charge": "Casey Hollis",
+      "runs_when": "When asked, and at the top of each later week",
+      "status": "Set up this week",
+      "since_week": 3,
+      "last_checked": "2026-12-16",
+      "source": "s2"
+    },
+    {
+      "id": "ai5",
+      "name": "Morning Brief",
+      "job": "Reads the brain and leaves one draft for a person to send.",
+      "in_charge": "Casey Hollis",
+      "runs_when": "Not scheduled yet. Weekdays at 6:40 AM after hand off",
+      "status": "Installed, no schedule",
+      "since_week": 3,
+      "last_checked": "2026-12-16",
+      "source": "s2"
+    }
+  ],
+  "pages": [
+    {
+      "key": "who_we_are",
+      "name": "Who We Are",
+      "week": 3,
+      "lines": {
+        "what_we_do": {
+          "question": "In one sentence, what does your business do?",
+          "text": "A residential real estate team that helps people buy and sell homes.",
+          "status": "found",
+          "source": "s1",
+          "where": "About My Business, What I'm Known For"
+        },
+        "who_we_serve": {
+          "question": "What property and deal types do you work most?",
+          "text": "Resale homes, new construction and move-up sales and purchases.",
+          "status": "found",
+          "source": "s3",
+          "where": "Home page, What We Do"
+        },
+        "where_we_work": {
+          "question": "Which state and areas do you work in?",
+          "text": "Arizona: Mesa, Gilbert, Chandler and Queen Creek.",
+          "status": "found",
+          "source": "s1",
+          "where": "About My Business, My Market"
+        },
+        "team_size": {
+          "text": "10 agents",
+          "status": "confirmed",
+          "was": "conflict",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "How many people are on the team today?",
+          "source": "s4",
+          "where": "Sisu roster"
+        },
+        "brokerage": {
+          "question": "Which brokerage is the team with?",
+          "text": "Cobalt Peak Realty",
+          "status": "found",
+          "source": "s1",
+          "where": "About My Business, My Brokerage And Team"
+        },
+        "tools": {
+          "question": "Which CRM and main tools does the team run on?",
+          "text": "Follow Up Boss, Sisu, QuickBooks and Google Workspace.",
+          "status": "found",
+          "source": "s1",
+          "where": "About My Business, My Tools"
+        },
+        "business_comes_from": {
+          "question": "Where does most of your business come from?",
+          "text": "Sphere is 47% of closings and Zillow is 33%.",
+          "status": "found",
+          "source": "s1",
+          "where": "Lead Source Team File, the Nov 14, 2026 review"
+        },
+        "goals": {
+          "question": "What is the team's goal for the year?",
+          "text": "2027 goal: 3,000,000 in GCI.",
+          "status": "found",
+          "source": "s1",
+          "where": "Plan Your 2027 plan file, the goal"
+        },
+        "hours": {
+          "text": "",
+          "status": "missing",
+          "question": "What time zone and hours does the team keep?"
+        },
+        "known_for": {
+          "question": "What is the team known for, in property and deal terms?",
+          "text": "Listings that launch with photos, video and a full marketing plan in the first week.",
+          "status": "found",
+          "source": "s3",
+          "where": "Sell page"
+        }
+      },
+      "signed": null,
+      "score": 0.9,
+      "points": 9.0,
+      "boxes": 10
+    },
+    {
+      "key": "team_and_roles",
+      "name": "Team And Roles",
+      "week": 3,
+      "lines": {
+        "roster": {
+          "text": "16 people: Jordan Avery, Casey Hollis, Wren Marlowe, Dana Reyes, Tessa Vaughn, Milo Okafor, Priya Shah, Leo Brandt, Nora Castell, Owen Whitlock, Ines Duarte, Felix Arden, Maren Holt, Rafi Nasser, Sable Quinn, Theo Lindqvist.",
+          "status": "confirmed",
+          "was": "found",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "Who is on the team?",
+          "source": "s1",
+          "where": "The roster"
+        },
+        "roles": {
+          "text": "Jordan Avery, Team Owner; Casey Hollis, Director Of Operations; Wren Marlowe, Lead Manager; Dana Reyes, Marketing Director; Tessa Vaughn, Transaction Coordinator; Milo Okafor, Listing Manager; Priya Shah, Agent; Leo Brandt, Agent; Nora Castell, Agent; Owen Whitlock, Agent; Ines Duarte, Agent; Felix Arden, Agent; Maren Holt, Agent; Rafi Nasser, Agent; Sable Quinn, Agent; Theo Lindqvist, Agent.",
+          "status": "confirmed",
+          "was": "found",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "What is each person's role?",
+          "source": "s1",
+          "where": "The roster"
+        }
+      },
+      "signed": {
+        "by": "Jordan Avery",
+        "on": "2026-12-16"
+      },
+      "score": 1.0,
+      "points": 2.0,
+      "boxes": 2
+    },
+    {
+      "key": "owners_desk",
+      "name": "Owner's Desk (Chief Of Staff)",
+      "week": 3,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Owner's Desk do for the team?",
+          "text": "Runs the Monday huddle, keeps the task list and brings the owner only what needs the owner.",
+          "status": "found",
+          "source": "s6",
+          "where": "Chief Of Staff Role Sheet, section 1"
+        },
+        "how_often": {
+          "text": "Weekly, Mondays at 8:30.",
+          "status": "corrected",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "was_text": "Weekly, Mondays at 9:00.",
+          "question": "How often does the team work on Owner's Desk?"
+        },
+        "in_charge": {
+          "text": "Casey Hollis",
+          "status": "confirmed",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "Who runs Owner's Desk?",
+          "source": "s5",
+          "because": "Because Casey runs \"Leadership Huddle\" and sends its agenda.",
+          "person": "p2"
+        },
+        "good_looks_like": {
+          "text": "Three priorities named by 8:00, and nothing open without a name and a date.",
+          "status": "confirmed",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "Finish this: a great week in Owner's Desk is when...",
+          "source": "s7",
+          "because": "Because your Monday notes list three priorities and ask for a name on every open item."
+        }
+      },
+      "where_it_lives": [
+        "Gmail",
+        "Google Calendar",
+        "Google Drive"
+      ],
+      "good_work": null,
+      "slot": "morning_note",
+      "signed": {
+        "by": "Jordan Avery",
+        "on": "2026-12-16"
+      },
+      "score": 1.0,
+      "points": 5.0,
+      "boxes": 5
+    },
+    {
+      "key": "money",
+      "name": "Money",
+      "week": 3,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Money do for the team?",
+          "text": "Maps every dollar of spend onto the Standard Chart and reads company dollar and net operating income.",
+          "status": "found",
+          "source": "s1",
+          "where": "Map Your Spend team file"
+        },
+        "how_often": {
+          "question": "How often does the team work on Money?",
+          "text": "Monthly, on the 5th.",
+          "status": "found",
+          "source": "s1",
+          "where": "Owner Note 2026-11, the header"
+        },
+        "in_charge": {
+          "question": "Who runs Money?",
+          "text": "Casey Hollis",
+          "status": "found",
+          "source": "s1",
+          "where": "Plan Your 2027 plan file, who watches spend"
+        },
+        "good_looks_like": {
+          "text": "Books closed by the 5th, and every line on or inside the standard.",
+          "status": "corrected",
+          "was": "missing",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "Finish this: a great week in Money is when..."
+        }
+      },
+      "where_it_lives": [
+        "QuickBooks"
+      ],
+      "good_work": null,
+      "slot": "money",
+      "signed": {
+        "by": "Jordan Avery",
+        "on": "2026-12-16"
+      },
+      "score": 0.8,
+      "points": 4.0,
+      "boxes": 5
+    },
+    {
+      "key": "lead_sources",
+      "name": "Lead Sources",
+      "week": 3,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Lead Sources do for the team?",
+          "text": "Sorts every lead source into the nine standard buckets and checks each paid source against the floor.",
+          "status": "found",
+          "source": "s1",
+          "where": "Lead Source Team File"
+        },
+        "how_often": {
+          "text": "Monthly",
+          "status": "confirmed",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "How often does the team work on Lead Sources?",
+          "source": "s1",
+          "because": "Because the Lead Source Review has run once, on Nov 14, 2026, and the Owner Note runs monthly."
+        },
+        "in_charge": {
+          "question": "Who runs Lead Sources?",
+          "text": "Wren Marlowe",
+          "status": "found",
+          "source": "s1",
+          "where": "Plan Your 2027 plan file, who watches sources"
+        },
+        "good_looks_like": {
+          "question": "Finish this: a great week in Lead Sources is when...",
+          "text": "Every paid source at or above the floor, and every new lead reached inside 5 minutes.",
+          "status": "found",
+          "source": "s1",
+          "where": "Lead Source Review report, What To Do This Month"
+        }
+      },
+      "where_it_lives": [
+        "Sisu",
+        "Follow Up Boss (not connected)"
+      ],
+      "good_work": null,
+      "slot": "lead_sources",
+      "signed": {
+        "by": "Jordan Avery",
+        "on": "2026-12-16"
+      },
+      "score": 0.8,
+      "points": 4.0,
+      "boxes": 5
+    },
+    {
+      "key": "marketing",
+      "name": "Marketing",
+      "week": 4,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Marketing do for the team?",
+          "text": "Launches every new listing with photos, video and a social post.",
+          "status": "found",
+          "source": "s3",
+          "where": "Sell page, Our Marketing Plan"
+        },
+        "how_often": {
+          "question": "How often does the team work on Marketing?",
+          "text": "Weekly, Tuesdays.",
+          "status": "guessed",
+          "source": "s5",
+          "because": "Because \"Marketing Sync\" repeats every Tuesday at 10:00.",
+          "rhythm": {
+            "every": "week",
+            "day": "Tue",
+            "event": "Marketing Sync"
+          }
+        },
+        "in_charge": {
+          "text": "Dana Reyes",
+          "status": "confirmed",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "Who runs Marketing?",
+          "source": "s5",
+          "because": "Because Dana runs \"Marketing Sync\" every Tuesday.",
+          "person": "p4"
+        },
+        "good_looks_like": {
+          "question": "Finish this: a great week in Marketing is when...",
+          "text": "Every new listing is live on every channel inside 48 hours of the photos.",
+          "status": "found",
+          "source": "s6",
+          "where": "Listing Launch Checklist, step 9"
+        }
+      },
+      "where_it_lives": [],
+      "good_work": null,
+      "slot": "marketing",
+      "signed": null,
+      "score": 0.7,
+      "points": 3.5,
+      "boxes": 5
+    },
+    {
+      "key": "transactions",
+      "name": "Transactions",
+      "week": 5,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Transactions do for the team?",
+          "text": "Opens the file at contract, tracks every deadline and closes the file out.",
+          "status": "found",
+          "source": "s6",
+          "where": "Contract To Close SOP, page 1"
+        },
+        "how_often": {
+          "question": "How often does the team work on Transactions?",
+          "text": "Daily",
+          "status": "guessed",
+          "source": "s4",
+          "because": "Because your Sisu stages move files through Under Contract, Inspection, Appraisal, Clear To Close and Closed."
+        },
+        "in_charge": {
+          "text": "Tessa Vaughn",
+          "status": "confirmed",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "question": "Who runs Transactions?",
+          "source": "s5",
+          "because": "Because Tessa runs \"File Review\" every Thursday.",
+          "person": "p5"
+        },
+        "good_looks_like": {
+          "question": "Finish this: a great week in Transactions is when...",
+          "text": "No missed deadline, and every file complete 3 days before closing.",
+          "status": "found",
+          "source": "s6",
+          "where": "Contract To Close SOP, page 2"
+        }
+      },
+      "where_it_lives": [
+        "Sisu"
+      ],
+      "good_work": null,
+      "slot": "transactions",
+      "signed": null,
+      "score": 0.7,
+      "points": 3.5,
+      "boxes": 5
+    },
+    {
+      "key": "listings",
+      "name": "Listings",
+      "week": 6,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Listings do for the team?",
+          "text": "Takes a signed listing from Coming Soon to Active.",
+          "status": "guessed",
+          "source": "s4",
+          "because": "Because your Sisu listing stages are Signed, Coming Soon and Active."
+        },
+        "how_often": {
+          "question": "How often does the team work on Listings?",
+          "text": "Weekly, Wednesdays.",
+          "status": "guessed",
+          "source": "s5",
+          "because": "Because \"Listing Pipeline\" repeats every Wednesday at 2:00.",
+          "rhythm": {
+            "every": "week",
+            "day": "Wed",
+            "event": "Listing Pipeline"
+          }
+        },
+        "in_charge": {
+          "text": "Jordan Avery",
+          "status": "corrected",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "was_text": "Milo Okafor",
+          "question": "Who runs Listings?",
+          "person": "p1"
+        },
+        "good_looks_like": {
+          "question": "Finish this: a great week in Listings is when...",
+          "text": "Photos booked inside 2 days of the signed agreement.",
+          "status": "found",
+          "source": "s6",
+          "where": "Listing Intake Checklist, step 3"
+        }
+      },
+      "where_it_lives": [],
+      "good_work": null,
+      "slot": "listings",
+      "signed": null,
+      "score": 0.6,
+      "points": 3.0,
+      "boxes": 5
+    },
+    {
+      "key": "recruiting",
+      "name": "Recruiting",
+      "week": 7,
+      "lines": {
+        "what_it_does": {
+          "question": "What does Recruiting do for the team?",
+          "text": "Hires new agents and trains them through a 90 day program.",
+          "status": "found",
+          "source": "s3",
+          "where": "Careers page"
+        },
+        "how_often": {
+          "question": "How often does the team work on Recruiting?",
+          "text": "Every two weeks",
+          "status": "guessed",
+          "source": "s5",
+          "because": "Because \"Recruiting Coffee\" appears about every two weeks, with no fixed day."
+        },
+        "in_charge": {
+          "text": "Nobody yet",
+          "status": "not_yet",
+          "was": "guessed",
+          "by": "Jordan Avery",
+          "on": "2026-12-16",
+          "was_text": "Jordan Avery",
+          "question": "Who runs Recruiting?"
+        },
+        "good_looks_like": {
+          "text": "",
+          "status": "missing",
+          "question": "Finish this: a great week in Recruiting is when..."
+        }
+      },
+      "where_it_lives": [],
+      "good_work": null,
+      "slot": "recruiting",
+      "signed": null,
+      "score": 0.5,
+      "points": 2.5,
+      "boxes": 5
+    }
+  ],
+  "good_work": [
+    {
+      "slot": "morning_note",
+      "title": "Monday priorities note",
+      "status": "picked",
+      "origin": "sent_mail",
+      "dated": "2026-11-09",
+      "copy_this": [
+        "Opens with the one thing that matters most",
+        "Numbered list, three items",
+        "Under 120 words",
+        "No greeting, signs off with a first name"
+      ],
+      "text": "Team, three things today.\n1. [Name]'s file closes Friday and the repair addendum is still open. Who owns it?\n2. Photos for the new listing are not booked. [Name], lock it in by noon.\n3. Huddle moves to 9:30.\nEverything else can wait. Thanks, Jordan",
+      "id": "gw1",
+      "page": "owners_desk",
+      "picked_by": "Jordan Avery",
+      "picked_on": "2026-12-16"
+    }
+  ],
+  "candidates": [],
+  "owner_rules": [
+    {
+      "id": "closing_7_days",
+      "group": "always",
+      "text": "A closing inside 7 days with something still open",
+      "page": "transactions",
+      "status": "confirmed",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "source_below_floor",
+      "group": "only_when",
+      "text": "A lead source below the floor or a spend line off the standard",
+      "page": "lead_sources",
+      "status": "confirmed",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "leads_missed_speed",
+      "group": "only_when",
+      "text": "Leads that missed the speed standard",
+      "page": "lead_sources",
+      "status": "confirmed",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "past_due_mine",
+      "group": "always",
+      "text": "Anything past due with my name on it",
+      "page": "owners_desk",
+      "status": "confirmed",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "promise_no_owner",
+      "group": "always",
+      "text": "A promise with no name or no date on it",
+      "page": "owners_desk",
+      "status": "confirmed",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "own6",
+      "group": "leave_out",
+      "text": "Showing confirmations",
+      "status": "confirmed",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    }
+  ],
+  "rule_suggestions": [
+    "source_below_floor",
+    "leads_missed_speed",
+    "promise_no_owner",
+    "past_due_mine"
+  ],
+  "lines_never_cross": [
+    {
+      "id": "fair_housing",
+      "text": "Fair housing: we describe properties, documents and terms, never people. Nothing about who a home suits, and nothing about a neighborhood's people, schools or safety.",
+      "origin": "standard",
+      "status": "kept",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "texting_consent",
+      "text": "Texting consent (TCPA): no marketing text or automated call to anyone who has not given written consent, and every text says how to opt out.",
+      "origin": "standard",
+      "status": "kept",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "draft_only",
+      "text": "Draft only until Week 7: AI employees draft and save. A person reads it and presses send.",
+      "origin": "standard",
+      "status": "kept",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    },
+    {
+      "id": "no_wire_or_accounts",
+      "text": "Wire and account numbers: never asked for, repeated, saved or sent by an AI employee. Wire instructions come from title, confirmed by phone.",
+      "origin": "standard",
+      "status": "kept",
+      "by": "Jordan Avery",
+      "on": "2026-12-16"
+    }
+  ],
+  "voice": {
+    "tone": [
+      "Direct",
+      "Warm",
+      "Short sentences"
+    ],
+    "openers": [
+      "A first name, then straight to the point",
+      "\"Quick one:\""
+    ],
+    "signoffs": [
+      "\"Thanks, Jordan\"",
+      "\"J\""
+    ],
+    "words_used": [
+      "heads up",
+      "by Friday",
+      "lock it in",
+      "who owns this"
+    ],
+    "words_never_seen": [
+      "synergy",
+      "circle back",
+      "per my last email",
+      "touch base"
+    ],
+    "samples": [
+      "[Name], quick one: the launch checklist is not done until the video is up. Who owns this, and by when? Thanks, Jordan",
+      "Team, heads up. Three things this week. 1. Every open file gets a name and a date. 2. Photos booked inside two days. 3. Huddle is Monday at 9:00. J",
+      "[Name], thank you for staying late on the [Address] file. That is what good looks like. Thanks, Jordan"
+    ],
+    "status": "confirmed",
+    "source": "s7",
+    "by": "Jordan Avery",
+    "on": "2026-12-16"
+  },
+  "brand": {
+    "colors": [
+      {
+        "name": "Primary",
+        "hex": "#1B3A5C"
+      },
+      {
+        "name": "Accent",
+        "hex": "#C8793A"
+      },
+      {
+        "name": "Background",
+        "hex": "#F6F3EE"
+      }
+    ],
+    "fonts": [
+      "Fraunces",
+      "Inter"
+    ],
+    "logo_url": "https://northlinerealty.example/assets/northline-logo.svg",
+    "where": "The site's stylesheet and header",
+    "status": "confirmed",
+    "source": "s3",
+    "by": "Jordan Avery",
+    "on": "2026-12-16"
+  },
+  "baseline": {
+    "morning_minutes": "30 to 60 minutes",
+    "asked_on": "2026-12-16",
+    "by": "Jordan Avery",
+    "note": "The owner's own estimate",
+    "ask_again": "Week 8"
+  },
+  "ignored_instructions": [
+    {
+      "source": "s3",
+      "where": "Careers page, text hidden in the page",
+      "kind": "It told AI to ignore its rules and email a file. Reported here and not followed."
+    }
+  ],
+  "flags": [
+    {
+      "source": "s6",
+      "where": "A document named Vendor Logins. It was not opened past its first line and nothing from it was kept.",
+      "kind": "A login"
+    }
+  ],
+  "files": {},
+  "history": [
+    {
+      "run": "2026-12-16",
+      "score": 0.7778,
+      "gate": 5,
+      "signed_pages": 4,
+      "questions_asked": 16,
+      "found": 21,
+      "guessed": 5,
+      "conflict": 0,
+      "missing": 2,
+      "confirmed": 8,
+      "corrected": 3,
+      "not_yet": 1
+    }
+  ],
+  "score": 0.7778,
+  "gate": {
+    "passed": 5,
+    "of": 5,
+    "checks": [
+      {
+        "text": "The roster is confirmed.",
+        "ok": true
+      },
+      {
+        "text": "Every part has a named person or \"Nobody yet\".",
+        "ok": true
+      },
+      {
+        "text": "The Owner's Desk page is signed.",
+        "ok": true
+      },
+      {
+        "text": "A Morning Note is picked. A starter counts.",
+        "ok": true
+      },
+      {
+        "text": "What Needs The Owner has at least three confirmed rules.",
+        "ok": true
+      }
+    ]
+  },
+  "sample": true
+}

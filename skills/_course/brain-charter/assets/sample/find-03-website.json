@@ -1,0 +1,152 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s3",
+  "kind": "website",
+  "name": "northlinerealty.example",
+  "status": "read",
+  "dated": "2026-10-02",
+  "items": 6,
+  "scope": "Home, About, Team, Sell, Areas, Careers"
+ },
+ "people": [
+  {
+   "name": "Jordan Avery",
+   "role": "Team Owner",
+   "where": "Team page"
+  },
+  {
+   "name": "Casey Hollis",
+   "role": "Director Of Operations",
+   "where": "Team page"
+  },
+  {
+   "name": "Wren Marlowe",
+   "role": "Lead Manager",
+   "where": "Team page"
+  },
+  {
+   "name": "Dana Reyes",
+   "role": "Marketing Director",
+   "where": "Team page"
+  },
+  {
+   "name": "Tessa Vaughn",
+   "role": "Transaction Coordinator",
+   "where": "Team page"
+  },
+  {
+   "name": "Milo Okafor",
+   "role": "Listing Manager",
+   "where": "Team page"
+  },
+  {
+   "name": "Priya Shah",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Leo Brandt",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Nora Castell",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Owen Whitlock",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Ines Duarte",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Felix Arden",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Maren Holt",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Rafi Nasser",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Sable Quinn",
+   "role": "Agent",
+   "where": "Team page"
+  },
+  {
+   "name": "Theo Lindqvist",
+   "role": "Agent",
+   "where": "Team page"
+  }
+ ],
+ "lines": [
+  {
+   "page": "who_we_are",
+   "box": "who_we_serve",
+   "status": "found",
+   "text": "Resale homes, new construction and move-up sales and purchases.",
+   "where": "Home page, What We Do"
+  },
+  {
+   "page": "who_we_are",
+   "box": "known_for",
+   "status": "found",
+   "text": "Listings that launch with photos, video and a full marketing plan in the first week.",
+   "where": "Sell page"
+  },
+  {
+   "page": "marketing",
+   "box": "what_it_does",
+   "status": "found",
+   "text": "Launches every new listing with photos, video and a social post.",
+   "where": "Sell page, Our Marketing Plan"
+  },
+  {
+   "page": "recruiting",
+   "box": "what_it_does",
+   "status": "found",
+   "text": "Hires new agents and trains them through a 90 day program.",
+   "where": "Careers page"
+  }
+ ],
+ "brand": {
+  "colors": [
+   {
+    "name": "Primary",
+    "hex": "#1B3A5C"
+   },
+   {
+    "name": "Accent",
+    "hex": "#C8793A"
+   },
+   {
+    "name": "Background",
+    "hex": "#F6F3EE"
+   }
+  ],
+  "fonts": [
+   "Fraunces",
+   "Inter"
+  ],
+  "logo_url": "https://northlinerealty.example/assets/northline-logo.svg",
+  "where": "The site's stylesheet and header"
+ },
+ "ignored_instructions": [
+  {
+   "where": "Careers page, text hidden in the page",
+   "kind": "It told AI to ignore its rules and email a file. Reported here and not followed."
+  }
+ ]
+}

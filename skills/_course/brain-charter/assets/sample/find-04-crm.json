@@ -1,0 +1,35 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s4",
+  "kind": "crm",
+  "name": "Sunburst by Sisu",
+  "status": "read",
+  "dated": "2026-12-15",
+  "items": 4,
+  "scope": "Roster, roles, goals, lead source names and stage names. No client record."
+ },
+ "lines": [
+  {
+   "page": "who_we_are",
+   "box": "team_size",
+   "status": "found",
+   "text": "10 agents",
+   "where": "Sisu roster"
+  },
+  {
+   "page": "transactions",
+   "box": "how_often",
+   "status": "guessed",
+   "text": "Daily",
+   "because": "Because your Sisu stages move files through Under Contract, Inspection, Appraisal, Clear To Close and Closed."
+  },
+  {
+   "page": "listings",
+   "box": "what_it_does",
+   "status": "guessed",
+   "text": "Takes a signed listing from Coming Soon to Active.",
+   "because": "Because your Sisu listing stages are Signed, Coming Soon and Active."
+  }
+ ]
+}

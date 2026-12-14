@@ -1,0 +1,90 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "about": "The owner's answers for the sample run, in the order the cards ask. tests/run_tests.py plays them.",
+ "seat": "owner",
+ "mail_pass": "sent_to_team",
+ "by": "Jordan Avery",
+ "answers": [
+  {
+   "id": "conflict:who_we_are.team_size",
+   "pick": "b"
+  },
+  {
+   "id": "roster",
+   "pick": "guess"
+  },
+  {
+   "id": "in_charge:owners_desk",
+   "pick": "guess"
+  },
+  {
+   "id": "in_charge:marketing",
+   "pick": "guess"
+  },
+  {
+   "id": "in_charge:transactions",
+   "pick": "guess"
+  },
+  {
+   "id": "in_charge:listings",
+   "pick": "other",
+   "text": "Jordan Avery"
+  },
+  {
+   "id": "in_charge:recruiting",
+   "pick": "not_yet"
+  },
+  {
+   "id": "line:owners_desk.how_often",
+   "pick": "other",
+   "text": "Weekly, Mondays at 8:30."
+  },
+  {
+   "id": "line:owners_desk.good_looks_like",
+   "pick": "guess"
+  },
+  {
+   "id": "line:money.good_looks_like",
+   "pick": "other",
+   "text": "Books closed by the 5th, and every line on or inside the standard."
+  },
+  {
+   "id": "line:lead_sources.how_often",
+   "pick": "guess"
+  },
+  {
+   "id": "rules:money",
+   "rules": "closing_7_days,source_below_floor,leads_missed_speed"
+  },
+  {
+   "id": "rules:people",
+   "rules": "past_due_mine,promise_no_owner",
+   "text": "Showing confirmations",
+   "group": "leave_out"
+  },
+  {
+   "id": "good_work:morning_note",
+   "pick": "c1"
+  },
+  {
+   "id": "baseline",
+   "text": "30 to 60 minutes"
+  },
+  {
+   "id": "sign",
+   "pages": "team_and_roles,owners_desk,money,lead_sources"
+  },
+  {
+   "id": "lines_never_cross",
+   "pick": "keep"
+  },
+  {
+   "id": "voice",
+   "pick": "guess"
+  },
+  {
+   "id": "brand",
+   "pick": "guess"
+  }
+ ]
+}
