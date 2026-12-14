@@ -160,7 +160,7 @@ export const ENTRIES: readonly Entry[] = [
     tools: ['grok', 'claude', 'chatgpt'],
     topics: ['skills', 'team-ops'],
     added: '2026-11-11',
-    keywords: 'morning brief daily brief daily priorities top three what needs my attention owner priorities decisions exceptions next actions who owns what accountability loose ends unowned commitments someone should follow up task register task list clickup asana google sheets meeting transcript granola lead-source roi fub pipeline review follow up boss scorecard team owner operator ai accelerator week 2 grok bot routine',
+    keywords: 'morning brief daily brief daily priorities top three what needs my attention owner priorities decisions exceptions next actions who owns what accountability loose ends unowned commitments someone should follow up task register task list clickup asana google sheets meeting transcript granola lead-source roi fub pipeline review follow up boss scorecard team owner ai implementer ai accelerator week 2 grok bot routine',
   },
   {
     title: 'AI Brain Setup',

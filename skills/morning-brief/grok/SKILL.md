@@ -1,7 +1,7 @@
 ---
 name: Morning Brief
 description: >-
-  Use when a real estate team owner or their operator asks for the morning
+  Use when a real estate team owner or their AI Implementer asks for the morning
   brief, today's priorities, what needs the owner's decision, or who owns the
   next action, from this week's numbers (a Lead-Source ROI summary, a FUB
   Pipeline Review or the team's scorecard), the current task register, and at
@@ -16,14 +16,14 @@ Goal: every weekday morning, one page the team owner reads in ten minutes: at mo
 
 ## Who it's for
 
-Team owners who want one consistent look at what deserves their attention, and the operator who refreshes the inputs each morning. Team Owner version: the brief is written for the person who runs the team, and their priorities are only the items they must do or decide.
+Team owners who want one consistent look at what deserves their attention, and the AI Implementer who refreshes the inputs each morning. Team Owner version: the brief is written for the person who runs the team, and their priorities are only the items they must do or decide.
 
 ## What it connects to
 
-- **Google Drive**: one folder, "Morning Brief," where the operator puts the morning's inputs: this week's numbers (the Lead-Source ROI summary or workbook, the FUB Pipeline Review, or the team's scorecard), the current task register export, and at most one meeting transcript, set of notes or email thread the owner is allowed to share.
+- **Google Drive**: one folder, "Morning Brief," where the AI Implementer puts the morning's inputs: this week's numbers (the Lead-Source ROI summary or workbook, the FUB Pipeline Review, or the team's scorecard), the current task register export, and at most one meeting transcript, set of notes or email thread the owner is allowed to share.
 - **Google Sheets**: when the task register or the scorecard is a Google Sheet.
 - **Google Calendar (optional)**: today's events only, and only if the owner's calendar is already there. Never ask the owner to set one up for this.
-- **ClickUp or Asana (optional)**: only if the team already uses one and it is connected; otherwise the operator saves a CSV export of the task list to the folder each morning.
+- **ClickUp or Asana (optional)**: only if the team already uses one and it is connected; otherwise the AI Implementer saves a CSV export of the task list to the folder each morning.
 
 This skill reads. It does not create a second task list, and it does not replace the one the team already uses.
 
@@ -45,17 +45,17 @@ This skill reads. It does not create a second task list, and it does not replace
 Ask one at a time. Save answers as memories.
 
 1. **The owner's name and the team's name?** The brief is written for this person. (memory: `mb.owner_name`, `mb.team_name`)
-2. **Who refreshes the inputs, and by what time?** The routine runs after that. (memory: `mb.operator`, `mb.refresh_time`)
+2. **Who refreshes the inputs, and by what time?** The routine runs after that. (memory: `mb.implementer`, `mb.refresh_time`)
 3. **Which Google Drive folder holds the inputs?** Default suggestion: a folder named "Morning Brief." (memory: `mb.folder`)
 4. **Where is the task register?** A Google Sheet, a ClickUp or Asana export saved to the folder, or a connected ClickUp or Asana. One task destination only. (memory: `mb.task_register`)
 5. **Which numbers come in each week?** Lead-Source ROI (monthly), FUB Pipeline Review (weekly), a weekly scorecard, or more than one. (memory: `mb.numbers`)
 6. **Who is on the team?** Names and roles, or the roster file in the folder. It tells a team member from an outside party. (memory: `mb.roster`)
 7. **Use today's calendar?** Only if it is already connected. Yes or no. (memory: `mb.calendar`)
-8. **Schedule?** Default suggestion: weekdays at 7:00 AM in the owner's timezone, after the operator's refresh. (memory: `mb.schedule`)
+8. **Schedule?** Default suggestion: weekdays at 7:00 AM in the owner's timezone, after the AI Implementer's refresh. (memory: `mb.schedule`)
 
 ## Recommended routine
 
-**Schedule:** Weekdays at 7:00 AM in the user's timezone, after the operator refreshes the inputs.
+**Schedule:** Weekdays at 7:00 AM in the user's timezone, after the AI Implementer refreshes the inputs.
 
 **Cron (example, America/Denver):** `0 7 * * 1-5`
 

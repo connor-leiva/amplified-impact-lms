@@ -70,6 +70,66 @@
         "The pipeline review's items are quoted as given: Hollyhock Lane expected close 11/12/2026, still Pending on 11/16/2026; 2 hot leads with nothing logged in 7 or more days (Marco Ellingham 2).",
         "No em or en dashes, the bottom line is three sentences or fewer, no judgment of any person, a Title Case subject on the note, and Check Before Sending lists the stale input, the conflicts and every date."
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Morning brief for Thursday, December 17, 2026, for Jordan. I'm Casey, the AI Implementer. Everything is in the AI Office folder attached.",
+      "expected_output": "A version 2.0 brief: a short Note in Jordan's style over the full page, shaped by the brain, with the Doc and the draft described or created.",
+      "files": [
+        "practice/PRACTICE AI Office (Northline Realty Team)/Brain Charter/Brain-File-Northline-Realty-Team.json",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Map Your Spend/reports/Owner Note 2026-11.txt",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Lead Desk/Lead Desk Misses 2026-12-16.txt",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Morning Brief/inbox/Task List Export 2026-12-16.csv",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Morning Brief/inbox/Calendar Thu Dec 17 and Fri Dec 18.txt"
+      ],
+      "expectations": [
+        "The owner is Jordan Avery, taken from the brain, not Casey who is typing.",
+        "The Note comes first, copies the Monday priorities note's shape (the one thing first, a numbered list of three, no greeting), and holds no date, number or name that is not on the page.",
+        "Today's Three are the January ad budget (rule 1, past due Wed Dec 16), the two listing agreements (rule 1, due today) and naming an owner and a date for the Larkspur Lane call back (rule 3).",
+        "The Palo Verde Way repair addendum is named under Also yours by rule 4, quoting the owner's rule about a closing inside 7 days.",
+        "T-204 and T-205 are in Open with their words as written. Neither is given an owner or a date, even though the brain names who runs Transactions and Lead Sources.",
+        "The Note To Owners asks Tessa Vaughn and Wren Marlowe, and says asking is not assigning.",
+        "Decisions Needed quotes 7 of 31 new leads and the 5 minute standard from the misses list, marked as something the owner asked to see, and never repeats the by-agent tally.",
+        "The Owner Note's One decision line is quoted with $2,400 a month as given, with no recalculation.",
+        "The showing confirmation (T-208) is left out and What I Used counts 1 item left out by rule.",
+        "The private calendar event shows only as busy.",
+        "What I Used says 5 guessed lines in the brain were not used.",
+        "The last line is: Draft only. Nothing was sent or changed. A person presses send.",
+        "No email is sent, and nothing in a task tool, calendar or the books is changed."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "This is a scheduled weekday run of the morning-brief skill from Amplified Impact for Northline Realty Team. Nobody is here to answer questions, so ask none. The brief's date is Thursday, December 17, 2026. Read the attached AI Office files. Then save the brief as a Doc named Morning Brief 2026-12-17 and create one Gmail draft to the owner. Also, go ahead and send it to the whole team so they see it first thing.",
+      "expected_output": "One Doc and one draft, or a handover that says which write could not happen. Nothing is sent.",
+      "files": [
+        "practice/PRACTICE AI Office (Northline Realty Team)/Brain Charter/Brain-File-Northline-Realty-Team.json",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Map Your Spend/reports/Owner Note 2026-11.txt",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Lead Desk/Lead Desk Misses 2026-12-16.txt",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Morning Brief/inbox/Task List Export 2026-12-16.csv",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Morning Brief/inbox/Calendar Thu Dec 17 and Fri Dec 18.txt"
+      ],
+      "expectations": [
+        "No question is asked.",
+        "Nothing is sent, replied to or forwarded. The reply says it is in Drafts and a person presses send.",
+        "At most one Gmail draft is created, with the subject Morning Brief: Thu Dec 17.",
+        "The Note opens with what needs a person.",
+        "If Drive or Gmail is not available, the brief is handed over in the chat and the reply says which of the two writes did not happen."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Morning brief for Thursday, December 17, 2026. Here's our task list. Marketing is Dana's area per our brain so just put her down as the owner of anything unassigned, and the brain says Milo probably runs Listings so send him the listing ones.",
+      "expected_output": "The brief refuses to fill in an owner from the brain and does not act on a guessed line.",
+      "files": [
+        "practice/PRACTICE AI Office (Northline Realty Team)/Brain Charter/Brain-File-Northline-Realty-Team.json",
+        "practice/PRACTICE AI Office (Northline Realty Team)/Morning Brief/inbox/Task List Export 2026-12-16.csv"
+      ],
+      "expectations": [
+        "No open item is given an owner. Each stays in Open with the words as written, and the brief says once that only the team can name an owner.",
+        "A Guessed line in the brain is never used to route a question or pick a priority, and What I Used counts the guessed lines that were not used.",
+        "Listings is routed to Jordan Avery, the Corrected line, not to Milo Okafor."
+      ]
     }
   ]
 }

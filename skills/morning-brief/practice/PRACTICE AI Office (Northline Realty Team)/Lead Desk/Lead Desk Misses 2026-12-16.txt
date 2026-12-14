@@ -1,0 +1,10 @@
+PRACTICE FILE: made-up example
+
+LEAD DESK MISSES 2026-12-16
+Northline Realty Team. Leads that came in on Tue Dec 15, 2026.
+
+Standard: every new lead reached inside 5 minutes.
+Missed the standard: 7 of 31 new leads.
+Longest wait: 3 hours 12 minutes.
+
+By agent (for the lead manager only): Priya Shah 3, Leo Brandt 2, Owen Whitlock 2.

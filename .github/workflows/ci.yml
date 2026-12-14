@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm i --frozen-lockfile
+      # Brain Charter and Morning Brief 2.0 (D-298): their script tests, and the committed course zip against its source.
+      - run: python3 skills/_course/brain-charter/tests/run_tests.py && python3 skills/morning-brief/tests/run_tests.py && python3 skills/_course/build.py --check
       - run: pnpm lint
       - run: pnpm typecheck
       # NOT `pnpm test`. That is `pnpm -r test`, which includes apps/api — and apps/api's suite
