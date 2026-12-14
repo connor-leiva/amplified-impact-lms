@@ -1,0 +1,135 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s1",
+  "kind": "ai_office",
+  "name": "AI Office files",
+  "status": "read",
+  "dated": "2026-11-18",
+  "items": 6,
+  "scope": "About My Business, the Week 1 team file and Owner Note, the Week 2 team file and misses list, the Plan Your 2027 plan file"
+ },
+ "team": {
+  "owner": "Jordan Avery",
+  "implementer": "Casey Hollis",
+  "timezone": "America/Phoenix",
+  "state": "AZ",
+  "website": "northlinerealty.example"
+ },
+ "people": [
+  {
+   "name": "Jordan Avery",
+   "role": "Team Owner",
+   "where": "About My Business, Me"
+  }
+ ],
+ "lines": [
+  {
+   "page": "who_we_are",
+   "box": "what_we_do",
+   "status": "found",
+   "text": "A residential real estate team that helps people buy and sell homes.",
+   "where": "About My Business, What I'm Known For"
+  },
+  {
+   "page": "who_we_are",
+   "box": "where_we_work",
+   "status": "found",
+   "text": "Arizona: Mesa, Gilbert, Chandler and Queen Creek.",
+   "where": "About My Business, My Market"
+  },
+  {
+   "page": "who_we_are",
+   "box": "team_size",
+   "status": "found",
+   "text": "8 agents",
+   "where": "About My Business, My Brokerage And Team"
+  },
+  {
+   "page": "who_we_are",
+   "box": "brokerage",
+   "status": "found",
+   "text": "Cobalt Peak Realty",
+   "where": "About My Business, My Brokerage And Team"
+  },
+  {
+   "page": "who_we_are",
+   "box": "tools",
+   "status": "found",
+   "text": "Follow Up Boss, Sisu, QuickBooks and Google Workspace.",
+   "where": "About My Business, My Tools"
+  },
+  {
+   "page": "who_we_are",
+   "box": "business_comes_from",
+   "status": "found",
+   "text": "Sphere is 47% of closings and Zillow is 33%.",
+   "where": "Lead Source Team File, the Nov 14, 2026 review"
+  },
+  {
+   "page": "who_we_are",
+   "box": "goals",
+   "status": "found",
+   "text": "2027 goal: 3,000,000 in GCI.",
+   "where": "Plan Your 2027 plan file, the goal"
+  },
+  {
+   "page": "money",
+   "box": "what_it_does",
+   "status": "found",
+   "text": "Maps every dollar of spend onto the Standard Chart and reads company dollar and net operating income.",
+   "where": "Map Your Spend team file"
+  },
+  {
+   "page": "money",
+   "box": "how_often",
+   "status": "found",
+   "text": "Monthly, on the 5th.",
+   "where": "Owner Note 2026-11, the header"
+  },
+  {
+   "page": "money",
+   "box": "in_charge",
+   "status": "found",
+   "text": "Casey Hollis",
+   "where": "Plan Your 2027 plan file, who watches spend"
+  },
+  {
+   "page": "lead_sources",
+   "box": "what_it_does",
+   "status": "found",
+   "text": "Sorts every lead source into the nine standard buckets and checks each paid source against the floor.",
+   "where": "Lead Source Team File"
+  },
+  {
+   "page": "lead_sources",
+   "box": "how_often",
+   "status": "guessed",
+   "text": "Monthly",
+   "because": "Because the Lead Source Review has run once, on Nov 14, 2026, and the Owner Note runs monthly.",
+   "options": [
+    "Monthly",
+    "Quarterly",
+    "Weekly"
+   ]
+  },
+  {
+   "page": "lead_sources",
+   "box": "in_charge",
+   "status": "found",
+   "text": "Wren Marlowe",
+   "where": "Plan Your 2027 plan file, who watches sources"
+  },
+  {
+   "page": "lead_sources",
+   "box": "good_looks_like",
+   "status": "found",
+   "text": "Every paid source at or above the floor, and every new lead reached inside 5 minutes.",
+   "where": "Lead Source Review report, What To Do This Month"
+  }
+ ],
+ "rule_suggestions": [
+  "source_below_floor",
+  "leads_missed_speed"
+ ]
+}

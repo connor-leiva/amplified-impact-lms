@@ -1,0 +1,18 @@
+{
+  "about": "The menu of eight owner rules. The owner picks any. Each pick is saved as a confirmed rule in What Needs The Owner.",
+  "groups": [
+    {"key": "money", "name": "Money and deals", "rules": [
+      {"id": "closing_7_days", "group": "always", "page": "transactions", "text": "A closing inside 7 days with something still open"},
+      {"id": "source_below_floor", "group": "only_when", "page": "lead_sources", "text": "A lead source below the floor or a spend line off the standard"},
+      {"id": "leads_missed_speed", "group": "only_when", "page": "lead_sources", "text": "Leads that missed the speed standard"},
+      {"id": "split_or_exception", "group": "always", "page": "money", "text": "An agent asking for a split, fee or exception"}
+    ]},
+    {"key": "people", "name": "People and promises", "rules": [
+      {"id": "unhappy_client", "group": "always", "page": "owners_desk", "text": "An unhappy client"},
+      {"id": "past_due_mine", "group": "always", "page": "owners_desk", "text": "Anything past due with my name on it"},
+      {"id": "promise_no_owner", "group": "always", "page": "owners_desk", "text": "A promise with no name or no date on it"},
+      {"id": "recruit_reply", "group": "always", "page": "recruiting", "text": "A reply from a recruit"}
+    ]}
+  ],
+  "leave_out_examples": ["Showing confirmations", "Newsletters and vendor promotions"]
+}

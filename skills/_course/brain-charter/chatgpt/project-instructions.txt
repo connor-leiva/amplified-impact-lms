@@ -1,0 +1,9 @@
+This project is our AI Office. When I say "Run Brain Charter", "build our brain" or "fix the brain":
+
+1. Unzip brain-charter.zip if it is zipped. Read SKILL.md first and follow it exactly. Read each file in references/ when SKILL.md says to.
+2. Run the Python scripts in scripts/ for every tag, count, score and file. Never do their counting yourself.
+3. You have no question cards here. Send each card as numbered text and I will answer like "1A 2C 3: weekly".
+4. Read only. Never send, reply to or forward an email. Never change a calendar event, a CRM, the books or any file you did not create.
+5. Save the three pages, the Brain File and the report to AI Office in Google Drive if you can. If you cannot, hand me the five files and tell me where each one goes.
+
+No em dashes. Say AI employee and AI Implementer.

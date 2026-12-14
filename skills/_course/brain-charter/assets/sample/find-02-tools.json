@@ -1,0 +1,71 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s2",
+  "kind": "tools",
+  "name": "Connected tools and installed skills",
+  "status": "read",
+  "dated": "2026-12-16",
+  "items": 11,
+  "scope": "The connector list, the skill list and the scheduled task list"
+ },
+ "tools": {
+  "owners_desk": [
+   "Gmail",
+   "Google Calendar",
+   "Google Drive"
+  ],
+  "money": [
+   "QuickBooks"
+  ],
+  "lead_sources": [
+   "Sisu",
+   "Follow Up Boss (not connected)"
+  ],
+  "transactions": [
+   "Sisu"
+  ]
+ },
+ "ai_employees": [
+  {
+   "name": "Map Your Spend",
+   "job": "Maps the month's spend onto the Standard Chart and writes the Owner Note.",
+   "in_charge": "Casey Hollis",
+   "runs_when": "Monthly on the 5th, on a schedule",
+   "status": "Running",
+   "since_week": 1
+  },
+  {
+   "name": "Lead Source Review",
+   "job": "Reviews every lead source against the standard.",
+   "in_charge": "Wren Marlowe",
+   "runs_when": "When asked",
+   "status": "Installed, no schedule",
+   "since_week": 2
+  },
+  {
+   "name": "Lead Desk",
+   "job": "Lists the leads that missed the speed standard.",
+   "in_charge": "Wren Marlowe",
+   "runs_when": "Weekdays, on a schedule",
+   "status": "Running",
+   "since_week": 2
+  },
+  {
+   "name": "Brain Charter",
+   "job": "Reads what the team already has and writes the brain.",
+   "in_charge": "Casey Hollis",
+   "runs_when": "When asked, and at the top of each later week",
+   "status": "Set up this week",
+   "since_week": 3
+  },
+  {
+   "name": "Morning Brief",
+   "job": "Reads the brain and leaves one draft for a person to send.",
+   "in_charge": "Casey Hollis",
+   "runs_when": "Not scheduled yet. Weekdays at 6:40 AM after hand off",
+   "status": "Installed, no schedule",
+   "since_week": 3
+  }
+ ]
+}

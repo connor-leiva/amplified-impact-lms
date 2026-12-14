@@ -1,5 +1,5 @@
 // Every word on /morning-brief that is its own: the landing page for Morning Brief (`skills/morning-brief/`,
-// version 1.0, D-108), the AI Accelerator's week 2 flagship, Team Owner version. One page each weekday
+// version 2.0, D-108 and D-298), the AI Accelerator's week 2 flagship, Team Owner version. One page each weekday
 // morning: at most three owner priorities, the decisions waiting on the owner, the next owned actions, and
 // every item with no owner or no date flagged with the words that left it open, never filled in.
 //
@@ -43,7 +43,7 @@ const GROK_STEPS = grokSetup({
   appsNote: [
     'Add ',
     { strong: 'Google Calendar' },
-    ' too, but only if your calendar is already there. Task list in ClickUp or Asana? Connect apps may not list them, so have your operator save a CSV export to the folder below each morning, or add a connector you trust with ',
+    ' too, but only if your calendar is already there. Task list in ClickUp or Asana? Connect apps may not list them, so have your AI Implementer save a CSV export to the folder below each morning, or add a connector you trust with ',
     { strong: 'Add a custom connector' },
     ' at the bottom of Connect apps.',
   ],
@@ -248,7 +248,7 @@ const BASE = skillPage({
         },
         { title: 'Or Claude or ChatGPT', body: 'The same brief, run by hand each morning: a skill in Claude, or a Project in ChatGPT.' },
         { title: 'Your task list', body: 'The one your team already uses. A ClickUp or Asana export, a Google Sheet, or a pasted list.' },
-        { title: 'Someone to refresh it', body: 'An operator who drops this week’s numbers and the task export in one folder at the same time each morning.' },
+        { title: 'Someone to refresh it', body: 'An AI Implementer who drops this week’s numbers and the task export in one folder at the same time each morning.' },
       ],
     },
     {
@@ -315,7 +315,7 @@ const BASE = skillPage({
           // docs.x.ai/grok-bot/computer-and-apps, read 2026-11-11.
           q: 'Grok Bot can’t find my task list.',
           a: [
-            'Grok Bot’s docs don’t name ClickUp or Asana among its apps. Have your operator save a CSV export to the Morning Brief folder in Google Drive each morning, or add a connector you trust with ',
+            'Grok Bot’s docs don’t name ClickUp or Asana among its apps. Have your AI Implementer save a CSV export to the Morning Brief folder in Google Drive each morning, or add a connector you trust with ',
             { strong: 'Add a custom connector' },
             '.',
           ],

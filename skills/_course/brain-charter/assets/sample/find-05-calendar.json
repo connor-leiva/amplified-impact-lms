@@ -1,0 +1,118 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s5",
+  "kind": "calendar",
+  "name": "Google Calendar",
+  "status": "read",
+  "dated": "2026-12-16",
+  "items": 212,
+  "skipped_private": 31,
+  "scope": "90 days back, 30 ahead. Repeating meetings only."
+ },
+ "lines": [
+  {
+   "page": "owners_desk",
+   "box": "how_often",
+   "status": "guessed",
+   "text": "Weekly, Mondays at 9:00.",
+   "because": "Because \"Leadership Huddle\" repeats every Monday at 9:00.",
+   "rhythm": {
+    "every": "week",
+    "day": "Mon",
+    "event": "Leadership Huddle"
+   },
+   "options": [
+    "Weekly, Mondays at 9:00.",
+    "Daily",
+    "Every two weeks"
+   ]
+  },
+  {
+   "page": "owners_desk",
+   "box": "in_charge",
+   "status": "guessed",
+   "text": "Casey Hollis",
+   "because": "Because Casey runs \"Leadership Huddle\" and sends its agenda.",
+   "alt": {
+    "text": "Jordan Avery",
+    "because": "The huddle is on your calendar every week."
+   }
+  },
+  {
+   "page": "marketing",
+   "box": "how_often",
+   "status": "guessed",
+   "text": "Weekly, Tuesdays.",
+   "because": "Because \"Marketing Sync\" repeats every Tuesday at 10:00.",
+   "rhythm": {
+    "every": "week",
+    "day": "Tue",
+    "event": "Marketing Sync"
+   }
+  },
+  {
+   "page": "marketing",
+   "box": "in_charge",
+   "status": "guessed",
+   "text": "Dana Reyes",
+   "because": "Because Dana runs \"Marketing Sync\" every Tuesday.",
+   "alt": {
+    "text": "Jordan Avery",
+    "because": "You are on every Marketing Sync invite."
+   }
+  },
+  {
+   "page": "transactions",
+   "box": "in_charge",
+   "status": "guessed",
+   "text": "Tessa Vaughn",
+   "because": "Because Tessa runs \"File Review\" every Thursday.",
+   "alt": {
+    "text": "Casey Hollis",
+    "because": "Casey is on every File Review invite."
+   }
+  },
+  {
+   "page": "listings",
+   "box": "in_charge",
+   "status": "guessed",
+   "text": "Milo Okafor",
+   "because": "Because Milo runs \"Listing Pipeline\" every Wednesday.",
+   "alt": {
+    "text": "Jordan Avery",
+    "because": "You are on most listing appointments."
+   }
+  },
+  {
+   "page": "listings",
+   "box": "how_often",
+   "status": "guessed",
+   "text": "Weekly, Wednesdays.",
+   "because": "Because \"Listing Pipeline\" repeats every Wednesday at 2:00.",
+   "rhythm": {
+    "every": "week",
+    "day": "Wed",
+    "event": "Listing Pipeline"
+   }
+  },
+  {
+   "page": "recruiting",
+   "box": "in_charge",
+   "status": "guessed",
+   "text": "Jordan Avery",
+   "because": "Because every \"Recruiting Coffee\" is on your calendar.",
+   "alt": {
+    "text": "Casey Hollis",
+    "because": "Casey books them."
+   }
+  },
+  {
+   "page": "recruiting",
+   "box": "how_often",
+   "status": "guessed",
+   "text": "Every two weeks",
+   "because": "Because \"Recruiting Coffee\" appears about every two weeks, with no fixed day."
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s7",
+  "kind": "sent_mail",
+  "name": "Gmail sent mail",
+  "status": "read",
+  "dated": "2026-12-16",
+  "items": 40,
+  "skipped_private": 58,
+  "scope": "Sent to teammates, 90 days"
+ },
+ "lines": [
+  {
+   "page": "owners_desk",
+   "box": "good_looks_like",
+   "status": "guessed",
+   "text": "Three priorities named by 8:00, and nothing open without a name and a date.",
+   "because": "Because your Monday notes list three priorities and ask for a name on every open item."
+  }
+ ],
+ "voice": {
+  "tone": [
+   "Direct",
+   "Warm",
+   "Short sentences"
+  ],
+  "openers": [
+   "A first name, then straight to the point",
+   "\"Quick one:\""
+  ],
+  "signoffs": [
+   "\"Thanks, Jordan\"",
+   "\"J\""
+  ],
+  "words_used": [
+   "heads up",
+   "by Friday",
+   "lock it in",
+   "who owns this"
+  ],
+  "words_never_seen": [
+   "synergy",
+   "circle back",
+   "per my last email",
+   "touch base"
+  ],
+  "samples": [
+   "[Name], quick one: the launch checklist is not done until the video is up. Who owns this, and by when? Thanks, Jordan",
+   "Team, heads up. Three things this week. 1. Every open file gets a name and a date. 2. Photos booked inside two days. 3. Huddle is Monday at 9:00. J",
+   "[Name], thank you for staying late on the [Address] file. That is what good looks like. Thanks, Jordan"
+  ]
+ },
+ "good_work_candidates": [
+  {
+   "slot": "morning_note",
+   "title": "Monday priorities note",
+   "dated": "2026-11-09",
+   "origin": "sent_mail",
+   "copy_this": [
+    "Opens with the one thing that matters most",
+    "Numbered list, three items",
+    "Under 120 words",
+    "No greeting, signs off with a first name"
+   ],
+   "text": "Team, three things today.\n1. [Name]'s file closes Friday and the repair addendum is still open. Who owns it?\n2. Photos for the new listing are not booked. [Name], lock it in by noon.\n3. Huddle moves to 9:30.\nEverything else can wait. Thanks, Jordan"
+  },
+  {
+   "slot": "morning_note",
+   "title": "Thursday check-in",
+   "dated": "2026-10-22",
+   "origin": "sent_mail",
+   "copy_this": [
+    "Two short paragraphs",
+    "Leads with the deadline",
+    "Ends with one question"
+   ],
+   "text": "[Name], the one that cannot slip today is the appraisal follow-up. It is due before the lender call.\n\nAfter that, the listing packet. What do you need from me? J"
+  },
+  {
+   "slot": "morning_note",
+   "title": "Friday wrap",
+   "dated": "2026-11-20",
+   "origin": "sent_mail",
+   "copy_this": [
+    "Bulleted, no numbers",
+    "Names an owner on every line",
+    "Closes with thanks"
+   ],
+   "text": "Heads up for today:\n- [Name]: send the seller update by 3:00.\n- [Name]: confirm Monday's photo slot.\n- Me: sign the two agreements.\nThanks, Jordan"
+  }
+ ],
+ "rule_suggestions": [
+  "promise_no_owner",
+  "past_due_mine"
+ ]
+}

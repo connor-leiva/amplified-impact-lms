@@ -1,0 +1,11 @@
+PRACTICE FILE: made-up example
+Jordan Avery's calendar, as Google Calendar would return it.
+
+Thu Dec 17, 2026
+9:00 AM to 10:00 AM   Listing Appointment, Saguaro Bend
+12:00 PM to 1:00 PM   (private event)
+2:00 PM to 2:45 PM    File Review (organizer: Tessa Vaughn)
+Open: 10:00 AM to 12:00 PM, 3:00 PM to 5:00 PM
+
+Fri Dec 18, 2026
+1:00 PM to 2:30 PM    Goal Planning

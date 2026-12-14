@@ -1,6 +1,21 @@
 # Page Notes: Morning Brief
 
-Everything the page and its library card need that isn't in SKILL.md. Facts checked 2026-11-11; sources inline. Morning Brief is paid (in the Amplified Skill Library), so the page shows its hero, its sample and the guided setup under the Skill Library card (D-082, D-101). It is the AI Accelerator's week 2 flagship ("Own the day"), the Team Owner version (D-108).
+Everything the page and its library card need that isn't in SKILL.md. Facts checked 2026-11-11, and 2026-12-14 for version 2.0; sources inline. Morning Brief is paid (in the Amplified Skill Library), so the page shows its hero, its sample and the guided setup under the Skill Library card (D-082, D-101). It is the AI Accelerator's week 2 flagship ("Own the day"), the Team Owner version (D-108).
+
+## Version 2.0 (D-298)
+
+The Claude skill and the ChatGPT Project are version 2.0, built for Week 3 of the Accelerator. What changed:
+
+- It reads the brain Brain Charter writes to AI Office (the Brain File, or How We Work, Good Work and What Needs The Owner), and uses only Found, Confirmed and Corrected lines.
+- It also reads the Week 1 Owner Note, the Week 2 Lead Desk Misses list, yesterday's brief and Google Calendar (today and the next business day).
+- It writes a short Note in the owner's style over the full page, checked by `scripts/check_note.py` so the Note holds no fact the page does not.
+- It writes exactly two things: a Google Doc named Morning Brief YYYY-MM-DD in AI Office / Morning Brief, and one Gmail draft to the owner. It never sends.
+- It can run on a weekday schedule: 6:40 AM team time by default, 5:40 for Pacific teams. The prompt is `assets/schedule-prompt.txt`.
+- With no brain and no connector it still runs the version 1.0 way from attached files, which is what the page's setup steps describe, and says so in What I Used.
+- Its promise changed from "never writes, never sends" to "changes nothing in your tools, writes two things, never sends".
+- The Grok Bot template keeps its version 1.0 behavior (a Drive folder of inputs, a chat reply). Only its wording changed: it says AI Implementer.
+
+The page's own copy was not rewritten for 2.0 beyond that one word. Claude ships its own built-in skill named morning; the description and the schedule prompt name Amplified Impact so the right one runs.
 
 ## One-Line Promise
 
@@ -8,7 +23,7 @@ One page every morning: your top three, the decisions waiting on you, and who ow
 
 ## Who It's For
 
-A real estate team owner, and the operator who refreshes the inputs each morning. The Team Owner version: the priorities are only what the owner must do or decide. A version for agents or ops leads is not built.
+A real estate team owner, and the AI Implementer who refreshes the inputs each morning. The Team Owner version: the priorities are only what the owner must do or decide. A version for agents or ops leads is not built.
 
 ## Three Ways to Run It
 
@@ -33,7 +48,7 @@ All three follow the same rules and give the same page.
 ## Grok Bot Setup Notes
 
 - Grok Bot labels from docs.x.ai/grok-bot (get-started, bots, skills-routines-and-automations, computer-and-apps, vault, approvals-security-and-privacy), as on the Grok Bot shelf's pages (D-100, read 2026-11-10). The computer-and-apps page, read 2026-11-11, names Google Drive, Google Sheets, Google Calendar and Gmail among the apps, and does not name ClickUp or Asana: those need an export saved to the folder, or Add a custom connector.
-- The routine runs weekdays at 7:00 AM (cron `0 7 * * 1-5`, the example in America/Denver), after the operator's refresh. Change it in Details, When to run.
+- The routine runs weekdays at 7:00 AM (cron `0 7 * * 1-5`, the example in America/Denver), after the AI Implementer's refresh. Change it in Details, When to run.
 - Paid template: the page copies "Save these instructions as a skill called "Morning Brief"..." and the template itself comes from the Skill Library (D-101).
 - Not tried in a live Grok Bot (same as every D-100 template). Whether the Bot reads a CSV in Google Drive without Google Sheets, and how it handles a Granola or Zoom transcript file, is untested.
 
@@ -67,7 +82,7 @@ All three follow the same rules and give the same page.
 - **Grok Bot:** a plan that includes Grok Bot (check Settings > Usage & Billing), Google Drive and Google Sheets connected, a folder for the morning's inputs.
 - **Or Claude:** a plan with skills and code execution on (Settings > Capabilities). Claude's help center lists skills on every plan; Free is untested.
 - **Or ChatGPT:** a Project with four files (instructions, which downloads as morning-brief-instructions.md, morning-brief-rules.md and morning-brief-inputs.md, plus paste.txt in the Instructions box).
-- **An operator:** someone who refreshes the inputs at a fixed time each morning.
+- **An AI Implementer:** someone who refreshes the inputs at a fixed time each morning.
 - **Cost:** nothing beyond the AI plan and the tools the team already uses.
 
 ## Run, Draft, Own
@@ -96,7 +111,7 @@ Expect a result like sample.md: the Lantern Moss Lane budget, the October lead-s
 
 ## Suggested Library Keywords
 
-morning brief, daily brief, daily priorities, top three, what needs my attention, owner priorities, decisions, exceptions, next actions, who owns what, accountability, task register, task list, ClickUp, Asana, Google Sheets, meeting follow-up, someone should follow up, loose ends, unowned commitments, Lead-Source ROI, FUB Pipeline Review, scorecard, team owner, operator, AI Accelerator, week 2, Grok Bot, routine
+morning brief, daily brief, daily priorities, top three, what needs my attention, owner priorities, decisions, exceptions, next actions, who owns what, accountability, task register, task list, ClickUp, Asana, Google Sheets, meeting follow-up, someone should follow up, loose ends, unowned commitments, Lead-Source ROI, FUB Pipeline Review, scorecard, team owner, AI Implementer, AI Accelerator, week 2, Grok Bot, routine
 
 ## What Was and Wasn't Tested
 

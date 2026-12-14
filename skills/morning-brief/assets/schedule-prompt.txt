@@ -1,0 +1,19 @@
+Run the morning-brief skill from Amplified Impact for [Team Name].
+This is a scheduled weekday run. Nobody is here to answer questions, so ask none.
+
+Read from Google Drive, read only:
+- The brain: AI Office / Brain Charter / Brain-File-[Team-Name].json.
+  If it is missing, read How We Work, Good Work and What Needs The Owner in AI Office.
+- The newest Owner Note in AI Office / Map Your Spend / reports.
+- The newest Lead Desk Misses in AI Office / Lead Desk.
+- The newest earlier brief in AI Office / Morning Brief.
+- The task list at [where the task list lives].
+Read today's and the next business day's Google Calendar, read only.
+
+Then do two things and nothing else:
+1. Save the brief as a Google Doc named "Morning Brief YYYY-MM-DD" in AI Office / Morning Brief.
+2. Create one Gmail draft to [the owner's email address] with the Note and a link to that Doc.
+
+Draft only. Never send, reply to or forward an email. Never create or change a calendar
+event, a task, a lead, the books or any file you did not create. Follow the skill's
+Running On A Schedule rules and put what needs a person first.

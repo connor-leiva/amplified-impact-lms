@@ -1,4 +1,4 @@
-# Brief Rules: Owners, Dates, the Top Three and the Open List
+# Brief Rules: Owners, Dates, The Top Three And The Open List
 
 The rules the brief follows, item by item. When a rule and a request disagree, the rule wins, and the brief says so in one line.
 
@@ -18,7 +18,7 @@ An owner is one named person on the team who will do the work.
 | Someone outside the team (a lender, title, a vendor, a client, another agent) | No | Missing owner for the team's side: ask who on the team follows up. |
 | A first name that matches two roster names | No | Missing owner: name both and ask which. |
 
-Never infer an owner from who usually does the work, from a role, from who raised it in the meeting or from the task's list or folder.
+Never infer an owner from who usually does the work, from a role, from who raised it in the meeting, from the task's list or folder, or from who the brain says runs that part of the business.
 
 ## Due Dates
 
@@ -50,7 +50,7 @@ The definition of done, as written in the register ("Done When," "Definition of 
 
 Match on the work, not the wording. The same task in the register and a commitment in the transcript is one item citing both sources. If they agree, it reads as one item. If they give different owners or dates, it is a conflict: show both, each with its source, in Open: No Owner or No Date, and pick neither. A commitment in the transcript that matches nothing in the register is listed with "not in your task list yet."
 
-## Choosing the Top Three
+## Choosing The Top Three
 
 Candidates are only the owner's own items:
 - tasks the register or the transcript gives to the owner,
@@ -65,11 +65,13 @@ Rank every candidate:
 1. **Rule 1:** past due or due today.
 2. **Rule 2:** due within the next two business days, or a closing in the next two business days waits on it (the closing date as the inputs give it).
 3. **Rule 3:** no date in that window, but the inputs say a client asked or is waiting and this item is the reply ("asked whether," "want an answer," "still waiting"), or it belongs to a deal past its expected close date.
+4. **Rule 4 (needs the brain):** no date, but it matches one of the owner's confirmed Always Bring Me rules in What Needs The Owner. Why It's Here quotes the owner's rule: "Rule 4: you asked to see 'A promise with no name or no date on it.'"
 
 A candidate takes the first rule it meets. Within a rule, in this order:
 1. what a client or a closing waits on (the inputs' own words, or a closing date),
-2. what another person's task is blocked on,
-3. the rest;
+2. what matches one of the owner's Always Bring Me rules,
+3. what another person's task is blocked on,
+4. the rest;
 then the earliest date; then input order (the task register's rows, then the transcript, then the numbers).
 
 Take the first three. If fewer than three candidates meet any rule, show only those and say "Only [two] items met the rules today." Never add an item to make three. Every other candidate that met a rule goes in one line under the three: "Also yours: Name an owner for the appointments follow-up (rule 2, due Wed Nov 18); Return the Larchmere Lane seller's call (rule 3, the seller asked whether the closing date holds; due Fri Nov 20)." A candidate that met no rule is not named there; it is counted with the later tasks.
@@ -96,13 +98,13 @@ Listed: open items with a named owner and a due date, due by the end of the next
 
 After the table, one line: "[N] more open tasks with an owner and a date are due after [date]," counting every open task with an owner and a date due after the window that is not already in Today's Three, the table or Open, the owner's included (say how many are the owner's). A name in the "Also yours" line is still counted. Never list them, with one exception: a commitment from the transcript that is not in the task register yet is named in one more line ("Not in your task list yet: ..."), so it isn't lost.
 
-## Open: No Owner or No Date
+## Open: No Owner Or No Date
 
 Every item with a missing owner, a missing date, two names, an outside party as owner, or a conflict. Each row: the item, what is missing, the words as written (quoted, 25 words or fewer), the source, and the question that closes it. Nothing here is filled in, guessed or defaulted, even when the user asks. If the user asks, say once: "I left these open: only your team can say who owns them and by when. The note below asks."
 
-## Note to Owners (draft)
+## Note To Owners (draft)
 
-Only when something is open. Subject in Title Case, such as "Owners And Dates Needed For Four Items." One short line per open item, asking only who and by when (or which of two dates). Addressed to the person who raised the item when the inputs show who did, otherwise to the team. No comment on anyone's work. Sign with the user's name or [Your Name]. It is a draft: the owner sends it, edits it or skips it.
+Only when something is open. Subject in Title Case, such as "Owners And Dates Needed For Four Items." One short line per open item, asking only who and by when (or which of two dates). Addressed to the person in charge of that part of the business when the brain names one (a Found, Confirmed or Corrected line only), else to the person who raised the item when the inputs show who did, otherwise to the team. Asking them is not assigning them: the item stays open until someone takes it. No comment on anyone's work. Sign with the user's name or [Your Name]. It is a draft: the owner sends it, edits it or skips it.
 
 ## Check Before Sending
 
@@ -113,6 +115,26 @@ List every:
 - stale input, with its date;
 - "done when: not stated";
 - conflict, with both sources.
+
+## Leave Out Of My Brief
+
+An item that matches a confirmed Leave Out Of My Brief rule comes off every list. Two exceptions, always kept: something past due that is the owner's own, and anything a client or a closing waits on. What I Used says how many were left out and by which rule. With no brain there is nothing to leave out.
+
+## Only When
+
+An Only When rule puts a decision in Decisions Needed only when a report itself flags the thing: the Lead Source Review marks a source below the floor, the misses list counts leads that missed the standard, the Owner Note names a line off the standard. Quote the report. Never compute whether a rule fired.
+
+## Rhythm Check
+
+Up to three lines, only when something is off. For each `how_often` line in How We Work that is Found, Confirmed or Corrected and names a day that is today ("Weekly, Mondays at 8:30"), look at today's calendar. If the meeting is not there, say so as a fact: "Leadership Huddle is Mondays at 8:30 in How We Work. It is not on today's calendar." No advice. With no calendar or no brain, leave the section out.
+
+## Did Yesterday's Three Happen?
+
+When an earlier brief exists in AI Office / Morning Brief, list its Today's Three and ask. Never answer: the brief does not know what got done. Monday's brief asks about Friday's. With no earlier brief, leave the section out.
+
+## The Note
+
+The Note is the short top of the Doc and the body of the Gmail draft. It copies the Morning Note example's shape and How We Sound's words. It holds no fact the Page does not hold: every date, number and name is checked against the Page before saving, and a miss stops the save. On a scheduled run it opens with what needs a person. With no example picked it says "No Morning Note example yet, so this is my style, not yours."
 
 ## Words Never Used
 

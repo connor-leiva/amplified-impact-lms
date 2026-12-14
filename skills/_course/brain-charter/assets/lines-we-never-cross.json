@@ -1,0 +1,9 @@
+{
+  "about": "Lines We Never Cross. The same starting block for every team. The owner taps keep, add or strike. The Morning Brief and every later skill reads the kept lines before it writes anything.",
+  "lines": [
+    {"id": "fair_housing", "text": "Fair housing: we describe properties, documents and terms, never people. Nothing about who a home suits, and nothing about a neighborhood's people, schools or safety."},
+    {"id": "texting_consent", "text": "Texting consent (TCPA): no marketing text or automated call to anyone who has not given written consent, and every text says how to opt out."},
+    {"id": "draft_only", "text": "Draft only until Week 7: AI employees draft and save. A person reads it and presses send."},
+    {"id": "no_wire_or_accounts", "text": "Wire and account numbers: never asked for, repeated, saved or sent by an AI employee. Wire instructions come from title, confirmed by phone."}
+  ]
+}

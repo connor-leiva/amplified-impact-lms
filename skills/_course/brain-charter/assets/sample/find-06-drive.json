@@ -1,0 +1,55 @@
+{
+ "sample": "SAMPLE: a made-up team. Every name, number and line here is invented to show the format.",
+ "source": {
+  "id": "s6",
+  "kind": "drive",
+  "name": "Google Drive",
+  "status": "read",
+  "dated": "2026-08-20",
+  "items": 11,
+  "scope": "11 documents whose names look like SOPs, checklists and role sheets"
+ },
+ "lines": [
+  {
+   "page": "owners_desk",
+   "box": "what_it_does",
+   "status": "found",
+   "text": "Runs the Monday huddle, keeps the task list and brings the owner only what needs the owner.",
+   "where": "Chief Of Staff Role Sheet, section 1"
+  },
+  {
+   "page": "marketing",
+   "box": "good_looks_like",
+   "status": "found",
+   "text": "Every new listing is live on every channel inside 48 hours of the photos.",
+   "where": "Listing Launch Checklist, step 9"
+  },
+  {
+   "page": "transactions",
+   "box": "what_it_does",
+   "status": "found",
+   "text": "Opens the file at contract, tracks every deadline and closes the file out.",
+   "where": "Contract To Close SOP, page 1"
+  },
+  {
+   "page": "transactions",
+   "box": "good_looks_like",
+   "status": "found",
+   "text": "No missed deadline, and every file complete 3 days before closing.",
+   "where": "Contract To Close SOP, page 2"
+  },
+  {
+   "page": "listings",
+   "box": "good_looks_like",
+   "status": "found",
+   "text": "Photos booked inside 2 days of the signed agreement.",
+   "where": "Listing Intake Checklist, step 3"
+  }
+ ],
+ "flags": [
+  {
+   "kind": "A login",
+   "where": "A document named Vendor Logins. It was not opened past its first line and nothing from it was kept."
+  }
+ ]
+}
