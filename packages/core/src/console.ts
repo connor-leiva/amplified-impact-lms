@@ -222,6 +222,8 @@ export const AUDIT_ACTIONS = [
   // SMS loop, through the same door as the opt-in confirmation.
   'sms.reminder_schedule',
   'sms.reminder_cancel',
+  // The SMS loop, when a scheduled text is more than 10 minutes late. It is not sent.
+  'sms.reminder_missed',
   // D-172: the existing Build writes behind an R2 Confirm (`build-audit.ts`), audited on `/api/mutate`.
   'module.publish',
   'module.unpublish',

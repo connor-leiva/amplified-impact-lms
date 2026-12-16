@@ -13,7 +13,7 @@ import { accounts, auditLog, cohorts, plans, sessions, smsConsents, smsFormConse
 import { runSmsPass } from '../src/jobs/sms-sender';
 import { envSmsDeps } from '../src/sms/messages';
 import type { SmsLog } from '../src/sms/messages';
-import { enqueueDueReminders } from '../src/sms/reminders';
+import { SMS_REMINDER_LATE_MS, enqueueDueReminders } from '../src/sms/reminders';
 import { resetDatabase, testDatabase } from './helpers';
 
 const START = Date.parse('2026-12-16T12:00:00-07:00');
@@ -305,5 +305,35 @@ describe('sending a due reminder', () => {
     for (const row of rows) expect(row).toMatchObject({ state: 'disabled', errorCode: 'not-configured' });
     expect(log.lines.some((l) => l.startsWith('error') && l.includes('TWILIO_ACCOUNT_SID') && l.includes(MORNING))).toBe(true);
     expect(log.lines.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('does not send a reminder more than 10 minutes late, and still sends one that is exactly 10 minutes late', async () => {
+    const handle = await db();
+    const onTime = await schedule(MORNING, morningSendAt(START));
+    setNow(morningSendAt(START) + SMS_REMINDER_LATE_MS);
+    enable();
+    const twilio = fakeTwilio();
+    vi.stubGlobal('fetch', twilio.fetch);
+    const log = capture();
+    const boundary = await runSmsPass(await db(), envSmsDeps(log));
+    expect(boundary.missed).toBe(0);
+    expect(boundary.sent).toBeGreaterThan(0);
+    expect((await handle.select().from(smsSessionReminders).where(eq(smsSessionReminders.id, onTime)))[0]?.status).toBe('queued');
+    const calls = twilio.requests.length;
+
+    const lateAt = morningSendAt(START) + 60 * 60_000;
+    const late = await schedule(FIFTEEN, lateAt);
+    setNow(lateAt + SMS_REMINDER_LATE_MS + 1);
+    const missed = await runSmsPass(await db(), envSmsDeps(log));
+    expect(missed).toMatchObject({ missed: 1, reminders: 0, sent: 0 });
+    expect(twilio.requests).toHaveLength(calls);
+    expect(await handle.select().from(smsMessages).where(eq(smsMessages.reminderId, late))).toEqual([]);
+    expect((await handle.select().from(smsSessionReminders).where(eq(smsSessionReminders.id, late)))[0]?.status).toBe('missed');
+    const audits = await handle.select().from(auditLog).where(eq(auditLog.action, 'sms.reminder_missed'));
+    expect(audits).toEqual([expect.objectContaining({ outcome: 'ok', actorSource: 'system', actorRole: 'sms-sender', targetId: late, targetLabel: 'Chief Of Staff Live Build' })]);
+    expect(log.lines.some((l) => l.includes('more than 10 minutes past its time'))).toBe(true);
+    const again = await runSmsPass(await db(), envSmsDeps(log));
+    expect(again).toMatchObject({ missed: 0, reminders: 0, sent: 0 });
+    expect(twilio.requests).toHaveLength(calls);
   });
 });

@@ -11,10 +11,14 @@
 
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import { SMS_REMINDER_KIND } from '@ai/core';
+import { audit } from '../console/audit';
 import type { Database } from '../db/client';
-import { smsConsents, smsFormConsents, smsMessages, smsSessionReminders, users } from '../db/schema';
+import { sessions, smsConsents, smsFormConsents, smsMessages, smsSessionReminders, users } from '../db/schema';
 import { cohortRoster } from '../lib/cohort-roster';
 import type { SmsLog } from './messages';
+
+/** A reminder this far past its send time is not sent. The session it describes may already have started. */
+export const SMS_REMINDER_LATE_MS = 10 * 60_000;
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 type Db = Database | Tx;
@@ -89,24 +93,44 @@ export async function programReminderRecipients(db: Db, cohortId: string): Promi
 export interface EnqueueResult {
   reminders: number;
   messages: number;
+  missed: number;
 }
 
-/** Queue every scheduled text whose time has come. One pass. Sending is the caller's, through `runSmsSender`. */
+/** Queue every scheduled text whose time has come. One that is more than 10 minutes late is marked missed and not sent. */
 export async function enqueueDueReminders(db: Database, now: number, log: SmsLog): Promise<EnqueueResult> {
   const due = await db
     .select({ id: smsSessionReminders.id })
     .from(smsSessionReminders)
     .where(and(eq(smsSessionReminders.status, 'scheduled'), lte(smsSessionReminders.sendAt, now)))
     .orderBy(smsSessionReminders.sendAt, smsSessionReminders.id);
-  const result: EnqueueResult = { reminders: 0, messages: 0 };
+  const result: EnqueueResult = { reminders: 0, messages: 0, missed: 0 };
   for (const dueRow of due) {
-    const queued = await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
       const [claimed] = await tx
-        .update(smsSessionReminders)
-        .set({ status: 'queued' })
+        .select()
+        .from(smsSessionReminders)
         .where(and(eq(smsSessionReminders.id, dueRow.id), eq(smsSessionReminders.status, 'scheduled'), lte(smsSessionReminders.sendAt, now)))
-        .returning();
+        .limit(1)
+        .for('update');
       if (!claimed) return null;
+      if (now > claimed.sendAt + SMS_REMINDER_LATE_MS) {
+        await tx.update(smsSessionReminders).set({ status: 'missed' }).where(and(eq(smsSessionReminders.id, claimed.id), eq(smsSessionReminders.status, 'scheduled')));
+        const [session] = await tx.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, claimed.sessionId)).limit(1);
+        await audit(
+          null,
+          {
+            action: 'sms.reminder_missed',
+            outcome: 'ok',
+            actor: { source: 'system', role: 'sms-sender' },
+            target: { type: 'sms_session_reminder', id: claimed.id, label: session?.title ?? 'Session' },
+            after: { sendAt: claimed.sendAt, lateMs: now - claimed.sendAt, body: claimed.body },
+          },
+          tx,
+        );
+        log.info({ reminder: claimed.id, sendAt: claimed.sendAt, lateMs: now - claimed.sendAt, body: claimed.body }, 'Session reminder missed: more than 10 minutes past its time, so it was not sent');
+        return { kind: 'missed' as const };
+      }
+      await tx.update(smsSessionReminders).set({ status: 'queued' }).where(and(eq(smsSessionReminders.id, claimed.id), eq(smsSessionReminders.status, 'scheduled')));
       const { recipients, sharedPhones } = await programReminderRecipients(tx, claimed.cohortId);
       if (recipients.length > 0) {
         await tx
@@ -128,12 +152,16 @@ export async function enqueueDueReminders(db: Database, now: number, log: SmsLog
           .onConflictDoNothing();
       }
       if (sharedPhones > 0) log.info({ reminder: claimed.id, sharedPhones }, 'Session reminder skipped a learner whose number was already on this text');
-      return recipients.length;
+      return { kind: 'queued' as const, messages: recipients.length };
     });
-    if (queued === null) continue;
+    if (outcome === null) continue;
+    if (outcome.kind === 'missed') {
+      result.missed += 1;
+      continue;
+    }
     result.reminders += 1;
-    result.messages += queued;
-    log.info({ reminder: dueRow.id, messages: queued }, 'Session reminder queued');
+    result.messages += outcome.messages;
+    log.info({ reminder: dueRow.id, messages: outcome.messages }, 'Session reminder queued');
   }
   return result;
 }

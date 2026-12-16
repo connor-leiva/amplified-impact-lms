@@ -28,7 +28,7 @@ import s from './Texts.module.css';
 
 const FIXTURE = import.meta.env.VITE_DATA_SOURCE === 'fixture';
 
-type ReminderStatus = 'scheduled' | 'cancelled' | 'queued';
+type ReminderStatus = 'scheduled' | 'cancelled' | 'queued' | 'missed';
 
 interface ReminderRow {
   id: string;
@@ -45,8 +45,8 @@ interface ReminderRow {
 
 const EMPTY_COUNTS: ReminderCounts = { waiting: 0, sent: 0, skipped: 0, notSent: 0 };
 
-const STATUS_LABEL: Record<ReminderStatus, string> = { scheduled: 'Scheduled', queued: 'Queued', cancelled: 'Cancelled' };
-const STATUS_TONE: Record<ReminderStatus, StatusTone> = { scheduled: 'warn', queued: 'ok', cancelled: 'off' };
+const STATUS_LABEL: Record<ReminderStatus, string> = { scheduled: 'Scheduled', queued: 'Queued', cancelled: 'Cancelled', missed: 'Missed' };
+const STATUS_TONE: Record<ReminderStatus, StatusTone> = { scheduled: 'warn', queued: 'ok', cancelled: 'off', missed: 'bad' };
 
 let fixtureRows: ReminderRow[] = [];
 

@@ -27,21 +27,24 @@ const OFF: SmsSender = { running: false, stop: async () => {} };
 export interface SmsPass extends SmsSenderRun {
   reminders: number;
   reminderMessages: number;
+  missed: number;
 }
 
 /** One pass: queue due session reminders, then send every message that is due. A queue failure does not skip the send. */
 export async function runSmsPass(db: Database, deps: SmsDeps): Promise<SmsPass> {
   let reminders = 0;
   let reminderMessages = 0;
+  let missed = 0;
   try {
     const queued = await enqueueDueReminders(db, deps.now(), deps.log);
     reminders = queued.reminders;
     reminderMessages = queued.messages;
+    missed = queued.missed;
   } catch (err) {
     deps.log.error({ reason: errorReason(err) }, 'Session reminder queue failed; the next tick retries');
   }
   const run = await runSmsSender(db, deps);
-  return { ...run, reminders, reminderMessages };
+  return { ...run, reminders, reminderMessages, missed };
 }
 
 export function startSmsSender(options: { database: boolean; log: SmsLog; db?: () => Database; intervalMs?: number; signals?: readonly NodeJS.Signals[] }): SmsSender {
@@ -54,7 +57,7 @@ export function startSmsSender(options: { database: boolean; log: SmsLog; db?: (
     if (inFlight) return;
     inFlight = runSmsPass((options.db ?? getDb)(), envSmsDeps(log))
       .then((run) => {
-        if (run.claimed > 0 || run.interrupted > 0 || run.reminders > 0) log.info({ ...run }, 'SMS sender tick');
+        if (run.claimed > 0 || run.interrupted > 0 || run.reminders > 0 || run.missed > 0) log.info({ ...run }, 'SMS sender tick');
       })
       .then(
         () => {},

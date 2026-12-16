@@ -149,6 +149,8 @@ const GROUP_LABELS: Record<string, string> = {
   week0: 'Week 0 Email',
   // D-271: the cohort observer addresses saved on Environment Flags.
   email_observers: 'Cohort Observer Emails',
+  // Session reminder texts. An acronym, like AI in "AI Employees".
+  sms: 'SMS',
 };
 
 export const groupLabel = (group: string): string => GROUP_LABELS[group] ?? group;

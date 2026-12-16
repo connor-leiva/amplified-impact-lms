@@ -596,8 +596,8 @@ export const smsMessages = pgTable('sms_messages', {
 
 // A session reminder text a staff member scheduled. `scheduled` is waiting for `send_at`. `queued` means one
 // `sms_messages` row has been written per opted-in learner (the sender then delivers those). `cancelled` means it
-// was stopped before that. The body is the exact text. Nothing here is inserted for a particular day: staff
-// schedule each text themselves.
+// was stopped before that. `missed` means the loop found it more than 10 minutes late and did not send it.
+// The body is the exact text. Nothing here is inserted for a particular day: staff schedule each text themselves.
 export const smsSessionReminders = pgTable('sms_session_reminders', {
   id: text('id').primaryKey(),
   cohortId: text('cohort_id').notNull(),
@@ -612,7 +612,7 @@ export const smsSessionReminders = pgTable('sms_session_reminders', {
 }, (t) => [
   index('sms_session_reminders_due_idx').on(t.status, t.sendAt),
   index('sms_session_reminders_cohort_idx').on(t.cohortId, t.sendAt),
-  check('sms_session_reminders_status', sql`${t.status} in ('scheduled', 'cancelled', 'queued')`),
+  check('sms_session_reminders_status', sql`${t.status} in ('scheduled', 'cancelled', 'queued', 'missed')`),
   check('sms_session_reminders_body', sql`char_length(btrim(${t.body})) between 1 and 1000`),
   check(
     'sms_session_reminders_cancel',
