@@ -97,7 +97,15 @@ export function StackPage({ week }: { week: number }) {
       .catch((e: Error) => setError(e.message));
   };
 
-  if (!card) return framed ? <div className={s.v3}><p className={s.intro}>This week has no stack card.</p></div> : <p className={s.intro}>This week has no stack card.</p>;
+  // D-299: a page always has its h1 (the card's own, "Stack card"); with no card it is hidden from sight, so the empty
+  // state looks as it did.
+  const empty = (
+    <>
+      <h1 className={l.srOnly}>Stack card</h1>
+      <p className={s.intro}>This week has no stack card.</p>
+    </>
+  );
+  if (!card) return framed ? <div className={s.v3}>{empty}</div> : empty;
   return (
     <div className={framed ? `${s.page} ${s.v3}` : s.page}>
       <Link className={l.back} to={learnWeek(week)}>

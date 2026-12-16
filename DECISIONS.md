@@ -8981,3 +8981,18 @@ No migration, env var, Railway variable, Stripe, billing data, role, tier, permi
 - **Tests.** `skills/_course/brain-charter/tests/run_tests.py` (13) and `skills/morning-brief/tests/run_tests.py` (11), both in CI's quality job with `skills/_course/build.py --check`.
 
 **Blast radius.** The Morning Brief library page changes three sentences and its downloads. Nothing else in the app reads these files. Samples for the made-up Northline Realty Team and review screenshots at 1280 and 390: `skills/_course/brain-charter/sample-run/` and `docs/pr-review/week3-skills/`.
+
+## D-299 · Accessibility statement page
+
+**Date:** 2026-12-16
+**Number:** D-298 is the last heading on `main` and the highest on every open `claude/*` branch (checked with `git ls-remote` and `git show` on each), and #301 holds D-279, so this is D-299. No migration.
+**Asked for by:** Connor Leiva (repository owner), Dec 16, 2026, in the WCAG 2.1 AA brief for this pull request: "Add /accessibility to the marketing site, linked from the shared footer … record it as a new DECISIONS.md entry … titled 'Accessibility statement page', approved by Connor's request for this PR; he approves by merging."
+
+CLAUDE.md's "never add features, screens, copy or UI the mockup doesn't have" is about the LMS portal. This is a marketing-site legal page, so it is recorded here as asked rather than taken from a mockup.
+
+- **The page.** `/accessibility`, built exactly as `/terms` and `/privacy` are: `apps/web/accessibility.html` is a shell, `src/legal/vite-plugin.ts` fills it with `src/legal/render.ts`, and the words live in a new file, `src/legal/accessibility.ts` (not `content.ts`, which open #301 edits, and never `agreement.ts`). One response, no script. The API serves it like the other legal pages (`routes/legal.ts`, `server.ts`, `static.ts`), lets it through on www (`routes/marketing.ts`) and lists it in the sitemap (`routes/seo.ts`).
+- **What it says.** The target is WCAG 2.1 AA. It says "we test with automated tools on every release and are working toward full conformance", and claims no conformance. It lists the known limitations (no captions on session replays; the homepage video's captions are burned in, with a transcript under it; lesson-video captions are off until turned on and the choice is not remembered; brand colours with low contrast, D-010 and WCAG 1.4.11), how to report a problem, a response time that is still a `[placeholder]`, and the date. No overlay and no widget.
+- **Owner action.** `ACCESSIBILITY_CONTACT_EMAIL` is `TODO-accessibility-contact@example.com` until Connor sets a real, monitored address. While it starts with `TODO` the page renders as a draft (the legal pages' draft note and `noindex`). The response time is a placeholder too.
+- **Where it is linked.** In `SITE.footer.legal`, so every page in the kit's footer has it (the homepage and the www pages), and in the guides' footer (every guide and skill page). Not on `/ai101`, `/retool`, `/voice-profile`, the offer and checkout pages or the legal pages' own footer (`CHROME` in `content.ts`, which #301 edits). The learner app has no footer, and adding a link to its shell would be UI the mockup does not have.
+
+**Blast radius.** A new public page and route; one more link in two shared footers. Footer tests (`site`, `library`, `guides`) and the API's route inventory (`authz.test.ts`, `analytics.test.ts`, `seo.test.ts`) list the new path. The rest of this pull request's accessibility fixes are listed in its description; none changes a golden, a tolerance, a colour token or a migration.

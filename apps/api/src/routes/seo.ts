@@ -23,7 +23,7 @@ import { GUIDE_SLUGS } from './guide-list';
 import { SALES_PAGES } from './offer';
 
 /** The public marketing pages that are not a sales path and not a guide slug. */
-const STATIC_PATHS = ['/', '/library', '/privacy', '/terms', '/agreement', '/ai101'] as const;
+const STATIC_PATHS = ['/', '/library', '/privacy', '/terms', '/agreement', '/accessibility', '/ai101'] as const;
 
 const ADDED = new Map(
   ENTRIES.flatMap((entry) => (entry.href && /^\d{4}-\d{2}-\d{2}$/.test(entry.added) ? [[entry.href, entry.added] as const] : [])),

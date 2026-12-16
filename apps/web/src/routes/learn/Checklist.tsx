@@ -175,7 +175,7 @@ function Action({ action }: { action: CheckActionVM }) {
 function Box({ checked }: { checked: boolean }) {
   return (
     <span className={s.box} data-on={checked ? 'true' : undefined} aria-hidden="true">
-      <svg viewBox="0 0 16 16" className={s.tick}>
+      <svg viewBox="0 0 16 16" className={s.tick} aria-hidden="true" focusable="false">
         <path pathLength={20} d="M3.5 8.5l3 3 6-7" />
       </svg>
     </span>

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { build, GLOBAL_RATE_MAX } from '../src/app';
 import type { App, BuildOptions } from '../src/app';
-import { PRIVACY_PATH, TERMS_PATH } from '../src/routes/legal';
+import { ACCESSIBILITY_PATH, PRIVACY_PATH, TERMS_PATH } from '../src/routes/legal';
 
 const TERMS = [
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Terms of Service | Amplified Impact</title>',
@@ -206,5 +206,33 @@ describe('the legal pages on the marketing host @g9', () => {
       expect(res.headers.location, url).toBeUndefined();
       expect(res.body, url).toContain('Page not found');
     }
+  });
+});
+
+// D-299: the Accessibility Statement is a legal page like the two above: one exact URL on both hosts.
+describe('GET /accessibility · the Accessibility Statement @g9', () => {
+  const STATEMENT = '<!doctype html><html lang="en"><head><title>Accessibility Statement | Amplified Impact</title></head><body><main><h1>Accessibility Statement</h1></main></body></html>';
+
+  it('serves the built page on www and learn, exact path only @g9', async () => {
+    savedHost = process.env.MARKETING_HOST;
+    hostTouched = true;
+    process.env.MARKETING_HOST = WWW;
+    const a = await fresh({ legalPages: { terms: TERMS, privacy: PRIVACY, accessibility: STATEMENT }, marketingPage: '<!doctype html><title>Amplified Impact</title>' });
+    for (const host of [WWW, APP]) {
+      const res = await a.inject({ method: 'GET', url: ACCESSIBILITY_PATH, headers: { host } });
+      expect(res.statusCode, host).toBe(200);
+      expect(res.body, host).toBe(STATEMENT);
+      expect(res.headers['content-type'], host).toBe('text/html; charset=utf-8');
+    }
+    for (const url of ['/accessibility/', '/accessibility-statement']) {
+      expect((await a.inject({ method: 'GET', url, headers: { host: WWW } })).statusCode, url).toBe(404);
+    }
+  });
+
+  it('answers a JSON 404 when the page has not been built @g9', async () => {
+    const a = await fresh();
+    const res = await a.inject({ method: 'GET', url: ACCESSIBILITY_PATH });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: 'Not found' });
   });
 });

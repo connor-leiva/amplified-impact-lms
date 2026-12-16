@@ -37,6 +37,25 @@ a {
   color: var(--action-primary);
 }
 
+/* The skip link (WCAG 2.4.1, D-299): off screen until a keyboard reaches it, then over the top of the page, as on the
+   site's pages (site.css). */
+.skip {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-pop);
+  font-weight: 500;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
 :focus-visible {
   outline: 3px solid var(--action-primary-line);
   outline-offset: 2px;

@@ -39,7 +39,7 @@ const get = (a: App, url: string, host: string) => a.inject({ method: 'GET', url
 describe('marketing paths', () => {
   it('lists the public pages and every guide, and nothing that is not a page', () => {
     const paths = marketingPaths();
-    for (const path of ['/', '/about', '/pricing', '/library', '/free', '/teams', '/agents', '/insiders', '/team-build', '/privacy', '/terms', '/agreement', '/ai101']) {
+    for (const path of ['/', '/about', '/pricing', '/library', '/free', '/teams', '/agents', '/insiders', '/team-build', '/privacy', '/terms', '/agreement', '/accessibility', '/ai101']) {
       expect(paths, path).toContain(path);
     }
     for (const path of Object.keys(SALES_PAGES)) expect(paths, path).toContain(path);

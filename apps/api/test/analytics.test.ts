@@ -120,8 +120,8 @@ describe('the tag on a www page (D-155)', () => {
     }
     expect(server).toMatch(/const (libraryPage|offerPage|welcomePage) = readWww\(/);
     expect(server).toContain('readBuilt(indexHtml)');
-    expect(server).toContain('legalPages: { terms: readBuilt(termsHtml), privacy: readBuilt(privacyHtml), agreement: readBuilt(agreementHtml) }');
-    expect(server).not.toMatch(/readWww\((indexHtml|termsHtml|privacyHtml|agreementHtml)\)/);
+    expect(server).toContain('legalPages: { terms: readBuilt(termsHtml), privacy: readBuilt(privacyHtml), agreement: readBuilt(agreementHtml), accessibility: readBuilt(accessibilityHtml) }');
+    expect(server).not.toMatch(/readWww\((indexHtml|termsHtml|privacyHtml|agreementHtml|accessibilityHtml)\)/);
   });
 });
 

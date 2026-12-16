@@ -19,6 +19,7 @@
 // the copy in `assets/brand/` to `design-reference/brand/`). Inlined, so the logo costs no request.
 import signature from '../assets/brand/amplified-impact-signature.svg?raw';
 import { SITE } from '../site/content';
+import { ACCESSIBILITY } from './accessibility';
 import { AGREEMENT } from './agreement';
 import {
   CHROME,
@@ -33,9 +34,12 @@ import {
   type Section,
 } from './content';
 
-/** The two pages, by the name of their HTML entry (`terms.html`, `privacy.html`). */
-export const LEGAL_PAGES = { terms: TERMS, privacy: PRIVACY, agreement: AGREEMENT } as const;
+/** The pages, by the name of their HTML entry (`terms.html`, `privacy.html`, ...). */
+export const LEGAL_PAGES = { terms: TERMS, privacy: PRIVACY, agreement: AGREEMENT, accessibility: ACCESSIBILITY } as const;
 export type LegalPageName = keyof typeof LEGAL_PAGES;
+
+/** Any one of them: `LegalDoc` with any path, so /accessibility (D-299) renders without widening `content.ts`. */
+export type PageDoc = Omit<LegalDoc, 'path'> & { path: string };
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -84,7 +88,7 @@ function section(s: Section): string {
 }
 
 /** The table of contents: one link per section, in order, numbered unless the headings are. */
-function toc(doc: LegalDoc): string {
+function toc(doc: PageDoc): string {
   const items = doc.sections.map((s) => `<li><a href="#${esc(s.id)}">${highlight(s.heading)}</a></li>`).join('');
   const list = doc.numberedHeadings ? `<ol class="plain">` : `<ol>`;
   return (
@@ -104,7 +108,7 @@ export function brandLogo(): string {
 }
 
 /** The footer: the two legal pages and the workshop page, with the current page marked. */
-function footer(doc: LegalDoc): string {
+function footer(doc: PageDoc): string {
   const links = CHROME.footerLinks
     .map(({ label, href }) => {
       const current = href === doc.path ? ' aria-current="page"' : '';
@@ -122,7 +126,7 @@ function footer(doc: LegalDoc): string {
 }
 
 /** The <head> lines for one page. While `draft`, search engines are asked not to index it. */
-export function renderLegalHead(doc: LegalDoc, draft: boolean = doc.draft ?? DRAFT): string {
+export function renderLegalHead(doc: PageDoc, draft: boolean = doc.draft ?? DRAFT): string {
   const canonical = new URL(doc.path, SITE.url).toString();
   return [
     `<title>${esc(doc.title)}</title>`,
@@ -133,7 +137,7 @@ export function renderLegalHead(doc: LegalDoc, draft: boolean = doc.draft ?? DRA
 }
 
 /** Everything inside <body> for one page. */
-export function renderLegalBody(doc: LegalDoc, draft: boolean = doc.draft ?? DRAFT): string {
+export function renderLegalBody(doc: PageDoc, draft: boolean = doc.draft ?? DRAFT): string {
   const effective = doc.effective ?? EFFECTIVE;
   const version = doc.version ?? LEGAL_VERSION;
   const head = [

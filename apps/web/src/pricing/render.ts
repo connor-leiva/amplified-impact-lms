@@ -247,7 +247,7 @@ function compare(): string {
     `<section id="compare" class="sec ctable compare" aria-labelledby="compare-title">`,
     `<div class="wrap">`,
     `<div class="ctable-head rv"><h2 id="compare-title" class="h-section">${esc(COMPARE.heading)}</h2></div>`,
-    `<div class="ct-scroll rv" role="region" aria-labelledby="compare-title" tabindex="0">`,
+    `<div class="ct-scroll rv" role="region" aria-label="${esc(COMPARE.scrollLabel)}" tabindex="0">`,
     `<table class="ct compare-table" role="table">`,
     `<caption class="sr-only">${esc(COMPARE.caption)}</caption>`,
     `<thead role="rowgroup">${head}</thead>`,

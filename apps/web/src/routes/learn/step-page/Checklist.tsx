@@ -64,7 +64,7 @@ function DownloadAction({ a, labels }: { a: Extract<SpAction, { type: 'download'
         // D-245: a file that opens a form (the intake's, B-15) is the form's button: its words, the pen and the arrow.
         f.href && f.form ? (
           <a key={f.id} className="btn btn-secondary btn-sm btn-arrow" href={f.href} data-act="form">
-            <Icon name="pen" size={14} /><RollLabel>{f.form}</RollLabel><svg className="arrow" width="14" height="14"><use href="#i-arrow" /></svg>
+            <Icon name="pen" size={14} /><RollLabel>{f.form}</RollLabel><svg className="arrow" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-arrow" /></svg>
           </a>
         ) : f.href ? (
           <a key={f.id} className="btn btn-secondary btn-sm" href={f.href} onClick={flash}>
@@ -90,7 +90,7 @@ function Act({ a, item, onPlay, labels }: { a: SpAction; item: SpItem; onPlay: (
     return (
       <a className="btn btn-secondary btn-sm btn-arrow" href={a.href} onClick={a.href === '#' ? (e) => e.preventDefault() : undefined}>
         {a.type === 'invite' ? <Icon name="users" size={14} /> : a.form ? <Icon name="pen" size={14} /> : null}
-        <RollLabel>{a.label}</RollLabel><svg className="arrow" width="14" height="14"><use href="#i-arrow" /></svg>
+        <RollLabel>{a.label}</RollLabel><svg className="arrow" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-arrow" /></svg>
       </a>
     );
   }
@@ -100,7 +100,7 @@ function Act({ a, item, onPlay, labels }: { a: SpAction; item: SpItem; onPlay: (
   if (a.type === 'form') {
     return (
       <button className="btn btn-secondary btn-sm btn-arrow" type="button" data-act="seatcard" onClick={a.onClick}>
-        <Icon name="pen" size={14} /><RollLabel>{a.label}</RollLabel><svg className="arrow" width="14" height="14"><use href="#i-arrow" /></svg>
+        <Icon name="pen" size={14} /><RollLabel>{a.label}</RollLabel><svg className="arrow" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-arrow" /></svg>
       </button>
     );
   }

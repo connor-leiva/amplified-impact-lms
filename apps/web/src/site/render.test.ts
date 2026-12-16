@@ -80,7 +80,7 @@ describe('the footer', () => {
     const doc = parse(siteFooter());
     expect(doc.querySelector('.site-contact a')?.getAttribute('href')).toBe(`mailto:${HELP_EMAIL}`);
     expect(HELP_EMAIL).toBe('support@amplifiedimpact.io');
-    expect([...doc.querySelectorAll('nav[aria-label="Legal"] a')].map((a) => a.getAttribute('href'))).toEqual(['/terms', '/privacy', '/agreement']);
+    expect([...doc.querySelectorAll('nav[aria-label="Legal"] a')].map((a) => a.getAttribute('href'))).toEqual(['/terms', '/privacy', '/agreement', '/accessibility']);
     expect(links(doc, 'nav[aria-label="Site"] a')).toEqual([
       ['Home', '/'],
       ['Programs', '/pricing'],

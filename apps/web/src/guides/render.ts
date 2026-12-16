@@ -50,6 +50,7 @@ import {
 } from './content';
 import { UI } from './ui';
 import { shareImageTags } from '../site/share';
+import { skipLink } from '../site/render';
 import { clarityCall } from '../kit/clarity';
 import { LEAD, leadFor } from '../library/content';
 
@@ -727,8 +728,10 @@ const copies = (guide: Guide) =>
 export function renderGuideBody(guide: Guide): string {
   if (guide.layout === 'skill') return skillBody(guide);
   return [
+    // WCAG 2.4.1: the first stop for the keyboard, past the hero's links to the guide itself (D-299).
+    skipLink(),
     hero(guide),
-    `<main class="page">`,
+    `<main id="main" class="page">`,
     optIn(guide),
     ...publicSections(guide).map((s, i) => section(guide, s, i)),
     `</main>`,
@@ -1002,8 +1005,10 @@ function skillBody(guide: Guide): string {
   const secs = publicSections(guide);
   const at = secs.findIndex((s) => s.kind === 'sample' || s.kind === 'compare' || s.kind === 'example');
   return [
+    // WCAG 2.4.1: the first stop for the keyboard, past the top bar to the skill itself (D-299).
+    skipLink(),
     skillTop(guide),
-    `<main class="sk">`,
+    `<main id="main" class="sk">`,
     `<div class="sk-hero sk-wrap">`,
     skillIntro(guide),
     optIn(guide),
@@ -1020,7 +1025,7 @@ function skillBody(guide: Guide): string {
     // the bar only beside one. A free guided page's bar unlocks the guided setup, as its card does.
     inSkillLibrary(guide)
       ? ''
-      : `<div class="sk-bar" data-sk-bar hidden><a class="btn btn-primary" href="#${esc(guide.optIn.anchor)}">${esc(isGuided(guide) ? SHARED.guide.unlock : (guide.bar ?? SHARED.skill.bar))}</a></div>`,
+      : `<div class="sk-bar" data-sk-bar role="region" aria-label="${esc(SHARED.skill.barLabel)}" hidden><a class="btn btn-primary" href="#${esc(guide.optIn.anchor)}">${esc(isGuided(guide) ? SHARED.guide.unlock : (guide.bar ?? SHARED.skill.bar))}</a></div>`,
   ]
     .filter(Boolean)
     .join('\n');

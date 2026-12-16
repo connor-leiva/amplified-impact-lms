@@ -73,7 +73,7 @@ const PUBLIC_PREFIX = exactPaths(
   // The offer (D-075): its page at both addresses, the page after Stripe, and the agreement. Exact, with
   // no trailing slash, so `/offer/`, `/forum/` and `/offer/welcome/x` stay off it.
   [
-    'AI101', 'ai-101', ...Object.values(GUIDE_ALIASES).flatMap((aliases) => (aliases ?? []).map((a) => a.slice(1))), 'terms', 'privacy',
+    'AI101', 'ai-101', ...Object.values(GUIDE_ALIASES).flatMap((aliases) => (aliases ?? []).map((a) => a.slice(1))), 'terms', 'privacy', 'accessibility',
     'offer', 'forum', 'offer/welcome', 'agreement',
     // D-288: the AI Accelerator's pre-checkout page, exact like /offer/welcome.
     'offer/checkout',

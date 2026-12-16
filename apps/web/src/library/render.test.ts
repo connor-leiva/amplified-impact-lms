@@ -353,7 +353,7 @@ describe('the page', () => {
     expect($('main')?.id).toBe('main');
     expect(text($('nav[aria-label="Main"] [aria-current="page"]'))).toBe('The Library');
     expect($('[data-brand-slot]')?.getAttribute('href')).toBe('/');
-    expect($$('nav[aria-label="Legal"] a').map((a) => a.getAttribute('href'))).toEqual(['/terms', '/privacy', '/agreement']);
+    expect($$('nav[aria-label="Legal"] a').map((a) => a.getAttribute('href'))).toEqual(['/terms', '/privacy', '/agreement', '/accessibility']);
     expect(renderLibraryBody()).not.toContain('admin@');
   });
 });

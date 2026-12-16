@@ -278,6 +278,12 @@ describe('S2, the morning task sync recording', () => {
     expect(vid?.querySelector('.vid-full')?.getAttribute('aria-label')).toBe('Full screen');
     expect(vid?.querySelector('.vid-seek')?.getAttribute('role')).toBe('slider');
     expect(text(vid)).not.toMatch(/100 agents|700\+ homes/);
+    // WCAG 1.2.1 and 1.2.3: the spoken words, closed under the caption until asked for.
+    const transcript = vid?.querySelector('details.vid-transcript');
+    expect(transcript?.hasAttribute('open')).toBe(false);
+    expect(text(transcript?.querySelector('summary'))).toBe('Read the transcript');
+    expect(transcript?.querySelectorAll('.vid-transcript-body p')).toHaveLength(4);
+    expect(text(transcript?.querySelector('.vid-transcript-body'))).toMatch(/^I consult on operations[\s\S]*moves the business forward\.$/);
     const css = read('./v3.css');
     expect(css).toMatch(/\.aiw \.vid-frame video \{[^}]*object-fit: contain;/);
     expect(css).toMatch(/width:\s*min\(92vw,\s*1440px\)/);

@@ -5,6 +5,7 @@
 // Spring's voice: short, plain, no em dashes. Labels and buttons in Title Case (D-048).
 
 import { MEMBERSHIP_NAME, PLAN_NAMES } from '@ai/core/offer';
+import { ACCESSIBILITY_LINK } from '../legal/accessibility';
 
 /** The public contact on every www page (the overnight brief: "replace admin@"). /agreement keeps its own. */
 export const HELP_EMAIL = 'support@amplifiedimpact.io';
@@ -74,6 +75,8 @@ export const SITE = {
       { label: 'Terms of Service', href: '/terms' },
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Subscription Agreement', href: '/agreement' },
+      // D-299: the Accessibility Statement, on every www page's footer.
+      ACCESSIBILITY_LINK,
     ],
     contactBefore: 'Questions? Write to ',
     contactAfter: '.',

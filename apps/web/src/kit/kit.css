@@ -1878,3 +1878,29 @@ html:not(.aiw-js) .aiw .hdr {
     transition-delay: 0ms !important;
   }
 }
+
+/* WCAG 1.4.10 (reflow) at 320 wide: the logo, the theme button and the menu button fit on one row. At 31px high the
+   wordmark is 206px, which pushed the menu button past the right edge (D-299). Below 360 the wordmark is 24px high
+   and the row's gaps tighten, and a button's words may wrap, so nothing is cut off and nothing scrolls sideways. */
+@media (max-width: 359px) {
+  .aiw .hdr-in {
+    gap: 12px;
+  }
+  .aiw .hdr-actions {
+    gap: 8px;
+  }
+  .aiw .hdr-logo {
+    min-width: 0;
+  }
+  .aiw .hdr-logo .wm {
+    height: 24px;
+  }
+  /* A button's words wrap rather than run past its column (the homepage's "hours" call to action was 274px in 224). */
+  .aiw .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    padding-block: 10px;
+  }
+}

@@ -56,12 +56,37 @@ const KNOWN_CONTRAST_DEFECTS: KnownContrastDefect[] = [
 
 const norm = (c: string | undefined) => (c ?? '').trim().toLowerCase();
 
-export async function expectAccessible(page: Page) {
+/**
+ * The moderate rules `includeModerate` adds (D-299). Two are best practice and one (`label-content-name-mismatch`,
+ * WCAG 2.5.3) is axe's experimental rule, so none runs under the WCAG tags; they are asked for by name.
+ */
+export const MODERATE_RULES = ['region', 'landmark-unique', 'page-has-heading-one', 'label-content-name-mismatch'] as const;
+
+export interface AccessibleOptions {
+  /**
+   * Also fail on moderate violations: every moderate one the WCAG tags find, and `MODERATE_RULES` at any impact.
+   * Off by default, so every existing caller checks exactly what it did before. The contrast allowance is unchanged.
+   */
+  includeModerate?: boolean;
+  /** Only these parts of the page (CSS selectors), for a check about one part, such as the learner's shell. */
+  include?: readonly string[];
+}
+
+export async function expectAccessible(page: Page, { includeModerate = false, include }: AccessibleOptions = {}) {
   // Contrast is measured on the frame axe sees, so a screen still fading in (the sign-in card's 1.2s
   // `v2-rise`) reads as low contrast on a loaded runner. Measure the settled screen, as parity does.
   await settleAnimations(page);
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-  const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  const axe = () => {
+    const b = new AxeBuilder({ page });
+    for (const selector of include ?? []) b.include(selector);
+    return b;
+  };
+  const { violations } = await axe().withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical' || (includeModerate && v.impact === 'moderate'));
+  if (includeModerate) {
+    const extra = await axe().withRules([...MODERATE_RULES]).analyze();
+    for (const v of extra.violations) if (!serious.some((s) => s.id === v.id)) serious.push(v);
+  }
 
   const unexpected: string[] = [];
   const allowed = new Map<string, number>();
