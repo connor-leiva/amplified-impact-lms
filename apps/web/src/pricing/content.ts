@@ -67,6 +67,8 @@ export type Cell = string | boolean | { open: string; closed: string };
 export const COMPARE = {
   heading: 'Compare the programs',
   caption: 'What each program includes',
+  /** The table's scroll box, named apart from the section it sits in (two landmarks, two names). */
+  scrollLabel: 'Program comparison table, scrollable',
   rowLabel: 'What you get',
   included: 'Included',
   notIncluded: 'Not included',

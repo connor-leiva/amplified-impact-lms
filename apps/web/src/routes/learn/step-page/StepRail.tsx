@@ -26,7 +26,7 @@ const ariaOf = (p: SpPill, currentDone: boolean) =>
 /** The check that draws when the current step is marked done (pathLength 1, brand aim-draw). */
 function DrawCheck() {
   return (
-    <svg className="draw" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="draw" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path pathLength="1" d="M3.5 8.5l3 3 6-7" />
     </svg>
   );

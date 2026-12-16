@@ -92,6 +92,19 @@ export const VIDEO = {
   poster: '/media/morning-task-sync.webp?v=2',
   width: 1920,
   height: 1080,
+  /**
+   * WCAG 1.2.1 and 1.2.3: the spoken words, under the frame in a "Read the transcript" disclosure. Read off the captions
+   * burned into the picture (Dec 2026, a11y PR); Connor to check them against the recording.
+   */
+  transcript: {
+    summary: 'Read the transcript',
+    paragraphs: [
+      'I consult on operations across seven different businesses, and my mornings used to start with me digging through ClickUp and my inbox, trying to piece together what actually needed me that day. That took me at least two hours in the morning before I could do any real work.',
+      'Now, Claude does that first pass on my behalf, so every weekday at 6:45, this task sync runs on its own, and the instructions I gave it are: “Decide for me on anything that’s obvious, and flag anything that you’re not sure about.” It goes through ClickUp and Gmail and writes me a brief. Today, that was on three different meetings and eight different email threads it found.',
+      'But here’s the part I love most. “Applied” is everything it already handled: tasks created, due dates updated, comments are added. “Needs your OK” is only the stuff that truly requires my judgment. And then over here, you can see every morning the history of its runs, so I can go back and check what it did on any day.',
+      'So now my morning starts with a few decisions instead of an hour of sorting, and that time goes back into work that actually moves the business forward.',
+    ],
+  },
 } as const;
 
 /**

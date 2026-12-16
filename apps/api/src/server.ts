@@ -77,6 +77,8 @@ const ai101Html = fileURLToPath(new URL('../../web/dist/ai101.html', import.meta
 // The public legal pages the /ai101 waitlist links to, built beside it (`routes/legal.ts`).
 const termsHtml = fileURLToPath(new URL('../../web/dist/terms.html', import.meta.url));
 const privacyHtml = fileURLToPath(new URL('../../web/dist/privacy.html', import.meta.url));
+// D-299: the Accessibility Statement, a legal page like the two above.
+const accessibilityHtml = fileURLToPath(new URL('../../web/dist/accessibility.html', import.meta.url));
 // The free guides' landing pages (D-038, D-039), built beside them, one per slug. Each has an inline
 // script (the same one).
 const guideHtml = (slug: string) => fileURLToPath(new URL(`../../web/dist/${slug}.html`, import.meta.url));
@@ -165,7 +167,7 @@ const app = await build({
   guidePages: linkedGuidePages,
   skillGuides,
   libraryPage,
-  legalPages: { terms: readBuilt(termsHtml), privacy: readBuilt(privacyHtml), agreement: readBuilt(agreementHtml) },
+  legalPages: { terms: readBuilt(termsHtml), privacy: readBuilt(privacyHtml), agreement: readBuilt(agreementHtml), accessibility: readBuilt(accessibilityHtml) },
   offer: { pages: { offer: offerPage, welcome: welcomePage, checkout: checkoutPage, sales: salesPages }, config: offerConfig },
   marketingPage: readWww(homeHtml),
   waitlist: databaseConfigured(),

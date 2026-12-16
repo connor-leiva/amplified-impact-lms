@@ -22,9 +22,9 @@ const rows = [
   { source: 'Leads', tool: '', plan: 'yellow', who: '' },
 ];
 
-function page() {
+function page(withCard = true) {
   const st = learnState(PRELAUNCH_NOW, true, {});
-  (st.payload.course.weeks[0] as { stackCard?: StackCardContent }).stackCard = card;
+  if (withCard) (st.payload.course.weeks[0] as { stackCard?: StackCardContent }).stackCard = card;
   return render(
     <MemoryRouter>
       <ToasterProvider>
@@ -90,5 +90,15 @@ describe('the stack card (H-10)', () => {
     expect(tool).toHaveAttribute('readonly');
     expect(screen.getByRole('button', { name: 'Send Back' })).toBeDisabled();
     expect(puts).toHaveLength(1);
+  });
+});
+
+// D-299: a week with no stack card still has its page's h1, hidden from sight, so the empty state looks as it did.
+describe('the stack card page’s heading', () => {
+  it('a week with no card keeps one h1, "Stack card", beside "This week has no stack card."', () => {
+    stub([() => json({ rows: [] })], () => json({}));
+    page(false);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Stack card']);
+    expect(screen.getByText('This week has no stack card.')).toBeInTheDocument();
   });
 });

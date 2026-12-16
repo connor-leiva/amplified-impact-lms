@@ -48,6 +48,7 @@ export function staticIgnores(): string[] {
     'ai101.html',
     'terms.html',
     'privacy.html',
+    'accessibility.html',
     'library.html',
     // The offer's pages have one URL each (routes/offer.ts, routes/legal.ts), filled per request.
     'offer.html',

@@ -65,7 +65,7 @@ const RIPPLE_RINGS = [175, 235, 300, 370] as const;
 function AuthRipple() {
   return (
     <div className={s.ripple} aria-hidden="true">
-      <svg width="1100" height="1100" viewBox="0 0 760 760" focusable="false">
+      <svg width="1100" height="1100" viewBox="0 0 760 760" aria-hidden="true" focusable="false">
         {RIPPLE_RINGS.map((r) => (
           <circle key={r} cx="380" cy="380" r={r} />
         ))}

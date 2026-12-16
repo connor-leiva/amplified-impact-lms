@@ -51,6 +51,13 @@ export interface Shell {
 }
 type Flip = { before: DOMRect[]; dur: string; ease: string } | null;
 
+// WCAG 2.5.3 (Label in Name, D-299): the account button's accessible name is the words it shows, then "your account",
+// so a voice-control user who says what they see ("click Alex Morgan") reaches it. With a name shown, the name comes from
+// the button's own text plus a visually hidden tail, and there is no aria-label: axe reads the avatar's initials as
+// visible text, so any label that left them out would still mismatch. With no name shown, the plain label names it.
+/** "your account": the label, lower-cased at its start, as the end of a sentence. */
+const accountTail = (aria: string) => aria.charAt(0).toLowerCase() + aria.slice(1);
+
 const stop = (href: string | undefined) => (href === '#' ? (e: MouseEvent) => e.preventDefault() : undefined);
 const cssVar = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const cssMs = (v: string) => parseFloat(cssVar(v));
@@ -169,12 +176,13 @@ export function AppShell({ shell, current, hideNext, now = Date.now, defaultColl
             <li><a className="sh-link" href={shell.helpHref} onClick={stop(shell.helpHref)}><Icon name="help" size={16} /><span className="sh-label">Get help</span></a></li>
             <li><button className="sh-link sh-collapse" type="button" id="sh-collapse" aria-pressed={narrow ? 'true' : 'false'} onClick={toggleCollapse}><Icon name="side" size={16} /><span className="sh-label">{narrow ? 'Expand sidebar' : 'Collapse sidebar'}</span></button></li>
             <li>
-              <button className="sh-link sh-acct" type="button" aria-label={shell.account.aria} aria-haspopup="menu" aria-expanded={shell.account.open ? 'true' : 'false'} title={shell.account.name ? `${shell.account.name}${shell.account.role ? ` · ${shell.account.role}` : ''}` : undefined} onClick={shell.account.onClick}>
+              <button className="sh-link sh-acct" type="button" aria-label={shell.account.name ? undefined : shell.account.aria} aria-haspopup="menu" aria-expanded={shell.account.open ? 'true' : 'false'} title={shell.account.name ? `${shell.account.name}${shell.account.role ? ` · ${shell.account.role}` : ''}` : undefined} onClick={shell.account.onClick}>
                 <span className="sh-avatar" aria-hidden="true">{shell.account.initials}</span>
                 {shell.account.name ? (
                   <span className="sh-who">
                     <span className="sh-label sh-name">{shell.account.name}</span>
                     {shell.account.role ? <span className="sh-role">{shell.account.role}</span> : null}
+                    <span className="sh-sr">{`, ${accountTail(shell.account.aria)}`}</span>
                   </span>
                 ) : null}
               </button>

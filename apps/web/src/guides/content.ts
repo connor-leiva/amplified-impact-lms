@@ -83,6 +83,7 @@ import { CLOSING_WEEK_CHECKLIST } from './closing-week-checklist';
 import { LISTING_TO_LIVE } from './listing-to-live';
 import { POST_CLOSE_FILE_CLOSEOUT } from './post-close-file-closeout';
 import { MORNING_BRIEF } from './morning-brief';
+import { ACCESSIBILITY_LINK } from '../legal/accessibility';
 
 /** A run of inline copy: text, `{ strong }`, or `{ link }` (a new tab, unless `sameTab`). */
 export type Inline = string | { strong: string } | { link: string; href: string; sameTab?: boolean };
@@ -466,6 +467,8 @@ export const SHARED = {
     sampleMore: 'See the Full Example',
     sampleLess: 'Show Less',
     bar: 'Get the Free Skill',
+    /** The phone's sticky sign-up bar is a named region, so it sits in a landmark. */
+    barLabel: 'Sign-up shortcut',
   },
   // A paid skill's page (D-082): the card in the sign-up's place. Amplified Insiders opens every skill.
   // The two choices before payment are this skill for $37, or Insiders (Connor, 2026-11-23). "Sign In"
@@ -508,6 +511,8 @@ export const SHARED = {
     links: [
       { link: 'Terms of Service', href: '/terms' },
       { link: 'Privacy Policy', href: '/privacy' },
+      // D-299: the Accessibility Statement, as on every www page's footer.
+      { link: ACCESSIBILITY_LINK.label, href: ACCESSIBILITY_LINK.href },
     ],
   },
 } as const;

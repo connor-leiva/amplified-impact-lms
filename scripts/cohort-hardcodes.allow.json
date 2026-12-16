@@ -295,6 +295,12 @@
       "reason": "The legal pages' effective date."
     },
     {
+      "file": "apps/web/src/legal/accessibility.ts",
+      "match": "ACCESSIBILITY_STATEMENT_DATE = { iso: '2026-12-16'",
+      "count": 1,
+      "reason": "The Accessibility Statement's date (D-299)."
+    },
+    {
       "file": "apps/api/src/routes/ai101.ts",
       "match": "TERMS_VERSION = '2026-12-05'",
       "count": 1,

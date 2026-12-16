@@ -277,8 +277,8 @@ describe.each(Object.keys(EXPECTED) as Array<keyof typeof EXPECTED>)('/%s', (slu
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('links the Terms and Privacy Policy from the footer too', () => {
-    expect($$('footer a').map((a) => a.getAttribute('href'))).toEqual(['/terms', '/privacy']);
+  it('links the Terms, the Privacy Policy and the Accessibility Statement from the footer too', () => {
+    expect($$('footer a').map((a) => a.getAttribute('href'))).toEqual(['/terms', '/privacy', '/accessibility']);
   });
 
   it('follows the house rule: no em dashes anywhere in the copy', () => {
@@ -698,7 +698,7 @@ describe('the layouts (D-071)', () => {
     const ota = parse(guideFor('ops-time-audit'));
     expect(ota.querySelector('header.hero')).not.toBeNull();
     expect(ota.querySelector('main.page')).not.toBeNull();
-    expect(ota.querySelector('[class^="sk"], [class*=" sk-"], [data-sk-bar], .guided-head')).toBeNull();
+    expect(ota.querySelector('[class^="sk"]:not(.skip), [class*=" sk-"], [data-sk-bar], .guided-head')).toBeNull();
   });
 
   it('sets the Task Sync kit’s example beside the opt-in as a sheet, the task in green, and names its own bar (D-072)', () => {

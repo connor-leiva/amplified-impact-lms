@@ -5,7 +5,11 @@
 .sh-who{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .sh-name{font-weight:600}
 .sh-role{font:500 14px/1.3 var(--sp-font);color:var(--sp-ink-2)}
-.sh-app[data-collapsed="true"] .sh-who{display:none}
+/* D-299: collapsed on a desktop, the name and role are hidden from sight but still name the button (2.5.3, 4.1.2). */
+@media (min-width:901px){
+  .sh-app[data-collapsed="true"] .sh-who{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  .sh-app[data-collapsed="true"] .sh-acct .sh-label{display:block}
+}
 .sh-app[data-collapsed="true"] .sh-acct{justify-content:center;padding-inline:0}
 @media (max-width:900px){
   .sh-app[data-collapsed="true"] .sh-acct .sh-who{display:flex}
@@ -13,3 +17,6 @@
   .sh-acct,.sh-role,.sh-avatar{font-size:16px}
   .sh-avatar{width:32px;height:32px}
 }
+
+/* D-299: the account button's spoken tail (", your account"), for screen readers only. */
+.sh-acct .sh-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}

@@ -585,6 +585,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   // pages, served like /ai101, and outside `/api/` like it.
   { path: '/terms', methods: 'GET, HEAD', guard: 'page' },
   { path: '/privacy', methods: 'GET, HEAD', guard: 'page' },
+  // D-299: the Accessibility Statement, a legal page like the two above.
+  { path: '/accessibility', methods: 'GET, HEAD', guard: 'page' },
   // The free guides' landing pages (D-038, D-039), served like /ai101, each with its trailing slash's
   // 301, and /retool's two capitalised spellings (D-046): the talk says "Type RETOOL in the chat",
   // and each is the same public 301 to the page. From `GUIDE_SLUGS` and `GUIDE_ALIASES` (D-052).
@@ -1675,6 +1677,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
             '/guides/',
             '/library',
             '/library/',
+            '/accessibility',
             '/privacy',
             '/skills',
             '/skills/',

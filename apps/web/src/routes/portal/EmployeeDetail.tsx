@@ -614,17 +614,10 @@ function Workspace({ db, user, m }: { db: Db; user: Learner; m: AIEmployee }) {
                   <div className={s.platformValue}>{vm.platform}</div>
                 </div>
                 {dp.canOpen ? (
-                  <a
-                    href="#"
-                    className={s.openLink}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      act(dp.open);
-                    }}
-                  >
+                  <button type="button" className={s.openLink} onClick={() => act(dp.open)}>
                     Open
                     <Icon name="arrowUR" size={12} strokeWidth={2} />
-                  </a>
+                  </button>
                 ) : null}
               </div>
 

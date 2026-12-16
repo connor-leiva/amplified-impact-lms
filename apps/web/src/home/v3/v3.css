@@ -629,6 +629,31 @@
   line-height: 1.55;
   color: var(--ink-secondary);
 }
+/* The spoken words, closed until asked for (WCAG 1.2.1, 1.2.3). */
+.aiw .vid-transcript {
+  max-width: 640px;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+.aiw .vid-transcript summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aiw .vid-transcript summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.aiw .vid-transcript-body p + p {
+  margin-top: 12px;
+}
 
 /* Chrome sits on the picture. Empty space passes clicks through to the frame (play or pause). */
 .aiw .vid-chrome {

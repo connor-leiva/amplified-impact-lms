@@ -955,6 +955,16 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  /* A button (it acts, it goes nowhere), drawn as the link it was. */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  cursor: pointer;
+}
+
+.openLink:hover {
+  color: var(--text-link-hover);
 }
 
 .dpWhen {

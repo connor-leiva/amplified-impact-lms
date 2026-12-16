@@ -1,7 +1,8 @@
 // S2 (`section.vid`, following the page's theme): "Watch it run in a real business." (brief § 4, S2).
 //
 // The frame plays Connor's morning task sync (`VIDEO`). The heading and the caption under it are
-// copy.md's, unchanged. Captions are burned into the picture, so there is no <track>.
+// copy.md's, unchanged. Captions are burned into the picture, so there is no <track>; the spoken words are in a
+// "Read the transcript" disclosure under the caption (WCAG 1.2.1, 1.2.3).
 //
 // Without the script the browser's own controls play it (preload none, so nothing downloads until
 // then). The script hides those, shows `.vid-chrome`, and plays it muted once the frame is on screen.
@@ -61,6 +62,10 @@ export function video(): string {
     `</div>`,
     `<div class="wrap">`,
     `<p class="vid-caption">${esc(s.caption)}</p>`,
+    `<details class="vid-transcript">`,
+    `<summary>${esc(s.transcript.summary)}</summary>`,
+    `<div class="vid-transcript-body">${s.transcript.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`,
+    `</details>`,
     `</div>`,
     `</section>`,
   ].join('');

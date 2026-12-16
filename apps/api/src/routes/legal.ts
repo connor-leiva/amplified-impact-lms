@@ -33,6 +33,8 @@ export const TERMS_PATH = '/terms';
 export const PRIVACY_PATH = '/privacy';
 /** The subscription agreement every offer order records (D-073): served exactly like the other two. */
 export const AGREEMENT_PATH = '/agreement';
+/** D-299: the Accessibility Statement, served exactly like the other three. */
+export const ACCESSIBILITY_PATH = '/accessibility';
 
 export interface LegalPages {
   /** The built `apps/web/dist/terms.html`, or null when it has not been built. */
@@ -41,6 +43,8 @@ export interface LegalPages {
   privacy?: string | null;
   /** The built `apps/web/dist/agreement.html`, or null when it has not been built. */
   agreement?: string | null;
+  /** The built `apps/web/dist/accessibility.html`, or null when it has not been built. */
+  accessibility?: string | null;
 }
 
 /** One page's route. `page` is the built HTML, or null for a checkout nobody built. */
@@ -66,4 +70,5 @@ export function registerLegalPages(app: FastifyInstance, pages: LegalPages = {})
   registerPage(app, TERMS_PATH, pages.terms ?? null);
   registerPage(app, PRIVACY_PATH, pages.privacy ?? null);
   registerPage(app, AGREEMENT_PATH, pages.agreement ?? null);
+  registerPage(app, ACCESSIBILITY_PATH, pages.accessibility ?? null);
 }

@@ -238,3 +238,29 @@ describe('the poster image (D-198)', () => {
     expect(container.querySelector('.vframe, [class*="vframe"]')).toBeNull();
   });
 });
+
+// WCAG 1.2.2: a video block with a WebVTT upload (D-191) carries an English captions track, so the browser's player
+// offers CC; a block without one has no track and plays as before.
+describe('captions on a course video (WCAG 1.2.2)', () => {
+  it('a block with a transcript upload renders <track kind="captions"> from it, off until the learner turns it on', () => {
+    const { container } = render(<VideoView block={CHAPTERED} />);
+    const track = container.querySelector('video track');
+    expect(track).not.toBeNull();
+    expect(track).toHaveAttribute('kind', 'captions');
+    expect(track).toHaveAttribute('srclang', 'en');
+    expect(track).toHaveAttribute('label', 'English');
+    expect(track).toHaveAttribute('src', courseVideoUrl(CHAPTERED.transcript!.upload));
+    expect(track!.hasAttribute('default')).toBe(false);
+  });
+
+  it('D-252’s caller shows them by default', () => {
+    const { container } = render(<VideoView block={CHAPTERED} captionsOn />);
+    expect(container.querySelector('video track')!.hasAttribute('default')).toBe(true);
+  });
+
+  it('a block without one degrades cleanly: the video plays with no track', () => {
+    const { container } = render(<VideoView block={UPLOAD} />);
+    expect(container.querySelector('video')).not.toBeNull();
+    expect(container.querySelector('track')).toBeNull();
+  });
+});

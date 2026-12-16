@@ -36,7 +36,7 @@ export function IconSprite() {
 }
 
 export function Icon({ name, size = 16, className }: { name: SpIcon; size?: number; className?: string }) {
-  return <svg className={className} width={size} height={size}><use href={`#i-${name}`} /></svg>;
+  return <svg className={className} width={size} height={size} aria-hidden="true" focusable="false"><use href={`#i-${name}`} /></svg>;
 }
 
 /** The small check the rail, pills and boxes draw (16-unit viewBox, pathLength 20 for the draw animation). */
@@ -44,16 +44,16 @@ export const CHECK_D = 'M3.5 8.5l3 3 6-7';
 
 export function PillCheck() {
   return (
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d={CHECK_D} /></svg>
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={CHECK_D} /></svg>
   );
 }
 
 export function MarkCheck({ weight }: { weight: string }) {
   return (
-    <svg className="ck" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round"><path pathLength="20" d={CHECK_D} /></svg>
+    <svg className="ck" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path pathLength="20" d={CHECK_D} /></svg>
   );
 }
 
 export function BoxCheck({ size = 14 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 16 16"><path pathLength="20" d={CHECK_D} /></svg>;
+  return <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path pathLength="20" d={CHECK_D} /></svg>;
 }
