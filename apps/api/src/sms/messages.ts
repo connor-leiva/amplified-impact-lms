@@ -11,8 +11,8 @@
 // (`sms_opt_outs`, else `suppressed`); the number has a consent on record for every kind the text is (else
 // `suppressed`, `no-consent`), so after a START texts resume only for the kinds it consented to; `SMS_ENABLED` is
 // true (else `disabled`, with what would have been sent in the log); Twilio is configured (else `disabled`, logged as
-// an error). Only then is Twilio called. A future kind of text (a reminder, an offer) must come through here too, so
-// a STOP, a missing consent and the gate stop it the same way.
+// an error). Only then is Twilio called. A session reminder is queued by `enqueueDueReminders` and sent here, so a
+// STOP, a missing consent and the gate stop it the same way. An offer, if one is added later, must come through here too.
 //
 // ONCE PER NUMBER PER BOX. The queue takes the number's advisory lock (`lockPhone`), subtracts the boxes already
 // confirmed or on their way, and writes one message for what is left, with the text for exactly those boxes. Two

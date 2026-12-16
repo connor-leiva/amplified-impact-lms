@@ -421,6 +421,20 @@
       "when": 1798300000000,
       "tag": "0059_inapp_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0060_sms_session_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0061_sms_reminder_missed",
+      "breakpoints": true
     }
   ]
 }

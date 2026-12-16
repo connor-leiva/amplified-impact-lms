@@ -102,7 +102,7 @@ describe('the admin sidebar (D-253: the frame)', () => {
   it('draws each page’s tabs this phase: those whose page exists', () => {
     const tabs = (a: (typeof AREA_IDS)[number]) => AREAS[a].tabs.map((t) => t.label);
     expect(tabs('program')).toEqual(['Curriculum', 'Course Settings', 'Resource Vault']);
-    expect(tabs('cohort')).toEqual(['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Notifications', 'Settings']);
+    expect(tabs('cohort')).toEqual(['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Notifications', 'Texts', 'Settings']);
     expect(tabs('people')).toEqual(['Everyone', 'Teams', 'Masquerade']);
     expect(tabs('revenue')).toEqual(['Summary', 'Payments', 'Plans & Upgrades', 'Usage', 'Lead Magnets']);
   });
@@ -130,7 +130,7 @@ describe('the admin sidebar (D-253: the frame)', () => {
     expect(tabsFor('Owner')).toEqual(tabsFor('Admin'));
     expect(tabsFor('Owner')).toEqual({
       program: ['Curriculum', 'Course Settings', 'Resource Vault'],
-      cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Notifications', 'Settings'],
+      cohort: ['Overview', 'Schedule', 'People', 'Submissions', 'Insights', 'Community', 'Announcements', 'Notifications', 'Texts', 'Settings'],
       people: ['Everyone', 'Teams', 'Masquerade'],
       revenue: ['Summary', 'Payments', 'Plans & Upgrades', 'Usage', 'Lead Magnets'],
     });
@@ -264,6 +264,7 @@ describe('the four pages’ addresses (spec § 3)', () => {
       '/admin/cohort/dec26/community',
       '/admin/cohort/dec26/announcements',
       '/admin/cohort/dec26/notifications',
+      '/admin/cohort/dec26/texts',
       '/admin/cohort/dec26/settings',
       '/admin/people',
       '/admin/people/teams',
@@ -364,6 +365,7 @@ describe('the palette’s pages (spec Phase 1: the four pages and their tabs)', 
       'Cohort › Community',
       'Cohort › Announcements',
       'Cohort › Notifications',
+      'Cohort › Texts',
       'Cohort › Settings',
       'People › Everyone',
       'People › Teams',

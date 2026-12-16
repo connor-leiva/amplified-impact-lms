@@ -145,6 +145,7 @@ const routes: RouteObject[] = [
           { path: 'announcements', lazy: () => import('./routes/admin/Announcements') },
           // D-293: in-app announcements. Publish is separate from saving a draft.
           { path: 'notifications', lazy: () => import('./routes/admin/notices/Notifications') },
+          { path: 'texts', lazy: () => import('./routes/admin/texts/Texts') },
           { path: 'settings', lazy: () => import('./routes/admin/cohort/CohortSettings') },
         ],
       },

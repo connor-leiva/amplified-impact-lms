@@ -218,6 +218,12 @@ export const AUDIT_ACTIONS = [
   // D-293: publishing an in-app announcement. Same group as the others, so the Audit Log's Action
   // filter does not grow. Nothing about this action sends email or text.
   'announce.publish',
+  // A scheduled session reminder text. Scheduling and cancelling are staff actions. The send is the
+  // SMS loop, through the same door as the opt-in confirmation.
+  'sms.reminder_schedule',
+  'sms.reminder_cancel',
+  // The SMS loop, when a scheduled text is more than 10 minutes late. It is not sent.
+  'sms.reminder_missed',
   // D-172: the existing Build writes behind an R2 Confirm (`build-audit.ts`), audited on `/api/mutate`.
   'module.publish',
   'module.unpublish',

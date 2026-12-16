@@ -94,6 +94,8 @@ export interface AreaTabDef {
   /** The sidebar row (or page) it was before D-253, whose capability it keeps. */
   was: string;
   cap?: ConsoleCap;
+  /** When set, only these staff roles see the tab. */
+  roles?: readonly string[];
 }
 
 export interface AreaDef {
@@ -142,6 +144,9 @@ export const AREAS: Readonly<Record<AreaId, AreaDef>> = {
       // D-293: in-app announcements. The same permission as Announcements (`announce`), so no role
       // gains or loses a page. Drafts stay off the learner bell until Publish.
       { id: 'notifications', label: 'Notifications', was: 'announce' },
+      // Session reminder texts. Owner and Admin only. The same people who can announce already include
+      // Instructor, and this tab is not for them.
+      { id: 'texts', label: 'Texts', was: 'announce', roles: ['Owner', 'Admin'] },
       { id: 'settings', label: 'Settings', was: 'cohorts' },
     ],
   },
@@ -229,7 +234,7 @@ export function areaTabs(area: AreaId, role: string | null, groups: readonly Gro
     area === 'people' && groups.length
       ? AREAS.people.tabs.flatMap((t) => (t.id === 'teams' ? [t, ...groupTabs(groups)] : [t]))
       : AREAS[area].tabs;
-  return all.filter((t) => !t.cap || consoleCan(role, t.cap));
+  return all.filter((t) => (!t.cap || consoleCan(role, t.cap)) && (!t.roles || t.roles.includes(role ?? '')));
 }
 
 // ---- where an address is ----------------------------------------------------------------------------------------------

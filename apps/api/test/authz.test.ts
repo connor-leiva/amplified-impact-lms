@@ -661,6 +661,9 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/api/admin/cohorts/:cohortId/facts', methods: 'GET, HEAD', guard: 'session' },
   // R-5 Phase 7 (D-268): every roster team's intake, for Cohort › Submissions.
   { path: '/api/admin/cohorts/:cohortId/intake', methods: 'GET, HEAD', guard: 'session' },
+  // Session reminder texts. Signed in, then an Owner or an Admin. Every other role is refused by the handler.
+  { path: '/api/admin/cohorts/:cohortId/sms-reminders', methods: 'GET, HEAD, POST', guard: 'session' },
+  { path: '/api/admin/cohorts/:cohortId/sms-reminders/:id/cancel', methods: 'POST', guard: 'session' },
   // R-5 Phase 9 (D-270): every cohort's facts, for the Overview, without Stripe. Signed in, then staff with `cohorts`.
   { path: '/api/admin/overview', methods: 'GET, HEAD', guard: 'session' },
   // D-196: the team's intake. Signed in, then the owner and the operator.
@@ -1260,6 +1263,9 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/course': () => app.inject({ method: 'GET', url: '/api/course' }),
           '/api/admin/cohorts/:cohortId/facts': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/facts' }),
           '/api/admin/cohorts/:cohortId/intake': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/intake' }),
+          '/api/admin/cohorts/:cohortId/sms-reminders': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/sms-reminders' }),
+          '/api/admin/cohorts/:cohortId/sms-reminders/:id/cancel': () =>
+            app.inject({ method: 'POST', url: '/api/admin/cohorts/dec26/sms-reminders/sr_1/cancel', headers: { 'content-type': 'application/json' }, payload: {} }),
           '/api/admin/overview': () => app.inject({ method: 'GET', url: '/api/admin/overview' }),
           // D-132's account page.
           '/api/auth/password': () => app.inject({ method: 'GET', url: '/api/auth/password' }),
@@ -1733,8 +1739,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // watch writes (D-279). 129 with D-280 to D-283's four reads. 130 with the learner's SMS opt-in (D-285). 131 with the
     // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291). 138 with in-app
     // announcements' six (D-293): the learner's list, read and dismiss, and staff's list, save, edit and publish.
-    // 139 with the learner's Mark as Unread (D-294).
-    expect(EXECUTED.unauthenticated).toBe(139);
+    // 139 with the learner's Mark as Unread (D-294). 141 with the session reminder text's list and its cancel.
+    expect(EXECUTED.unauthenticated).toBe(141);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1780,6 +1786,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // as exempt. And + 2 for Revenue › Lead Magnets (D-291): the free-skill pages' visits, probed as exempt, and the
     // report's read, probed unauthenticated. And + 6 for in-app announcements (D-293), probed unauthenticated.
     // And + 1 for the learner's Mark as Unread (D-294), probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 6 + 1);
+    // And + 2 for the session reminder text's list and its cancel, probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 6 + 1 + 2);
   });
 });

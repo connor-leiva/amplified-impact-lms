@@ -146,7 +146,7 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
   // D-290: every text sent through Twilio (the opt-in confirmation), a number's STOP or START, and every keyword reply.
   smsMessages: {
     table: 'sms_messages',
-    columns: ['attempts', 'body', 'consent_id', 'consent_table', 'created_at', 'error_code', 'id', 'kind', 'marketing', 'next_attempt_at', 'phone', 'program', 'sent_at', 'source_form', 'source_url', 'state', 'status_at', 'twilio_sid', 'twilio_status'],
+    columns: ['attempts', 'body', 'consent_id', 'consent_table', 'created_at', 'error_code', 'id', 'kind', 'marketing', 'next_attempt_at', 'phone', 'program', 'reminder_id', 'sent_at', 'source_form', 'source_url', 'state', 'status_at', 'twilio_sid', 'twilio_status', 'user_id'],
     gate: 9,
   },
   smsOptOuts: {
@@ -155,6 +155,12 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     gate: 9,
   },
   smsKeywordEvents: { table: 'sms_keyword_events', columns: ['at', 'id', 'keyword', 'kind', 'message_sid', 'outcome', 'phone'], gate: 9 },
+  // A session reminder text staff scheduled. Not a `Db` record. The send is a row in `sms_messages`.
+  smsSessionReminders: {
+    table: 'sms_session_reminders',
+    columns: ['body', 'cancelled_at', 'cancelled_by', 'cohort_id', 'created_at', 'created_by', 'id', 'send_at', 'session_id', 'status'],
+    gate: 9,
+  },
   // D-148: access groups (the Utah Life team) and the addresses whose owners have followed a link
   // emailed to them. Not `Db` records, like `orders`.
   accessGroups: { table: 'access_groups', columns: ['created_at', 'email_domain', 'expires_at', 'id', 'name', 'plan'], gate: 9 },
@@ -549,6 +555,8 @@ const EPOCH_COLUMNS: [string, string][] = [
   ['userFirstTouch', 'firstSeenAt'], ['userFirstTouch', 'recordedAt'],
   // D-293: when an announcement was saved and published, and when a learner read it or dismissed its banner.
   ['inappNotices', 'createdAt'], ['inappNotices', 'updatedAt'], ['inappNotices', 'publishedAt'],
+  // A scheduled session reminder text: when it goes out, when it was scheduled, and when it was cancelled.
+  ['smsSessionReminders', 'sendAt'], ['smsSessionReminders', 'createdAt'], ['smsSessionReminders', 'cancelledAt'],
   ['inappNoticeState', 'readAt'], ['inappNoticeState', 'bannerDismissedAt'],
   // D-279: an event's server stamp, a five-minute bucket floored from it, and a video's first, last and finished times.
   ['learnerEvents', 'at'],
@@ -614,6 +622,7 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   smsConsentEvents: { unit: 'epoch-ms', why: 'D-285: clock.now() as written by PUT /api/me/sms' },
   smsFormConsents: { unit: 'epoch-ms', why: 'D-287: clock.now() as written by the sign-up route and the GHL loop' },
   smsMessages: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the sender and the status callback' },
+  smsSessionReminders: { unit: 'epoch-ms', why: 'send_at is the instant the scheduler compares with clock.now(); created_at and cancelled_at are clock.now() at the staff action' },
   smsOptOuts: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the inbound webhook and the GHL loop' },
   smsKeywordEvents: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the inbound webhook' },
   accounts: { unit: 'epoch-ms', why: 'D-078: created_at and invite_sent_at, compared with INVITES_FROM' },
@@ -969,7 +978,14 @@ describe('unique indexes @g9', () => {
       { name: 'sms_messages_twilio_sid_idx', unique: true, columns: ['twilio_sid'] },
       { name: 'sms_messages_program_once_idx', unique: true, columns: ['phone'] },
       { name: 'sms_messages_marketing_once_idx', unique: true, columns: ['phone'] },
+      { name: 'sms_messages_reminder_user_idx', unique: true, columns: ['reminder_id', 'user_id'] },
+      { name: 'sms_messages_reminder_phone_idx', unique: true, columns: ['reminder_id', 'phone'] },
       { name: 'sms_messages_due_idx', unique: false, columns: ['state', 'next_attempt_at'] },
+      { name: 'sms_messages_reminder_idx', unique: false, columns: ['reminder_id'] },
+    ],
+    smsSessionReminders: [
+      { name: 'sms_session_reminders_due_idx', unique: false, columns: ['status', 'send_at'] },
+      { name: 'sms_session_reminders_cohort_idx', unique: false, columns: ['cohort_id', 'send_at'] },
     ],
     smsKeywordEvents: [
       { name: 'sms_keyword_events_sid_idx', unique: true, columns: ['message_sid'] },
@@ -1061,6 +1077,9 @@ describe('unique indexes @g9', () => {
     expect(where('sms_messages_marketing_once_idx')).toBe(
       `"sms_messages"."kind" = 'optin_confirmation' and "sms_messages"."marketing" and "sms_messages"."state" in ('pending', 'sending', 'sent')`,
     );
+    expect(where('sms_messages_reminder_user_idx')).toBe(`"sms_messages"."kind" = 'session_reminder'`);
+    expect(where('sms_messages_reminder_phone_idx')).toBe(`"sms_messages"."kind" = 'session_reminder'`);
+    expect(indexesOf(tableOf('smsSessionReminders'))).toEqual(LOOKUP_INDEXES.smsSessionReminders);
   });
 
   it('gives Lead Magnets its lookup indexes, none unique (D-291) @g9', () => {

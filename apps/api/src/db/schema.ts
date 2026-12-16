@@ -538,9 +538,11 @@ export const smsFormConsents = pgTable('sms_form_consents', {
 ]);
 
 // D-290: every text the app sends through Twilio's Messaging API, one row per message, kept whether or not it went
-// out. Today the only kind is the opt-in confirmation (`@ai/core/sms-messaging`), queued when a save newly ticks a
-// box (`sms/confirmations.ts`). `program` and `marketing` say which boxes it confirms, `body` is the exact text,
-// and `source_form`, `source_url` and `consent_table` + `consent_id` name the consent behind it.
+// out. Kinds: the opt-in confirmation (`@ai/core/sms-messaging`), queued when a save newly ticks a box, and a
+// session reminder (`session_reminder`), queued when a scheduled text is due (`sms/reminders.ts`). Both go out
+// through the same send door. `program` and `marketing` say which consent the text needs. A reminder is program
+// (session texts), never marketing, and names its schedule (`reminder_id`) and learner (`user_id`). `body` is the
+// exact text. For a confirmation, `source_form`, `source_url` and `consent_table` + `consent_id` name the consent.
 //
 // `state` is the app's: `pending` (waiting to send), `sending` (claimed, with a lease in `next_attempt_at`),
 // `sent` (Twilio took it: `twilio_sid` is set), `disabled` (SMS_ENABLED was off, or Twilio was not configured: logged,
@@ -562,6 +564,8 @@ export const smsMessages = pgTable('sms_messages', {
   twilioSid: text('twilio_sid'), twilioStatus: text('twilio_status'), errorCode: text('error_code'),
   attempts: integer('attempts').notNull().default(0), nextAttemptAt: ts('next_attempt_at'),
   createdAt: ts('created_at').notNull(), sentAt: ts('sent_at'), statusAt: ts('status_at'),
+  // A session reminder's schedule and learner. Null on a confirmation. One row per learner per schedule.
+  reminderId: text('reminder_id'), userId: text('user_id'),
 }, (t) => [
   uniqueIndex('sms_messages_twilio_sid_idx').on(t.twilioSid),
   uniqueIndex('sms_messages_program_once_idx')
@@ -570,14 +574,50 @@ export const smsMessages = pgTable('sms_messages', {
   uniqueIndex('sms_messages_marketing_once_idx')
     .on(t.phone)
     .where(sql`${t.kind} = 'optin_confirmation' and ${t.marketing} and ${t.state} in ('pending', 'sending', 'sent')`),
+  // One reminder text per learner, and one per number, for a schedule. A second insert does nothing.
+  uniqueIndex('sms_messages_reminder_user_idx')
+    .on(t.reminderId, t.userId)
+    .where(sql`${t.kind} = 'session_reminder'`),
+  uniqueIndex('sms_messages_reminder_phone_idx')
+    .on(t.reminderId, t.phone)
+    .where(sql`${t.kind} = 'session_reminder'`),
   index('sms_messages_due_idx').on(t.state, t.nextAttemptAt),
+  index('sms_messages_reminder_idx').on(t.reminderId),
   check('sms_messages_phone_e164', sql`${t.phone} ~ '^[+][0-9]{8,15}$'`),
-  check('sms_messages_kind', sql`${t.kind} in ('optin_confirmation')`),
+  check('sms_messages_kind', sql`${t.kind} in ('optin_confirmation', 'session_reminder')`),
   check('sms_messages_state', sql`${t.state} in ('pending', 'sending', 'sent', 'disabled', 'suppressed', 'failed')`),
   // A confirmation confirms at least one box, and a sent message has Twilio's id.
   check('sms_messages_confirms', sql`${t.kind} <> 'optin_confirmation' or ${t.program} or ${t.marketing}`),
   check('sms_messages_sent_sid', sql`${t.state} <> 'sent' or ${t.twilioSid} is not null`),
   check('sms_messages_consent_table', sql`${t.consentTable} is null or ${t.consentTable} in ('sms_consents', 'sms_form_consents')`),
+  // A reminder names its schedule and its learner, and it is a session text (program), not an offer.
+  check('sms_messages_reminder_shape', sql`${t.kind} <> 'session_reminder' or (${t.reminderId} is not null and ${t.userId} is not null and ${t.program} and not ${t.marketing})`),
+]);
+
+// A session reminder text a staff member scheduled. `scheduled` is waiting for `send_at`. `queued` means one
+// `sms_messages` row has been written per opted-in learner (the sender then delivers those). `cancelled` means it
+// was stopped before that. `missed` means the loop found it more than 10 minutes late and did not send it.
+// The body is the exact text. Nothing here is inserted for a particular day: staff schedule each text themselves.
+export const smsSessionReminders = pgTable('sms_session_reminders', {
+  id: text('id').primaryKey(),
+  cohortId: text('cohort_id').notNull(),
+  sessionId: text('session_id').notNull(),
+  body: text('body').notNull(),
+  sendAt: ts('send_at').notNull(),
+  status: text('status').notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+  cancelledBy: text('cancelled_by'),
+  cancelledAt: ts('cancelled_at'),
+}, (t) => [
+  index('sms_session_reminders_due_idx').on(t.status, t.sendAt),
+  index('sms_session_reminders_cohort_idx').on(t.cohortId, t.sendAt),
+  check('sms_session_reminders_status', sql`${t.status} in ('scheduled', 'cancelled', 'queued', 'missed')`),
+  check('sms_session_reminders_body', sql`char_length(btrim(${t.body})) between 1 and 1000`),
+  check(
+    'sms_session_reminders_cancel',
+    sql`(${t.status} <> 'cancelled' and ${t.cancelledAt} is null and ${t.cancelledBy} is null) or (${t.status} = 'cancelled' and ${t.cancelledAt} is not null and ${t.cancelledBy} is not null)`,
+  ),
 ]);
 
 // D-290: a number's STOP or START, what is on record now, one row per number. `opted_out` true stops every text of
