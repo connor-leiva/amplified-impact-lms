@@ -67,3 +67,4 @@ export * from './module-version';
 export * from './learner-email';
 // D-293: in-app announcements. A draft is never delivered, and publishing does not send a message.
 export * from './inapp-notices';
+export * from './sms-reminders';
