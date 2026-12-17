@@ -1,0 +1,81 @@
+/* The short join link, inside the learner shell. Tokens only, so light and dark follow the shell. */
+
+.page {
+  padding: var(--page-pad-top) var(--page-pad-x) 56px;
+  max-width: 40rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.when,
+.count {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.count {
+  font-weight: 600;
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.cta {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--action-primary);
+  color: var(--action-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cta:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+  .page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta {
+    transition: none;
+  }
+}

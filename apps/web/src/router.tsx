@@ -107,6 +107,7 @@ const routes: RouteObject[] = [
     children: [
       { index: true, lazy: () => import('./routes/portal/Dashboard') },
       { path: 'sessions', lazy: () => import('./routes/portal/Sessions') },
+      { path: 'j/:code', lazy: () => import('./routes/portal/JoinPage') },
       { path: 'employees/:employeeId', lazy: () => import('./routes/portal/EmployeeDetail') },
       { path: 'team', lazy: () => import('./routes/portal/TeamHub') },
       { path: 'vault', lazy: () => import('./routes/portal/Vault') },

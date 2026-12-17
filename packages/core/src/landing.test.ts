@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landingPath, safeLanding, safeNext, SKILL_LIBRARY_PATH } from './landing';
+import { landingPath, safeJoinReturn, safeLanding, safeNext, SKILL_LIBRARY_PATH } from './landing';
 import { seed } from './seed';
 import { ACCELERATOR_MODULE_IDS, isAcceleratorModule } from './accelerator';
 import { visibleModules } from './status';
@@ -38,6 +38,26 @@ describe('safeLanding', () => {
     expect(safeLanding('/skill-library')).toBe('/skill-library');
     for (const bad of ['https://evil.example.com', '//evil.example.com', '/admin', '/skill-library/../admin', undefined, null, 42]) {
       expect(safeLanding(bad)).toBe('/');
+    }
+  });
+});
+
+describe('safeJoinReturn', () => {
+  it('allows one join code, and the holding page coming back, and nothing else', () => {
+    expect(safeJoinReturn('/j/d39gd68g')).toBe('/j/d39gd68g');
+    expect(safeJoinReturn('/j/d39gd68g?c=1')).toBe('/j/d39gd68g?c=1');
+    expect(safeNext('/j/d39gd68g')).toBe('/j/d39gd68g');
+    for (const bad of [
+      '/j/d39gd68g?t=abc',
+      '/j/d39gd68g/extra',
+      '/j/not-a-code',
+      '/j/iiiiiiii',
+      '/admin',
+      '//evil.example/j/d39gd68g',
+      'https://evil.example/j/d39gd68g',
+      '/j/d39gd68g?c=1&x=1',
+    ]) {
+      expect(safeJoinReturn(bad), String(bad)).toBeNull();
     }
   });
 });

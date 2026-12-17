@@ -6,7 +6,8 @@
 // other is fifteen minutes before and signs off with the staff member's first name. Both use that
 // session's short join link, not the sessions page. The words below are the ones for Wednesday,
 // Dec 16, 2026, "Chief Of Staff Live Build" at 12:00 PM MT / 1:00 PM CT, signed Connor, when those
-// are the inputs. Staff can change the message. The sender adds each recipient's own token.
+// are the inputs. Staff can change the message. Every recipient gets that same link. Signing in is
+// what ties a tap to a learner.
 //
 // Times learners read are `sessionTimeMtCtParts`: the start clock only, not the session's length.
 

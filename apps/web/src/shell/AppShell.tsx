@@ -455,6 +455,10 @@ export function Component() {
  */
 function Frame() {
   const viewer = useViewer();
+  const { pathname } = useLocation();
+  // The short join link is a learner page for whoever is signed in, staff included, so it keeps the
+  // portal shell (the same frame as Sessions) instead of the admin console.
+  if (pathname === '/j' || pathname.startsWith('/j/')) return <Shell />;
   return viewer.actor.kind === 'staff' ? <AdminShell /> : <Shell />;
 }
 

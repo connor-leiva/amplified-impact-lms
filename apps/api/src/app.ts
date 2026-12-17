@@ -400,8 +400,7 @@ export function scrubUrl(url: string): string {
     // `token` covers `/sign-in?token=…`; `email` because § 9.4 names "emails in URLs" too, and
     // the `x-amz-` pair because § 8.2's presigned URLs carry them. `code` and `state` are Google's
     // one-time authorization code and this browser's CSRF value on its callback (D-139).
-    // `t` is the short join link's per-recipient token (`/j/:code?t=`). It is not an email, and it
-    // still must not sit in a log: it attributes a tap to one learner.
+    // `t` is an old join-link query (`/j/:code?t=`). It grants nothing and must not sit in a log.
     if (/^(token|t|email|signature|x-amz-signature|x-amz-credential|code|state)$/i.test(key)) {
       params.set(key, 'REDACTED');
       touched = true;
@@ -706,7 +705,8 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerGoogleRoutes(app, { broadcast, config: options.google === undefined ? readGoogleConfig() : options.google });
     registerSnapshotRoute(app);
     registerJoinRoute(app);
-    // The short join link (`/j/:code`) is public. Counts are Owner and Admin.
+    // The short join link (`/j/:code`). A signed-out tap goes to sign-in. Zoom is only for someone
+    // on the cohort roster, or an Owner or Admin. Counts are Owner and Admin.
     registerSessionJoinRoutes(app);
     registerFilesRoutes(app);
     // D-279 (Learner Insights): the pulse and watch writes.

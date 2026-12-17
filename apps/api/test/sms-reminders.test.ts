@@ -4,8 +4,7 @@
 // most once per learner, including when the pass runs again.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
-import { fifteenReminderBody, morningReminderBody, morningSendAt, reminderBodyForRecipient, sessionJoinLink } from '@ai/core';
-import { signJoinToken } from '../src/join/token';
+import { fifteenReminderBody, morningReminderBody, morningSendAt } from '@ai/core';
 import { SMS_FORMS, SMS_OPTIN } from '@ai/core/sms-consent';
 import { seedProduction } from '@ai/core/seed/curriculum';
 import { build } from '../src/app';
@@ -21,7 +20,6 @@ const START = Date.parse('2026-12-16T12:00:00-07:00');
 const NOW = Date.parse('2026-12-16T15:00:00Z');
 const MORNING = morningReminderBody('Chief Of Staff Live Build', START, 's-cos');
 const FIFTEEN = fifteenReminderBody('Connor', 's-cos');
-const personal = (body: string, userId: string): string => reminderBodyForRecipient(body, 's-cos', signJoinToken('s-cos', userId)!);
 const ACCOUNT = 'ACplaceholderaccount';
 const SERVICE = 'MGplaceholderservice';
 const TOKEN = 'placeholder-twilio-auth-token';
@@ -233,10 +231,8 @@ describe('sending a due reminder', () => {
       ['u_stop', 'suppressed', 'opted-out'],
       ['u_yes', 'sent', null],
     ]);
-    expect(rows.every((r) => r.kind === 'session_reminder' && r.program === true && r.marketing === false && r.reminderId === id && r.body === personal(MORNING, r.userId!))).toBe(true);
-    const byPhone = new Map(rows.map((r) => [r.phone, r.body]));
-    expect(twilio.requests.every((r) => r.body === byPhone.get(r.to!))).toBe(true);
-    expect(new Set(rows.map((r) => r.body)).size).toBe(rows.length);
+    expect(rows.every((r) => r.kind === 'session_reminder' && r.program === true && r.marketing === false && r.reminderId === id && r.body === MORNING)).toBe(true);
+    expect(twilio.requests.every((r) => r.body === MORNING)).toBe(true);
 
     const again = await runSmsPass(await db(), envSmsDeps(log));
     expect(again).toMatchObject({ reminders: 0, claimed: 0, sent: 0 });
@@ -282,11 +278,10 @@ describe('sending a due reminder', () => {
     expect(twilio.fetch).not.toHaveBeenCalled();
     const rows = await handle.select().from(smsMessages);
     expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row).toMatchObject({ state: 'disabled', errorCode: 'sms-disabled', body: personal(MORNING, row.userId!), twilioSid: null });
+    for (const row of rows) expect(row).toMatchObject({ state: 'disabled', errorCode: 'sms-disabled', body: MORNING, twilioSid: null });
     const logged = log.lines.filter((l) => l.includes('SMS_ENABLED is not true'));
     expect(logged.length).toBe(rows.length);
-    expect(logged[0]).toContain(sessionJoinLink('s-cos'));
-    expect(logged[0]).toContain('?t=');
+    expect(logged[0]).toContain(MORNING);
     expect(logged.join('\n')).not.toContain('+18015550101');
     expect(logged.some((l) => l.includes('***0101'))).toBe(true);
     const again = await runSmsPass(await db(), envSmsDeps(log));
@@ -308,7 +303,7 @@ describe('sending a due reminder', () => {
     expect(twilio.fetch).not.toHaveBeenCalled();
     const rows = await (await db()).select().from(smsMessages);
     for (const row of rows) expect(row).toMatchObject({ state: 'disabled', errorCode: 'not-configured' });
-    expect(log.lines.some((l) => l.startsWith('error') && l.includes('TWILIO_ACCOUNT_SID') && l.includes(sessionJoinLink('s-cos')) && l.includes('?t='))).toBe(true);
+    expect(log.lines.some((l) => l.startsWith('error') && l.includes('TWILIO_ACCOUNT_SID') && l.includes(MORNING))).toBe(true);
     expect(log.lines.join('\n')).not.toContain(TOKEN);
   });
 

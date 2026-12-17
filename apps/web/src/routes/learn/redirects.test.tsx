@@ -20,6 +20,8 @@ describe('where each old address goes', () => {
     ['/employees/%E0%A4%A', '/learn'],
     ['/admin', '/learn'],
     ['/nowhere', '/learn'],
+    ['/j/d39gd68g', '/learn/j/d39gd68g'],
+    ['/j/not-a-code', '/learn'],
   ])('%s → %s', (from, to) => expect(learnerPathFor(from)).toBe(to));
 
   it('@parity:R-6 @parity:E-22 Team Tier opens the Team Plan window; a non-course AI Employee its own page; one query string either way', () => {

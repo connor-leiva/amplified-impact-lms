@@ -7,7 +7,6 @@ import {
   joinClickLine,
   joinLinkDecision,
   joinOpensIn,
-  reminderBodyForRecipient,
   seed,
   sessionJoinCode,
   sessionJoinLink,
@@ -84,17 +83,7 @@ describe('join link decision', () => {
   });
 });
 
-describe('reminder personal links and click counts', () => {
-  it('adds one token and does not add a second', () => {
-    const body = `Join here: ${sessionJoinLink('s_cos')} today`;
-    const once = reminderBodyForRecipient(body, 's_cos', 'abc.def');
-    expect(once).toBe(`Join here: ${sessionJoinLink('s_cos')}?t=abc.def today`);
-    expect(reminderBodyForRecipient(once, 's_cos', 'zzz.yyy')).toBe(once);
-    expect(reminderBodyForRecipient('No link here', 's_cos', 'abc.def')).toBe('No link here');
-    expect(reminderBodyForRecipient(body, 's_cos', 'not a token')).toBe(body);
-    expect(reminderBodyForRecipient(body, 's_other', 'abc.def')).toBe(body);
-  });
-
+describe('countdown and click counts', () => {
   it('words the countdown and the click line', () => {
     expect(joinOpensIn(0)).toBe('0 seconds');
     expect(joinOpensIn(1000)).toBe('1 second');

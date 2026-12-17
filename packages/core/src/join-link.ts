@@ -1,9 +1,9 @@
 // A short join link for one live session (`learn.amplifiedimpact.io/j/<code>`).
 //
 // The code is a pure function of the session id, so it can be printed hours before the session and
-// does not move when the title, the time or the Zoom URL changes. It is not a secret: anyone who
-// has it can open the meeting while Join is open. A per-recipient token (`?t=`) is how a text names
-// its learner without putting an email, a phone or a name in the URL. The API signs that token.
+// does not move when the title, the time or the Zoom URL changes. It is not a secret and it does
+// not grant access. The API sends a signed-out visitor to sign in and back, and it opens the
+// meeting only for someone on the session's cohort roster, or for Owner or Admin staff.
 //
 // The same 15 minutes as `currentJoinMode`. Before that, the link is a holding page. Once the
 // session has ended (including End Session), it goes to the replay when one is published, and to
@@ -68,26 +68,7 @@ export function sessionJoinLink(sessionId: string): string {
   return `${JOIN_LINK_HOST}${sessionJoinPath(sessionId)}`;
 }
 
-/**
- * The scheduled text, with this recipient's token on the session's join link. A message that does
- * not contain the link is sent unchanged. A link that already carries `?t=` is left as it is, so
- * running this twice does not stack tokens.
- */
-export function reminderBodyForRecipient(body: string, sessionId: string, token: string): string {
-  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) return body;
-  const shared = sessionJoinLink(sessionId);
-  if (!body.includes(shared)) return body;
-  const personal = `${shared}?t=${token}`;
-  const parts = body.split(shared);
-  let out = parts[0] ?? '';
-  for (let i = 1; i < parts.length; i++) {
-    const rest = parts[i] ?? '';
-    out += (rest.startsWith('?t=') ? shared : personal) + rest;
-  }
-  return out;
-}
-
-/** What a tap should do. `url` is https, or a same-origin path for a replay file. */
+/** What a tap should do, once the person is allowed in. `url` is https, or a same-origin path for a replay. */
 export type JoinLinkDecision =
   | { kind: 'zoom'; url: string }
   | { kind: 'replay'; url: string }

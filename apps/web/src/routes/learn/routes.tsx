@@ -69,6 +69,7 @@ export function learnerRoutes(enabled: boolean, { gate = false }: LearnerRouteOp
         { path: 'week/:week/intake', lazy: () => import('./Intake') },
         { path: 'week/:week/stack', lazy: () => import('./Stack') },
         { path: 'schedule', lazy: () => import('./Schedule') },
+        { path: 'j/:code', lazy: () => import('../portal/JoinPage') },
         { path: 'community', lazy: () => import('./Community') },
         { path: 'community/:id', lazy: () => import('./Community') },
         { path: 'skills', lazy: () => import('./Library') },
