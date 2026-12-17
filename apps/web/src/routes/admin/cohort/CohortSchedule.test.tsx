@@ -21,6 +21,7 @@ vi.mock('../../../data/hooks', () => ({
   useAct: () => state.act,
   useMutate: () => async () => ({}),
   useNow: () => NOW,
+  useViewer: () => ({ actor: { kind: 'staff', staffId: 'st_owner' }, role: 'admin' }),
   refusal: () => undefined,
 }));
 vi.mock('../../../data/files', () => ({ uploadFile: (...a: Parameters<Upload>) => state.upload(...a) }));

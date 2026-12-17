@@ -16,7 +16,9 @@ import {
   reminderWhen,
 } from '@ai/core';
 import type { ReminderCounts } from '@ai/core';
+import { useToaster } from '../../../components/primitives/Toaster';
 import { Button } from '../../../components/r2/Button';
+import { JoinLink, useJoinClickCounts } from '../join/JoinLink';
 import { Confirm } from '../../../components/r2/Modal';
 import { Page } from '../../../components/r2/Page';
 import { Status } from '../../../components/r2/Status';
@@ -67,6 +69,8 @@ export function Component() {
   const viewer = useViewer();
   const staff = db.staff.find((x) => viewer.actor.kind === 'staff' && x.id === viewer.actor.staffId);
   const allowed = canScheduleSmsReminder(staff?.role);
+  const { toast } = useToaster();
+  const clickCounts = useJoinClickCounts(cohortId, allowed);
   const signOff = reminderSignOff(staff?.name ?? '');
   const sessions = useMemo(
     () => db.sessions.filter((x) => x.cohortId === cohortId).slice().sort((a, b) => a.start - b.start || a.title.localeCompare(b.title)),
@@ -235,18 +239,25 @@ export function Component() {
             </Sel>
           </label>
           {session ? <p className={s.meta}>Starts {reminderWhen(session.start)}.</p> : <p className={s.meta}>This cohort has no sessions yet.</p>}
+          {session ? (
+            <JoinLink
+              sessionId={session.id}
+              counts={allowed && clickCounts ? (clickCounts.get(session.id) ?? { total: 0, learners: 0 }) : undefined}
+              onCopy={() => toast('Join link copied')}
+            />
+          ) : null}
           <div className={s.actions}>
             <Button
               type="button"
               disabled={!allowed || !session}
-              onClick={() => session && apply(morningSendAt(session.start), morningReminderBody(session.title, session.start))}
+              onClick={() => session && apply(morningSendAt(session.start), morningReminderBody(session.title, session.start, session.id))}
             >
               Use Morning Text
             </Button>
             <Button
               type="button"
               disabled={!allowed || !session || signOff === ''}
-              onClick={() => session && apply(fifteenSendAt(session.start), fifteenReminderBody(signOff))}
+              onClick={() => session && apply(fifteenSendAt(session.start), fifteenReminderBody(signOff, session.id))}
             >
               Use 15-Minute Text
             </Button>

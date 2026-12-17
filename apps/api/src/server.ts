@@ -54,6 +54,7 @@ import { SKILL_GUIDES_DIR, SKILL_GUIDES_FILE } from '@ai/core/skill-guides';
 import type { SkillGuidesFile } from '@ai/core/skill-guides';
 import { fileURLToPath } from 'node:url';
 import { build, cspScriptHashes, installShutdown, productionLogger } from './app';
+import { joinHoldingScriptTag } from './join/page';
 import { registerStaticFiles } from './static';
 import { readDatabaseUrl } from './db/client';
 import { startScheduler } from './jobs/scheduler';
@@ -160,7 +161,8 @@ const app = await build({
   fixtureOnly,
   // Not the legal pages: they carry no script (`apps/web/src/legal/render.test.ts` holds them to
   // that), so they have nothing to hash, and a script added to one later stays blocked.
-  inlineScriptHashes: cspScriptHashes([readBuilt(indexHtml), ai101Page, ...Object.values(linkedGuidePages), libraryPage, offerPage, welcomePage, checkoutPage]),
+  // The short join link's holding page has one inline script. Its bytes are the tag this hashes.
+  inlineScriptHashes: cspScriptHashes([readBuilt(indexHtml), ai101Page, ...Object.values(linkedGuidePages), libraryPage, offerPage, welcomePage, checkoutPage, joinHoldingScriptTag()]),
   ai101Page,
   guidePages: linkedGuidePages,
   skillGuides,

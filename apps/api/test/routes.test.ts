@@ -753,6 +753,7 @@ describe('§ 9.4 · the log and the cookie @g7', () => {
     // Fastify logs `req.url`, and both of § 7.5's links carry a bearer credential that stays valid
     // for 15 minutes or 7 days. Without this the log file is a list of working sign-ins.
     expect(scrubUrl('/sign-in?token=abc123')).toBe('/sign-in?token=REDACTED');
+    expect(scrubUrl('/j/k7m2pq4x?t=abc.def')).toBe('/j/k7m2pq4x?t=REDACTED');
     expect(scrubUrl('/invite/abc123')).toBe('/invite/:token');
     expect(scrubUrl('/invite/abc123?ref=email')).toBe('/invite/:token?ref=email');
     // § 9.4 names emails in URLs and presigned URLs in the same sentence.

@@ -10,19 +10,23 @@ import {
   reminderScheduleError,
   reminderSignOff,
   reminderWhen,
-} from '../src/sms-reminders';
+  sessionJoinLink,
+} from '../src';
 
 // Wednesday, Dec 16, 2026, 12:00 PM MT, which is 1:00 PM CT.
 const START = Date.parse('2026-12-16T12:00:00-07:00');
-const MORNING =
-  'Amplified Impact: We build together today! Chief Of Staff Live Build starts at 12:00 PM MT / 1:00 PM CT. Join here: learn.amplifiedimpact.io/sessions Reply STOP to opt out';
-const FIFTEEN =
-  'Amplified Impact: We start in 15 minutes and Join is open now. learn.amplifiedimpact.io/sessions See you there, Connor.';
+const SESSION = 's_cos';
+const LINK = sessionJoinLink(SESSION);
+const MORNING = `Amplified Impact: We build together today! Chief Of Staff Live Build starts at 12:00 PM MT / 1:00 PM CT. Join here: ${LINK} Reply STOP to opt out`;
+const FIFTEEN = `Amplified Impact: We start in 15 minutes and Join is open now. ${LINK} See you there, Connor.`;
 
 describe('session reminder texts', () => {
   it('builds the two Dec 16 texts, and the times they go out', () => {
-    expect(morningReminderBody('Chief Of Staff Live Build', START)).toBe(MORNING);
-    expect(fifteenReminderBody('Connor')).toBe(FIFTEEN);
+    expect(morningReminderBody('Chief Of Staff Live Build', START, SESSION)).toBe(MORNING);
+    expect(fifteenReminderBody('Connor', SESSION)).toBe(FIFTEEN);
+    expect(MORNING).not.toContain('/sessions');
+    expect(FIFTEEN).not.toContain('/sessions');
+    expect(MORNING).toContain(LINK);
     expect(morningSendAt(START)).toBe(Date.parse('2026-12-16T10:00:00-06:00'));
     expect(fifteenSendAt(START)).toBe(Date.parse('2026-12-16T12:45:00-06:00'));
     expect(reminderWhen(morningSendAt(START))).toBe('Wed, Dec 16 at 9:00 AM MT / 10:00 AM CT');
@@ -33,7 +37,7 @@ describe('session reminder texts', () => {
   it('signs off with the first name, and only an Owner or an Admin may schedule', () => {
     expect(reminderSignOff('Connor Leiva')).toBe('Connor');
     expect(reminderSignOff('  Casey Lin ')).toBe('Casey');
-    expect(fifteenReminderBody(reminderSignOff('Connor Leiva'))).toBe(FIFTEEN);
+    expect(fifteenReminderBody(reminderSignOff('Connor Leiva'), SESSION)).toBe(FIFTEEN);
     for (const role of ['Owner', 'Admin']) expect(canScheduleSmsReminder(role)).toBe(true);
     for (const role of ['Instructor', 'Content Editor', 'Support', null, undefined, '']) expect(canScheduleSmsReminder(role)).toBe(false);
   });

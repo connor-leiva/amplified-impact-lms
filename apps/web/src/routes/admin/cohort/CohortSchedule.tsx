@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { ReplayVisibility, SessionType } from '@ai/core';
+import { canScheduleSmsReminder, sessionJoinLink } from '@ai/core';
 import { uploadAccept } from '@ai/core/uploads';
 import { Icon } from '../../../components/Icon';
 import { useToaster } from '../../../components/primitives/Toaster';
@@ -13,7 +14,8 @@ import { Table } from '../../../components/r2/Table';
 import type { Column } from '../../../components/r2/Table';
 import { Bar, Sel, TextArea, k } from '../../../components/r2/kit';
 import { uploadFile } from '../../../data/files';
-import { refusal, useAct, useDb, useMutate, useNow } from '../../../data/hooks';
+import { refusal, useAct, useDb, useMutate, useNow, useViewer } from '../../../data/hooks';
+import { JoinLink, useJoinClickCounts } from '../join/JoinLink';
 import { UPLOAD_COPY, courseVideoRoute } from '../../../data/upload';
 import { REPLAY_LABELS, SESSION_KIND_LABELS, mtInputs } from '../WeekBuilder.vm';
 import { filterRows, runRowsForForm, scheduleVM } from './cohort.vm';
@@ -57,6 +59,7 @@ const replayFileUrl = (key: string, origin: string = window.location.origin): st
 export function Component() {
   const { cohortId = '' } = useParams();
   const db = useDb();
+  const viewer = useViewer();
   const now = useNow();
   const act = useAct();
   const mutate = useMutate();
@@ -77,14 +80,17 @@ export function Component() {
   const [uploading, setUploading] = useState<number | null>(null);
   const replayFile = useRef<HTMLInputElement | null>(null);
 
+  const staff = db.staff.find((x) => viewer.actor.kind === 'staff' && x.id === viewer.actor.staffId);
+  const canSeeClicks = canScheduleSmsReminder(staff?.role);
+  const clickCounts = useJoinClickCounts(cohortId, canSeeClicks);
   const copy = useCallback(
-    (url: string) => {
+    (url: string, message = 'Join link copied') => {
       try {
         void navigator.clipboard.writeText(url);
       } catch {
         /* no clipboard permission: confirm anyway, as before */
       }
-      toast('Join link copied');
+      toast(message);
     },
     [toast],
   );
@@ -152,7 +158,8 @@ export function Component() {
 
   const menu = (r: ScheduleRowVM): MenuEntry[] => [
     { label: 'Edit session', onSelect: () => edit(r) },
-    ...(r.zoomUrl ? [{ label: 'Copy join link', onSelect: () => copy(r.zoomUrl) }] : []),
+    { label: 'Copy join link', onSelect: () => copy(sessionJoinLink(r.id)) },
+    ...(r.zoomUrl ? [{ label: 'Copy Zoom link', onSelect: () => copy(r.zoomUrl, 'Zoom link copied') }] : []),
     ...(r.week ? [{ label: 'Open the week', onSelect: () => void navigate(r.week!.to) }] : []),
     {
       label: 'Attach replay',
@@ -322,6 +329,15 @@ export function Component() {
             </>
           }
         >
+          {form.id ? (
+            <JoinLink
+              sessionId={form.id}
+              counts={canSeeClicks && clickCounts ? (clickCounts.get(form.id) ?? { total: 0, learners: 0 }) : undefined}
+              onCopy={() => toast('Join link copied')}
+            />
+          ) : (
+            <p className={k.p}>The text link appears after you save this session.</p>
+          )}
           {error ? (
             <div role="alert" className={c.err}>
               {error.split('\n').map((e) => (

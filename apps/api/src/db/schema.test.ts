@@ -161,6 +161,12 @@ const EXPECTED: Record<string, { table: string; columns: string[]; gate?: 7 | 8 
     columns: ['body', 'cancelled_at', 'cancelled_by', 'cohort_id', 'created_at', 'created_by', 'id', 'send_at', 'session_id', 'status'],
     gate: 9,
   },
+  // A tap of a session's short join link. Not a `Db` record. Append-only, like `audit_log`.
+  sessionJoinClicks: {
+    table: 'session_join_clicks',
+    columns: ['at', 'cohort_id', 'id', 'session_id', 'user_id', 'via'],
+    gate: 9,
+  },
   // D-148: access groups (the Utah Life team) and the addresses whose owners have followed a link
   // emailed to them. Not `Db` records, like `orders`.
   accessGroups: { table: 'access_groups', columns: ['created_at', 'email_domain', 'expires_at', 'id', 'name', 'plan'], gate: 9 },
@@ -557,6 +563,8 @@ const EPOCH_COLUMNS: [string, string][] = [
   ['inappNotices', 'createdAt'], ['inappNotices', 'updatedAt'], ['inappNotices', 'publishedAt'],
   // A scheduled session reminder text: when it goes out, when it was scheduled, and when it was cancelled.
   ['smsSessionReminders', 'sendAt'], ['smsSessionReminders', 'createdAt'], ['smsSessionReminders', 'cancelledAt'],
+  // A join-link tap, as clock.now() stamps it.
+  ['sessionJoinClicks', 'at'],
   ['inappNoticeState', 'readAt'], ['inappNoticeState', 'bannerDismissedAt'],
   // D-279: an event's server stamp, a five-minute bucket floored from it, and a video's first, last and finished times.
   ['learnerEvents', 'at'],
@@ -623,6 +631,7 @@ const INSTANT_UNIT: Record<string, { unit: 'epoch-ms' | 'timestamp'; why: string
   smsFormConsents: { unit: 'epoch-ms', why: 'D-287: clock.now() as written by the sign-up route and the GHL loop' },
   smsMessages: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the sender and the status callback' },
   smsSessionReminders: { unit: 'epoch-ms', why: 'send_at is the instant the scheduler compares with clock.now(); created_at and cancelled_at are clock.now() at the staff action' },
+  sessionJoinClicks: { unit: 'epoch-ms', why: 'at is clock.now() when someone opens the short join link' },
   smsOptOuts: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the inbound webhook and the GHL loop' },
   smsKeywordEvents: { unit: 'epoch-ms', why: 'D-290: clock.now() as written by the inbound webhook' },
   accounts: { unit: 'epoch-ms', why: 'D-078: created_at and invite_sent_at, compared with INVITES_FROM' },
@@ -987,6 +996,7 @@ describe('unique indexes @g9', () => {
       { name: 'sms_session_reminders_due_idx', unique: false, columns: ['status', 'send_at'] },
       { name: 'sms_session_reminders_cohort_idx', unique: false, columns: ['cohort_id', 'send_at'] },
     ],
+    sessionJoinClicks: [{ name: 'session_join_clicks_cohort_idx', unique: false, columns: ['cohort_id', 'session_id'] }],
     smsKeywordEvents: [
       { name: 'sms_keyword_events_sid_idx', unique: true, columns: ['message_sid'] },
       { name: 'sms_keyword_events_phone_idx', unique: false, columns: ['phone', 'at'] },
@@ -1080,6 +1090,7 @@ describe('unique indexes @g9', () => {
     expect(where('sms_messages_reminder_user_idx')).toBe(`"sms_messages"."kind" = 'session_reminder'`);
     expect(where('sms_messages_reminder_phone_idx')).toBe(`"sms_messages"."kind" = 'session_reminder'`);
     expect(indexesOf(tableOf('smsSessionReminders'))).toEqual(LOOKUP_INDEXES.smsSessionReminders);
+    expect(indexesOf(tableOf('sessionJoinClicks'))).toEqual(LOOKUP_INDEXES.sessionJoinClicks);
   });
 
   it('gives Lead Magnets its lookup indexes, none unique (D-291) @g9', () => {

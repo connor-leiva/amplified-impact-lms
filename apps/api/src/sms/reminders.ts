@@ -10,7 +10,8 @@
 // is not written again.
 
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
-import { SMS_REMINDER_KIND } from '@ai/core';
+import { SMS_REMINDER_KIND, reminderBodyForRecipient } from '@ai/core';
+import { signJoinToken } from '../join/token';
 import { audit } from '../console/audit';
 import type { Database } from '../db/client';
 import { sessions, smsConsents, smsFormConsents, smsMessages, smsSessionReminders, users } from '../db/schema';
@@ -136,18 +137,21 @@ export async function enqueueDueReminders(db: Database, now: number, log: SmsLog
         await tx
           .insert(smsMessages)
           .values(
-            recipients.map((r) => ({
-              phone: r.phone,
-              kind: SMS_REMINDER_KIND,
-              program: true,
-              marketing: false,
-              body: claimed.body,
-              state: 'pending',
-              sourceForm: 'session-reminder',
-              reminderId: claimed.id,
-              userId: r.userId,
-              createdAt: now,
-            })),
+            recipients.map((r) => {
+              const token = signJoinToken(claimed.sessionId, r.userId);
+              return {
+                phone: r.phone,
+                kind: SMS_REMINDER_KIND,
+                program: true,
+                marketing: false,
+                body: token ? reminderBodyForRecipient(claimed.body, claimed.sessionId, token) : claimed.body,
+                state: 'pending',
+                sourceForm: 'session-reminder',
+                reminderId: claimed.id,
+                userId: r.userId,
+                createdAt: now,
+              };
+            }),
           )
           .onConflictDoNothing();
       }

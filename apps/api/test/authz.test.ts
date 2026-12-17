@@ -549,6 +549,8 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   // D-188: a course week's uploaded video, streamed for a viewer who may open its week.
   { path: '/api/files/course/uploads/:yyyy/:mm/:file', methods: 'GET, HEAD', guard: 'session' },
   { path: '/api/sessions/:id/join', methods: 'GET, HEAD', guard: 'session' },
+  // The short join link's click counts. Signed in, then an Owner or an Admin.
+  { path: '/api/admin/cohorts/:cohortId/join-clicks', methods: 'GET, HEAD', guard: 'session' },
   // The learner calendar's Zoom URLs. Session-guarded, like join: the course payload still withholds them.
   { path: '/api/sessions/calendar', methods: 'GET, HEAD', guard: 'session' },
   // D-279 (Learner Insights, PR 2): a learner's active time and events, and their merged video watching.
@@ -580,6 +582,9 @@ const ROUTES: { path: string; methods: string; guard: Guard }[] = [
   { path: '/ai101/carousel-sprint.ics', methods: 'GET, HEAD', guard: 'page' },
   // D-037's short link to the page's waitlist screen: a redirect to the page, public like it.
   { path: '/waitlist', methods: 'GET, HEAD', guard: 'page' },
+  // The short session join link. Public on purpose: a tap opens Zoom or a holding page, with no
+  // sign-in. A forwarded link still works. Clicks are logged, including anonymous ones.
+  { path: '/j/:code', methods: 'GET, HEAD', guard: 'page' },
   { path: '/waitlist/', methods: 'GET, HEAD', guard: 'page' },
   // The Terms of Service and Privacy Policy the waitlist links to (`routes/legal.ts`): public
   // pages, served like /ai101, and outside `/api/` like it.
@@ -1264,6 +1269,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
           '/api/admin/cohorts/:cohortId/facts': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/facts' }),
           '/api/admin/cohorts/:cohortId/intake': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/intake' }),
           '/api/admin/cohorts/:cohortId/sms-reminders': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/sms-reminders' }),
+          '/api/admin/cohorts/:cohortId/join-clicks': () => app.inject({ method: 'GET', url: '/api/admin/cohorts/dec26/join-clicks' }),
           '/api/admin/cohorts/:cohortId/sms-reminders/:id/cancel': () =>
             app.inject({ method: 'POST', url: '/api/admin/cohorts/dec26/sms-reminders/sr_1/cancel', headers: { 'content-type': 'application/json' }, payload: {} }),
           '/api/admin/overview': () => app.inject({ method: 'GET', url: '/api/admin/overview' }),
@@ -1685,6 +1691,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
             '/skills',
             '/skills/',
             '/terms',
+            '/j/:code',
             '/waitlist',
             '/waitlist/',
             ...guidePages,
@@ -1740,7 +1747,8 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // SMS tick-rate report (D-288). 132 with Revenue › Lead Magnets' read (D-291). 138 with in-app
     // announcements' six (D-293): the learner's list, read and dismiss, and staff's list, save, edit and publish.
     // 139 with the learner's Mark as Unread (D-294). 141 with the session reminder text's list and its cancel.
-    expect(EXECUTED.unauthenticated).toBe(141);
+    // 142 with the short join link's click counts.
+    expect(EXECUTED.unauthenticated).toBe(142);
     // 6, then 7 with D-028's public waitlist, then one per guide's opt-in (D-038 on: five before the
     // skill pages, D-052), each probed like the others. From `GUIDE_SLUGS`, so a new guide is counted.
     // Plus the offer's five open routes (D-073 to D-077), and D-132's five password routes. And Resend's webhook (D-263).
@@ -1787,6 +1795,7 @@ describe('Gate 7 · the authorization matrix @g7', () => {
     // report's read, probed unauthenticated. And + 6 for in-app announcements (D-293), probed unauthenticated.
     // And + 1 for the learner's Mark as Unread (D-294), probed unauthenticated.
     // And + 2 for the session reminder text's list and its cancel, probed unauthenticated.
-    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 6 + 1 + 2);
+    // And + 1 for the short join link's click counts, probed unauthenticated.
+    expect(total).toBe(185 + GUIDE_SLUGS.length + 3 + 5 + 1 + 7 + 2 + 1 + 1 + 4 + 1 + 9 + 5 + 7 + 4 + 5 + 4 + 6 + 6 + 2 + 1 + 2 + 1 + 4 + 2 + 2 + 2 + 1 + 2 + 2 + 1 + 5 + 5 + 3 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 6 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 6 + 1 + 2 + 1);
   });
 });

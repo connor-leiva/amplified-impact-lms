@@ -3,13 +3,15 @@
 //
 // TWO PRESETS, both editable before they are scheduled. The morning text is three hours before the
 // session and names the session and its start, Mountain Time first and Central Time after it. The
-// other is fifteen minutes before and signs off with the staff member's first name. The words below
-// are the ones for Wednesday, Dec 16, 2026, "Chief Of Staff Live Build" at 12:00 PM MT / 1:00 PM CT,
-// signed Connor, when those are the inputs. Staff can change the message.
+// other is fifteen minutes before and signs off with the staff member's first name. Both use that
+// session's short join link, not the sessions page. The words below are the ones for Wednesday,
+// Dec 16, 2026, "Chief Of Staff Live Build" at 12:00 PM MT / 1:00 PM CT, signed Connor, when those
+// are the inputs. Staff can change the message. The sender adds each recipient's own token.
 //
 // Times learners read are `sessionTimeMtCtParts`: the start clock only, not the session's length.
 
 import { zonedInputs, zonedInstant } from './course-actions';
+import { sessionJoinLink } from './join-link';
 import { dueTimeMtCt, sessionTimeMtCtParts } from './release';
 
 /** `sms_messages.kind` for one of these texts. */
@@ -17,9 +19,6 @@ export const SMS_REMINDER_KIND = 'session_reminder';
 
 /** Who may schedule or cancel one. Instructor, Content Editor and Support may not. */
 export const SMS_REMINDER_ROLES = ['Owner', 'Admin'] as const;
-
-/** The join line, with no scheme, as the texts show it. */
-export const SMS_REMINDER_JOIN = 'learn.amplifiedimpact.io/sessions';
 
 /** How long a message may be. Twilio accepts more; this keeps a text short enough to read. */
 export const SMS_REMINDER_BODY_MAX = 1000;
@@ -59,18 +58,18 @@ export const fifteenSendAt = (start: number): number => start - SMS_REMINDER_FIF
 
 /**
  * The morning text. For "Chief Of Staff Live Build" starting at 12:00 PM MT on Dec 16, 2026, this is
- * the 10:00 AM CT message, character for character.
+ * the 10:00 AM CT message, with that session's short join link in place of the sessions page.
  */
-export function morningReminderBody(title: string, start: number): string {
-  return `Amplified Impact: We build together today! ${title.trim()} starts at ${reminderStartClocks(start)}. Join here: ${SMS_REMINDER_JOIN} Reply STOP to opt out`;
+export function morningReminderBody(title: string, start: number, sessionId: string): string {
+  return `Amplified Impact: We build together today! ${title.trim()} starts at ${reminderStartClocks(start)}. Join here: ${sessionJoinLink(sessionId)} Reply STOP to opt out`;
 }
 
 /**
- * The fifteen-minute text. With the sign-off "Connor", this is the 12:45 PM CT message, character
- * for character.
+ * The fifteen-minute text. With the sign-off "Connor", this is the 12:45 PM CT message, and the
+ * link is that session's short join link.
  */
-export function fifteenReminderBody(signOff: string): string {
-  return `Amplified Impact: We start in 15 minutes and Join is open now. ${SMS_REMINDER_JOIN} See you there, ${signOff.trim()}.`;
+export function fifteenReminderBody(signOff: string, sessionId: string): string {
+  return `Amplified Impact: We start in 15 minutes and Join is open now. ${sessionJoinLink(sessionId)} See you there, ${signOff.trim()}.`;
 }
 
 /** A send time typed as a Central date (`2026-12-16`) and time (`10:00`). NaN when it is not a real minute. */
