@@ -93,6 +93,7 @@ import type { EventHub } from './routes/events';
 import { registerFilesRoutes } from './routes/files';
 import { bucketOrigin } from './storage';
 import { registerJoinRoute } from './routes/join';
+import { registerSessionJoinRoutes } from './routes/session-join';
 import { registerLearnerInsightRoutes } from './routes/learner-insights';
 import { registerMutateRoute } from './routes/mutate';
 import { registerAdminActionsRoute } from './routes/admin-actions';
@@ -399,7 +400,8 @@ export function scrubUrl(url: string): string {
     // `token` covers `/sign-in?token=…`; `email` because § 9.4 names "emails in URLs" too, and
     // the `x-amz-` pair because § 8.2's presigned URLs carry them. `code` and `state` are Google's
     // one-time authorization code and this browser's CSRF value on its callback (D-139).
-    if (/^(token|email|signature|x-amz-signature|x-amz-credential|code|state)$/i.test(key)) {
+    // `t` is an old join-link query (`/j/:code?t=`). It grants nothing and must not sit in a log.
+    if (/^(token|t|email|signature|x-amz-signature|x-amz-credential|code|state)$/i.test(key)) {
       params.set(key, 'REDACTED');
       touched = true;
     }
@@ -703,6 +705,9 @@ export async function build(options: BuildOptions = {}): Promise<App> {
     registerGoogleRoutes(app, { broadcast, config: options.google === undefined ? readGoogleConfig() : options.google });
     registerSnapshotRoute(app);
     registerJoinRoute(app);
+    // The short join link (`/j/:code`). A signed-out tap goes to sign-in. Zoom is only for someone
+    // on the cohort roster, or an Owner or Admin. Counts are Owner and Admin.
+    registerSessionJoinRoutes(app);
     registerFilesRoutes(app);
     // D-279 (Learner Insights): the pulse and watch writes.
     registerLearnerInsightRoutes(app);

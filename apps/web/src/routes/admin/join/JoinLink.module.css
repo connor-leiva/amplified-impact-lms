@@ -1,0 +1,38 @@
+/* The short join link on Cohort > Texts and in Edit Session. Tokens only. */
+
+.box {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--r2-line);
+  border-radius: 8px;
+  background: var(--r2-sf);
+  min-width: 0;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field span,
+.count span {
+  font-weight: 600;
+}
+.link {
+  margin: 0;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--r2-line);
+  border-radius: 8px;
+  background: var(--r2-sf);
+  color: var(--r2-ink);
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.count,
+.note {
+  margin: 0;
+  color: var(--r2-ink);
+  font-size: 16px;
+  line-height: 1.4;
+}

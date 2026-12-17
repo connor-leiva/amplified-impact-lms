@@ -63,6 +63,7 @@ export function crumbsFor(pathname: string, employeeName = ''): Crumb[] {
   if (p.startsWith('/employees/')) {
     return [{ label: 'AI Employees', to: '/' }, { label: employeeName }];
   }
+  if (/^\/j\/[^/]+$/.test(p)) return [{ label: 'Sessions', to: '/sessions' }, { label: 'Join' }];
   if (p.startsWith('/admin/curriculum/')) {
     return [
       { label: 'Admin', to: '/admin' },

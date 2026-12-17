@@ -27,6 +27,7 @@
 
 import { Navigate, useLocation, useParams } from 'react-router';
 import { viewWeekOf } from '@ai/core/cohort-learner';
+import { isJoinCode } from '@ai/core/join-link';
 import type { AIEmployee } from '@ai/core';
 import { weekFromParam } from '../course/Course.vm';
 import { learnEmployee, learnHome, learnSchedule, learnSkill, learnSkills, learnTeam, learnVault, learnWeek } from './routes';
@@ -56,6 +57,8 @@ const EMPLOYEE = /^\/employees\/([^/]+)\/?$/;
 export function learnerPathFor(pathname: string, modules: ViewModules = []): string {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (p === '/sessions') return learnSchedule();
+  const join = /^\/j\/([^/]+)$/.exec(p);
+  if (join && isJoinCode(join[1]!.toLowerCase())) return `/learn/j/${join[1]!.toLowerCase()}`;
   if (p === '/team') return learnTeam();
   if (p === '/vault') return learnVault();
   if (p === '/team-tier') return teamPlanHref();

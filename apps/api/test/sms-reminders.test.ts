@@ -18,8 +18,8 @@ import { resetDatabase, testDatabase } from './helpers';
 
 const START = Date.parse('2026-12-16T12:00:00-07:00');
 const NOW = Date.parse('2026-12-16T15:00:00Z');
-const MORNING = morningReminderBody('Chief Of Staff Live Build', START);
-const FIFTEEN = fifteenReminderBody('Connor');
+const MORNING = morningReminderBody('Chief Of Staff Live Build', START, 's-cos');
+const FIFTEEN = fifteenReminderBody('Connor', 's-cos');
 const ACCOUNT = 'ACplaceholderaccount';
 const SERVICE = 'MGplaceholderservice';
 const TOKEN = 'placeholder-twilio-auth-token';
@@ -223,7 +223,6 @@ describe('sending a due reminder', () => {
     expect(first.sent).toBe(3);
     expect(first.suppressed).toBe(1);
     expect(twilio.requests.map((r) => r.to).sort()).toEqual(['+18015550101', '+18015550104', '+18015550106']);
-    expect(twilio.requests.every((r) => r.body === MORNING)).toBe(true);
 
     const rows = await handle.select().from(smsMessages).orderBy(asc(smsMessages.userId));
     expect(rows.map((r) => [r.userId, r.state, r.errorCode])).toEqual([
@@ -233,6 +232,7 @@ describe('sending a due reminder', () => {
       ['u_yes', 'sent', null],
     ]);
     expect(rows.every((r) => r.kind === 'session_reminder' && r.program === true && r.marketing === false && r.reminderId === id && r.body === MORNING)).toBe(true);
+    expect(twilio.requests.every((r) => r.body === MORNING)).toBe(true);
 
     const again = await runSmsPass(await db(), envSmsDeps(log));
     expect(again).toMatchObject({ reminders: 0, claimed: 0, sent: 0 });

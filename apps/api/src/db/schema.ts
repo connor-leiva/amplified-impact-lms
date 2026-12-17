@@ -620,6 +620,23 @@ export const smsSessionReminders = pgTable('sms_session_reminders', {
   ),
 ]);
 
+// One tap of a session's short join link. Append-only, like `audit_log`: a click is a fact, and the
+// counts an Owner reads are a query over these rows. Not the audit log itself. That table's actor is
+// staff or the system, and a learner's tap is neither. `user_id` is set when a signed-in learner or
+// a per-recipient token names someone, and null when the tap is anonymous. No email, phone or name.
+export const sessionJoinClicks = pgTable('session_join_clicks', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  at: ts('at').notNull(),
+  sessionId: text('session_id').notNull(),
+  cohortId: text('cohort_id').notNull(),
+  userId: text('user_id'),
+  via: text('via').notNull(),
+}, (t) => [
+  index('session_join_clicks_cohort_idx').on(t.cohortId, t.sessionId),
+  check('session_join_clicks_via', sql`${t.via} in ('session', 'token', 'anonymous')`),
+  check('session_join_clicks_who', sql`(${t.via} = 'anonymous' and ${t.userId} is null) or (${t.via} in ('session', 'token') and ${t.userId} is not null)`),
+]);
+
 // D-290: a number's STOP or START, what is on record now, one row per number. `opted_out` true stops every text of
 // both kinds to it (`sms/send.ts` checks it before any call to Twilio); a START clears it, for a number with a
 // consent on record only, and texts then resume for the kinds it consented to. A consent ticked on a form never

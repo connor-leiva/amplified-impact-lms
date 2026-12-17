@@ -12,6 +12,7 @@
 // and a learner without it lands on the standalone Skill Library at `/skill-library`, as today. The
 // server's answers (which masquerade's start and `apps/api/test/access-groups.test.ts` read too) don't move.
 
+import { isJoinCode } from './join-link';
 import { scopeSnapshot } from './scope';
 import type { ViewerAccess } from './scope';
 import { isGuidedPage } from './skill-guides';
@@ -44,13 +45,33 @@ export const safeLanding = (value: unknown): LandingPath =>
 const LEARN_SKILL_PREFIX = '/learn/skills/';
 
 /**
+ * A return to one session's join link, and nothing else. `/j/<code>` or that path with `?c=1`
+ * (the holding page coming back when Join opens). No other query, no host, no scheme, no `//`.
+ * It never signs anyone in and it never grants access.
+ */
+export function safeJoinReturn(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 40) return null;
+  const q = value.indexOf('?');
+  const path = q === -1 ? value : value.slice(0, q);
+  const query = q === -1 ? '' : value.slice(q);
+  if (query !== '' && query !== '?c=1') return null;
+  if (!path.startsWith('/j/') || path.includes('\\') || path.includes('..')) return null;
+  const code = path.slice('/j/'.length).toLowerCase();
+  if (path !== `/j/${code}` || !isJoinCode(code)) return null;
+  return `${path}${query}`;
+}
+
+/**
  * Where to go after signing in, when a page asked (D-151): a skill's guided setup in learn, for a page
  * that has one, at its first address `/skill-library/<page>` (which www and the emailed links use) or at
  * the learner portal's `/learn/skills/<page>` (D-182: a signed-out visitor there is sent to sign in and
  * back). Anything else is null, and the sign-in lands where `landingPath` says. Checked on the server
- * (the emailed link, Google) and in the browser alike.
+ * (the emailed link, Google) and in the browser alike. A session join link is allowed too
+ * (`safeJoinReturn`): same origin, one code, no other query.
  */
 export function safeNext(value: unknown): string | null {
+  const join = safeJoinReturn(value);
+  if (join) return join;
   if (typeof value !== 'string') return null;
   const prefix = [SKILL_GUIDE_PREFIX, LEARN_SKILL_PREFIX].find((p) => value.startsWith(p));
   if (!prefix) return null;

@@ -6,6 +6,7 @@ describe('crumbsFor', () => {
   it('keeps every existing screen’s crumbs', () => {
     expect(crumbsFor('/')).toEqual([{ label: 'Dashboard' }]);
     expect(crumbsFor('/sessions/')).toEqual([{ label: 'Sessions' }]);
+    expect(crumbsFor('/j/d39gd68g')).toEqual([{ label: 'Sessions', to: '/sessions' }, { label: 'Join' }]);
     expect(crumbsFor('/employees/sales', 'Sales AI Employee')).toEqual([{ label: 'AI Employees', to: '/' }, { label: 'Sales AI Employee' }]);
     expect(crumbsFor('/admin')).toEqual([{ label: 'Admin', to: '/admin' }, { label: 'Overview' }]);
     expect(crumbsFor('/admin/staff')).toEqual([{ label: 'Admin', to: '/admin' }, { label: 'Staff & Roles' }]);
